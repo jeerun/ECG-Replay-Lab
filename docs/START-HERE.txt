@@ -1,0 +1,29 @@
+ECG Replay Lab  /  Offline replay kit
+QNX 8.0.0  ·  Developer Tooling & Host Tools
+
+Extract this ZIP before opening a report. The reports work in a browser
+without a network connection, an API key, a QNX installation or a server.
+
+1. Open regression/review.html. The first failed check is at 5,840 ms.
+   Compare the new gap with the budget, then with the previous input.
+   Inspect the four original QNX output lines at the same sample.
+   In Ask this replay, try "Where is the largest regression?"
+
+2. Open control/review.html. The control is a different study. All 22
+   checks pass. The original measurements are preserved in each report.
+
+3. Watch walkthrough.mp4 for a tour of the full workbench. The linked 3D
+   anatomy and live target controls are part of the full application.
+
+Each folder includes the JUnit XML, a short summary and a selected replay
+bundle you can load in Replay CI inspector. The regression also contains
+repeat.json, which compares 32,032 values from an independent QNX capture.
+
+Hosted 3D replay
+https://ecg-replay-judges.ember-hosted-preview.workers.dev/
+
+Source and reproduction instructions
+https://github.com/jeerun/ECG-Replay-Lab
+
+All studies use synthetic inputs for software testing. This project is
+not a medical device. See LICENSE and the repository for credits.

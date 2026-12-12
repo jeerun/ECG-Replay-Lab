@@ -1,0 +1,35 @@
+name: Replay examples
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  examples:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Reproduce the regression, independent repeat and control
+        shell: bash
+        run: python3 tools/check_replay_examples.py --out-dir build/replay-examples | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify the README graph against the regenerated JUnit results
+        run: |
+          python3 tools/plot_replay_checks.py
+          git diff --exit-code -- evidence/replay-comparison.svg
+      - name: Include the offline guide, walkthrough and license
+        run: |
+          cp docs/START-HERE.txt LICENSE build/replay-examples/
+          cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
+      - name: Upload both offline reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: replay-examples
+          path: build/replay-examples/
+          if-no-files-found: error

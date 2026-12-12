@@ -2,7 +2,7 @@
 
 **Category** · Developer Tooling & Host Tools
 
-[Open the regression](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Open the passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control) · [Reproduce both checks locally](../README.md#try-it-in-a-minute)
+[Source on GitHub](https://github.com/jeerun/ECG-Replay-Lab) · [Open the regression](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Open the passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control) · [Reproduce both checks locally](../README.md#try-it-in-a-minute)
 
 Select **Quick tour** to follow the evidence. Both examples use recorded QNX 8.0.0 output and synthetic inputs. Local AI needs no account or key.
 

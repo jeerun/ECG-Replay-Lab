@@ -2,3 +2,4 @@
 evidence/replay-ci-job.html text eol=lf
 evidence/paired-ci.junit.xml text eol=lf
 evidence/qnx-repeat-comparison.json text eol=lf
+evidence/replay-comparison.svg text eol=lf

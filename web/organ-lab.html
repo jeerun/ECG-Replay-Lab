@@ -27,6 +27,7 @@
 <header>
   <a class="brand" href="/organ-lab"><img src="/app-icon.png" width="31" height="31" alt="">ECG Replay <b>Lab</b></a>
   <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
+  <button id="trace-launch" disabled><svg><use href="#inspect"/></svg><span>Trace inspector</span></button>
   <a class="repo" href="https://github.com/jeerun/ECG-Replay-Lab" rel="noopener noreferrer" target="_blank">Source ↗</a>
 </header>
 <main>
@@ -140,13 +141,13 @@
       <div><small>Requested on QNX grid</small><strong id="expected"></strong></div>
       <div><small>Displayed by host</small><strong id="shown"></strong></div>
       <div><small>Rounded readout</small><strong id="rounded"></strong></div>
-      <div><small>Sample identity</small><strong id="verdict"></strong></div>
+      <div><small>Sample identity <button id="trace-visible" title="Check the displayed text and source rows on the visible panels">Inspect →</button></small><strong id="verdict"></strong></div>
     </div>
   </section>
   <div class="handoff">
     <div><button id="copy" disabled><svg><use href="#link"/></svg>Copy replay link</button>
     <button id="save" disabled><svg><use href="#down"/></svg>Export test</button>
-    <button id="open" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
+    <button id="open" title="Open a replay test or a host readouts JSON file" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
     <a id="switch-view" href="/organ-lab?view=circulation">Follow a pulse in 3D <span aria-hidden="true">→</span></a><a href="/replay-studio?view=vessels">Trace a failed CI check <span aria-hidden="true">→</span></a>
   </div>
   <p id="notice" role="status" hidden></p>
@@ -156,9 +157,94 @@
     <span><a href="/heart-credits">Heart</a><a href="/lung-credits">Lungs</a><a href="/brain-credits">Brain</a><a href="/THREE-LICENSE.txt">Three.js</a></span>
   </footer>
 </main>
+<dialog id="trace" aria-labelledby="trace-title">
+  <div class="proof-title">
+    <h2 id="trace-title" tabindex="-1" autofocus>Trace inspector</h2>
+    <span id="trace-kind"></span>
+    <button id="trace-open">Open JSON</button><input type="file" id="trace-file" accept=".json,application/json" hidden>
+    <button class="icon" id="trace-close" aria-label="Close trace inspector"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <section id="trace-switch">
+      <div>
+        <strong>When should a widget refresh?</strong>
+        <p>Replay the same 48 requests with a different cache key.</p>
+      </div>
+      <div id="trace-keys" role="group" aria-label="Cache key">
+        <button data-key="text" aria-pressed="true">Text only</button>
+        <button data-key="time" aria-pressed="false">Text + time</button>
+        <button data-key="identity" aria-pressed="false">Sample identity</button>
+      </div>
+    </section>
+    <div class="trace-head">
+      <div role="status">
+        <strong id="trace-result"></strong>
+        <span id="trace-count"></span>
+        <p id="trace-cause"></p>
+      </div>
+      <div class="trace-nav">
+        <button class="icon" id="trace-previous" aria-label="Previous mismatch" title="Previous mismatch"><svg><use href="#step"/></svg></button>
+        <button id="trace-next" aria-label="Next mismatch">Next<span>mismatch</span><svg><use href="#step"/></svg></button>
+      </div>
+    </div>
+    <div class="trace-plot">
+      <canvas id="trace-strip" aria-hidden="true"></canvas>
+      <input type="range" aria-label="Readout in file order" id="trace-seek" min="1" step="1">
+    </div>
+    <div class="trace-axis">
+      <span>Request <b id="trace-index"></b> · File order</span>
+      <div><span>Match</span><span>Mismatch</span></div>
+    </div>
+    <div id="trace-detail" aria-live="polite" aria-atomic="true">
+      <section class="trace-anatomy">
+        <div id="trace-widget"></div>
+        <div id="trace-stage" class="stage"><span id="trace-na" hidden>No matching source row</span></div>
+        <div class="trace-label"><span>Displayed</span><b id="trace-value"></b></div>
+      </section>
+      <section class="trace-lens">
+        <h3 id="trace-reason"></h3>
+        <p id="trace-note"></p>
+        <div id="trace-measure"></div>
+        <div class="trace-legend"><span id="trace-legend-required"></span><span id="trace-legend-bound"></span></div>
+        <svg id="trace-curve" viewBox="0 0 300 106" preserveAspectRatio="none" role="img"></svg>
+        <div class="trace-scale"><span id="trace-start"></span><span id="trace-end"></span></div>
+      </section>
+      <section class="trace-values" aria-label="Check the QNX binding">
+        <table id="trace-table">
+          <thead><tr><th scope="col">QNX row</th><th scope="col">Requested</th><th scope="col">Displayed</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <button class="primary" id="trace-replay">Replay in lab <span aria-hidden="true">→</span></button>
+        <p hidden id="trace-no-replay">No exact replay for this combination.</p>
+      </section>
+    </div>
+    <div class="trace-footer">
+      <details id="trace-receipts">
+        <summary>QNX source rows &amp; CLI</summary>
+        <h3 id="trace-recording"></h3>
+        <p id="trace-proof-note"></p>
+        <pre id="trace-rows"></pre>
+        <dl><dt>Signal</dt><dd id="trace-signal"></dd><dt>Requested SHA-256</dt><dd id="trace-request-hash"></dd><dt>Displayed SHA-256</dt><dd id="trace-display-hash"></dd></dl>
+        <p id="trace-method"></p>
+        <div class="trace-one"><button id="trace-one"><svg><use href="#down"/></svg>Save one readout</button><span>Keep only this request for the verifier.</span></div>
+        <pre id="trace-command"></pre>
+        <p>Each readout is checked against the bundled QNX recordings. Heart and brain use beat 8. Lung times use an independent breath. Anatomy is illustrative.</p>
+      </details>
+      <div class="trace-export">
+        <button id="trace-example" hidden>Try cache example</button>
+        <button id="trace-json"><svg><use href="#down"/></svg>Readouts</button>
+        <button id="trace-xml"><svg><use href="#down"/></svg>JUnit</button>
+        <button id="trace-html" hidden><svg><use href="#down"/></svg>Offline report</button>
+      </div>
+    </div>
+    <p id="trace-help">Drop a readouts JSON file here to check it locally. Its contents stay on this device.</p>
+    <p id="trace-message" role="status" hidden></p>
+  </div>
+</dialog>
 <dialog id="routing" aria-labelledby="routing-label">
   <div class="proof-title">
     <h2 id="routing-label">Lung routing simulation</h2>
+    <button id="binding-back" hidden>Back to trace</button>
     <button id="close-routing" class="icon" aria-label="Close worker test"><svg><use href="#close"/></svg></button>
   </div>
   <div class="proof-body">
@@ -251,7 +337,7 @@ node tools/check_organ_replay.mjs --routing --junit routing.xml</pre>
       <h3>Check the visible readouts independently</h3>
       <p id="observation-status"></p>
       <p>Capture the primary values from the visible panels. The file contains the displayed text and source rows. The CLI reconstructs the expected values without a fault flag or saved verdict.</p>
-      <button id="observations">Save visible readouts</button>
+      <button id="observations">Save visible readouts</button> <button id="inspect-visible">Inspect readouts</button>
       <pre>node tools/check_organ_replay.mjs --observed readouts.json --junit readouts.xml</pre>
     </details>
     <div class="proof-links"><button id="download-test" class="primary">Export test</button><a id="raw" download>Download recording</a>

@@ -60,6 +60,51 @@ node tools/check_organ_replay.mjs --routing --junit routing.xml
 
 All 251 recorded right volumes agree at full precision across the two settings, including the first row. The left volumes differ at every step. The host detected all 251 substitutions and accepted 251 correct controls. This is a separate campaign from the 1,130 adjacent pairs. A PID identifies a process within a trial. A full waveform hash binds the measurement to the recorded run. Neither establishes the authenticity of a sender.
 
+## Debug a host cache
+
+[Open Trace inspector](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace). Imagine a widget that skips a refresh whenever its label is unchanged. On each request the widget formats a number and binds a row for the graph, tooltip and evidence view. A cached number can still be right after its binding is wrong.
+
+[![The trace inspector shows a different QNX worker despite the same right lung volume, index and time](../evidence/organ-trace.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace&row=23)
+
+The example makes 16 requests per widget. The heart and brain visit the samples immediately before and at their peaks. The lung widget changes resistance while paused at 540 ms. The strip shows request order. The horizontal axis in the graph uses the selected signal's own model clock.
+
+| Cache key | Verified | Requests with the wrong binding |
+| --- | ---: | --- |
+| [Text only](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace) | 45 / 48 | 10, 23, 44 |
+| [Text + time](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace&key=time) | 47 / 48 | 23 |
+| [Sample identity](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace&key=identity) | 48 / 48 | None |
+
+1. Select **Next mismatch** to stop at request 23. The right volume agrees. The two left volumes in the graph explain why the underlying runs are different. Open **QNX source rows & CLI** to see both original guest stdout lines. **Save one readout** isolates the exact observation for a single assertion.
+2. Choose **Replay in lab**, then **Restore routing**. **Back to trace** returns to the unmodified failure. For a stale heart or brain row, choose **Restore & retest**. **Inspect** reads the text and source fields actually bound to the visible panels.
+3. Choose **Text + time**, then **Sample identity**. Each switch reruns all 48 requests. The final key includes worker PID, waveform SHA-256 and the row within this fixed recording window. In a continuous acquisition, include a run or window identifier so a reused PID and a reset row counter cannot alias another capture.
+
+### From a failed job to a portable report
+
+From the repository root, generate a capture using the [standalone Python example](../tools/host_cache_example.py). It reads the QNX recordings and implements the cache independently of the JavaScript verifier. Python 3.10+ and Node.js 22+ suffice. On Windows you can use `py -3` in place of `python`.
+
+```sh
+python tools/build_organ_offline.py
+python tools/host_cache_example.py --key text --out text.json
+node tools/check_organ_replay.mjs --observed text.json --html trace.html --junit trace.xml
+```
+
+The last command writes both reports and deliberately exits 1. Open `trace.html` offline in a modern desktop browser. It starts at the first mismatch. For a passing control, run the commands below.
+
+```sh
+python tools/host_cache_example.py --key identity --out identity.json
+node tools/check_organ_replay.mjs --observed identity.json --junit identity.xml
+```
+
+The control exits 0. Use `--key time` for the intermediate failure. Use new output paths each time. `--html` uses the offline lab built in this checkout. Use `--template path/to/ECG-Organ-Replay.html` to select an unmodified lab you trust. Always regenerate it after editing the verifier. The report checks the embedded capture and compares freshly generated JUnit with its saved digest when it opens. The digests detect accidental changes. They do not authenticate an author.
+
+The [browser integration check](../tools/check_trace_browser.py) also opens the report without network access, reproduces the bindings, and compares browser JSON with Python and browser JUnit byte for byte with Node. The `replay-examples` Actions artifact includes `trace/Trace-report.html`, three captures and their XML files. Playwright and Chrome are only needed for this separate integration check.
+
+### Inspect your own capture
+
+Choose **Open JSON** in the inspector or drop a readouts file on the Organ replay page. **Open test** accepts both replay recipes and readouts. Use the arrow keys on the strip to move by one request. **Next mismatch** and the previous button wrap. **JUnit** and **Readouts** save the full checked capture. **Offline report** on the hosted site adds the current selection and the 3D lab. The generic lab is downloaded and verified locally. No observation data is uploaded or written into a URL. Treat exported reports as copies of your data.
+
+A local capture is never silently replaced by a corrected trace. **Try cache example** starts a separate run and **Back to file** returns to the capture. Only exact matches, one-step holds and a verified 1× → 4× lung routing substitution have a corresponding lab action. A text-only change, unknown source, future sample or larger time shift stays inspectable without inventing a cause or offering an approximate replay.
+
 ## Use the verifier in a build
 
 Run from the checkout with Node.js 22 or newer. The CLI uses the bundled recordings and the same [comparison code](../web/organ-data.js) as the browser. It needs no install, device or API key.
@@ -103,7 +148,7 @@ Capture the primary readout at the point where your UI binds it. Supply the requ
 }
 ```
 
-Supply 1–10,000 observations per file. The signal is `heart`, `brain/low`, `brain/high`, `lungs/symmetric` or `lungs/obstructed`. The requested time must belong to that signal's recorded grid. The verifier independently resolves the expected worker PID, waveform SHA-256, zero-based index within the window, timestamp, full-precision value and one-decimal text. There is no fault flag in this file.
+Supply 1–10,000 observations per UTF-8 JSON file, up to 8 MiB. The signal is `heart`, `brain/low`, `brain/high`, `lungs/symmetric` or `lungs/obstructed`. The requested time must belong to that signal's recorded grid. The verifier independently resolves the expected worker PID, waveform SHA-256, zero-based index within the window, timestamp, full-precision value and one-decimal text. There is no fault flag in this file.
 
 The browser captures visible panels only. A phone or expanded panel may yield a single observation. This checks the software presentation boundary. It cannot verify physical display scan-out or prove a submitted observation was captured by a particular machine.
 

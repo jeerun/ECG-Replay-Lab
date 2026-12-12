@@ -33,3 +33,9 @@ https://github.com/jeerun/ECG-Replay-Lab
 
 All studies use synthetic inputs for software testing. This project is
 not a medical device. See LICENSE and the repository for credits.
+
+In the current Actions artifact, open trace/Trace-report.html offline.
+Request 10 shows a four-millisecond delay. Next mismatch selects a different
+lung worker at the same time. Choose Replay in lab and Restore routing, then
+Back to trace. Try cache example compares three cache keys. The trace folder
+also contains the independent Python captures and the Node JUnit results.

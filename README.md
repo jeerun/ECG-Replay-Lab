@@ -4,7 +4,7 @@
 
 **Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
 
-**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Debug a host cache](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
@@ -15,6 +15,12 @@
 3. Try [Circulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) and choose **Follow pulse**. The same aortic waveform drives two QNX workers. Their simulated pressure peaks follow the aortic peak by 92 and 232 ms.
 
 **[What if the time and exact value both match?](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing)** Choose **Restore routing**. The right lung still reads 299.126057 mL at 540 ms. The source is now the requested QNX worker. **Play breath** compares both runs and **Save readout** exports a single binding for independent verification. [Reproduce all 251 swaps](docs/ORGAN-REPLAY.md#swap-the-worker-at-the-same-time)
+
+### Which cache key would you ship?
+
+[Try the trace inspector](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace). A host widget reuses its last sample when its cache key stays the same. **Text only** leaves three incorrect bindings under 48 apparently correct labels. **Text + time** fixes the two stale rows. The remaining failure changes the QNX process at the same moment. **Sample identity** verifies all 48 requests.
+
+Choose **Next mismatch** and **Replay in lab** to reproduce the selected binding. Open your own readouts JSON locally, isolate one request, or send a teammate a self-contained HTML report. The [CI workflow](.github/workflows/replay-examples.yml) runs an independent [Python widget](tools/host_cache_example.py) and checks the browser's bindings and JUnit output offline. [Reproduce this experiment](docs/ORGAN-REPLAY.md#debug-a-host-cache)
 
 **Take the 3D lab offline.** Select **Save offline lab** on the [judge site](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) and open the downloaded HTML in a recent desktop browser. It reopens the selected sample, test settings and fault. [Build the same file locally](docs/ORGAN-REPLAY.md#take-the-lab-offline)
 

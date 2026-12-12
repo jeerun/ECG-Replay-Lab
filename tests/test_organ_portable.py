@@ -24,6 +24,7 @@ class PortableReplay(unittest.TestCase):
         self.assertIn(f"script-src 'sha256-{digest}' blob:; connect-src blob:;", self.page)
         self.assertIn(hashlib.sha256(self.archive).hexdigest(), loader)
         self.assertEqual(self.page.count('data-offline-start=""'), 1)
+        self.assertEqual(self.page.count('<script id="host-trace" type="application/octet-stream" data-digest=""></script>'), 1)
         self.assertNotIn('src="http', self.page)
         self.assertNotIn('src="/', self.page)
         self.assertNotIn('href="/', self.page)
@@ -50,7 +51,8 @@ class PortableReplay(unittest.TestCase):
             self.assertIsNone(pack.MODULE.search(code))
             loaded.add(name)
         self.assertTrue({"organ-lab.js", "organ-circuit.js", "organ-scan.js",
-                         "three.module.js", "lung-scene.js"}.issubset(loaded))
+                         "organ-trace.js", "organ-inspector.js", "three.module.js",
+                         "lung-scene.js"}.issubset(loaded))
         self.assertNotIn("replay-api-transport.js", loaded)
 
 

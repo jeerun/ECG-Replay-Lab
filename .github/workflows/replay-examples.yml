@@ -41,7 +41,13 @@ jobs:
           python3 tools/build_organ_offline.py
           cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/organ-routing.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
-      - name: Upload both offline reports
+      - name: Replay a failed host capture in a disconnected browser
+        shell: bash
+        run: |
+          python3 -m venv build/trace-venv
+          build/trace-venv/bin/python -m pip install --disable-pip-version-check playwright==1.65.3
+          build/trace-venv/bin/python tools/check_trace_browser.py --chrome "$(command -v google-chrome)" --out-dir build/replay-examples/trace | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the checked offline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: replay-examples

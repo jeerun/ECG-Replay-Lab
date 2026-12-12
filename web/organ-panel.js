@@ -102,6 +102,26 @@ export function mountPanel(key,actions){
     drawer.append(el,select);
   }
   document.getElementById("models").append(card);
+  // Borrow the existing canvas for inspection. This keeps the same camera and
+  // WebGL context, even when a phone normally hides two of the three panels.
+  const stage=host.parentElement;
+  let inspection;
+  function previewSample(){
+    if(!inspection)return;
+    const {row,run}=inspection;
+    if(key==="heart")scene?.seek(row.time_ms);
+    else if(key==="lungs")scene?.seek(row,run.preset);
+    else host.dataset.timeMs=String(row.time_ms);
+  }
+  function preview(slot,run,row){
+    if(slot){
+      if(host.parentElement!==slot)slot.append(host);
+      inspection={run,row};
+      previewSample();
+    }else if(inspection){
+      stage.prepend(host);inspection=null;previousIndex=null;
+    }
+  }
   async function mount(data){
     if(key==="heart"){
       const {createPumpHeart}=await import("./pump-heart.js");
@@ -121,10 +141,10 @@ export function mountPanel(key,actions){
       scene.setPlane(Number(section.querySelector("input").value));
       orbit.disabled=false;
     }
-    setLayer(layer);previousIndex=null;
+    setLayer(layer);previousIndex=null;previewSample();
   }
   function update({run,rows,index,sourceIndex,expected,shown}){
-    if(card.hidden){previousIndex=null;return;}
+    if(card.hidden || inspection){previousIndex=null;return;}
     if(previousRows===rows && previousIndex===index && stale===(index!==sourceIndex))return;
     if(previousRows!==rows){
       graph=series(q(".chart"),rows,spec.field,cfg.peer);
@@ -178,5 +198,5 @@ export function mountPanel(key,actions){
       shown:{pid:Number(d.pid),waveform:d.waveform,index:Number(d.row),
         time_ms:Number(d.displayedMs),value:Number(d.value)}}];
   }
-  return {card,show,update,mount,reset,failed,observe,stopOrbit(){if(key==="brain")scene?.setOrbit(false);}};
+  return {card,show,update,mount,reset,failed,observe,preview,stopOrbit(){if(key==="brain")scene?.setOrbit(false);}};
 }

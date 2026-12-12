@@ -28,7 +28,7 @@ ASSETS = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/
 ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
                "/organ-lab.css": ("organ-lab.css", "text/css"),
                "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
-for asset in ("organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
+for asset in ("organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-trace.js", "organ-inspector.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
               "replay-api-transport.js", "replay-question-dialog.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
               "refresh-data.js", "refresh-lab.js", "display-refresh.js",
               "receiver-clock.js", "receiver-clock-data.js", "receiver-anatomy.js",

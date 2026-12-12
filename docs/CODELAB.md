@@ -71,3 +71,9 @@ Open [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/o
 ## Challenge — detect the wrong process when time and value agree
 
 Open [Swap workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing). Save the readout, restore routing and save again under a different name. Predict which two fields differ. Run the commands in the [worker exercise](ORGAN-REPLAY.md#swap-the-worker-at-the-same-time) with Node.js 22 or newer. Verify that the first observation fails even when its timestamp, index, number and text all agree. Explain why checking the left volume alone would test a different display binding.
+
+## Challenge — choose the cache key
+
+[Open the 48-request cache example](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace). Watch the three orange marks. Predict how many will remain if the widget includes sample time in its cache key. Select **Text + time** and open **QNX source rows & CLI**. Which field would distinguish the two rows if the PID were reused on a later run?
+
+Switch to **Sample identity** and confirm all 48 matches. [Run the Python widget and Node checker](ORGAN-REPLAY.md#from-a-failed-job-to-a-portable-report) to share an offline failure with a teammate. As a final check, explain how the same visible text can coexist with three different failures and why a single report cannot establish a physical monitor's refresh time.

@@ -11,6 +11,8 @@ import {
   checkObservations,lungRouting,scanCSV,scanFrames,validState,verifyCase
 } from "../web/organ-data.js";
 
+import {attachTrace,explainRow,hostCache,inspectTrace,observedXML,readTrace} from "../web/organ-trace.js";
+
 const read=name=>readFile(new URL("../evidence/"+name,import.meta.url),"utf8");
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const data=await decodeRecordings(read,hash);
@@ -278,4 +280,125 @@ test("routing campaign and single readout have distinct JUnit verdicts",async t=
   assert.match(bad.stdout,/mismatch in pid, waveform/);
   await writeFile(file,JSON.stringify(audit.matched.trace));
   assert.equal(run("--observed",file).status,0);
+});
+
+test("the three cache keys change the bound source without changing any request or text",()=>{
+  const runs=["text","time","identity"].map(mode=>inspectTrace(data,hostCache(data,mode)));
+  assert.deepEqual(runs.map(r=>r.failures),[[9,22,43],[22],[]]);
+  assert.deepEqual(runs.map(r=>r.hidden),[3,1,0]);
+  assert.deepEqual(runs.map(r=>r.passed),[false,false,true]);
+  const intents=r=>r.trace.observations.map(({signal,requested_ms,text})=>[signal,requested_ms,text]);
+  for(const r of runs){
+    assert.deepEqual(intents(r),intents(runs[0]));
+    assert.equal(r.results.length,48);
+    assert.ok(r.results.every(x=>explainRow(data,x).action));
+    assert.ok(observedXML(r).includes(`tests="48" failures="${r.failures.length}"`));
+  }
+  assert.throws(()=>hostCache(data,"unexpected"));
+  for(const i of runs[0].failures){
+    const r=runs[0].results[i],{key,action}=explainRow(data,r);
+    if(i===22){
+      assert.deepEqual(action,{routing:540});
+      assert.deepEqual(lungRouting(data).swapped.results[27],r);
+    }else{
+      const c=makeCase(data,action.position).checks[key];
+      assert.deepEqual(c.expected,r.expected);
+      assert.deepEqual(c.shown,r.shown);
+      assert.equal(c.shown.value.toFixed(1),r.text);
+    }
+  }
+});
+
+test("a matching source and time never justify an approximate or mislabelled replay",()=>{
+  const normal=observed(),row=hostCache(data,"text").observations[9];
+  const explain=o=>explainRow(data,inspectTrace(data,trace(o)).results[0]);
+  assert.ok(explain(normal).action);
+  for(const o of [{...normal,text:"130.50"},{...normal,requested_ms:400},{...row,requested_ms:408},
+    {...row,shown:{...row.shown,pid:1}},{...row,shown:{...row.shown,waveform:row.shown.waveform.slice(0,-1)+(row.shown.waveform.endsWith("a")?"b":"a")}},
+    {...row,shown:{...row.shown,index:99999}},{...row,shown:{...row.shown,time_ms:404}},
+    {...row,shown:{...row.shown,value:row.shown.value+.000001}}]){
+    assert.equal(explain(o).action,null);
+  }
+  const wrong=hostCache(data,"text").observations[22];
+  assert.equal(explain({...wrong,requested_ms:560}).action,null);
+  const reversed={...wrong,signal:"lungs/symmetric",shown:lungRouting(data).matched.results[27].shown};
+  assert.equal(explain(reversed).action,null);
+});
+
+test("every adjacent stale frame and clean control round trips with its exact five-field binding",()=>{
+  const pairs=scanFrames(data).runs;
+  for(const run of pairs){
+    const signal=run.channel==="heart"?"heart":run.channel+"/"+(run.options.preset||run.options.arm);
+    for(const pair of run.pairs)for(const shown of [pair.expected,pair.shown]){
+      const item={signal,requested_ms:pair.expected.time_ms,shown,text:shown.value.toFixed(1)};
+      const r=inspectTrace(data,trace(item)).results[0];
+      const {action,key}=explainRow(data,r);
+      const replica=makeCase(data,action.position).checks[key];
+      assert.deepEqual(replica.shown,shown);
+      assert.deepEqual(replica.expected,pair.expected);
+      assert.equal(replica.passed,r.passed);
+    }
+  }
+});
+
+test("the last failure in ten thousand records remains addressable",()=>{
+  const rows=Array(9999).fill(observed());
+  rows.push(observed(400));
+  const r=inspectTrace(data,trace(...rows));
+  assert.deepEqual(r.failures,[9999]);
+  assert.match(observedXML(r),/name="heart.10000"><failure/);
+  assert.throws(()=>inspectTrace(data,trace(...rows,observed())));
+});
+
+const template='<html data-offline-start=""><script id="host-trace" type="application/octet-stream" data-digest=""></script></html>';
+const unpack=doc=>doc.match(/data-digest="([0-9a-f]{64})">([A-Za-z0-9+/=]+)<\/script>/).slice(1);
+
+test("a portable trace binds exact selection, observations and recomputed JUnit",async()=>{
+  const r=inspectTrace(data,hostCache(data,"text"));
+  const doc=await attachTrace(template,r,22,hash);
+  const [digest,payload]=unpack(doc);
+  const {report,index}=await readTrace(data,payload,digest,hash);
+  assert.deepEqual(report,r);
+  assert.equal(index,22);
+  assert.equal(hash(payload),digest);
+  await assert.rejects(attachTrace(doc,r,1,hash));
+  await assert.rejects(attachTrace(template,r,-1,hash));
+  await assert.rejects(attachTrace(template,r,48,hash));
+  await assert.rejects(readTrace(data,payload+"A",digest,hash));
+  const raw=JSON.parse(atob(payload));
+  for(const change of [{index:48},{index:1.5},{xml:"a".repeat(64)},{trace:hostCache(data,"identity")}]){
+    const next=btoa(JSON.stringify({...raw,...change}));
+    await assert.rejects(readTrace(data,next,hash(next),hash));
+  }
+});
+
+test("the CLI never overwrites a report or hides a failed readout behind a successful export",async t=>{
+  const dir=await mkdtemp(join(tmpdir(),"ecg-trace-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const file=join(dir,"readouts.json"),xml=join(dir,"result.xml"),lab=join(dir,"lab.html"),html=join(dir,"trace.html");
+  const tool=fileURLToPath(new URL("../tools/check_organ_replay.mjs",import.meta.url));
+  const run=(...args)=>spawnSync(process.execPath,[tool,...args],{cwd:dir,encoding:"utf8"});
+  const input=hostCache(data,"text");
+  await writeFile(file,"\uFEFF"+JSON.stringify(input));
+  await writeFile(lab,template);
+  const args=["--observed",file,"--html",html,"--template",lab];
+  assert.equal(run(...args,"--junit",xml).status,1);
+  const [digest,payload]=unpack(await readFile(html,"utf8"));
+  const {report,index}=await readTrace(data,payload,digest,hash);
+  assert.equal(index,9);
+  assert.deepEqual(report.trace,input);
+  assert.equal(await readFile(xml,"utf8"),observedXML(report));
+  const out=join(dir,"extra.xml");
+  assert.equal(run(...args,"--junit",out).status,2);
+  await assert.rejects(readFile(out));
+  for(const options of [["--template",lab],["--html"],["--html",out,"--junit",out],
+    ["--html",out,"--template",html],["--junit",out,"--junit",xml]]){
+    assert.equal(run("--observed",file,...options).status,2);
+  }
+  assert.equal(run("--scan","--html",out).status,2);
+  await assert.rejects(readFile(out));
+  await writeFile(file,JSON.stringify(hostCache(data,"identity")));
+  assert.equal(run("--observed",file,"--template",lab,"--html",out).status,0);
+  const [ok,p]=unpack(await readFile(out,"utf8"));
+  assert.equal((await readTrace(data,p,ok,hash)).report.passed,true);
 });

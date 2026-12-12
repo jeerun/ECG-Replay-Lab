@@ -2,10 +2,13 @@
 // Reconstruct the exported frame with the recordings in this checkout.
 // Usage: node tools/check_organ_replay.mjs case.json [--junit result.xml]
 import {createHash} from "node:crypto";
-import {readFile,writeFile} from "node:fs/promises";
-import {channels,checkObservations,decodeRecordings,defaults,example,lungRouting,makeCase,scanFrames,verifyCase} from "../web/organ-data.js";
+import {lstat,readFile,writeFile} from "node:fs/promises";
+import {channels,decodeRecordings,defaults,example,lungRouting,makeCase,scanFrames,verifyCase} from "../web/organ-data.js";
 
-const usage="Usage: node tools/check_organ_replay.mjs (case.json | --observed readouts.json | --scan | --routing | --demo heart|lungs|brain|matched) [--junit new-file.xml]";
+import {attachTrace,inspectTrace,maxTraceBytes,observedXML} from "../web/organ-trace.js";
+import {resolve} from "node:path";
+
+const usage="Usage: node tools/check_organ_replay.mjs (case.json | --observed readouts.json | --scan | --routing | --demo heart|lungs|brain|matched) [--junit new-file.xml] [--html report.html [--template lab.html]] (HTML for --observed only)";
 function junit(report){
   const rows=Object.entries(report.checks).map(([key,r])=>{
     const desc=`Expected ${r.expected.time_ms} ms, displayed ${r.shown.time_ms} ms (PID ${r.shown.pid}).`;
@@ -48,20 +51,41 @@ function routingSuite(audit) {
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="Lung routing" tests="2" failures="${controls.filter(([,ok])=>!ok).length}" errors="0">\n${cases.join("\n")}\n</testsuite>\n`;
 }
-function observedSuite(report){
+function logObserved(report){
   let failures=0;
-  const list=report.results.map(({signal,expected,shown,text,mismatches,passed},i)=>{
+  report.results.forEach(({signal,expected,shown,text,mismatches,passed},i)=>{
     const name=signal.replace("/",".")+"."+(i+1);
     const desc=`requested ${expected.time_ms} ms (PID ${expected.pid}), displayed ${shown.time_ms} ms (PID ${shown.pid}), text ${text}`;
-    const fields=mismatches.join(", ");
     if(!passed)failures++;
-    if(i<10 || (!passed && failures<=10))console.log(`${passed?"PASS":"FAIL"} ${name}  ${desc}${passed?"":"  mismatch in "+fields}`);
-    return `  <testcase classname="qnx.host_readout" name="${name}">`+
-      (passed?"":`<failure type="ReadoutMismatch" message="${fields}">${desc}</failure>`)+
-      `<system-out>${desc}. Expected ${expected.value}, displayed ${shown.value}.</system-out></testcase>`;
+    if(i<10 || (!passed && failures<=10))console.log(`${passed?"PASS":"FAIL"} ${name}  ${desc}${passed?"":"  mismatch in "+mismatches.join(", ")}`);
   });
-  console.log(`${list.length-failures}/${list.length} host readouts match. ${failures} ${failures===1?"mismatch":"mismatches"}.`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="Host readouts" tests="${list.length}" failures="${failures}" errors="0">\n${list.join("\n")}\n</testsuite>\n`;
+  const n=report.results.length;
+  console.log(`${n-failures}/${n} host readouts match. ${failures} ${failures===1?"mismatch":"mismatches"}.`);
+}
+
+async function outputs(args,observed){
+  const files=new Map();
+  for(let i=0;i<args.length;i+=2){
+    const option=args[i],value=args[i+1];
+    if((option!=="--junit" && !(observed && ["--html","--template"].includes(option))) ||
+       files.has(option) || !value || value.startsWith("--"))throw Error(usage);
+    files.set(option,value);
+  }
+  const junit=files.get("--junit"),html=files.get("--html"),template=files.get("--template");
+  if(template && !html)throw Error(usage);
+  if(html && junit && resolve(html)===resolve(junit))throw Error("Choose separate HTML and JUnit paths.");
+  for(const file of [html,junit].filter(Boolean)){
+    try{await lstat(file);}
+    catch(error){if(error.code==="ENOENT")continue;throw error;}
+    throw Error("Choose a new output file. Already exists: "+file);
+  }
+  return {junit,html,template};
+}
+
+async function loadLab(template){
+  if(template)return readFile(template,"utf8");
+  try{return await readFile(new URL("../build/ECG-Organ-Replay.html",import.meta.url),"utf8");}
+  catch{throw Error("Build the offline lab first with python tools/build_organ_offline.py or use --template lab.html.");}
 }
 async function main(args) {
   const observed=args[0]==="--observed";
@@ -69,26 +93,33 @@ async function main(args) {
   const demo=args[0]==="--demo";
   const input=demo||observed?args[1]:args[0];
   const rest=args.slice(demo||observed?2:1);
-  if(!input || (!scanning && input.startsWith("--")) || (rest.length && (rest.length!==2 || rest[0]!=="--junit")) ||
+  if(!input || (!scanning && input.startsWith("--")) ||
     (demo && input!=="matched" && !Object.hasOwn(channels,input)))throw Error(usage);
+  const out=await outputs(rest,observed);
   const data=await decodeRecordings(file=>readFile(new URL("../evidence/"+file,import.meta.url),"utf8"),
     text=>createHash("sha256").update(text).digest("hex"));
   if(observed){
-    const report=checkObservations(data,JSON.parse(await readFile(input,"utf8")));
-    const xml=observedSuite(report);
-    if(rest.length)await writeFile(rest[1],xml,{flag:"wx"});
+    const raw=await readFile(input);
+    if(raw.length>maxTraceBytes)throw Error("Choose a readouts file up to 8 MiB.");
+    const report=inspectTrace(data,JSON.parse(raw.toString("utf8").replace(/^\uFEFF/,"")));
+    if(out.html){
+      const html=await attachTrace(await loadLab(out.template),report,report.failures[0]??0);
+      await writeFile(out.html,html,{flag:"wx"});
+    }
+    if(out.junit)await writeFile(out.junit,observedXML(report),{flag:"wx"});
+    logObserved(report);
     return report.passed?0:1;
   }
   if(scanning){
     const routing=input==="--routing";
     const scan=routing?lungRouting(data):scanFrames(data);
     const xml=routing?routingSuite(scan):scanSuite(scan);
-    if(rest.length)await writeFile(rest[1],xml,{flag:"wx"});
+    if(out.junit)await writeFile(out.junit,xml,{flag:"wx"});
     return scan.passed?0:1;
   }
   const report=demo?makeCase(data,input==="matched"?defaults:example(data,defaults,input)):
     verifyCase(data,JSON.parse(await readFile(input,"utf8")));
-  if(rest.length)await writeFile(rest[1],junit(report),{flag:"wx"});
+  if(out.junit)await writeFile(out.junit,junit(report),{flag:"wx"});
   for(const [key,r] of Object.entries(report.checks)){
     const {expected,shown}=r;
     console.log(`${r.passed?"PASS":"FAIL"} ${key}  PID ${shown.pid}  requested ${expected.time_ms} ms  displayed ${shown.time_ms} ms  ${r.age_ms} ms old`);

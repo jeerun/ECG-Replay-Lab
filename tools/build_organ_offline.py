@@ -144,6 +144,7 @@ def render():
     if 'href="/' in page or 'src="/' in page:
         raise ValueError("An offline link still depends on the host")
     page = replace_once(page, "</body>",
+                        '<script id="host-trace" type="application/octet-stream" data-digest=""></script>'
                         '<script id="offline-pack" type="application/octet-stream">' + envelope +
                         "</script>\n<script>" + loader + "</script>\n</body>")
     return page.encode("utf-8")

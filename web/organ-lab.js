@@ -1,5 +1,7 @@
 import {channels,sha256,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
 import {button,mountPanel,pressed} from "./organ-panel.js";
+import {traceInspector} from "./organ-inspector.js";
+import {maxTraceBytes} from "./organ-trace.js";
 import {workerTest} from "./organ-routing.js";
 import {frameScanner} from "./organ-scan.js";
 import {evidencePanel} from "./organ-proof.js";
@@ -14,7 +16,7 @@ if(offline)window.addEventListener("hashchange",()=>location.reload());
 const circuitMode=query.get("view")==="circulation";
 const start=parsePosition(query);
 if(circuitMode)start.fault=null;
-let circuit;
+let circuit,traces;
 let data,state=start,playing=false,raf=0,active=start.fault||"heart",focus=null,wasTested=!!start.fault;
 let pulseStart,breathStart,anchor,speed=Number($("speed").value),revision=0;
 const inspect=evidencePanel(save,circuitMode);
@@ -70,7 +72,7 @@ function currentURL(){
   return url;
 }
 function stamp(){
-  if(!data || playing || $("routing").open)return;
+  if(!data || playing || $("routing").open || $("trace").open)return;
   const url=currentURL();
   history.replaceState(null,"",offline?"#"+url.searchParams:url);
   url.searchParams.delete("fault");
@@ -170,7 +172,82 @@ function setupPanels(){
   narrow.addEventListener("change",ensureTab);
   ensureTab();
 }
-function wire(){
+async function offlineTemplate(){
+  const response=await fetch("/downloads/organ-replay",{redirect:"error",cache:"no-store"});
+  if(!response.ok)throw Error("Download failed");
+  const template=await response.text();
+  if(await sha256(template)!==$("portable").dataset.sha256 || !template.includes('data-offline-start=""'))
+    throw Error("Unexpected offline lab");
+  return template;
+}
+function launchTrace(routing) {
+  const back=$("binding-back"),route=$("routing"),launch=$("trace-launch");
+  traces=traceInspector(data,panels,{
+    download,template:$("portable")?offlineTemplate:null,
+    open:()=>$("trace-file").click(),
+    pause(){pause();panels.brain.stopOrbit();clearMessage();},
+    finish(){
+      launch.querySelector("span").textContent="Back to trace";
+      clearMessage();pause();paint();stamp();
+    },
+    stamp(params){
+      const url=new URL("/organ-lab",currentURL());
+      if(params)url.search=new URLSearchParams(params);
+      history.replaceState(null,"",offline?"#"+(url.searchParams.toString()||"local"):url);
+    },
+    replay(action,key){
+      if(action.routing!==undefined){
+        back.hidden=false;
+        route.addEventListener("close",()=>{back.hidden=true;},{once:true});
+        routing(new URLSearchParams({at:action.routing}));
+        return;
+      }
+      const {position}=action;
+      const clock=channels[key].clock;
+      const setting=key==="lungs"?{preset:position.preset}:key==="brain"?{arm:position.arm}:{};
+      put({...state,...setting,[clock]:position[clock],fault:position.fault},true);
+      choose(key);displayTest();
+      launch.focus({preventScroll:true});
+      $("test").scrollIntoView({block:"nearest"});
+    }
+  });
+  back.onclick=()=>{
+    route.addEventListener("close",traces.launch,{once:true});
+    route.close();
+  };
+  launch.disabled=false;
+}
+async function loadFile(file,readoutsOnly=false){
+  if(!file || !traces)return;
+  pause();panels.brain.stopOrbit();clearMessage();
+  const id=revision;
+  try{
+    if(file.size>maxTraceBytes)throw Error("Choose a JSON file up to 8 MiB.");
+    const payload=JSON.parse((await file.text()).replace(/^\uFEFF/,""));
+    if(id!==revision)return;
+    if(readoutsOnly || payload?.schema==="ecg-organ-observations/v1"){
+      traces.load(payload);
+      return;
+    }
+    if(file.size>64000)throw Error("Invalid test.");
+    const report=verifyCase(data,payload);
+    put(report.position,true);choose(report.position.fault||"heart");displayTest();
+    notify("Verified the saved case against the recorded QNX waveforms.");
+  }catch(error){
+    if(id!==revision)return;
+    const msg=/^(Invalid host observation \d+\.|Choose a JSON file up to 8 MiB\.)$/.test(error.message)?
+      error.message:"Could not verify this "+(readoutsOnly?"file. Choose readouts.json from a host capture.":"test. Choose an unmodified replay or host readouts JSON export.");
+    if(traces.active())traces.error(msg);else notify(msg,true);
+  }
+}
+function visibleReadouts(){
+  return {schema:"ecg-organ-observations/v1",observations:Object.values(panels).flatMap(p=>p.observe(state))};
+}
+function viewCapture(capture){
+  try{traces.load(capture,"Visible panels");}
+  catch{notify("These panels have incomplete readouts. Reload the lab and retry.",true);}
+}
+async function wire(){
   // A direct switch during playback should preserve the sample that is on screen.
   for(const id of ["switch-view",circuitMode?"to-organs":"to-circuit"]){
     $(id).addEventListener("click",()=>{pause();stamp();});
@@ -185,7 +262,11 @@ function wire(){
   $("records").onclick=()=>{
     pause();panels.brain?.stopOrbit();
     if(!circuitMode){
-      const trace={schema:"ecg-organ-observations/v1",observations:Object.values(panels).flatMap(p=>p.observe(state))};
+      const trace=visibleReadouts();
+      $("inspect-visible").onclick=()=>{
+        $("proof").addEventListener("close",()=>viewCapture(trace),{once:true});
+        $("proof").close();
+      };
       const {results}=checkObservations(data,trace);
       const matched=results.filter(r=>r.passed).length;
       $("observation-status").textContent=matched+" of "+results.length+" visible readouts match their requested samples.";
@@ -205,7 +286,42 @@ function wire(){
       else stamp();
     });
     $("test-worker").onclick=()=>{pause();panels.brain.stopOrbit();routing();};
+    launchTrace(routing);
+    $("trace-visible").onclick=()=>viewCapture(visibleReadouts());
+    const traceNode=$("host-trace");
+    if(offline && traceNode && (traceNode.dataset.digest || traceNode.textContent)){
+      try{
+        await traces.restore(traceNode,!query.size || query.has("local"));
+        document.title="Trace report · ECG Replay Lab";
+      }catch{
+        $("error").textContent="The embedded readouts failed verification. Rebuild the report from the original capture.";
+        $("error").hidden=false;
+      }
+    }
     if(query.get("test")==="routing")routing(query);
+    if(query.get("test")==="trace")traces.start(query);
+    for(const id of ["trace-file","case-file"]){
+      $(id).onchange=e=>{
+        const file=e.target.files[0];e.target.value="";
+        loadFile(file,id==="trace-file");
+      };
+    }
+    const dropping=e=>e.dataTransfer?.types.includes("Files");
+    document.addEventListener("dragover",e=>{
+      if(!dropping(e))return;
+      e.preventDefault();e.dataTransfer.dropEffect="copy";
+    });
+    document.addEventListener("drop",e=>{
+      if(!dropping(e))return;
+      e.preventDefault();
+      if(document.querySelector("dialog[open]:not(#trace)"))return;
+      if(e.dataTransfer.files.length!==1){
+        const message="Drop one JSON file at a time.";
+        if(traces.active())traces.error(message);else notify(message,true);
+        return;
+      }
+      loadFile(e.dataTransfer.files[0],traces.active());
+    });
   }
   $("inject").onclick=()=>{
     if(state.fault)put({...state,fault:null},true);
@@ -229,10 +345,7 @@ function wire(){
     const request=revision;
     notify("Preparing the offline lab with the selected samples…");
     try{
-      const response=await fetch("/downloads/organ-replay",{redirect:"error",cache:"no-store"});
-      if(!response.ok)throw Error("Download failed");
-      const template=await response.text(),slot='data-offline-start=""';
-      if(await sha256(template)!==portable.dataset.sha256 || !template.includes(slot))throw Error("Unexpected offline lab");
+      const template=await offlineTemplate(),slot='data-offline-start=""';
       const file=template.replace(slot,'data-offline-start="'+encodeURIComponent(position)+'"');
       download(file,"ECG-Organ-Replay.html","text/html;charset=utf-8");
       if(request===revision)notify("Open ECG-Organ-Replay.html offline to replay the saved samples and settings.");
@@ -241,21 +354,6 @@ function wire(){
     }finally{portable.disabled=false;}
   };
   $("open").onclick=()=>{pause();$("case-file").click();};
-  $("case-file").onchange=async e=>{
-    const file=e.target.files[0];e.target.value="";
-    if(!file)return;
-    clearMessage();
-    const id=++revision;
-    try{
-      if(file.size>64000)throw Error("Use an exported Organ replay JSON file.");
-      const report=verifyCase(data,JSON.parse(await file.text()));
-      if(id!==revision)return;
-      put(report.position,true);choose(report.position.fault||"heart");
-      notify("Verified the saved case against the recorded QNX waveforms.");
-    }catch{
-      if(id===revision)notify("Could not verify this test. Choose an unmodified Organ replay JSON export.",true);
-    }
-  };
   document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();panels.brain?.stopOrbit();}});
   window.addEventListener("pagehide",pause);
   reduced.addEventListener("change",()=>{if(reduced.matches){pause();panels.brain?.stopOrbit();}});
@@ -274,7 +372,7 @@ async function boot(){
     document.querySelector(".clock-note").hidden=true;
     document.querySelector("h1").textContent="Heart to brain";
     document.title="Circulation · ECG Replay Lab";
-    $("test").hidden=true;$("open").hidden=true;
+    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";
@@ -291,7 +389,7 @@ async function boot(){
       frame(ms){state.beat=ms;paint();},stop:stamp
     });
   }else setupPanels();
-  wire();
+  await wire();
   for(const node of pending)node.disabled=false;
   if(circuitMode)circuit.update(state);
   if(circuitMode||offline||query.size)stamp();

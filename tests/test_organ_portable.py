@@ -29,6 +29,8 @@ class PortableReplay(unittest.TestCase):
         self.assertNotIn('src="/', self.page)
         self.assertNotIn('href="/', self.page)
 
+        self.assertEqual(self.page.count('<script id="experiment" type="application/octet-stream" data-digest=""></script>'), 1)
+
     def test_recordings_match_the_checkout_and_all_credit_files_travel(self):
         files = self.bundle["files"]
         self.assertEqual(set(files), set(pack.DATA))
@@ -52,6 +54,8 @@ class PortableReplay(unittest.TestCase):
             loaded.add(name)
         self.assertTrue({"organ-lab.js", "organ-circuit.js", "organ-scan.js",
                          "organ-trace.js", "organ-inspector.js", "three.module.js",
+                         "organ-bit.js", "organ-bit-data.js", "organ-experiment.js",
+                         "organ-recovery.js", "organ-recovery-data.js",
                          "lung-scene.js"}.issubset(loaded))
         self.assertNotIn("replay-api-transport.js", loaded)
 

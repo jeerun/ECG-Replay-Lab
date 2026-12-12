@@ -4,3 +4,5 @@ evidence/paired-ci.junit.xml text eol=lf
 evidence/qnx-repeat-comparison.json text eol=lf
 evidence/replay-comparison.svg text eol=lf
 web/lung-surfaces.bin binary
+evidence/qnx-one-bit.json text eol=lf
+evidence/qnx-recovery.json text eol=lf

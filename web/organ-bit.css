@@ -1,0 +1,203 @@
+#bit-launch{margin-left:auto;min-height:32px;background:#112731;color:#abeadc;border-color:#335756}
+#bit-launch:hover{background:#193d41}
+#bit-launch:not([hidden])+#trace-launch{margin-left:-28px}
+@media(max-width:1120px){
+ header{gap:16px}header nav{gap:16px}
+ #bit-launch:not([hidden])+#trace-launch{margin-left:-9px}
+ #trace-launch:not([hidden])+.repo{margin-left:0}
+}
+@media(max-width:980px){
+ #bit-launch,#trace-launch{font-size:12px;padding-inline:8px}
+ #bit-launch svg,#trace-launch svg{display:none}
+}
+@media(max-width:860px){
+ header{flex-wrap:wrap;gap:6px;padding-top:7px}
+ header nav{order:3;width:100%;gap:14px}
+ header nav a,.repo{min-height:29px;font-size:12px}
+ #bit-launch:not([hidden])+#trace-launch{margin-left:0}
+ #trace-launch:not([hidden])+.repo{margin-left:8px}
+}
+@media(max-width:500px){
+ #bit-launch,#trace-launch{min-height:31px;font-size:12px;padding-inline:7px}
+ #trace-launch:not([hidden])+.repo{display:none}
+}
+@media(max-width:385px){
+ #bit-launch,#trace-launch{font-size:11px;padding-inline:4px}
+ header{gap:6px 4px}header nav{gap:10px}header nav a{font-size:11px}
+ .brand{font-size:14px}.brand img{width:25px;height:25px;margin-right:5px}
+}
+#bit{--first:#73d8f6;--last:#ffb67e;--well:#071720;--result:var(--mint);width:min(1070px,96%);max-height:96dvh;background:#0c1b25}
+#bit[data-result=fail]{--result:var(--error)}
+#bit .proof-title{z-index:3;padding:12px 20px;gap:12px}
+#bit-title:focus{outline:none}
+#bit-origin{font-size:13px;color:#b6cfda;border-left:1px solid #426271;padding-left:12px}
+#bit-open,#bit-example{min-height:32px;margin-left:auto}
+#bit-example:not([hidden])+#bit-open{margin-left:0}
+#bit .proof-body{padding:16px 21px 13px}
+#bit-message{color:var(--mint)}
+#bit-message.bad{color:var(--error)}
+#bit p{font-size:13px;color:#b5cbd6}
+#bit .bit-switch,#bit-variants,.bit-meta,.bit-code,.bit-bytes,.bit-run,.bit-view-tools,.bit-measure,.bit-playback,.bit-outcome,.bit-footer,.bit-exports,.bit-source-tools,.bit-axis{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bit-switch strong{font-size:17px;font-weight:600;letter-spacing:-.02em}
+#bit-variants{gap:3px;border:1px solid var(--line);border-radius:7px;padding:3px;background:var(--well)}
+#bit-variants button{border:0;min-height:31px;background:transparent;padding-inline:12px;color:#c4d9e3;font-size:13px}
+#bit-variants button:hover{color:white;background:#15303a}
+#bit-variants button[aria-pressed=true]{background:#1b424a;color:#96f2df}
+.bit-code{margin:12px 0;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:10px 15px;gap:20px}
+.bit-meta{font-size:12px;color:var(--dim);justify-content:flex-start;gap:15px;margin-bottom:5px}
+#bit-fileline{font-family:var(--mono)}
+#bit-impact{color:var(--mint)}
+.bit-code code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 var(--mono);color:#dbebef}
+.bit-code code:before{content:"A";margin-right:15px;font:600 13px var(--mono);color:var(--first)}
+#bit-source-new:before{content:"B";color:var(--last)}
+.bit-code mark{border-radius:2px;font-weight:bold;background:#245268;color:#cfedff;box-shadow:0 0 0 1px #6ac5eb80}
+#bit-source-new mark,#bit-binary-new mark{background:#693e23;color:#ffdeb5;box-shadow:0 0 0 1px #ffb67e90}
+.bit-bytes{display:grid;gap:2px;flex:none;border-left:1px solid var(--line);padding:3px 5%}
+.bit-bytes span{font:16px/1.5 var(--mono);letter-spacing:.21em;white-space:nowrap;color:#c3d7e2}
+.bit-bytes span:before{content:"‘" attr(data-byte) "’";letter-spacing:0;color:var(--first);margin-right:24px}
+#bit-binary-new:before{color:var(--last)}
+.bit-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:12px}
+.bit-pair,.bit-chart{background:var(--well);border:1px solid var(--line);border-radius:8px;min-width:0;overflow:hidden}
+.bit-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto}
+.bit-lung{min-width:0;display:grid;grid-template-rows:auto 1fr auto;padding:10px 12px 3px;gap:3px;background:radial-gradient(ellipse at 50% 57%,#143743,transparent 75%);color:var(--first)}
+.bit-lung+.bit-lung{border-left:1px solid var(--line);color:var(--last)}
+.bit-run{font-size:13px}
+.bit-run span{font:12px var(--mono);color:#adc2cb}
+#bit-first,#bit-last{position:relative;width:100%;min-height:clamp(130px,18vh,184px)}
+.bit-lung canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.bit-lung canvas:active{cursor:grabbing}
+#bit-a,#bit-b{text-align:center;font:600 19px/1.15 var(--mono);letter-spacing:-.05em}
+.bit-view-tools{grid-column:1/-1;justify-content:center;position:relative;padding:6px 31px;font-size:12px;text-align:center;min-height:31px;color:#a5bfcb}
+#bit-reset{position:absolute;right:4px;bottom:3px;min-height:25px;width:25px;background:transparent;border:0;color:var(--dim)}
+#bit-reset:hover{color:white}
+.bit-chart{display:flex;flex-direction:column;padding:12px 15px}
+#bit-signal{font-size:15px;margin:0;font-weight:580}
+#bit-gap{font:600 16px var(--mono);color:var(--result)}
+#bit-chart-body{margin-top:11px;display:grid;grid-template-columns:39px minmax(0,1fr);flex:1;min-height:116px}
+.bit-scale{display:flex;flex-direction:column;justify-content:space-between;text-align:right;padding-right:8px}
+.bit-scale,.bit-axis{font:12px var(--mono);color:#9db8c6}
+.bit-curve{position:relative;min-width:0}
+#bit-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#bit-svg .mesh{stroke:#203943;vector-effect:non-scaling-stroke}
+.bit-axis{margin:3px -5px 8px 32px}
+.bit-playback button{color:var(--mint);min-height:32px;font-size:13px;padding:0 11px;gap:5px}
+.bit-playback button:disabled{color:var(--dim)}
+#bit-play{min-width:118px}
+#bit-time{font:600 14px var(--mono)}
+.bit-outcome{justify-content:flex-start;gap:18px;margin:14px 0 9px;font-size:13px;color:#c3d7e0}
+#bit-verdict{font-size:17px;letter-spacing:-.03em;font-weight:630;color:var(--result)}
+#bit-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#bit-fields button{background:#10232e;border-color:var(--line);padding:8px 12px;align-items:start;flex-direction:column;gap:4px}
+#bit-fields button[aria-pressed=true]{border-color:#86cdd7;background:#193844}
+#bit-fields button:hover{border-color:#578d9d}
+#bit-fields b{font:12px var(--mono);color:var(--mint);white-space:nowrap}
+#bit-fields button.different b{color:var(--error)}
+.bit-footer{margin-top:12px;padding-top:9px;border-top:1px solid var(--line);align-items:start}
+#bit-proof{margin:0;flex:1;min-width:0}
+#bit-proof[open]{order:2;flex:100%}
+.bit-footer:has([open]){flex-wrap:wrap;justify-content:flex-end}
+.bit-exports button,.bit-source-tools button{min-height:32px;font-size:13px}
+.bit-source-tools{flex-wrap:wrap;justify-content:flex-start;margin-block:12px}
+#bit-match{color:var(--mint)}
+#bit-address{width:100%;font:13px var(--mono);padding:10px}
+#bit p.bit-hint{font-size:12px;color:var(--dim);margin-top:2px}
+@media(min-width:821px) and (max-height:760px){
+ #bit .proof-body{padding-block:10px}
+ #bit .proof-title{padding-block:8px}
+ .bit-code{margin-block:8px;padding-block:7px}
+ .bit-outcome,.bit-footer{margin-top:8px}
+ #bit-first,#bit-last{min-height:124px}
+}
+@media(max-width:980px){
+ .bit-grid{gap:8px}
+ #bit .proof-body{padding:12px}
+ .bit-run span{font-size:11px}
+ .bit-lung{padding-inline:7px}
+ .bit-code{padding-inline:10px;gap:8px}
+ .bit-bytes{padding-inline:4%}
+ #bit-fields button{padding-inline:9px}
+ #bit-open,#bit-example,#bit-variants button{padding-inline:8px}
+}
+@media(max-width:820px){
+ #bit{width:min(685px,97%);max-height:97dvh}
+ .bit-grid{grid-template-columns:1fr}
+ .bit-switch{flex-wrap:wrap}
+ #bit .bit-switch p{display:none}
+ #bit-variants{width:100%}
+ #bit-variants button{flex:1;padding-inline:3px}
+ #bit-first,#bit-last{min-height:140px}
+ .bit-outcome{display:block}
+ #bit-verdict{display:block}
+ #bit-fields{gap:5px}
+ #bit-fields button{padding:7px;font-size:12px;text-align:left}
+ #bit-fields b{font-size:11px}
+ .bit-code code{font-size:12px}
+ .bit-bytes{padding-inline:2%}.bit-bytes span{font-size:14px}
+ .bit-bytes span:before{margin-right:8px}
+ #bit .proof-title{gap:8px;padding:9px 12px;flex-wrap:wrap}
+ #bit-origin{font-size:12px;padding-left:8px}
+}
+@media(max-width:600px){
+ #bit .proof-body{padding:10px}
+ #bit-origin{order:5;width:100%;border:0;padding:0}
+ #bit-title{font-size:17px}
+ #bit-example,#bit-open{padding-inline:6px;font-size:12px}
+ #bit-content .bit-switch strong{font-size:15px}
+ #bit-variants button{font-size:12px;min-height:34px}
+ .bit-code{display:block;margin:8px 0;padding:8px 10px}
+ .bit-meta{justify-content:space-between;margin-bottom:3px}
+ .bit-bytes{display:flex;padding:6px 0 0;border:0;border-top:1px solid var(--line);margin-top:6px}
+ .bit-bytes span{font-size:13px;letter-spacing:.09em}
+ .bit-code code{font-size:11px;letter-spacing:-.035em}
+ .bit-code code:before{font-size:11px;margin-right:6px}
+ .bit-pair{gap:0}
+ .bit-run{flex-direction:column;gap:2px;font-size:12px}
+ .bit-lung{padding:7px 4px 2px}
+ #bit-first,#bit-last{min-height:118px}
+ #bit-a,#bit-b{font-size:16px}
+ .bit-view-tools{font-size:11px;min-height:25px;padding-block:4px}
+ .bit-chart{padding:8px 12px}
+ #bit-signal,#bit-gap{font-size:13px}
+ #bit-chart-body{margin-top:7px;min-height:89px;grid-template-columns:33px minmax(0,1fr)}
+ .bit-axis{margin:1px -5px 6px 27px}
+ .bit-scale,.bit-axis{font-size:11px}
+ .bit-playback button{font-size:12px;padding-inline:7px}
+ #bit-play{min-width:100px}
+ #bit-time{font-size:13px}
+ .bit-outcome{margin:9px 0 6px;font-size:12px}
+ #bit-verdict{font-size:15px}
+ #bit-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #bit-fields button:last-child{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+ .bit-footer{flex-wrap:wrap;gap:3px;padding-top:2px;margin-top:7px}
+ #bit-proof{flex:100%}
+ #bit .bit-exports{width:100%;gap:5px}
+ #bit .bit-exports button{font-size:12px;padding-inline:7px;flex:1;gap:4px}
+ #bit p.bit-hint{margin-top:8px}
+ #bit-proof pre,#bit-proof dd{font-size:11px}
+}
+@media(max-width:385px){
+ #bit .proof-title{padding:8px;gap:6px}
+ #bit-title{font-size:15px}
+ #bit-example,#bit-open{font-size:11px;padding-inline:4px}
+ #bit .proof-body{padding:7px}
+ #bit-variants button{font-size:11px}
+ .bit-code{padding:6px}
+ .bit-bytes span{font-size:12px}
+ .bit-code code{font-size:10px}
+ #bit-first,#bit-last{min-height:108px}
+ .bit-playback{gap:4px}
+ #bit-play{min-width:89px}
+ #bit .bit-playback button{font-size:11px;padding-inline:5px}
+ #bit .bit-exports button svg{display:none}
+ #bit-gap{font-size:12px}
+}
+
+@media(max-width:730px){
+ #bit .bit-footer{flex-wrap:wrap;gap:3px}
+ #bit-proof{flex:100%}
+ #bit .bit-exports{width:100%}
+ #bit .bit-exports button{flex:auto;gap:4px}
+}
+@media(max-width:510px){
+ #bit .bit-exports{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+}

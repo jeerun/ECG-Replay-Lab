@@ -31,7 +31,7 @@ function geometries(buffer) {
 function material(index) {
   const tissue=index<5,airway=index<7 && !tissue;
   return new THREE.ShaderMaterial({
-    uniforms:{inside:{value:true},inflation:{value:0},color:{value:index%3*.055},travel:{value:0},strength:{value:0}},
+    uniforms:{inside:{value:true},difference:{value:0},inflation:{value:0},color:{value:index%3*.055},travel:{value:0},strength:{value:0}},
     defines:{TISSUE:Number(tissue),BRONCHUS:Number(airway),CARTILAGE:Number(index===8)},
     vertexShader:`
       uniform bool inside;
@@ -59,6 +59,7 @@ function material(index) {
       varying vec3 p;
       uniform bool inside;
       uniform float color;
+      uniform float difference;
       uniform float travel;
       uniform float strength;
       void main(){
@@ -78,7 +79,10 @@ function material(index) {
             c=mix(vec3(.29,.115,.14),vec3(.97,.65,.59),.11+a*.61+b*.32+color+variation);
             c+=vec3(.35,.37,.42)*rim+vec3(.18,.19,.21)*sheen;
           }
-          gl_FragColor=vec4(c,1.);
+          // Optional comparison tint. Geometry is driven solely by the recorded volumes.
+          vec3 warm=mix(vec3(.15,.055,.04),vec3(1.,.64,.32),.13+.62*a+.26*b+variation);
+          warm+=vec3(.42,.30,.19)*rim+vec3(.18,.13,.12)*sheen;
+          gl_FragColor=vec4(mix(c,warm,difference),1.);
         #else
           vec3 light=vec3(.96,.89,.75);
           vec3 dark=vec3(.38,.29,.27);
@@ -100,7 +104,8 @@ function material(index) {
   });
 }
 
-export async function mountLungs(host) {
+export async function mountLungs(host,onView) {
+  let mirroring=false,difference=0;
   let canvas=document.createElement("canvas"),webgl;
   let row,preset,inside=true,closed=false,raf=0,orbit,scene,camera,drawLungs;
   const meshes=[];
@@ -121,6 +126,7 @@ export async function mountLungs(host) {
         const side=(i<2 || i===5)?"left":"right";
         const volume=row[side+"_ml"];
         u.inflation.value=(volume-160)/350;
+        u.difference.value=side==="left"?difference:0;
         u.travel.value=volume*.075;
         u.strength.value=Math.min(1,Math.abs(row[side+"_ml_s"])/200);
       }
@@ -169,7 +175,10 @@ export async function mountLungs(host) {
     }
     orbit=new OrbitControls(camera,canvas);
     orbit.enablePan=false;orbit.minZoom=.7;orbit.maxZoom=3;orbit.rotateSpeed=.64;
-    orbit.addEventListener("change",schedule);
+    orbit.addEventListener("change",()=>{
+      schedule();
+      if(onView && !mirroring)onView(camera.position,camera.zoom);
+    });
     reset();
     canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();void fallback();});
     host.replaceChildren(canvas);
@@ -180,7 +189,16 @@ export async function mountLungs(host) {
   return {
     reset,
     showAirways(active){inside=active;schedule();},
-    seek(sample,model){row=sample;preset=model;host.dataset.timeMs=String(row.time_ms);schedule();},
+    setView(position,zoom){
+      if(!orbit)return;
+      mirroring=true;
+      camera.position.copy(position);camera.zoom=zoom;camera.updateProjectionMatrix();
+      orbit.update();schedule();mirroring=false;
+    },
+    seek(sample,model,tint=0){
+      row=sample;preset=model;difference=tint;
+      host.dataset.timeMs=String(row.time_ms);schedule();
+    },
     dispose(){closed=true;observer.disconnect();cancelAnimationFrame(raf);orbit?.dispose();
       for(const m of meshes){m.geometry.dispose();m.material.dispose();}webgl?.dispose();canvas.remove();}
   };

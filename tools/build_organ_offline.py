@@ -17,7 +17,7 @@ SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
     "circulation-deep.json", "lung-surfaces.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -124,7 +124,7 @@ def render():
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
@@ -144,6 +144,7 @@ def render():
     if 'href="/' in page or 'src="/' in page:
         raise ValueError("An offline link still depends on the host")
     page = replace_once(page, "</body>",
+                        '<script id="experiment" type="application/octet-stream" data-digest=""></script>'
                         '<script id="host-trace" type="application/octet-stream" data-digest=""></script>'
                         '<script id="offline-pack" type="application/octet-stream">' + envelope +
                         "</script>\n<script>" + loader + "</script>\n</body>")

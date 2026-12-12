@@ -50,18 +50,30 @@ def expected_compartment(time_ms, resistance):
 def decode(raw, preset, elapsed_ns, mode):
     require(preset in PRESETS and mode in ("recorded", "live") and type(elapsed_ns) is int and 0 < elapsed_ns < 2**53,
             "Invalid ventilation acquisition metadata.")
+    left_r = 32 if preset == "obstructed" else 8
+    samples, receipt = _parse_waveform(raw, preset, model_bytes(), left_r)
+    receipt["host_elapsed_ns"] = elapsed_ns
+    return {"schema":"ecg-ventilation/v1", "mode":mode, "backend":"qnx", "preset":preset,
+            "sample_ms":SAMPLE_MS, "period_ms":PERIOD_MS, "inspiration_ms":INSPIRATION_MS,
+            "settings":{"peep_cmh2o":PEEP, "drive_cmh2o":DRIVE,
+                        "left_compliance_l_cmh2o":COMPLIANCE, "right_compliance_l_cmh2o":COMPLIANCE,
+                        "left_resistance_cmh2o_s_l":left_r, "right_resistance_cmh2o_s_l":8},
+            "samples":samples, "stdout":raw.decode("ascii"), "receipt":receipt}
+
+
+def _parse_waveform(raw, preset, source, left_r):
+    """Check guest output against a fixed model without inventing transport metadata."""
     require(len(raw) < 40_000 and raw.endswith(b"\n") and b"\r" not in raw, "Invalid ventilation output framing.")
     lines = raw.decode("ascii").splitlines()
     count = PERIOD_MS // SAMPLE_MS + 1
     require(len(lines) == 4 + count, "Incomplete ventilation breath.")
     identity = re.fullmatch(r"VENTILATION1 (symmetric|obstructed) ([1-9][0-9]{0,9})", lines[0])
     system = re.fullmatch(r"SYSTEM (QNX 8\.0\.0 [a-zA-Z0-9_-]{1,32})", lines[1])
-    model_hash = sha256(model_bytes()).hexdigest()
+    model_hash = sha256(source).hexdigest()
     interpreter = re.fullmatch(r"INTERPRETER ([0-9a-f]{64})", lines[3])
     require(identity and identity[1] == preset and int(identity[2]) < 2**31 and system and
             lines[2] == "SOURCE " + model_hash and interpreter,
             "Guest identity, model source, or ventilation protocol differs.")
-    left_r = 32 if preset == "obstructed" else 8
     samples = []
     for i, line in enumerate(lines[4:]):
         t = i * SAMPLE_MS
@@ -76,15 +88,9 @@ def decode(raw, preset, elapsed_ns, mode):
                 "Guest sample differs from the independent two-compartment RC solution.")
         samples.append({"time_ms":t, **dict(zip(FIELDS, values))})
     waveform = ("\n".join(lines[4:]) + "\n").encode("ascii")
-    return {"schema":"ecg-ventilation/v1", "mode":mode, "backend":"qnx", "preset":preset,
-            "sample_ms":SAMPLE_MS, "period_ms":PERIOD_MS, "inspiration_ms":INSPIRATION_MS,
-            "settings":{"peep_cmh2o":PEEP, "drive_cmh2o":DRIVE,
-                        "left_compliance_l_cmh2o":COMPLIANCE, "right_compliance_l_cmh2o":COMPLIANCE,
-                        "left_resistance_cmh2o_s_l":left_r, "right_resistance_cmh2o_s_l":8},
-            "samples":samples, "stdout":raw.decode("ascii"),
-            "receipt":{"guest_system":system[1], "worker_pid":int(identity[2]), "source_sha256":model_hash,
-                       "interpreter_sha256":interpreter[1], "sample_count":count, "host_elapsed_ns":elapsed_ns,
-                       "waveform_sha256":sha256(waveform).hexdigest(), "stdout_sha256":sha256(raw).hexdigest()}}
+    return samples, {"guest_system":system[1], "worker_pid":int(identity[2]), "source_sha256":model_hash,
+                     "interpreter_sha256":interpreter[1], "sample_count":count,
+                     "waveform_sha256":sha256(waveform).hexdigest(), "stdout_sha256":sha256(raw).hexdigest()}
 
 
 # stdin is the fixed model source. All command text is constant except an allowlisted preset.
@@ -102,6 +108,18 @@ sh -c 'exec "$1" -v preset="$2" -v worker_pid="$$" -v system_name="$3" -v model_
 """
 
 
+def _run_model(ssh, preset, source):
+    """Internal transport for fixed model programs. Never pass user-supplied code."""
+    require(preset in PRESETS, "Unsupported ventilation preset.")
+    started = perf_counter_ns()
+    result = subprocess.run([*ssh, _RUN.replace("PRESET", preset)], input=source,
+                            capture_output=True, timeout=12)
+    elapsed = perf_counter_ns() - started
+    if result.returncode:
+        raise RuntimeError("The QNX ventilation runner failed. Check the guest connection and awk installation.")
+    return result.stdout, elapsed
+
+
 class VentilationTarget:
     def __init__(self, ssh):
         self.ssh = tuple(ssh or ())
@@ -114,14 +132,9 @@ class VentilationTarget:
         if not self.busy.acquire(blocking=False):
             raise RuntimeError("The QNX ventilation runner is busy.")
         try:
-            started = perf_counter_ns()
-            result = subprocess.run([*self.ssh, _RUN.replace("PRESET", preset)], input=model_bytes(),
-                                    capture_output=True, timeout=12)
-            elapsed = perf_counter_ns() - started
-            if result.returncode:
-                raise RuntimeError("The QNX ventilation runner failed. Check the guest connection and awk installation.")
+            stdout, elapsed = _run_model(self.ssh, preset, model_bytes())
             try:
-                return check_reference(decode(result.stdout, preset, elapsed, "live"))
+                return check_reference(decode(stdout, preset, elapsed, "live"))
             except ValueError as error:
                 raise RuntimeError("The QNX ventilation reply failed verification.") from error
         except subprocess.TimeoutExpired:

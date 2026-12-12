@@ -1,4 +1,4 @@
-"""Recheck the independent host cache example in a disconnected browser.
+"""Recheck the host cache and one-bit QNX recordings in a disconnected browser.
 
 CI-only integration check. The product and the Node verifier do not import
 Playwright. Build ECG-Organ-Replay.html first and choose a new output folder.
@@ -50,7 +50,91 @@ def download(page, selector):
     return event.value.path().read_bytes()
 
 
-def browser_check(browser, out):
+def bit_check(page, out):
+    """Compare exported JUnit against the independent Python RC verifier."""
+    folder = out / "one-bit"
+    folder.mkdir()
+    page.locator("#bit-launch").click()
+    expect(page.locator("#bit-time")).to_have_text("700 ms")
+    expect(page.locator("#bit-gap")).to_contain_text("+112.56 mL")
+    expect(page.locator("#bit-last canvas")).to_be_visible()
+    path = folder / "qnx-one-bit.json"
+    path.write_bytes(download(page, "#bit-json"))
+    require(path.read_bytes() == (ROOT / "evidence" / path.name).read_bytes().replace(b"\r\n", b"\n"),
+            "One-bit export differs from the archived transcripts")
+    command = [sys.executable, str(ROOT / "tools/check_qnx_bit.py"), "--verify", str(path)]
+    print("\n### Four QNX workers with the same pressure input\n")
+    print("| Source edit | Failed channels | CLI exit | Browser vs Python JUnit |")
+    print("| --- | ---: | ---: | --- |")
+    for variant, failures in (("changed", 2), ("comment", 0), ("restored", 0)):
+        xml = folder / (variant + ".xml")
+        result = subprocess.run([*command, "--case", variant, "--junit", str(xml)],
+                                capture_output=True, encoding="utf-8")
+        require(result.returncode == int(bool(failures)), result.stdout or result.stderr)
+        page.locator(f'#bit-variants [data-edit="{variant}"]').click()
+        expect(page.locator("#bit-verdict")).to_contain_text("FAIL" if failures else "PASS")
+        require(download(page, "#bit-xml") == xml.read_bytes(), variant + " browser and CLI differ")
+        print(f"| {variant} | {failures} / 5 | {result.returncode} | Match |")
+    page.locator("#bit-file").set_input_files(path)
+    expect(page.locator("#bit-origin")).to_contain_text("Origin unverified")
+    expect(page.locator("#bit-link")).to_be_hidden()
+    page.locator('#bit-fields [data-signal="right_ml"]').click()
+    expect(page.locator("#bit-gap")).to_have_text("Δ 0.00 mL")
+    expect(page.locator("#bit-a")).to_have_text("321.27 mL")
+    expect(page.locator("#bit-b")).to_have_text("321.27 mL")
+    page.set_viewport_size({"width": 320, "height": 640})
+    require(page.locator("#bit").evaluate("el => el.scrollWidth <= el.clientWidth"), "One-bit view overflows")
+
+
+def recovery_check(page, out, node):
+    """Execute both host policies, then reopen the failing CLI artifact offline."""
+    folder = out / "recovery"
+    folder.mkdir()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.locator("#bit-close").click()
+    page.locator("#ipc-launch").click()
+    expect(page.locator("#ipc-alert")).to_have_text("4 ms stale · ESRCH")
+    expect(page.locator("#ipc-value")).to_have_text("130.5")
+    expect(page.locator("#ipc-held")).to_have_text("60 stale / 240")
+    expect(page.locator("#ipc-heart canvas:visible").first).to_be_visible()
+    trace = folder / "QNX.trace.json"
+    (folder / "qnx_recovery.sql").write_bytes((ROOT / "tools/qnx_recovery.sql").read_bytes())
+    report = folder / "Recovery-report.html"
+    print("\n### Host policy after a QNX worker exit or timeout\n")
+    print("| Policy | Stale requests | CLI exit | Offline browser vs CLI |")
+    print("| --- | ---: | ---: | --- |")
+    for policy, failures in (("hold", 60), ("guard", 0)):
+        xml = folder / (policy + ".xml")
+        command = [node, str(ROOT / "tools/check_recovery.mjs"), "--policy", policy, "--junit", str(xml)]
+        if policy == "hold":
+            command.extend(["--trace", str(trace), "--html", str(report), "--template", str(LAB)])
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8")
+        require(result.returncode == int(bool(failures)), result.stdout or result.stderr)
+        page.locator(f'#ipc-policies [data-policy="{policy}"]').click()
+        require(download(page, "#ipc-xml") == xml.read_bytes(), policy + " JUnit mismatch")
+        suite = ElementTree.parse(xml).getroot()
+        require(len(suite.findall("testcase")) == 240 and len(suite.findall("testcase/failure")) == failures,
+                "Unexpected recovery policy results")
+        print(f"| {policy} | {failures} / 240 | {result.returncode} | Match |")
+    require(download(page, "#ipc-trace") == trace.read_bytes(), "Guest trace export differs")
+    expect(page.locator("#ipc-value")).to_have_text("—")
+    old_pid = page.locator("#ipc-worker").inner_text()
+    page.locator("#ipc-next").click()
+    expect(page.locator("#ipc-value")).to_have_text("130.5")
+    require(old_pid != page.locator("#ipc-worker").inner_text(), "The exited worker must be replaced")
+    page.locator('#ipc-cases [data-case="timeout"]').click()
+    expect(page.locator("#ipc-alert")).to_have_text("No sample · ETIMEDOUT")
+    old_pid = page.locator("#ipc-worker").inner_text()
+    page.locator("#ipc-next").click()
+    require(old_pid == page.locator("#ipc-worker").inner_text(), "The timeout worker must survive")
+    page.goto(report.as_uri())
+    expect(page.locator("#ipc-alert")).to_have_text("4 ms stale · ESRCH")
+    require(download(page, "#ipc-xml") == (folder / "hold.xml").read_bytes(), "Recovery report lost a check")
+    page.set_viewport_size({"width": 320, "height": 640})
+    require(page.locator("#ipc").evaluate("el => el.scrollWidth <= el.clientWidth"), "Recovery view overflows")
+
+
+def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
                             viewport={"width": 1366, "height": 768})
@@ -62,7 +146,7 @@ def browser_check(browser, out):
     expect(page.locator("#trace-kind")).to_have_text("Offline report")
     expect(page.locator("#trace-result")).to_have_text("3 mismatches")
     expect(page.locator("#trace-index")).to_have_text("10 / 48")
-    expect(page.locator("#trace-stage #heart-scene canvas").first).to_be_visible()
+    expect(page.locator("#trace-stage #heart-scene canvas:visible").first).to_be_visible()
     expect(page.locator("#trace-reason")).to_have_text("4 ms behind")
     page.locator("#trace-replay").click()
     expect(page.locator("#verdict")).to_have_text("FAIL · 4 ms stale")
@@ -115,6 +199,10 @@ def browser_check(browser, out):
     page.locator("#trace-file").set_input_files(out / "text.json")
     expect(page.locator("#trace-index")).to_have_text("10 / 48")
     require(page.locator("#trace").evaluate("el => el.scrollWidth <= el.clientWidth"), "Trace overflows")
+    page.locator("#trace-close").click()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    bit_check(page, out)
+    recovery_check(page, out, node)
     page.close()
     require(not errors, str(errors))
 
@@ -136,11 +224,12 @@ def main():
         browser = pw.chromium.launch(executable_path=args.chrome,
                                      args=["--disable-background-networking", "--enable-unsafe-swiftshader"])
         try:
-            browser_check(browser, out)
+            browser_check(browser, out, node)
         finally:
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")
-    print("Three intentional failures reproduced. All controls passed. No HTTP requests from the page.")
+    print("Open `trace/recovery/Recovery-report.html` to replay the QNX worker exit.")
+    print("All expected failures and controls reproduced without HTTP requests from the page.")
 
 
 if __name__ == "__main__":

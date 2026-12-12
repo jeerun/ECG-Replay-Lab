@@ -62,6 +62,8 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-transit.json") + ":evidence",
         "--add-data", str(ROOT / "native/ventilation.awk") + ":native",
         "--add-data", str(ROOT / "evidence/qnx-ventilation.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-one-bit.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-recovery.json") + ":evidence",
         "--add-data", str(ROOT / "native/queue_probe.c") + ":native",
         "--add-data", str(ROOT / "tools/queue_microscope.mjs") + ":tools",
         "--add-data", str(ROOT / "evidence/queue-probe-target.json") + ":evidence",
@@ -129,12 +131,13 @@ def bundle():
         launcher.parent.mkdir(exist_ok=True)
         launcher.write_text(f'import "../backend/_internal/tools/{script}";\n', encoding="utf-8")
         files.append(launcher)
-    query = APP / "tools/valve_timeline.sql"
-    shutil.copyfile(ROOT / "tools/valve_timeline.sql", query)
-    files.append(query)
+    for name in ("valve_timeline.sql", "qnx_recovery.sql"):
+        query = APP / "tools" / name
+        shutil.copyfile(ROOT / "tools" / name, query)
+        files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
+    for name in ("qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
         files.append(example)
@@ -142,6 +145,12 @@ def bundle():
     instructions.write_text("""ECG Replay Lab
 
 Extract the entire folder, then open ECG Replay Lab.exe.
+
+Open Organ replay on the Dashboard to inspect the recorded QNX experiments.
+Choose QNX recovery, then Mark missing and Retry request. Compare Worker exit with Timeout.
+Trace JSON exports a single run. In Perfetto, open the exported trace and run tools/qnx_recovery.sql.
+One-bit test compares four QNX lung models. Select Restore source to replay the control.
+Both experiments open their own JSON files from examples and can save JUnit for a build.
 
 Open Replay CI inspector on the Dashboard. The host verifies the bundled QNX transcripts and opens the failed no_worse@5840ms check. Select Budget at the same instant to inspect the passing assertion. Use Save replay bundle to hand the selected check, case and JUnit report to another developer. Use Open case to reopen the ZIP offline. From the extracted folder, enforce both gates with:
 .\\backend\\ecg-backend.exe --verify-origin-window .\\examples\\no-worse-5840.replay.zip --comparison-junit result.xml --require-native-pass --require-no-worse-in-band

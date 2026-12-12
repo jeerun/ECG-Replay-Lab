@@ -8,6 +8,15 @@
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
+## Reproduce a failure on your laptop
+
+| Experiment | What to change | What the build catches |
+|---|---|---|
+| [QNX recovery](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=recovery) | Choose **Mark missing**, then **Retry request**. Compare **Worker exit** with **Timeout**. | A stale reading survives all 60 missing replies when the display holds its last sample. The guard hides all 60 and every retry returns the requested row. |
+| [One-bit test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=bit) | Compare the changed constant with **Edit comment** and **Restore source**. | All 251 left volume readings change. A right-only check still passes. Both controls match every sample. |
+
+The browser replays recorded QNX 8.0.0 runs with synthetic inputs. Export JUnit, inspect the original worker output or open a recovery trace in Perfetto. [Run the checks, inspect the evidence or record new data on a QNX guest](docs/QNX-EXPERIMENTS.md).
+
 ## Test the host display
 
 1. Choose **Inject stale frame**. The host requests the aortic peak at 404 ms and displays the preceding sample. **QNX evidence** links the discrepancy to the archived worker output.

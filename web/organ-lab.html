@@ -8,6 +8,8 @@
 <link rel="icon" href="/app-icon.png">
 <link rel="stylesheet" href="/pump-heart.css">
 <link rel="stylesheet" href="/organ-lab.css">
+<link rel="stylesheet" href="/organ-bit.css">
+<link rel="stylesheet" href="/organ-recovery.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -27,6 +29,7 @@
 <header>
   <a class="brand" href="/organ-lab"><img src="/app-icon.png" width="31" height="31" alt="">ECG Replay <b>Lab</b></a>
   <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
+  <button id="bit-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 2 12l6 7m8-14 6 7-6 7M14 3l-4 18"/></svg>One-bit test</button>
   <button id="trace-launch" disabled><svg><use href="#inspect"/></svg><span>Trace inspector</span></button>
   <a class="repo" href="https://github.com/jeerun/ECG-Replay-Lab" rel="noopener noreferrer" target="_blank">Source ↗</a>
 </header>
@@ -37,6 +40,7 @@
       <button id="toggle" class="primary" disabled><svg><use href="#play"/></svg><span>Play</span></button>
       <select id="speed" aria-label="Playback speed" title="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select>
       <button id="reset-views" title="Reset cameras and anatomy layers"><svg><use href="#reset"/></svg>Reset views</button>
+      <button id="ipc-launch" disabled><svg aria-hidden="true"><use href="#pulse"/></svg><span>QNX recovery</span></button>
       <button id="records" disabled><svg><use href="#inspect"/></svg>QNX evidence</button>
     </div>
   </div>
@@ -157,6 +161,209 @@
     <span><a href="/heart-credits">Heart</a><a href="/lung-credits">Lungs</a><a href="/brain-credits">Brain</a><a href="/THREE-LICENSE.txt">Three.js</a></span>
   </footer>
 </main>
+<dialog id="ipc" aria-labelledby="ipc-title">
+  <div class="proof-title">
+    <h2 id="ipc-title" tabindex="-1" autofocus>QNX recovery</h2>
+    <span id="ipc-origin"></span>
+    <button id="ipc-example" hidden>Use example</button>
+    <button id="ipc-open">Open capture</button>
+    <input type="file" id="ipc-file" accept=".json,application/json" hidden>
+    <button id="ipc-close" class="icon" aria-label="Close QNX recovery"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <p id="ipc-status" role="status">Checking guest traces…</p>
+    <div id="ipc-content" hidden>
+      <div class="ipc-switch">
+        <div><h3>What if a worker stops replying?</h3><p>Compare two display policies on the same QNX calls.</p></div>
+        <div id="ipc-cases" role="group" aria-label="Recorded guest scenario">
+          <button data-case="clean">Healthy</button><button data-case="exit">Worker exit</button><button data-case="timeout">Timeout</button>
+        </div>
+      </div>
+      <div class="ipc-stage">
+        <section id="ipc-monitor" aria-label="Host display simulation">
+          <div class="ipc-monitor-title"><span>Aortic pressure</span><span id="ipc-sample"></span></div>
+          <div id="ipc-heart" class="stage"></div>
+          <div id="ipc-readout"><b id="ipc-value"></b> mmHg</div>
+          <div id="ipc-alert" role="status"></div>
+        </section>
+        <section class="ipc-path" aria-label="Recorded QNX message exchange">
+          <div class="ipc-events" role="group" aria-label="Choose the model request">
+            <button data-stage="0"><span>1 · Last good</span><b>400 ms</b></button>
+            <button data-stage="1"><span>2 · Request</span><b>404 ms</b></button>
+            <button data-stage="2"><span>3 · Retry</span><b>404 ms</b></button>
+          </div>
+          <div class="ipc-flow-head"><strong id="ipc-result"></strong><span id="ipc-call-time"></span></div>
+          <div id="ipc-flow" role="img">
+            <div class="ipc-lane"><b>Caller</b><span id="ipc-caller"></span></div>
+            <div class="ipc-lane"><b>Worker</b><span id="ipc-worker"></span></div>
+            <div id="ipc-wire">
+              <svg viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true">
+                <path class="track" d="M0 0H500M0 110H500"/>
+                <path class="out" id="ipc-out" d="M45 0L157 110H343"/>
+                <path id="ipc-return"/>
+              </svg>
+              <i id="ipc-dot" aria-hidden="true"></i>
+            <div id="ipc-send">MsgSend</div><div id="ipc-receive">MsgReceive</div>
+              <div id="ipc-action"></div><div id="ipc-arrive"></div>
+            </div>
+          </div>
+          <p id="ipc-explain"></p>
+          <div class="ipc-controls">
+            <button id="ipc-play"><svg><use href="#play"/></svg><span>Play sequence</span></button>
+            <span id="ipc-step-time"></span>
+            <button class="primary" id="ipc-next"></button>
+          </div>
+        </section>
+      </div>
+      <div id="ipc-policies" role="group" aria-label="Display policy for all runs">
+        <button data-policy="hold"><span>Hold last value</span><b id="ipc-held"></b></button>
+        <button data-policy="guard"><span>Mark missing</span><b id="ipc-guarded"></b></button>
+        <p id="ipc-outcome" role="status"></p>
+      </div>
+      <section class="ipc-runs" aria-label="All recorded invocations">
+        <div class="ipc-run-row">
+          <strong id="ipc-run-label"></strong>
+          <span id="ipc-stat"></span>
+          <button id="ipc-slowest">Slowest</button>
+          <button class="icon back" id="ipc-prev" aria-label="Previous QNX run"><svg><use href="#step"/></svg></button>
+          <button class="icon" id="ipc-forward" aria-label="Next QNX run"><svg><use href="#step"/></svg></button>
+        </div>
+        <div id="ipc-chart">
+          <svg id="ipc-bars" viewBox="0 0 800 57" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input type="range" class="scrub" min="1" step="1" id="ipc-run" aria-label="Select a recorded QNX run">
+        </div>
+        <div class="ipc-chart-key"><span>Request 2 · Send to return</span><span id="ipc-scale"></span></div>
+      </section>
+      <div class="ipc-footer">
+        <details id="ipc-proof">
+          <summary>Inspect QNX clocks, source &amp; CLI</summary>
+          <p id="ipc-identity"></p>
+          <dl id="ipc-clock"></dl>
+          <p id="ipc-receipt"></p>
+          <pre id="ipc-raw"></pre>
+          <p>Row fields are scenario, sequence, model ms, PID, send, receive, worker action, sender return, action, result and pressure. A dash means no reply. The four clock readings are in nanoseconds. The exit marker precedes process termination. The late reply attempt follows the timeout.</p>
+          <div class="ipc-save"><button id="ipc-json">Save capture</button><a target="_blank" rel="noopener noreferrer" href="https://github.com/jeerun/ECG-Replay-Lab/blob/main/native/recovery_target.c">Native C source ↗</a></div>
+          <h3>Check the full capture</h3>
+          <pre id="ipc-command"></pre>
+          <p>Run in the checkout with Node.js 22+. Exit 1 flags a stale presentation. Exit 2 indicates an invalid capture or command. Import the trace JSON in Perfetto to inspect all three scenarios for the selected run.</p>
+          <h3>Record on your own guest</h3>
+          <pre>python tools/capture_qnx_recovery.py --qnx-ssh YOUR_GUEST --runs 30 --out fresh.json</pre>
+          <p>Requires QNX SDP 8 and a trusted QNX 8.0.0 x86pc development guest. The probe starts its own isolated workers. Open the resulting file here. Its contents stay on this device.</p>
+        </details>
+        <div class="ipc-save">
+          <button id="ipc-link">Copy link</button>
+          <button id="ipc-trace"><svg><use href="#down"/></svg>Trace JSON</button>
+          <button id="ipc-xml"><svg><use href="#down"/></svg>JUnit</button>
+          <button id="ipc-report" hidden>Offline report</button>
+        </div>
+      </div>
+      <p id="ipc-notice" role="status" hidden></p>
+      <input id="ipc-address" aria-label="Recovery test link" readonly hidden>
+      <p class="ipc-hint">Recorded QNX IPC · Steps spaced for readability · Synthetic heartbeat · No clinical use</p>
+    </div>
+  </div>
+</dialog>
+<dialog id="bit" aria-labelledby="bit-title">
+  <div class="proof-title">
+    <h2 id="bit-title" tabindex="-1" autofocus>One-bit test</h2>
+    <span id="bit-origin"></span>
+    <button id="bit-example" hidden>Use example</button>
+    <button id="bit-open">Open capture</button>
+    <input type="file" id="bit-file" accept=".json,application/json" hidden>
+    <button class="icon" id="bit-close" aria-label="Close one-bit test"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <p id="bit-message" role="status" hidden></p>
+    <div id="bit-content" hidden>
+      <section class="bit-switch">
+        <div><strong>Which edit changes the output?</strong><p>Same pressure input. Four separate QNX workers.</p></div>
+        <div id="bit-variants" role="group" aria-label="Compare a program with the baseline">
+          <button data-edit="changed">Change 32 → 12</button>
+          <button data-edit="comment">Edit comment</button>
+          <button data-edit="restored">Restore source</button>
+        </div>
+      </section>
+      <section class="bit-code" aria-label="Source comparison">
+        <div>
+          <div class="bit-meta"><span id="bit-fileline"></span><span id="bit-impact"></span></div>
+          <code id="bit-source-old"></code>
+          <code id="bit-source-new"></code>
+        </div>
+        <div class="bit-bytes" id="bit-bytes" aria-label="ASCII byte comparison">
+          <span id="bit-binary-old"></span><span id="bit-binary-new"></span>
+        </div>
+      </section>
+      <div class="bit-grid">
+        <section class="bit-pair" aria-label="Synchronized three-dimensional views of the lung simulation">
+          <div class="bit-lung">
+            <div class="bit-run"><b>Baseline</b><span id="bit-first-pid"></span></div>
+            <div id="bit-first" role="img" aria-label="Baseline lung model"></div>
+            <div id="bit-a"></div>
+          </div>
+          <div class="bit-lung">
+            <div class="bit-run"><b id="bit-kind"></b><span id="bit-last-pid"></span></div>
+            <div id="bit-last" role="img" aria-label="Comparison lung model"></div>
+            <div id="bit-b"></div>
+          </div>
+          <div class="bit-view-tools">
+            <span id="bit-anatomy-note">Drag to rotate both views</span>
+            <button id="bit-reset" class="icon" aria-label="Reset both lung views" title="Reset views"><svg><use href="#reset"/></svg></button>
+          </div>
+        </section>
+        <section class="bit-chart" aria-label="Selected waveform">
+          <div class="bit-measure"><h3 id="bit-signal"></h3><b id="bit-gap"></b></div>
+          <div id="bit-chart-body">
+            <div class="bit-scale"><span id="bit-hi"></span><span id="bit-lo"></span></div>
+            <div class="bit-curve">
+              <svg id="bit-svg" viewBox="0 0 500 140" preserveAspectRatio="none" role="img"></svg>
+              <input class="scrub" type="range" min="0" max="250" step="1" id="bit-scrub" aria-label="Breath sample time">
+            </div>
+          </div>
+          <div class="bit-axis"><span>0 s</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5 s</span></div>
+          <div class="bit-playback">
+            <button id="bit-play"><svg><use href="#play"/></svg><span>Play breath</span></button>
+            <b id="bit-time"></b>
+            <button id="bit-peak">Peak gap</button>
+          </div>
+        </section>
+      </div>
+      <div class="bit-outcome">
+        <strong id="bit-verdict" role="status"></strong>
+        <span id="bit-why"></span>
+      </div>
+      <div id="bit-fields" role="group" aria-label="Plot a signal and inspect how many samples differ"></div>
+      <div class="bit-footer">
+        <details id="bit-proof">
+          <summary>Source, QNX output &amp; CLI</summary>
+          <p id="bit-method"></p>
+          <pre id="bit-rows"></pre>
+          <dl id="bit-hashes"></dl>
+          <div class="bit-source-tools">
+            <button id="bit-source-save">Save program</button>
+            <button id="bit-source-open">Compare my .awk</button>
+            <input type="file" id="bit-awk" accept=".awk,.txt" hidden>
+            <span id="bit-match" role="status"></span>
+          </div>
+          <p>Files stay on this device. Source comparison normalizes CRLF and checks the SHA-256 fingerprint without executing your file.</p>
+          <h3>Reproduce the selected check</h3>
+          <p>Save the capture as <code>qnx-one-bit.json</code>. Run from the repository root. Exit 1 means a waveform changed, 0 means a match and 2 means invalid evidence or a file error.</p>
+          <pre id="bit-command"></pre>
+          <p>The second command checks the expected pattern across all four runs. To collect another set, use a trusted QNX 8.0.0 x86pc SSH host with the same awk interpreter. Open the new JSON here.</p>
+          <pre>python tools/check_qnx_bit.py --capture fresh.json --qnx-ssh YOUR_GUEST</pre>
+        </details>
+        <div class="bit-exports">
+          <button id="bit-link">Copy link</button>
+          <button id="bit-json"><svg><use href="#down"/></svg>Capture</button>
+          <button id="bit-xml"><svg><use href="#down"/></svg>JUnit</button>
+          <button id="bit-report" hidden>Offline report</button>
+        </div>
+      </div>
+      <p id="bit-notice" role="status" hidden></p>
+      <input id="bit-address" aria-label="One-bit test link" readonly hidden>
+      <p class="bit-hint">Recorded synthetic breaths · 20 ms steps · Illustrative anatomy · Software tests only</p>
+    </div>
+  </div>
+</dialog>
 <dialog id="trace" aria-labelledby="trace-title">
   <div class="proof-title">
     <h2 id="trace-title" tabindex="-1" autofocus>Trace inspector</h2>

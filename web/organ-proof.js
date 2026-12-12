@@ -69,7 +69,7 @@ export function evidencePanel(save,curves=false){
     const fingerprints=element("details","");
     fingerprints.append(element("summary","SHA-256 fingerprints"),
       facts([["Waveform",r.waveform_sha256],
-        ...(lung?[["AWK interpreter",r.interpreter_sha256],["Standard output",r.stdout_sha256]]:[["Guest binary",r.guest_elf_sha256],["Aortic input",data.pulse.heart.receipt.waveform_sha256]]),
+        ...(lung?[["AWK source",r.source_sha256],["AWK interpreter",r.interpreter_sha256],["Standard output",r.stdout_sha256]]:[["Guest binary",r.guest_elf_sha256],["Aortic input",data.pulse.heart.receipt.waveform_sha256]]),
         ["Recording",sources[lung?"breath":"pulse"].sha256]]));
     detail.append(fingerprints);
     dialog.scrollTop=0;

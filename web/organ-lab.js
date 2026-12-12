@@ -3,6 +3,9 @@ import {button,mountPanel,pressed} from "./organ-panel.js";
 import {traceInspector} from "./organ-inspector.js";
 import {maxTraceBytes} from "./organ-trace.js";
 import {workerTest} from "./organ-routing.js";
+import {oneBitTest} from "./organ-bit.js";
+import {recoveryTest} from "./organ-recovery.js";
+import {packageExperiment,unpackExperiment} from "./organ-experiment.js";
 import {frameScanner} from "./organ-scan.js";
 import {evidencePanel} from "./organ-proof.js";
 
@@ -16,7 +19,7 @@ if(offline)window.addEventListener("hashchange",()=>location.reload());
 const circuitMode=query.get("view")==="circulation";
 const start=parsePosition(query);
 if(circuitMode)start.fault=null;
-let circuit,traces;
+let circuit,traces,bits,recovery;
 let data,state=start,playing=false,raf=0,active=start.fault||"heart",focus=null,wasTested=!!start.fault;
 let pulseStart,breathStart,anchor,speed=Number($("speed").value),revision=0;
 const inspect=evidencePanel(save,circuitMode);
@@ -71,10 +74,18 @@ function currentURL(){
   if(circuitMode)url.searchParams.set("view","circulation");
   return url;
 }
+let ownHash=location.hash;
+function replaceURL(url){
+  // A dialog close event can arrive after navigation to a new file:// hash.
+  // Leave that navigation intact until the offline reload handler takes over.
+  if(offline && location.hash!==ownHash)return;
+  history.replaceState(null,"",offline?"#"+(url.searchParams.toString()||"local"):url);
+  if(offline)ownHash=location.hash;
+}
 function stamp(){
-  if(!data || playing || $("routing").open || $("trace").open)return;
+  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open)return;
   const url=currentURL();
-  history.replaceState(null,"",offline?"#"+url.searchParams:url);
+  replaceURL(url);
   url.searchParams.delete("fault");
   if(circuitMode)url.searchParams.delete("view");else url.searchParams.set("view","circulation");
   const destination=offline?"#"+url.searchParams:url;
@@ -180,6 +191,23 @@ async function offlineTemplate(){
     throw Error("Unexpected offline lab");
   return template;
 }
+function experimentReport(prefix,selection){
+  const button=$(prefix+"-report"),notice=$(prefix+"-notice");
+  if(!$("portable"))return;
+  button.hidden=false;
+  button.onclick=async()=>{
+    const {study,view}=selection();
+    button.disabled=true;notice.hidden=false;
+    notice.textContent="Preparing the selected experiment and 3D viewer…";
+    try{
+      const file=await packageExperiment(await offlineTemplate(),study,view);
+      download(file,view.test==="bit"?"One-bit-report.html":"Recovery-report.html","text/html;charset=utf-8");
+      notice.textContent="This report includes the capture. Reopen it offline to recheck the selected experiment.";
+    }catch{
+      notice.textContent="Could not verify the offline lab. Reload the original site and retry.";
+    }finally{button.disabled=false;}
+  };
+}
 function launchTrace(routing) {
   const back=$("binding-back"),route=$("routing"),launch=$("trace-launch");
   traces=traceInspector(data,panels,{
@@ -193,7 +221,7 @@ function launchTrace(routing) {
     stamp(params){
       const url=new URL("/organ-lab",currentURL());
       if(params)url.search=new URLSearchParams(params);
-      history.replaceState(null,"",offline?"#"+(url.searchParams.toString()||"local"):url);
+      replaceURL(url);
     },
     replay(action,key){
       if(action.routing!==undefined){
@@ -229,6 +257,8 @@ async function loadFile(file,readoutsOnly=false){
       traces.load(payload);
       return;
     }
+    if(payload?.schema==="ecg-qnx-recovery/v1")return recovery(undefined,file);
+    if(payload?.schema==="ecg-qnx-one-bit/v1")return bits(undefined,file);
     if(file.size>64000)throw Error("Invalid test.");
     const report=verifyCase(data,payload);
     put(report.position,true);choose(report.position.fault||"heart");displayTest();
@@ -282,10 +312,25 @@ async function wire(){
     });
     $("scan").onclick=()=>{pause();panels.brain.stopOrbit();scan(data,state,selected());};
     const routing=workerTest(data,download,currentURL(),url=>{
-      if(url)history.replaceState(null,"",offline?"#"+url.searchParams:url);
+      if(url)replaceURL(url);
       else stamp();
     });
     $("test-worker").onclick=()=>{pause();panels.brain.stopOrbit();routing();};
+    const experiment={
+      download,read:readRecording,experimentReport,
+      pause(){pause();panels.brain.stopOrbit();clearMessage();},
+      locationFor(params){const url=new URL("/organ-lab",currentURL());url.search=params;return url;},
+      stamp(url){
+        if(url===undefined){paint();stamp();return;}
+        const target=url||currentURL();
+        replaceURL(target);
+      }
+    };
+    bits=oneBitTest({...experiment,reference:data.ventilation.obstructed.receipt});
+    recovery=recoveryTest({...experiment,heart:data.pulse.heart,panel:panels.heart});
+    $("ipc-launch").onclick=()=>recovery();
+    $("bit-launch").onclick=()=>bits();
+    $("bit-launch").disabled=false;
     launchTrace(routing);
     $("trace-visible").onclick=()=>viewCapture(visibleReadouts());
     const traceNode=$("host-trace");
@@ -298,6 +343,20 @@ async function wire(){
         $("error").hidden=false;
       }
     }
+    const embedded=$("experiment");
+    if(offline && embedded && (embedded.dataset.digest || embedded.textContent)){
+      try{
+        const {study,view}=await unpackExperiment(data,embedded.textContent,embedded.dataset.digest);
+        const launch=view.test==="bit"?bits:recovery;
+        if(!query.size)await launch(new URLSearchParams(view),null,study);
+        document.title=(view.test==="bit"?"One-bit report":"Recovery report")+" · ECG Replay Lab";
+      }catch{
+        $("error").textContent="Could not verify the embedded QNX experiment. Rebuild it from the original capture.";
+        $("error").hidden=false;
+      }
+    }
+    if(query.get("test")==="recovery")recovery(query);
+    if(query.get("test")==="bit")bits(query);
     if(query.get("test")==="routing")routing(query);
     if(query.get("test")==="trace")traces.start(query);
     for(const id of ["trace-file","case-file"]){
@@ -314,6 +373,11 @@ async function wire(){
     document.addEventListener("drop",e=>{
       if(!dropping(e))return;
       e.preventDefault();
+      if($("bit").open || $("ipc").open){
+        const load=$("bit").open?bits:recovery;
+        if(e.dataTransfer.files.length===1)load(undefined,e.dataTransfer.files[0]);
+        return;
+      }
       if(document.querySelector("dialog[open]:not(#trace)"))return;
       if(e.dataTransfer.files.length!==1){
         const message="Drop one JSON file at a time.";
@@ -361,18 +425,19 @@ async function wire(){
     if(e.key==="Escape" && !document.querySelector("dialog[open]") && focus){focus=null;ensureTab();}
   });
 }
+async function readRecording(name){
+  const r=await fetch("/"+name);
+  if(!r.ok)throw Error("Could not load "+name);
+  return r.text();
+}
 async function boot(){
-  const startRead=decodeRecordings(async name=>{
-    const r=await fetch("/"+name);
-    if(!r.ok)throw Error("Could not load "+name);
-    return r.text();
-  });
+  const startRead=decodeRecordings(readRecording);
   if(circuitMode){
     $("models").hidden=true;$("organ-tabs").hidden=true;
     document.querySelector(".clock-note").hidden=true;
     document.querySelector("h1").textContent="Heart to brain";
     document.title="Circulation · ECG Replay Lab";
-    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;
+    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";

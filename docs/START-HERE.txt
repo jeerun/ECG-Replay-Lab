@@ -34,7 +34,24 @@ https://github.com/jeerun/ECG-Replay-Lab
 All studies use synthetic inputs for software testing. This project is
 not a medical device. See LICENSE and the repository for credits.
 
-In the current Actions artifact, open trace/Trace-report.html offline.
+Two experiments in the current Actions artifact
+
+Open trace/recovery/Recovery-report.html. Compare Hold last value and
+Mark missing, then choose Retry request. Select Timeout and Slowest to
+inspect the longest recorded wait. That folder also contains hold.xml,
+guard.xml and QNX.trace.json for the first run. If you have Perfetto Trace
+Processor, run this in the trace/recovery folder to check both retries.
+
+trace_processor_shell query -f qnx_recovery.sql QNX.trace.json
+
+Open ECG-Organ-Replay.html and select One-bit test. Compare Change 32 → 12
+with Edit comment and Restore source. Check the left and right waveforms.
+The trace/one-bit folder contains the four runs and three JUnit comparisons.
+The two deliberate failures are hold.xml and changed.xml.
+
+Trace inspector
+
+Open trace/Trace-report.html offline.
 Request 10 shows a four-millisecond delay. Next mismatch selects a different
 lung worker at the same time. Choose Replay in lab and Restore routing, then
 Back to trace. Try cache example compares three cache keys. The trace folder

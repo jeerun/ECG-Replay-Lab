@@ -29,6 +29,17 @@ jobs:
         shell: bash
         run: |
           node tools/check_organ_replay.mjs --routing --junit build/organ-routing.xml | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify one-bit source edits and the four QNX waveforms
+        run: |
+          node --test tests/test_qnx_bit.mjs
+          python3 -m unittest discover -s tests -p test_qnx_bit.py
+          python3 tools/check_qnx_bit.py --junit build/one-bit-controls.xml
+      - name: Verify native QNX worker exit, timeout and recovery
+        run: |
+          node --test tests/test_recovery.mjs
+          python3 -m unittest discover -s tests -p test_capture_recovery.py
+          python3 -m unittest discover -s tests -p test_qnx_recovery_sql.py
+          node tools/check_recovery.mjs --policy guard
       - name: Reproduce the regression, independent repeat and control
         shell: bash
         run: python3 tools/check_replay_examples.py --out-dir build/replay-examples | tee -a "$GITHUB_STEP_SUMMARY"
@@ -39,7 +50,7 @@ jobs:
       - name: Package the standalone 3D lab, guide, walkthrough and license
         run: |
           python3 tools/build_organ_offline.py
-          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/organ-routing.xml build/ECG-Organ-Replay.html build/replay-examples/
+          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Replay a failed host capture in a disconnected browser
         shell: bash

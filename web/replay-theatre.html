@@ -21,6 +21,21 @@
   </section>
   <div class="theatre-layout">
   <div class="theatre-console">
+    <section id="theatre-alert" aria-label="Replay checks" hidden>
+      <div class="alert-description">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 2 19 18H1Z M10 7V11 M10 14.4V14.5"/>
+        </svg>
+        <strong id="theatre-alert-level"></strong>
+        <span id="theatre-alert-rule"></span>
+      </div>
+      <div class="alert-actions">
+        <a id="theatre-alert-inspect" href="#native-heading">QNX rows ↓</a>
+        <a id="theatre-alert-explain" href="#ask-replay">Explain</a>
+        <button id="theatre-alert-ack" type="button" title="Mark this warning as seen. The replay verdict stays unchanged.">Acknowledge</button>
+      </div>
+    </section>
+    <span id="theatre-alert-announce" role="status" aria-live="polite" aria-atomic="true"></span>
     <div class="theatre-gates" aria-label="Assertions at the current sample">
       <div>Budget <output id="theatre-budget"></output></div>
       <div>No worse <output id="theatre-no-worse"></output></div>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-SVs3lX0MDGhIHtqqLvx2vGN151rhyHyainvhvo4KJFo='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Q+JwZXwwVSt0CxBLS9BoPA/HUapWSjQPBdZIy+OzI2A='; base-uri 'none'; form-action 'none'">
 <title>Paired replay CI report · ECG Replay Lab</title>
 <style>
 :root{color-scheme:dark;--bg:#0c171d;--surface:#111f27;--rule:#30434c;--text:#e8f0f2;--muted:#aac0c7;--mint:#79d4be;--coral:#ffa489;--ice:#80a5db;--amber:#e6bf80;--mono:ui-monospace,Consolas,'Liberation Mono',monospace;font:15px/1.4 'Segoe UI',Arial,sans-serif}
@@ -80,11 +80,11 @@ button{background:#1a2c36;color:#d5e4e8;border:1px solid #465d67}button:hover:en
 .ask-modes button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
 .ask-modes button[aria-pressed=true]{background:#a2dfcf;border-color:#a2dfcf;color:#102b2d;z-index:1}
 .ask-modes button[aria-pressed=true]:hover{background:#b6ecdd}
-#ask-engine{margin-inline-start:auto}
+#ask-engine{margin-inline-start:auto;min-width:0;overflow-wrap:anywhere}
 .ask-byline{display:block;color:var(--mint);font-size:12px;margin-bottom:4px}
 #ask-api-panel{background:#0e1b23;border-bottom:1px solid var(--rule)}
 .api-info,.api-progress,#ask-api-access{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 16px}
-.api-info{color:var(--muted);font-size:12px}
+.api-info{color:var(--muted);font-size:12px;line-height:1.5}
 .api-info p,.api-progress p{flex:1 1 15em;overflow-wrap:anywhere}
 #ask-api-panel button{padding:5px 9px;font-size:12px}
 #ask-api-access{padding-block:0;font-size:12px}
@@ -96,7 +96,7 @@ button{background:#1a2c36;color:#d5e4e8;border:1px solid #465d67}button:hover:en
 #ask-api-history{max-height:min(415px,55vh);overflow-y:auto;overscroll-behavior:contain;padding:0 16px;background:#102029}
 #ask-api-history article{padding:14px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .api-question{background:#203745;padding:7px 12px;border-radius:9px 9px 2px 9px;margin:0 0 8px auto;width:fit-content;max-width:min(85%,80ch)}
-.api-answer{max-width:95ch;white-space:pre-wrap}
+.api-answer{max-width:74ch;white-space:pre-wrap;line-height:1.6;font-variant-numeric:tabular-nums}
 .ask-form{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(220px,1fr);gap:6px 20px;align-items:center;padding:12px 16px}
 .ask-form label{grid-column:1/-1;font-size:12px;color:var(--text)}
 .ask-form label span{margin-inline-start:6px;color:var(--muted)}
@@ -109,7 +109,7 @@ button{background:#1a2c36;color:#d5e4e8;border:1px solid #465d67}button:hover:en
 .ask-examples button,.ask-citations button{padding:5px 8px;font-weight:500;white-space:normal;text-align:start}
 .ask-examples button{background:transparent}
 .ask-response{padding:12px 16px 13px;background:#11262b;border-top:1px solid var(--rule)}
-#ask-answer{max-width:95ch;font-size:14px;line-height:1.55}
+#ask-answer{max-width:74ch;font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
 #ask-answer p+p{margin-top:3px}
 .ask-citations:not(:empty){margin-top:9px}
 .ask-citations button{color:var(--mint);border-color:#476b65;background:#152a2f}
@@ -193,7 +193,7 @@ mark{background:#294b43;color:#b9f3d9;border-radius:2px}
     </header>
     <div id="ask-api-panel" hidden>
       <div class="api-info">
-        <p id="ask-api-disclosure">Ask sends your question, up to four previous exchanges and replay measurements to OpenAI. API usage may incur charges. Local AI clears this chat and any key entered here.</p>
+        <p id="ask-api-disclosure">Ask sends your question, up to four prior exchanges and replay measurements through this host to OpenAI. The host pays when its key is configured. Entering your own key uses your API billing. Switching to Local AI clears your key and chat.</p>
         <button type="button" id="ask-api-new" hidden>New chat</button>
       </div>
       <div id="ask-api-access" hidden>
@@ -290,6 +290,18 @@ mark{background:#294b43;color:#b9f3d9;border-radius:2px}
       "งาน CI นี้ตกกี่ข้อ", "ผลรวมของการตรวจทั้งชุด", "สรุปงานนี้สั้นๆ",
       "ผลทดสอบทั้งหมดเป็นยังไง", "ทำไมบิลด์นี้ถึงแดง"
     ],
+    scope: [
+      "Is the QNX replay running live?", "Do these recordings come from a patient?",
+      "Explain the limits of this simulation", "Does every region have its own measurement?",
+      "Does the atlas measure tracer in individual brain areas?", "What is actually simulated here?",
+      "Does the anatomy reflect real patient data?", "Is this a real time feed from a device?"
+    ],
+    gap: [
+      "How is the absolute gap calculated?", "What does the airway gap mean?",
+      "What is the difference between the budget and no worse rules?",
+      "How is the gap computed from column 5?", "What do these two checks measure?",
+      "What does this delta represent?", "Explain the gap calculation"
+    ],
     // Negative training examples keep common wording in unrelated questions from choosing a replay intent.
     outside: [
       "What is the weather tomorrow?", "Write code for a new feature", "What medicine should I take?",
@@ -297,7 +309,8 @@ mark{background:#294b43;color:#b9f3d9;border-radius:2px}
       "Who will win the first prize?", "Which restaurant has the worst reviews?", "Please summarize this movie",
       "What is causing a headache?", "How much does the computer cost?", "Show the source code of Linux",
       "Can a heart failure diagnosis predict my prognosis?", "What is the risk of stroke?",
-      "What is my monthly household budget?", "Why?",
+      "What is my monthly household budget?", "Why?", "What are my credit limits?",
+      "What is the first symptom of heart failure?", "Worst laptop for running games",
       "พรุ่งนี้อากาศเป็นอย่างไร", "ช่วยวินิจฉัยโรคให้หน่อย", "กินยาอะไรดี", "เขียนโค้ดโปรแกรมให้หน่อย",
       "ติดตั้ง QNX อย่างไร", "สรุปเนื้อเรื่องหนัง", "รางวัลที่หนึ่งคืออะไร", "ร้านอาหารไหนแย่ที่สุด",
       "เครื่องคอมพิวเตอร์ราคาเท่าไร", "อาการปวดหัวเกิดจากอะไร", "สอนทำอาหารหน่อย",
@@ -368,8 +381,45 @@ mark{background:#294b43;color:#b9f3d9;border-radius:2px}
   }
 
   const neighbors = corpus.map(({intent, tokens}) => ({intent, ...weighted(tokens)}));
+  // Ordering words can be far apart in a longer question. Require a failure
+  // concept as well as an order, and leave ambiguous requests unanswered.
+  function replayConcept(text) {
+    const words = text.toLowerCase();
+    if (/\b(?:diagnos\w*|heart failure|stroke|symptoms?|treatment|medicine|medication|dosage|prescri\w*|financial|economic|household)\b/.test(words)) return "outside";
+    if (/\blinux\b/.test(words)) {
+      return /\b(?:qnx|replay|runs?|benchmark)\b/.test(words) &&
+        /\b(?:compare\w*|versus|vs|faster|slower|fast|speed\w*|performance|latency|timing\w*|benchmark\w*|outperform\w*)\b/.test(words)
+        ? "benchmark" : "outside";
+    }
+    const ordered = /\b(?:fail(?:s|ures?|ing|ed)?|regress(?:ions?|ed|ing)?|breach\w*|overshoot\w*|excess|violat\w*|broke|broken|worsen\w*|red flag)\b/.test(words);
+    const first = /\b(?:first|earliest|initial|onset|begin|began|start(?:ed)?)\b/.test(words);
+    const worst = /\b(?:worst|largest|greatest|biggest|maximum|peak|most severe\w*|most serious|by the most)\b/.test(words);
+    if (ordered && (first || worst)) {
+      if ((first && worst) || /\b(?:summary|summarize|verdict)\b/.test(words)) return "outside";
+      const anchored = /\b(?:samples?|readings?|readouts?|assertions?|checks?|regressions?|no[- ]worse|overshoot|violation|gap|budget|trace|band|point|build|ci|replay|qnx)\b/.test(words);
+      if (!anchored) {
+        // "First failure" is useful alone but weak evidence when followed
+        // by unrelated domain words outside the labeled vocabulary.
+        const novel = (words.match(/[a-z]{4,}/g) || []).some(word =>
+          !stop.has(word) && !documentCounts.has("w:" + word));
+        if (novel) return "outside";
+      }
+      return first ? "first" : "worst";
+    }
+    if (/\b(?:simulation|replay|demo|recording|qnx|atlas|anatomy|brain|tracer|data|feed)\b/.test(words) &&
+        /\b(?:limitations?|live|real[- ]time|simulated|patient|regions?|regional|voxels?|hemisphere|per[- ]region|prerecorded|pre-recorded)\b/.test(words)) return "scope";
+    if (/\b(?:calculat\w*|comput\w*|definition|means?|defined|deriv\w*|represent\w*)\b/.test(words) &&
+        /\b(?:gaps?|delta|no[- ]worse)\b/.test(words)) return "gap";
+    if (/\b(?:second time|second run|second execution|independent run)\b/.test(words) &&
+        /\b(?:workers?|receipts?|execut\w*|capture\w*|reproduc\w*|measurements?)\b/.test(words)) return "repeat";
+    if (/\bwhat happened\b/.test(words) && /\d\s*(?:ms|seconds?|s)\b/.test(words)) return "sample";
+    return null;
+  }
+
   function classify(text) {
     if (typeof text !== "string" || text.length > 400) return null;
+    const concept = replayConcept(text);
+    if (concept) return concept === "outside" ? null : concept;
     const query = weighted(features(text));
     if (!query.norm) return null;
     const top = new Map();
@@ -504,6 +554,22 @@ function mountReplayApiChat({points, cursor, citation}) {
   let connection = null;
   let pending = null;
 
+  // A reply can identify a particular model snapshot behind the configured alias.
+  function modelLabel(id) {
+    if (!id) return "OpenAI";
+    if (!/^gpt-/i.test(id)) return id;
+    const snapshot = id.match(/-(\d{4}-\d{2}-\d{2})$/);
+    const name = id.slice(4, snapshot?.index).replaceAll("-", " ");
+    return "GPT-" + name + (snapshot ? " (" + snapshot[1] + ")" : "");
+  }
+
+  function showEngine(id = "") {
+    engine.textContent = !active ? offlineLabel : id ? "OpenAI · " + modelLabel(id) : "OpenAI";
+    engine.title = id;
+    if (id) engine.dataset.model = id;
+    else delete engine.dataset.model;
+  }
+
   function message(text, state = "ready") {
     status.dataset.state = state;
     status.textContent = text;
@@ -566,7 +632,9 @@ function mountReplayApiChat({points, cursor, citation}) {
       const result = await globalThis.replayAIRequest("status",null,null,request.controller.signal);
       if (request.controller.signal.aborted) return;
       connection = result;
-      message(result.configured ? "Host key configured." : "Enter your key for this page. Switching to Local AI clears it.");
+      showEngine(result.model.trim());
+      message(result.configured ? "Host key configured. The host pays for API requests." :
+        "Enter your key for this page. Your OpenAI API account will be billed.");
     } catch (error) {
       if (!request.controller.signal.aborted) message("Cannot reach the replay host. Retry or choose Local AI.","error");
     } finally {
@@ -582,7 +650,7 @@ function mountReplayApiChat({points, cursor, citation}) {
     key.value = "";
     local.setAttribute("aria-pressed",String(!enabled));
     api.setAttribute("aria-pressed",String(enabled));
-    engine.textContent = enabled ? "OpenAI · GPT-5.4 mini" : offlineLabel;
+    showEngine();
     byId("ask-api-panel").hidden = !enabled;
     byId("ask-api-disclosure").hidden = !hosted;
     byId("ask-form").hidden = enabled && !hosted;
@@ -602,7 +670,11 @@ function mountReplayApiChat({points, cursor, citation}) {
     prompt.textContent = question;
     const byline = document.createElement("strong");
     byline.className = "ask-byline";
-    byline.textContent = "API AI · GPT-5.4 mini · " + ms + " ms";
+    const model = (typeof result.model === "string" && result.model.trim()) || connection.model.trim();
+    const modeLabel = byId("ask-replay").querySelector('.ask-modes [aria-pressed="true"]').textContent;
+    byline.title = model;
+    byline.dataset.model = model;
+    byline.textContent = modeLabel + " · " + modelLabel(model) + " · " + ms + " ms";
     const answer = document.createElement("p");
     answer.className = "api-answer";
     answer.lang = prompt.lang;
@@ -639,14 +711,15 @@ function mountReplayApiChat({points, cursor, citation}) {
     }
     const ms = points[cursor()].ms;
     const request = startRequest(40000);
-    message("Waiting for GPT-5.4 mini · " + ms + " ms…","loading");
+    message("Waiting for " + modelLabel(connection.model.trim()) + " · " + ms + " ms…","loading");
     refresh();
     try {
       const result = await globalThis.replayAIRequest("ask",{question,ms,history:turns.slice()},secret,request.controller.signal);
       if (request.controller.signal.aborted) return;
       addTurn(question,ms,result);
       input.value = "";
-      message(result.citations.length ? "Response from OpenAI. Follow a citation to verify the measurement." : "Response from OpenAI.");
+      message(result.citations.length ? "Follow a citation to verify the measurement." :
+        "No sample cited. Check the answer against the recorded QNX output.");
     } catch (error) {
       if (!request.controller.signal.aborted) message(error.message || "Unable to answer. Retry or use Local AI.","error");
     } finally {
@@ -702,6 +775,9 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
   const number = value => value.toLocaleString("en-US");
   const verdict = pass => pass ? "PASS" : "FAIL";
 
+  // Only remember the last unambiguous answer in this Local AI session.
+  let lastPoint = null;
+
   function queryTimes(question) {
     const digits = question.replace(/[๐-๙]/g, digit => String(digit.charCodeAt(0) - 0x0e50));
     const stamps = /([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(milliseconds?\b|msecs?\b|ms\b|seconds?\b|secs?\b|s\b|มิลลิวินาที|วินาที)/giu;
@@ -728,6 +804,32 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
   }
 
   function ask(intent, question) {
+    const stamps = queryTimes(question);
+    const selected = cursor();
+    let sampleIndex = selected;
+    const prior = lastPoint;
+    lastPoint = null;
+    if (prior) {
+      // Explicit times always take priority. A fresh cursor selection supersedes
+      // a time mentioned in an answer if the user has moved the graph.
+      const here = selected === prior.cursor ? prior.index : selected;
+      const follow = question.toLowerCase().replace(/[?!.]+$/, "").trim();
+      if (stamps.length === 1 && /^(?:(?:and|what about|how about|now|same for|same at|at)\s+)*(?:at\s+)?[\d,.]+\s*(?:ms|msecs?|milliseconds?|s|seconds?|secs?)$/.test(follow)) {
+        intent = prior.kind;
+      } else if (!stamps.length) {
+        if (/^(?:and )?(?:the )?(first|worst)(?: one| sample)?$/.test(follow)) {
+          intent = follow.includes("first") ? "first" : "worst";
+        } else if (/^(?:what about )?(?:the )?(?:workers|pids|sources?|stdout|evidence)(?: for (?:it|that))?$|^where did that come from$/.test(follow)) {
+          intent = "source";
+          sampleIndex = here;
+        } else if (/^(?:why|why is that|why did (?:that|it) fail|explain that|how much worse)$/.test(follow)) {
+          intent = "sample";
+          sampleIndex = here;
+        } else if ((intent === "source" || intent === "sample") && /\b(?:there|that|those|it)\b/.test(follow)) {
+          sampleIndex = here;
+        }
+      }
+    }
     const links = [];
     const lines = [];
 
@@ -744,6 +846,14 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
       cite("source",`${sources.length} stdout rows · ${ms} ms`,"native-heading",index);
     }
 
+    function citePoint(index) {
+      const {ms} = points[index];
+      cite("sample",`Inspect ${ms} ms`,"review-track",index);
+      if (byId("replay-theatre")) cite("anatomy",`View anatomy at ${ms} ms`,"replay-theatre",index);
+      citeSources(index);
+      lastPoint = {index, cursor:selected, kind:"sample"};
+    }
+
     function describeSample(index) {
       const point = points[index];
       const actual = units(point.new);
@@ -752,21 +862,16 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
       const budgetOp = point.budgetPass ? "≤" : ">";
       const relativeOp = point.relativePass ? "≤" : ">";
       lines.push(`At ${point.ms} ms the new absolute gap is ${actual} U. Budget ${verdict(point.budgetPass)} (${actual} ${budgetOp} ${budget} U). No worse ${verdict(point.relativePass)} (${actual} ${relativeOp} ${previous} U for the previous input).`);
-      cite("sample",`Inspect ${point.ms} ms`,"review-track",index);
-      if (byId("replay-theatre")) {
-        cite("anatomy", `View anatomy at ${point.ms} ms`,"replay-theatre",index);
-      }
-      citeSources(index);
+      citePoint(index);
     }
 
-    let sampleIndex = cursor();
-    if (intent === "sample" || intent === "source") {
-      const stamps = queryTimes(question);
+    if (intent && stamps.length) {
       if (stamps.length === 1) {
         const {value,scale,label} = stamps[0];
         sampleIndex = points.findIndex(point => point.ms / scale === value);
         if (sampleIndex < 0) {
-          lines.push(`There is no recorded readout at ${label}. Choose a sample on the graph between ${points[0].ms} and ${points[points.length - 1].ms} ms.`);
+          const step = points.length > 1 ? ` at ${points[1].ms - points[0].ms} ms intervals` : "";
+          lines.push(`There is no recorded readout at ${label}. The graph covers ${points[0].ms}–${points[points.length - 1].ms} ms${step}.`);
           intent = null;
         }
       } else if (stamps.length > 1) {
@@ -787,15 +892,29 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
           break;
         }
         const point = points[index];
-        if (intent === "first") {
-          lines.push("This is the first failing sample in the required band.");
-        } else {
-          const excess = units(point.new - Math.min(limit, point.previous));
-          lines.push(`The largest excess over an assertion limit is ${excess} U.`);
-        }
-        describeSample(index);
+        const title = intent === "first" ? "First failure" : "Worst failure";
+        const delta = point.new - point.previous;
+        const change = delta ? `${delta > 0 ? "up" : "down"} ${units(Math.abs(delta))} U` : "unchanged";
+        lines.push(`${title} at ${point.ms} ms. New gap ${units(point.new)} U, ${change} from ${units(point.previous)} U.`);
+        const excess = point.new - limit;
+        const detail = excess > 0 ? ` by ${units(excess)} U` : "";
+        lines.push(`Budget ${verdict(point.budgetPass)}${detail} (limit ${units(limit)} U). No worse ${verdict(point.relativePass)}.`);
+        citePoint(index);
         break;
       }
+      case "scope":
+        lines.push("This replay uses recorded QNX simulation output. It has no live target or patient feed. Each worker reports one retained cerebral tracer amount per sample. The 3D atlas shows anatomy without measurements for individual brain regions.");
+        citeSources(selected);
+        citeSummary();
+        break;
+      case "benchmark":
+        lines.push("The report compares two simulation inputs on QNX. It contains no Linux timing measurements, so it cannot establish a speedup or latency advantage.");
+        citeSummary();
+        break;
+      case "gap":
+        lines.push("The gap is the absolute difference between tracer amounts in the two airway runs (column 5). Delta is the new gap minus the previous gap. Budget caps the gap. No worse requires delta ≤ 0.");
+        describeSample(sampleIndex);
+        break;
       case "source": {
         const index = sampleIndex;
         const {ms,sources} = points[index];
@@ -804,6 +923,7 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
           lines.push(`${row.worker} · PID ${row.pid}, line ${row.line}`);
         }
         citeSources(index);
+        lastPoint = {index, cursor:selected, kind:"source"};
         break;
       }
       case "repeat": {
@@ -849,6 +969,9 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
   }
 
   const apiChat = mountReplayApiChat({points, cursor, citation});
+  for (const mode of ["ask-api", "ask-personal"]) {
+    byId(mode)?.addEventListener("click", () => { lastPoint = null; });
+  }
   form.addEventListener("submit", event => {
     event.preventDefault();
     const text = input.value.trim();

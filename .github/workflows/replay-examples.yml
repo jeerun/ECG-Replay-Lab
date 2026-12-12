@@ -16,6 +16,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Check offline answers, replay warnings and verified evidence selection
+        run: |
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs cloudflare/policy.test.mjs
+          python3 -m unittest discover -s tests -p test_replay_ai.py
       - name: Reproduce the regression, independent repeat and control
         shell: bash
         run: python3 tools/check_replay_examples.py --out-dir build/replay-examples | tee -a "$GITHUB_STEP_SUMMARY"

@@ -59,6 +59,18 @@
       "งาน CI นี้ตกกี่ข้อ", "ผลรวมของการตรวจทั้งชุด", "สรุปงานนี้สั้นๆ",
       "ผลทดสอบทั้งหมดเป็นยังไง", "ทำไมบิลด์นี้ถึงแดง"
     ],
+    scope: [
+      "Is the QNX replay running live?", "Do these recordings come from a patient?",
+      "Explain the limits of this simulation", "Does every region have its own measurement?",
+      "Does the atlas measure tracer in individual brain areas?", "What is actually simulated here?",
+      "Does the anatomy reflect real patient data?", "Is this a real time feed from a device?"
+    ],
+    gap: [
+      "How is the absolute gap calculated?", "What does the airway gap mean?",
+      "What is the difference between the budget and no worse rules?",
+      "How is the gap computed from column 5?", "What do these two checks measure?",
+      "What does this delta represent?", "Explain the gap calculation"
+    ],
     // Negative training examples keep common wording in unrelated questions from choosing a replay intent.
     outside: [
       "What is the weather tomorrow?", "Write code for a new feature", "What medicine should I take?",
@@ -66,7 +78,8 @@
       "Who will win the first prize?", "Which restaurant has the worst reviews?", "Please summarize this movie",
       "What is causing a headache?", "How much does the computer cost?", "Show the source code of Linux",
       "Can a heart failure diagnosis predict my prognosis?", "What is the risk of stroke?",
-      "What is my monthly household budget?", "Why?",
+      "What is my monthly household budget?", "Why?", "What are my credit limits?",
+      "What is the first symptom of heart failure?", "Worst laptop for running games",
       "พรุ่งนี้อากาศเป็นอย่างไร", "ช่วยวินิจฉัยโรคให้หน่อย", "กินยาอะไรดี", "เขียนโค้ดโปรแกรมให้หน่อย",
       "ติดตั้ง QNX อย่างไร", "สรุปเนื้อเรื่องหนัง", "รางวัลที่หนึ่งคืออะไร", "ร้านอาหารไหนแย่ที่สุด",
       "เครื่องคอมพิวเตอร์ราคาเท่าไร", "อาการปวดหัวเกิดจากอะไร", "สอนทำอาหารหน่อย",
@@ -137,8 +150,45 @@
   }
 
   const neighbors = corpus.map(({intent, tokens}) => ({intent, ...weighted(tokens)}));
+  // Ordering words can be far apart in a longer question. Require a failure
+  // concept as well as an order, and leave ambiguous requests unanswered.
+  function replayConcept(text) {
+    const words = text.toLowerCase();
+    if (/\b(?:diagnos\w*|heart failure|stroke|symptoms?|treatment|medicine|medication|dosage|prescri\w*|financial|economic|household)\b/.test(words)) return "outside";
+    if (/\blinux\b/.test(words)) {
+      return /\b(?:qnx|replay|runs?|benchmark)\b/.test(words) &&
+        /\b(?:compare\w*|versus|vs|faster|slower|fast|speed\w*|performance|latency|timing\w*|benchmark\w*|outperform\w*)\b/.test(words)
+        ? "benchmark" : "outside";
+    }
+    const ordered = /\b(?:fail(?:s|ures?|ing|ed)?|regress(?:ions?|ed|ing)?|breach\w*|overshoot\w*|excess|violat\w*|broke|broken|worsen\w*|red flag)\b/.test(words);
+    const first = /\b(?:first|earliest|initial|onset|begin|began|start(?:ed)?)\b/.test(words);
+    const worst = /\b(?:worst|largest|greatest|biggest|maximum|peak|most severe\w*|most serious|by the most)\b/.test(words);
+    if (ordered && (first || worst)) {
+      if ((first && worst) || /\b(?:summary|summarize|verdict)\b/.test(words)) return "outside";
+      const anchored = /\b(?:samples?|readings?|readouts?|assertions?|checks?|regressions?|no[- ]worse|overshoot|violation|gap|budget|trace|band|point|build|ci|replay|qnx)\b/.test(words);
+      if (!anchored) {
+        // "First failure" is useful alone but weak evidence when followed
+        // by unrelated domain words outside the labeled vocabulary.
+        const novel = (words.match(/[a-z]{4,}/g) || []).some(word =>
+          !stop.has(word) && !documentCounts.has("w:" + word));
+        if (novel) return "outside";
+      }
+      return first ? "first" : "worst";
+    }
+    if (/\b(?:simulation|replay|demo|recording|qnx|atlas|anatomy|brain|tracer|data|feed)\b/.test(words) &&
+        /\b(?:limitations?|live|real[- ]time|simulated|patient|regions?|regional|voxels?|hemisphere|per[- ]region|prerecorded|pre-recorded)\b/.test(words)) return "scope";
+    if (/\b(?:calculat\w*|comput\w*|definition|means?|defined|deriv\w*|represent\w*)\b/.test(words) &&
+        /\b(?:gaps?|delta|no[- ]worse)\b/.test(words)) return "gap";
+    if (/\b(?:second time|second run|second execution|independent run)\b/.test(words) &&
+        /\b(?:workers?|receipts?|execut\w*|capture\w*|reproduc\w*|measurements?)\b/.test(words)) return "repeat";
+    if (/\bwhat happened\b/.test(words) && /\d\s*(?:ms|seconds?|s)\b/.test(words)) return "sample";
+    return null;
+  }
+
   function classify(text) {
     if (typeof text !== "string" || text.length > 400) return null;
+    const concept = replayConcept(text);
+    if (concept) return concept === "outside" ? null : concept;
     const query = weighted(features(text));
     if (!query.norm) return null;
     const top = new Map();

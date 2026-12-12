@@ -45,6 +45,7 @@
         <button class="reset" data-control="reset" title="Reset run" disabled>Reset</button>
       </div>
       <div id="bench-error" class="notice" role="alert" hidden></div>
+      <div id="signal-alert"></div>
       <div class="channels">
         <article class="scope" aria-labelledby="basic-title">
           <div class="scope-head"><h2 id="basic-title">Basic display</h2><span id="basic-state" class="scope-state" data-tone="neutral">WAITING</span></div>
@@ -53,7 +54,7 @@
           <div class="scope-foot"><span><i></i> Synthetic ECG</span><span>4 s window · 250 Hz</span></div>
         </article>
         <article class="scope" aria-labelledby="monitor-title">
-          <div class="scope-head"><h2 id="monitor-title">Freshness monitor</h2><span id="monitor-state" class="scope-state" data-tone="neutral" role="status">WAITING</span></div>
+          <div class="scope-head"><h2 id="monitor-title">Freshness monitor</h2><span id="monitor-state" class="scope-state" data-tone="neutral">WAITING</span></div>
           <div class="readout"><strong id="monitor-bpm">--</strong><div><span>SIMULATED BPM</span><small id="monitor-valid">Awaiting first packet</small></div></div>
           <div class="plot"><canvas id="monitor-wave" aria-label="Same ECG input trace on the freshness monitor"></canvas></div>
           <div class="scope-foot"><span><i></i> Synthetic ECG</span><span>4 s window · 250 Hz</span></div>

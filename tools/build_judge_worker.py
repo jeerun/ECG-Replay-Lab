@@ -20,7 +20,8 @@ def export_study(name):
     body, _ = replay_ai._request({"study": name, "ms": ms, "question": "Export", "history": []})
     template = json.loads(body)
     evidence = json.loads(template.pop("input"))["evidence"]
-    return {"template": template, "evidence": evidence}
+    return {"template": template, "evidence": evidence, "panels": replay_ai.proof_panels(evidence),
+            "demo_model": replay_ai.DEMO_MODEL}
 
 
 def build_worker():

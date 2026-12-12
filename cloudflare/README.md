@@ -7,9 +7,15 @@ The judge site hosts two **recorded** QNX studies. Both include a paired 3D atla
 The demo, report text and replies in all AI modes use English only.
 
 1. Open **Quick tour**. At 5,840 ms the new gap is within budget but larger than the previous gap. Go to 6,160 ms and inspect the four QNX rows.
-2. **Local AI** starts on the device. Ask “Why did this sample fail?” or “Which sample had the worst regression?” within the six supported topics. Save the offline report if you need to leave the network.
+2. **Local AI** starts on the device. Ask “Why did this sample fail?” or “Which sample had the worst regression?”. Save the offline report if you need to leave the network.
 3. **My API key** is optional. Use it only if you trust the site operator. A submitted question sends your own OpenAI API key through the operator's Worker to OpenAI, along with the question, the recorded measurements and up to four previous exchanges. Usage is billed to your key. The app keeps the entered key in page memory. Clear it or switch modes to clear both the key and API conversation. Prefer a separate limited key.
 4. **Demo AI** lets anyone visiting the site use the operator’s OpenAI credits while enabled. It never switches to **My API key** automatically.
+
+## How the assistant uses evidence
+
+Demo AI uses [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra). Personal requests use [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini). Check the [model rates](https://developers.openai.com/api/docs/pricing) before enabling public access. An explicit model-access rejection can switch the demo to the smaller model with the same operator key. A network failure, a rate limit or a personal-key error never switches billing sources. The answer label identifies the model used.
+
+The model selects recorded times and categories of evidence. The Worker validates them and inserts exact comparisons, changes, measurements, worker lines and repeat totals from the exported study. Numerical prose is discarded. The model's interpretation still needs review against the linked rows. The data records a software experiment and cannot indicate a patient emergency.
 
 ## Local preview
 

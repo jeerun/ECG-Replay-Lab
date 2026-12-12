@@ -14,9 +14,9 @@ The hosted replay contains two recorded studies. Use the desktop app or a local 
 
 **CI job report** opens the first failed check at 5,840 ms. Step through the sample grid, inspect four lines of QNX stdout, then download the embedded replay to open that check on the paired anatomy. A manual GitHub Actions job generates the same offline report, JUnit and replay artifacts for a regression or a passing control. [Open the example from a local checkout](../evidence/replay-ci-job.html) · [Run the CI job](TOLERANCE-SWEEP.md#run-a-replay-ci-job)
 
-**Ask this replay** opens in **Local AI** mode. The browser can explain six topics and link each answer to recorded samples in a single offline HTML file. The replay interface, reports and replies in both AI modes use English only. In the running web app, **API AI** adds follow-up questions with OpenAI GPT-5.4 mini. A reviewer can use the host's configured key or enter a key for the current page. [See the two modes](../evidence/replay-ai-modes.png) · [Try the offline example](../evidence/replay-ci-job.html#ask-replay) · [Run the demo](TOLERANCE-SWEEP.md#ask-this-replay)
+**Ask this replay** opens in **Local AI** mode. The browser can explain sample comparisons, capture provenance, scope and job outcomes and link each answer to recorded samples in a single offline HTML file. The replay interface, reports and replies in both AI modes use English only. In the running web app, **API AI** adds follow-up questions with OpenAI GPT-5.4 mini. A reviewer can use the host's configured key or enter a key for the current page. [See the two modes](../evidence/replay-ai-modes.png) · [Try the offline example](../evidence/replay-ci-job.html#ask-replay) · [Run the demo](TOLERANCE-SWEEP.md#ask-this-replay)
 
-**Cloudflare judge site** runs the two recorded QNX studies independently of the developer's PC. **Local AI** works without a key. **My API key** lets each reviewer explicitly use their own OpenAI billing through the site operator’s Worker. When enabled, **Demo AI** lets any visitor use the operator’s OpenAI credits. The app sets no question cap or expiry and never switches to a personal key automatically. [Build and preview the website](../cloudflare/README.md)
+**Cloudflare judge site** runs the two recorded QNX studies independently of the developer's PC. **Local AI** works without a key. **My API key** lets each reviewer explicitly use their own OpenAI billing through the site operator’s Worker. When enabled, **Demo AI** uses GPT-6.3 Astra with the operator’s OpenAI credits. The answer includes measurements supplied by the host and links to the cited samples. The app sets no question cap or expiry and never switches to a personal key automatically. [Build and preview the website](../cloudflare/README.md)
 
 ### Track tracer transport from lung to brain
 
@@ -148,6 +148,10 @@ Choose **Measure** in Slice stack to place the same line across the rest and con
 Open **Cardiac pump** to change systemic resistance and follow one beat through the cutaway, pressure traces and ventricular pressure–volume loop. Raising resistance from 100% to 145% in the bundled QNX recordings reduced modeled stroke volume from 68.71 to 54.68 mL. With a connected guest, choose a custom resistance and repeat the native solve to compare the waveforms and IPC receipts. [Pump study guide](PUMP.md) · [Watch the study](pump-workflow.mp4) · [Example report](pump-study-example.html)
 
 Open **Policy Lab** and try a 352 ms then a 353 ms timeout on the short silence. The decision changes on a recorded QNX timer schedule. A target build replayed every integer setting from 80 to 1,600 ms and matched the host's 6,814 transitions. [Reproduce the sweep](POLICY.md) · [Target transcript verification](../evidence/qnx-policy-target-proof.json)
+
+## Signal alerts in the local app
+
+**Replay last 3 s** can trigger **Stale data** when the receiver sees a repeated acquisition. **Disconnect** leads to **Signal lost** after the configured silence timeout. This remains visible on the live bench even if the waveform view is frozen. Acknowledging a warning in the current tab keeps it acknowledged on the other view. A different receiver transition or a new run gets its own warning. Restoring fresh simulated input clears the active alert.
 
 ## The opening ten seconds
 

@@ -229,7 +229,7 @@ DOCUMENT = Template("""<!doctype html>
     </header>
     <div id="ask-api-panel" hidden>
       <div class="api-info">
-        <p id="ask-api-disclosure">Ask sends your question, up to four previous exchanges and replay measurements to OpenAI. API usage may incur charges. Local AI clears this chat and any key entered here.</p>
+        <p id="ask-api-disclosure">Ask sends your question, up to four prior exchanges and replay measurements through this host to OpenAI. The host pays when its key is configured. Entering your own key uses your API billing. Switching to Local AI clears your key and chat.</p>
         <button type="button" id="ask-api-new" hidden>New chat</button>
       </div>
       <div id="ask-api-access" hidden>
@@ -343,11 +343,11 @@ button{background:#1a2c36;color:#d5e4e8;border:1px solid #465d67}button:hover:en
 .ask-modes button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
 .ask-modes button[aria-pressed=true]{background:#a2dfcf;border-color:#a2dfcf;color:#102b2d;z-index:1}
 .ask-modes button[aria-pressed=true]:hover{background:#b6ecdd}
-#ask-engine{margin-inline-start:auto}
+#ask-engine{margin-inline-start:auto;min-width:0;overflow-wrap:anywhere}
 .ask-byline{display:block;color:var(--mint);font-size:12px;margin-bottom:4px}
 #ask-api-panel{background:#0e1b23;border-bottom:1px solid var(--rule)}
 .api-info,.api-progress,#ask-api-access{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 16px}
-.api-info{color:var(--muted);font-size:12px}
+.api-info{color:var(--muted);font-size:12px;line-height:1.5}
 .api-info p,.api-progress p{flex:1 1 15em;overflow-wrap:anywhere}
 #ask-api-panel button{padding:5px 9px;font-size:12px}
 #ask-api-access{padding-block:0;font-size:12px}
@@ -359,7 +359,7 @@ button{background:#1a2c36;color:#d5e4e8;border:1px solid #465d67}button:hover:en
 #ask-api-history{max-height:min(415px,55vh);overflow-y:auto;overscroll-behavior:contain;padding:0 16px;background:#102029}
 #ask-api-history article{padding:14px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .api-question{background:#203745;padding:7px 12px;border-radius:9px 9px 2px 9px;margin:0 0 8px auto;width:fit-content;max-width:min(85%,80ch)}
-.api-answer{max-width:95ch;white-space:pre-wrap}
+.api-answer{max-width:74ch;white-space:pre-wrap;line-height:1.6;font-variant-numeric:tabular-nums}
 .ask-form{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(220px,1fr);gap:6px 20px;align-items:center;padding:12px 16px}
 .ask-form label{grid-column:1/-1;font-size:12px;color:var(--text)}
 .ask-form label span{margin-inline-start:6px;color:var(--muted)}
@@ -372,7 +372,7 @@ button{background:#1a2c36;color:#d5e4e8;border:1px solid #465d67}button:hover:en
 .ask-examples button,.ask-citations button{padding:5px 8px;font-weight:500;white-space:normal;text-align:start}
 .ask-examples button{background:transparent}
 .ask-response{padding:12px 16px 13px;background:#11262b;border-top:1px solid var(--rule)}
-#ask-answer{max-width:95ch;font-size:14px;line-height:1.55}
+#ask-answer{max-width:74ch;font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
 #ask-answer p+p{margin-top:3px}
 .ask-citations:not(:empty){margin-top:9px}
 .ask-citations button{color:var(--mint);border-color:#476b65;background:#152a2f}

@@ -65,3 +65,38 @@ test("routes evidence requests independently of the timestamp or capture grid", 
     "Summarize the verdict or find the worst violation at 6160 ms"
   ]) assert.equal(classify(q), null, q);
 });
+
+test("longer ordering questions distinguish failures from individual samples", () => {
+  for (const q of [
+    "At what point in the trace did we first see a failing check?",
+    "Which assertion was breached first, how early in the trace did that occur?",
+    "When was the first failing sample?"
+  ]) assert.equal(classify(q), "first", q);
+  for (const q of [
+    "Where is the largest regression, and how bad was it?",
+    "Which point in the band exceeds the limit by the most severe violation?",
+    "Where does No worse fail most severely?"
+  ]) assert.equal(classify(q), "worst", q);
+});
+
+test("recording scope, measurement semantics and platform comparisons stay distinct", () => {
+  for (const q of [
+    "Are the QNX measurements coming from a live target or a recorded run?",
+    "What are the limitations of this simulation?",
+    "If I click the left hemisphere, is there a separate measurement for that part of the brain?"
+  ]) assert.equal(classify(q), "scope", q);
+  assert.equal(classify("Does QNX outperform Linux on this workload?"), "benchmark");
+  assert.equal(classify("How does the replay derive those gap values from worker traces?"), "gap");
+  assert.equal(classify("What does the delta between the two gaps represent?"), "gap");
+  assert.equal(classify("Can I see evidence the workers ran a second time?"), "repeat");
+  assert.equal(classify("At 6121 ms what happened?"), "sample");
+});
+
+test("ordering and scope cues in unrelated prompts do not override abstention", () => {
+  for (const q of [
+    "What is the first failure of democracy?", "Why did my first job interview fail?",
+    "What are the first symptoms of heart failure?", "Show the source code of Linux",
+    "Give me the first failure and the worst failure", "How do I diagnose a stroke?",
+    "What are the risks for a patient with brain regions affected by a stroke?"
+  ]) assert.equal(classify(q), null, q);
+});

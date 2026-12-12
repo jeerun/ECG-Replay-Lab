@@ -85,10 +85,10 @@ def judge_chat(script):
     local.setAttribute("aria-pressed",String(!active));
     api.setAttribute("aria-pressed",String(mode === "demo"));
     personal.setAttribute("aria-pressed",String(mode === "personal"));
-    engine.textContent = active ? "OpenAI · GPT-5.4 mini" : offlineLabel;
+    showEngine();
     byId("ask-api-panel").hidden = !active;
     byId("ask-api-disclosure").textContent = mode === "personal"
-      ? "Use only on a trusted site. Ask sends your key, question, replay data and up to four prior exchanges through this Cloudflare Worker to OpenAI. Your API account is billed. Switching modes clears your key and chat."
+      ? "Your OpenAI API account is billed. Ask sends your key, question, replay data and up to four prior exchanges through this Cloudflare Worker to OpenAI. Use only on a trusted site. Switching modes clears your key and chat."
       : "Demo AI uses the site operator’s OpenAI credits. Ask sends your question, up to four prior exchanges and replay measurements to OpenAI. The app never switches to your key automatically.";
     localOutput.hidden = active || !byId("ask-answer").textContent;
     input.placeholder = active ? "Ask about the replay or follow up…" : "Why did this sample fail?";
@@ -97,8 +97,6 @@ def judge_chat(script):
   }
 
 """)
-    script = replace_once(script, 'byline.textContent = "API AI · GPT-5.4 mini · "',
-                          'byline.textContent = (mode === "demo" ? "Demo AI" : "My API key") + " · GPT-5.4 mini · "')
     script = cut(script, '  local.addEventListener("click"', '  retry.addEventListener("click"', """  local.addEventListener("click", () => selectApi("local"));
   api.addEventListener("click", () => selectApi("demo"));
   personal.addEventListener("click", () => selectApi("personal"));

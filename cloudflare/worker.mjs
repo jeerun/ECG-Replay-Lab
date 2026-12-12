@@ -6,7 +6,7 @@ import studies from "./studies.json";
 // or write the old counters, and updating this Worker does not delete storage.
 export class ReviewBudget extends DurableObject {}
 
-const model = studies.regression.template.model;
+const personalModel = studies.regression.template.model;
 const json = (data, status = 200) => Response.json(data, {status,
   headers:{"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff", "Cross-Origin-Resource-Policy":"same-origin"}});
 const error = (status, message) => json({error:message}, status);
@@ -39,18 +39,32 @@ async function replay(request, env, url) {
 
   const {mode, key, failure} = selectAccess(request.headers, env, status);
   if (failure) return error(failure.status, failure.message);
+  const model = mode === "demo" ? studies.regression.demo_model : personalModel;
   if (status) return json({configured:mode === "demo",model});
 
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return error(415, "Expected JSON.");
   }
-  const prepared = prepare(studies, await readJSON(request, 32768));
+  const question = await readJSON(request, 32768);
+  const prepared = prepare(studies, question);
   if (!prepared) return error(400, "Choose a recorded sample and a short question.");
-  const upstream = await fetch("https://api.openai.com/v1/responses", {
+  const send = choice => fetch("https://api.openai.com/v1/responses", {
     method:"POST", redirect:"manual", signal:AbortSignal.timeout(25000),
     headers:{"Content-Type":"application/json", "Authorization":"Bearer " + key},
-    body:JSON.stringify(prepared.body)
+    body:JSON.stringify({...prepared.body,model:choice})
   });
+  let selected = model;
+  let upstream = await send(selected);
+  // Retry only a rejected model selection. Never duplicate a billed question or switch keys.
+  if (mode === "demo" && model !== personalModel && [400,403,404].includes(upstream.status)) {
+    const reason = (await readJSON(upstream, 16384))?.error;
+    if (reason?.code === "model_not_found" || reason?.param === "model") {
+      selected = personalModel;
+      upstream = await send(selected);
+    } else {
+      return error(502, "OpenAI is unavailable. Try later or use Local AI.");
+    }
+  }
   if (!upstream.ok) {
     await upstream.body?.cancel();
     if (mode === "personal" && [401,403].includes(upstream.status)) {
@@ -58,7 +72,7 @@ async function replay(request, env, url) {
     }
     return error(502, "OpenAI is unavailable. Try later or use Local AI.");
   }
-  const result = answer(await readJSON(upstream, 131072), prepared.times, model);
+  const result = answer(await readJSON(upstream, 131072), prepared.times, selected, studies[question.study].panels);
   if (!result || result.answer.includes(key)) return error(502, "The reply could not be verified. Try Local AI.");
   return json(result);
 }

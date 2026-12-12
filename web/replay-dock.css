@@ -15,6 +15,43 @@ body:has(#replay-theatre) .brand-bar a:hover {border-color:currentColor}
 #replay-theatre #theatre-ask {background:#173731;border-color:#477b71}
 .theatre-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .theatre-console {min-width:0}
+/* Keep replay events in flow so the transport stays put as the cursor crosses a gate. */
+#theatre-alert:not([hidden]) {
+  --event:#ffd093;
+  display:flex;justify-content:space-between;align-items:center;gap:6px 12px;
+  padding:6px 12px;border-bottom:1px solid var(--rt-edge);box-shadow:inset 3px 0 var(--event);
+  background:#342b20;color:var(--event);font-size:13px;
+}
+#theatre-alert[data-level=peak]:not([hidden]) {--event:#ffb19c;background:#402523}
+#theatre-alert[data-level=clear]:not([hidden]),
+#theatre-alert[data-acknowledged=true]:not([hidden]) {--event:#b6c9cf;background:#182a32}
+#theatre-alert[data-level=clear] svg {display:none}
+#theatre-alert .alert-description,#theatre-alert .alert-actions {display:flex;align-items:center;gap:8px}
+#theatre-alert .alert-description {flex-wrap:wrap;row-gap:2px;min-height:18px}
+#theatre-alert-level {font-weight:650}
+#theatre-alert-rule {font-variant-numeric:tabular-nums;color:var(--rt-ink)}
+#theatre-alert .alert-actions {flex-shrink:0;gap:4px}
+#theatre-alert :is(a,button) {
+  display:inline-flex;align-items:center;justify-content:center;min-height:33px;
+  font-size:12px;font-weight:600;white-space:nowrap;padding:5px 9px;
+  color:inherit;text-decoration:none;background:transparent;border-radius:4px;
+}
+#theatre-alert [hidden] {display:none}
+#theatre-alert-ack {border-color:currentColor}
+#theatre-alert-ack[aria-disabled=true] {cursor:default;border-color:var(--rt-edge)}
+#theatre-alert :is(a,button:not([aria-disabled=true])):hover {background:#ffffff12}
+#theatre-alert :is(a,button):focus-visible {outline:2px solid white;outline-offset:1px}
+#theatre-alert-announce {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:700px) {
+  #theatre-alert:not([hidden]) {display:grid;grid-template-columns:1fr;gap:3px;padding:7px 9px 5px;font-size:12px}
+  #theatre-alert .alert-actions {justify-content:space-between}
+  #theatre-alert :is(a,button) {min-height:36px;padding-inline:6px}
+}
+@media(min-width:1170px) and (max-height:820px) {
+  #replay-theatre:has(#theatre-alert:not([hidden])) .theatre-head {padding-block:12px}
+  .theatre-console:has(#theatre-alert:not([hidden])) .theatre-viewport {height:clamp(230px,36vh,295px)}
+}
+@media print {#theatre-alert:not([hidden]) {display:none}}
 .theatre-gates {background:#12232a}
 .theatre-gates output {font-size:12px}
 .theatre-study .theatre-viewport {

@@ -13,8 +13,8 @@ SESSION_KEY = "test-session-secret"
 HOST_KEY = "test-host-secret"
 
 
-def completed(answer, citations):
-    text = json.dumps({"answer": answer, "citations": citations})
+def completed(answer, citations, panels=()):
+    text = json.dumps({"answer": answer, "citations": citations, "panels": panels})
     return json.dumps({"status": "completed", "output": [
         {"type": "reasoning", "summary": []},
         {"type": "message", "content": [{"type": "output_text", "text": text}]}]}).encode()
@@ -158,6 +158,44 @@ class ReplayAITests(TestCase):
         self.response.read.assert_not_called()
         self.assertEqual(self.factory.call_count, len(results))
         self.assertEqual(self.connection.close.call_count, len(results))
+
+    def test_host_owns_all_numbers_and_worker_provenance(self):
+        self.response.read.return_value = completed("The gap was 3000 U.", [6160], ["comparison", "workers"])
+        reply = ai.ask(QUESTION, SESSION_KEY)["answer"]
+        self.assertNotIn("3000 U", reply)
+        self.assertIn("6160 ms · Largest excess", reply)
+        self.assertIn("No worse FAIL (0.01528900 > 0.00005096 U)", reply)
+        self.assertIn("Increase 0.01523804 U", reply)
+        self.assertIn("PID 4349986, line 315", reply)
+        self.assertNotIn(r"\n", reply)
+        self.response.read.return_value = completed("The run reproduced the failure.", [], ["summary", "repeat"])
+        reply = ai.ask(QUESTION, SESSION_KEY)["answer"]
+        self.assertIn("58 of 82 passed", reply)
+        self.assertIn("32,032 of 32,032", reply)
+        self.assertIn("0 differences", reply)
+
+    def test_exact_values_and_panels_across_both_recordings(self):
+        for study in ("control", "regression"):
+            evidence = ai._example(study)
+            panels = ai.proof_panels(evidence)
+            self.assertEqual(set(panels), set(ai.PANELS))
+            for ms, old, new, delta, bp, rp, lines, values in evidence["rows"]:
+                key = str(ms)
+                text = panels["comparison"][key]
+                self.assertIn(old, text)
+                self.assertIn(new, text)
+                self.assertIn(delta.lstrip("-"), text)
+                self.assertIn("Budget PASS" if bp else "Budget FAIL", text)
+                self.assertIn("No worse PASS" if rp else "No worse FAIL", text)
+                for line, value in zip(lines, values):
+                    self.assertIn(f"line {line}", panels["workers"][key])
+                    self.assertIn(value, panels["measurements"][key])
+
+    def test_reject_unknown_panels_and_missing_sample_references(self):
+        for selection in (["comparison"], ["workers"], ["missing"], ["setup", "setup"],
+                          ["workers", "measurements", "setup", "summary"], {}, [None], ["__proto__"]):
+            self.response.read.return_value = completed("Some evidence.", [], selection)
+            self.assert_provider_error(502, api_key=SESSION_KEY)
 
     def test_transport_failure_and_incomplete_replies(self):
         for error, code in ((TimeoutError(SESSION_KEY), 504), (OSError(SESSION_KEY), 502)):

@@ -20,6 +20,22 @@ function mountReplayApiChat({points, cursor, citation}) {
   let connection = null;
   let pending = null;
 
+  // A reply can identify a particular model snapshot behind the configured alias.
+  function modelLabel(id) {
+    if (!id) return "OpenAI";
+    if (!/^gpt-/i.test(id)) return id;
+    const snapshot = id.match(/-(\d{4}-\d{2}-\d{2})$/);
+    const name = id.slice(4, snapshot?.index).replaceAll("-", " ");
+    return "GPT-" + name + (snapshot ? " (" + snapshot[1] + ")" : "");
+  }
+
+  function showEngine(id = "") {
+    engine.textContent = !active ? offlineLabel : id ? "OpenAI · " + modelLabel(id) : "OpenAI";
+    engine.title = id;
+    if (id) engine.dataset.model = id;
+    else delete engine.dataset.model;
+  }
+
   function message(text, state = "ready") {
     status.dataset.state = state;
     status.textContent = text;
@@ -82,7 +98,9 @@ function mountReplayApiChat({points, cursor, citation}) {
       const result = await globalThis.replayAIRequest("status",null,null,request.controller.signal);
       if (request.controller.signal.aborted) return;
       connection = result;
-      message(result.configured ? "Host key configured." : "Enter your key for this page. Switching to Local AI clears it.");
+      showEngine(result.model.trim());
+      message(result.configured ? "Host key configured. The host pays for API requests." :
+        "Enter your key for this page. Your OpenAI API account will be billed.");
     } catch (error) {
       if (!request.controller.signal.aborted) message("Cannot reach the replay host. Retry or choose Local AI.","error");
     } finally {
@@ -98,7 +116,7 @@ function mountReplayApiChat({points, cursor, citation}) {
     key.value = "";
     local.setAttribute("aria-pressed",String(!enabled));
     api.setAttribute("aria-pressed",String(enabled));
-    engine.textContent = enabled ? "OpenAI · GPT-5.4 mini" : offlineLabel;
+    showEngine();
     byId("ask-api-panel").hidden = !enabled;
     byId("ask-api-disclosure").hidden = !hosted;
     byId("ask-form").hidden = enabled && !hosted;
@@ -118,7 +136,11 @@ function mountReplayApiChat({points, cursor, citation}) {
     prompt.textContent = question;
     const byline = document.createElement("strong");
     byline.className = "ask-byline";
-    byline.textContent = "API AI · GPT-5.4 mini · " + ms + " ms";
+    const model = (typeof result.model === "string" && result.model.trim()) || connection.model.trim();
+    const modeLabel = byId("ask-replay").querySelector('.ask-modes [aria-pressed="true"]').textContent;
+    byline.title = model;
+    byline.dataset.model = model;
+    byline.textContent = modeLabel + " · " + modelLabel(model) + " · " + ms + " ms";
     const answer = document.createElement("p");
     answer.className = "api-answer";
     answer.lang = prompt.lang;
@@ -155,14 +177,15 @@ function mountReplayApiChat({points, cursor, citation}) {
     }
     const ms = points[cursor()].ms;
     const request = startRequest(40000);
-    message("Waiting for GPT-5.4 mini · " + ms + " ms…","loading");
+    message("Waiting for " + modelLabel(connection.model.trim()) + " · " + ms + " ms…","loading");
     refresh();
     try {
       const result = await globalThis.replayAIRequest("ask",{question,ms,history:turns.slice()},secret,request.controller.signal);
       if (request.controller.signal.aborted) return;
       addTurn(question,ms,result);
       input.value = "";
-      message(result.citations.length ? "Response from OpenAI. Follow a citation to verify the measurement." : "Response from OpenAI.");
+      message(result.citations.length ? "Follow a citation to verify the measurement." :
+        "No sample cited. Check the answer against the recorded QNX output.");
     } catch (error) {
       if (!request.controller.signal.aborted) message(error.message || "Unable to answer. Retry or use Local AI.","error");
     } finally {

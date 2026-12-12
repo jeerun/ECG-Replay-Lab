@@ -20,6 +20,7 @@ function measured(ms, resolutionNs) {
   return ms.toLocaleString("en-US", {maximumFractionDigits: ms < 1 ? 3 : 2}) + " ms";
 }
 
+const signalAlert = mountSignalAlert(byId("signal-alert"));
 let current = null;
 let firstReplay = null;
 let latest = null;
@@ -220,6 +221,7 @@ function renderTimeline(data) {
 function render(data) {
   if (!current || current.run_id !== data.run_id) { firstReplay = null; latest = null; }
   telemetry.observe(data);
+  signalAlert(data);
   current = data;
   latest = data.packets.at(-1) || latest;
   if (!firstReplay) firstReplay = data.packets.find(p => p.mode === "REPLAY") || null;
@@ -260,6 +262,7 @@ async function poll() {
     if (requestRevision !== revision) return;
     online = false;
     textBackend("Disconnected", false);
+    signalAlert(null);
     byId("bench-preview").contentWindow?.postMessage({type:"ecg.observation",observation:null},location.origin);
     showBenchError("Workbench connection lost. Displaying the last received snapshot.");
     updateActions();

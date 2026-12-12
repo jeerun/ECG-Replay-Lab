@@ -25,6 +25,7 @@ const pixel = (state) => state === "STALE DATA" ? "#ffc47b" : state === "SIGNAL 
 const box = el("viewport");
 let lastObservation = performance.now();
 const embedded = window.parent !== window && new URLSearchParams(location.search).get("embed") === "1";
+const signalAlert = embedded || policyMode ? null : mountSignalAlert(el("signal-alert"));
 if (policyMode) {
   document.body.classList.add("policy-mode");
   el("policy-console").hidden = false;
@@ -184,6 +185,7 @@ function updateButtons() {
 function present(d) {
   lastObservation=performance.now();
   data=d;online=!!d && !d.error;
+  signalAlert?.(d);
   const p=d?.packets.at(-1);
   const state=online ? d.state : "OFFLINE";
   const repeated=p && p.high_water_before !== null && p.seq<=p.high_water_before;

@@ -133,6 +133,87 @@ export function mountReplayDock(section, model) {
   draw(Number(byId("theatre-range").value));
   document.addEventListener("replay:cursor", event => draw(event.detail.ms));
   mountStudyTour(section, model, peak, seek, () => { if (!wide.matches) setOpen(false); });
+  mountReplayAlerts(model, seek, question => {
+    if (!input.value && !input.readOnly) input.value = question;
+    activate();
+  });
+}
+
+// Group consecutive failures of the same checks. Acknowledgements last for this page only.
+function mountReplayAlerts(model, seek, showQuestion) {
+  const el = name => document.getElementById("theatre-alert" + name);
+  const bar = el("");
+  if (!bar || model.first === null) return;
+  const {points, worst} = model;
+  const groups = [];
+  for (const point of points) {
+    const rule = [!point.budgetPass && "Budget", !point.relativePass && "No worse"].filter(Boolean).join(" + ");
+    const previous = groups[groups.length - 1];
+    groups.push(!rule ? null : previous?.rule === rule ? previous : {rule});
+  }
+  const peak = {rule:groups[worst]?.rule};
+  const play = document.getElementById("theatre-play");
+  const ack = el("-ack"), announcement = el("-announce");
+  let current, target, previousIndex;
+  let playing = false;
+
+  function showAcknowledgement() {
+    const seen = Boolean(current?.seen);
+    bar.dataset.acknowledged = String(seen);
+    ack.hidden = !current;
+    ack.setAttribute("aria-disabled", String(seen));
+    ack.textContent = seen ? "Acknowledged" : "Acknowledge";
+  }
+  function draw(index) {
+    const group = groups[index];
+    const running = play.getAttribute("aria-pressed") === "true";
+    // A sample lasts only 200 ms. Keep the peak visible through uninterrupted playback.
+    const hold = current === peak && playing && index === previousIndex + 1 &&
+      (running || index === points.length - 1) && group === groups[worst];
+    previousIndex = index;
+    playing = running;
+    const previous = current;
+    current = group && (index === worst || hold) ? peak : group;
+    target = current === peak ? worst : index;
+    const stamp = points[target].ms + " ms";
+    const heading = !current ? "Replay checks" : current === peak ? "Peak replay failure" : "Replay warning";
+    if (current !== previous) {
+      bar.dataset.level = !current ? "clear" : current === peak ? "peak" : "warning";
+      el("-level").textContent = heading;
+      showAcknowledgement();
+    }
+    el("-rule").textContent = (current?.rule || "Both pass") + " · " + stamp;
+    el("-inspect").setAttribute("aria-label", "Inspect QNX rows at " + stamp);
+    el("-explain").setAttribute("aria-label", "Prepare a question about " + stamp);
+    bar.hidden = false;
+    if (current && !current.announced) {
+      current.announced = true;
+      announcement.textContent = heading + ". " + current.rule + " failed at " + stamp + ".";
+    }
+  }
+  ack.addEventListener("click", () => {
+    if (!current || current.seen) return;
+    current.seen = true;
+    showAcknowledgement();
+    announcement.textContent = "Warning acknowledged. The failed check remains in the report.";
+  });
+  el("-inspect").addEventListener("click", event => {
+    event.preventDefault();
+    seek(target);
+    const heading = document.getElementById("native-heading");
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:"start"});
+  });
+  el("-explain").addEventListener("click", event => {
+    event.preventDefault();
+    seek(target);
+    showQuestion(current ? "Why did this sample fail?" : "Explain this sample");
+  });
+  draw(points.findIndex(p => p.ms === document.getElementById("theatre-range").valueAsNumber));
+  document.addEventListener("replay:cursor", event => {
+    const index = points.findIndex(p => p.ms === event.detail.ms);
+    if (index >= 0) draw(index);
+  });
 }
 
 // The guide navigates the existing sample cursor. No server or AI request is made.

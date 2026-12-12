@@ -9,6 +9,9 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
   const number = value => value.toLocaleString("en-US");
   const verdict = pass => pass ? "PASS" : "FAIL";
 
+  // Only remember the last unambiguous answer in this Local AI session.
+  let lastPoint = null;
+
   function queryTimes(question) {
     const digits = question.replace(/[๐-๙]/g, digit => String(digit.charCodeAt(0) - 0x0e50));
     const stamps = /([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(milliseconds?\b|msecs?\b|ms\b|seconds?\b|secs?\b|s\b|มิลลิวินาที|วินาที)/giu;
@@ -35,6 +38,32 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
   }
 
   function ask(intent, question) {
+    const stamps = queryTimes(question);
+    const selected = cursor();
+    let sampleIndex = selected;
+    const prior = lastPoint;
+    lastPoint = null;
+    if (prior) {
+      // Explicit times always take priority. A fresh cursor selection supersedes
+      // a time mentioned in an answer if the user has moved the graph.
+      const here = selected === prior.cursor ? prior.index : selected;
+      const follow = question.toLowerCase().replace(/[?!.]+$/, "").trim();
+      if (stamps.length === 1 && /^(?:(?:and|what about|how about|now|same for|same at|at)\s+)*(?:at\s+)?[\d,.]+\s*(?:ms|msecs?|milliseconds?|s|seconds?|secs?)$/.test(follow)) {
+        intent = prior.kind;
+      } else if (!stamps.length) {
+        if (/^(?:and )?(?:the )?(first|worst)(?: one| sample)?$/.test(follow)) {
+          intent = follow.includes("first") ? "first" : "worst";
+        } else if (/^(?:what about )?(?:the )?(?:workers|pids|sources?|stdout|evidence)(?: for (?:it|that))?$|^where did that come from$/.test(follow)) {
+          intent = "source";
+          sampleIndex = here;
+        } else if (/^(?:why|why is that|why did (?:that|it) fail|explain that|how much worse)$/.test(follow)) {
+          intent = "sample";
+          sampleIndex = here;
+        } else if ((intent === "source" || intent === "sample") && /\b(?:there|that|those|it)\b/.test(follow)) {
+          sampleIndex = here;
+        }
+      }
+    }
     const links = [];
     const lines = [];
 
@@ -51,6 +80,14 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
       cite("source",`${sources.length} stdout rows · ${ms} ms`,"native-heading",index);
     }
 
+    function citePoint(index) {
+      const {ms} = points[index];
+      cite("sample",`Inspect ${ms} ms`,"review-track",index);
+      if (byId("replay-theatre")) cite("anatomy",`View anatomy at ${ms} ms`,"replay-theatre",index);
+      citeSources(index);
+      lastPoint = {index, cursor:selected, kind:"sample"};
+    }
+
     function describeSample(index) {
       const point = points[index];
       const actual = units(point.new);
@@ -59,21 +96,16 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
       const budgetOp = point.budgetPass ? "≤" : ">";
       const relativeOp = point.relativePass ? "≤" : ">";
       lines.push(`At ${point.ms} ms the new absolute gap is ${actual} U. Budget ${verdict(point.budgetPass)} (${actual} ${budgetOp} ${budget} U). No worse ${verdict(point.relativePass)} (${actual} ${relativeOp} ${previous} U for the previous input).`);
-      cite("sample",`Inspect ${point.ms} ms`,"review-track",index);
-      if (byId("replay-theatre")) {
-        cite("anatomy", `View anatomy at ${point.ms} ms`,"replay-theatre",index);
-      }
-      citeSources(index);
+      citePoint(index);
     }
 
-    let sampleIndex = cursor();
-    if (intent === "sample" || intent === "source") {
-      const stamps = queryTimes(question);
+    if (intent && stamps.length) {
       if (stamps.length === 1) {
         const {value,scale,label} = stamps[0];
         sampleIndex = points.findIndex(point => point.ms / scale === value);
         if (sampleIndex < 0) {
-          lines.push(`There is no recorded readout at ${label}. Choose a sample on the graph between ${points[0].ms} and ${points[points.length - 1].ms} ms.`);
+          const step = points.length > 1 ? ` at ${points[1].ms - points[0].ms} ms intervals` : "";
+          lines.push(`There is no recorded readout at ${label}. The graph covers ${points[0].ms}–${points[points.length - 1].ms} ms${step}.`);
           intent = null;
         }
       } else if (stamps.length > 1) {
@@ -94,15 +126,29 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
           break;
         }
         const point = points[index];
-        if (intent === "first") {
-          lines.push("This is the first failing sample in the required band.");
-        } else {
-          const excess = units(point.new - Math.min(limit, point.previous));
-          lines.push(`The largest excess over an assertion limit is ${excess} U.`);
-        }
-        describeSample(index);
+        const title = intent === "first" ? "First failure" : "Worst failure";
+        const delta = point.new - point.previous;
+        const change = delta ? `${delta > 0 ? "up" : "down"} ${units(Math.abs(delta))} U` : "unchanged";
+        lines.push(`${title} at ${point.ms} ms. New gap ${units(point.new)} U, ${change} from ${units(point.previous)} U.`);
+        const excess = point.new - limit;
+        const detail = excess > 0 ? ` by ${units(excess)} U` : "";
+        lines.push(`Budget ${verdict(point.budgetPass)}${detail} (limit ${units(limit)} U). No worse ${verdict(point.relativePass)}.`);
+        citePoint(index);
         break;
       }
+      case "scope":
+        lines.push("This replay uses recorded QNX simulation output. It has no live target or patient feed. Each worker reports one retained cerebral tracer amount per sample. The 3D atlas shows anatomy without measurements for individual brain regions.");
+        citeSources(selected);
+        citeSummary();
+        break;
+      case "benchmark":
+        lines.push("The report compares two simulation inputs on QNX. It contains no Linux timing measurements, so it cannot establish a speedup or latency advantage.");
+        citeSummary();
+        break;
+      case "gap":
+        lines.push("The gap is the absolute difference between tracer amounts in the two airway runs (column 5). Delta is the new gap minus the previous gap. Budget caps the gap. No worse requires delta ≤ 0.");
+        describeSample(sampleIndex);
+        break;
       case "source": {
         const index = sampleIndex;
         const {ms,sources} = points[index];
@@ -111,6 +157,7 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
           lines.push(`${row.worker} · PID ${row.pid}, line ${row.line}`);
         }
         citeSources(index);
+        lastPoint = {index, cursor:selected, kind:"source"};
         break;
       }
       case "repeat": {
@@ -156,6 +203,9 @@ function mountReplayQuestions({model, cursor, inspect, units}) {
   }
 
   const apiChat = mountReplayApiChat({points, cursor, citation});
+  for (const mode of ["ask-api", "ask-personal"]) {
+    byId(mode)?.addEventListener("click", () => { lastPoint = null; });
+  }
   form.addEventListener("submit", event => {
     event.preventDefault();
     const text = input.value.trim();

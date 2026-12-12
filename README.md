@@ -4,7 +4,7 @@
 
 **Find the sample that broke a build.** Open a failed JUnit check, compare two inputs on synchronized 3D anatomy and inspect the exact output from four QNX workers. The same evidence travels with the report, so another developer can reproduce the failure offline.
 
-**[Open the 3D replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)** · [58-second video (MP4)](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v1/walkthrough.mp4) · [Download the offline kit](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v1/ECG-Replay-Lab-offline.zip) · [Build locally](#run-it)
+**[Open the 3D replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)** · [58-second video (MP4)](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v2/walkthrough.mp4) · [Download the offline kit](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v2/ECG-Replay-Lab-offline.zip) · [Build locally](#run-it)
 
 [![Two synchronized brain sections at 5,840 ms with the previous and new tracer measurements, QNX worker rows and a local explanation](evidence/replay-workbench.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)
 
@@ -14,7 +14,15 @@
 2. Under **Ask this replay**, choose **Local AI** and ask “Which QNX workers produced this sample?” Follow the citation to the four source rows. No key or account is required.
 3. Open the [passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control). Its 22 checks pass. This is a separate study with a different input window and budget.
 
+**Demo AI** can answer follow-up questions online. Ask “Where was the largest regression?” then “Which workers produced that sample?” The host inserts exact values and line numbers from the recording. [Model and billing details](cloudflare/README.md#how-the-assistant-uses-evidence)
+
 The browser replays recorded QNX output. Anatomical models provide spatial context. The tracer values are aggregate measurements from a synthetic experiment. This project is for software testing and has no clinical use.
+
+## Follow a warning
+
+At **5,840 ms**, the replay warning marks the first failed comparison. Choose **QNX rows** to inspect the original process output or **Explain** to open a question for review before sending. At **6,160 ms**, the peak has its own alert. **Acknowledge** records that you saw the event and leaves the failed assertion intact. The passing study has no warning.
+
+The local ECG Dashboard and 3D bench also follow native receiver transitions. Replaying a stale sequence raises a warning. Disconnecting the simulated source raises an urgent signal-loss alert after the configured timeout. Select **Live** to restore the feed. These alerts describe simulated telemetry and engineering checks only.
 
 ## Why the build failed
 

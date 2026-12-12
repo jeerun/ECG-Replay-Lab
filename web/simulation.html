@@ -4,6 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#172321"><title>3D bench · ECG Replay Lab</title>
   <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/simulation.css">
+  <script defer src="/telemetry.js"></script>
   <script type="module" src="/simulation.js"></script>
 </head>
 <body>
@@ -26,8 +27,9 @@
     <div class="actions"><div class="action-groups"><h1>Signal source</h1><div class="buttons" role="group" aria-label="Source controls">
       <button data-action="live"><i></i> Live</button><button data-action="replay"><b>↺</b> Replay last 3 s</button><button data-action="disconnect"><b>Ⅱ</b> Disconnect</button>
     </div></div><div class="run"><span id="hint" role="status"></span><button id="preset">▶ &nbsp;Run full preset</button></div></div>
+    <div id="signal-alert"></div>
     <div class="readbacks">
-      <div><span>Freshness monitor</span><strong id="state" role="status">WAITING</strong></div>
+      <div><span>Freshness monitor</span><strong id="state">WAITING</strong></div>
       <div><span>Delivered sequence</span><strong id="seq">--</strong></div>
       <div><span>High-water mark</span><strong id="high">--</strong></div>
       <div><span id="interval-label">Replay detection</span><strong id="interval">--</strong></div>

@@ -40,3 +40,34 @@ footer{justify-content:space-between;gap:12px;padding:12px 0 18px;color:#a9beb1;
 .policy-no-webgl .view{height:100px;min-height:0}.policy-no-webgl .viewtools,.policy-no-webgl .orbit-help{display:none}.policy-no-webgl .notice{position:static;transform:none;max-width:none;background:#304851;border:0}
 @media(max-width:850px){.policy-mode .view{height:clamp(310px,47svh,580px)}.policy-controls{gap:9px}.boundary-controls>span{display:none}.policy-instruments>div{padding-inline:9px}}
 @media(max-width:620px){.policy-title{padding-block:9px}.policy-mode .view{height:clamp(230px,38svh,350px)}.policy-instruments{grid-template-columns:1fr 1fr}.policy-instruments>div{padding:7px 8px}.policy-instruments>div:nth-child(3){border:0;padding-left:0}.policy-instruments strong{font-size:17px}.policy-playback,.boundary-controls{flex-wrap:wrap}.policy-controls button,.policy-controls select{font-size:11px;padding:5px 7px}.policy-foot{align-items:flex-start}.policy-foot a{white-space:nowrap}.policy-mode .viewtools{top:8px}.policy-mode .orbit-help{bottom:5px}}
+
+/* Keep the live bench controls in place when the receiver changes state. */
+.signal-card {
+  --accent:#ffd08c; --panel:#382d20;
+  display:flex; gap:14px; align-items:center; margin:0 0 12px;
+  border:1px solid #ffffff22; border-left:4px solid currentColor;
+  padding:12px 16px; border-radius:6px; background:var(--panel); color:var(--accent);
+}
+.signal-card[data-level=urgent] {--accent:#ffa294; --panel:#402326}
+.signal-card[data-acknowledged=true] {background:#20302b}
+.signal-message {flex:1; min-width:0}
+.signal-message strong {letter-spacing:-.01em; font-size:16px}
+.signal-time {display:inline-block; margin-left:14px; color:#e8e4df; font:12px Consolas,monospace}
+.signal-message p {font-size:13px; line-height:1.4; margin:3px 0 0; color:#f6edeb}
+#signal-ack {
+  min-height:38px; padding:8px 14px; background:var(--accent); color:#241c1a;
+  border:1px solid transparent; font-weight:650; font-size:13px; border-radius:5px;
+}
+#signal-ack[aria-disabled=true] {background:transparent; color:#d6e3dc; border-color:#789084; cursor:default}
+.signal-announce {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+@media(max-width:610px) {
+  body:not(.camera-embed) #live-console:not([hidden]) {display:flex; flex-direction:column}
+  #signal-alert {order:-1}
+  .signal-card {margin:8px 0 0; display:grid; grid-template-columns:22px 1fr auto; gap:7px; padding:10px}
+  .signal-card svg {width:21px}
+  .signal-message {display:contents}
+  .signal-message strong {font-size:14px; grid-column:2/-1}
+  .signal-message p {grid-column:1/-1; grid-row:2; margin:0}
+  .signal-time {grid-column:1/3; grid-row:3; margin:0; font-size:11px}
+  #signal-ack {grid-column:3; grid-row:3; padding:7px 10px}
+}

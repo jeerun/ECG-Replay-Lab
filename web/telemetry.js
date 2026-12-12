@@ -1,6 +1,6 @@
 "use strict";
 // Observations remain in the monitor's clock domain. Calipers snap to displayed samples.
-const telemetry = (() => {
+const telemetry = document.getElementById("bench-preview") ? (() => {
   const node = id => document.getElementById(id);
   const put = (id, value) => { if (node(id).textContent !== value) node(id).textContent = value; };
   let last, frozen = null, calipers = [], lastFrame = -1000, journalKey = "";
@@ -130,7 +130,7 @@ const telemetry = (() => {
     put("diag-config","Timer period "+(diag?.timer_period_ms??"--")+" ms · silence timeout "+d.timeout_ms+" ms · receiver clock resolution "+(d.clock_resolution_ns??"--")+" ns");
   }
   return {observe,markCalipers,get frozen(){return frozen;}};
-})();
+})() : null;
 
 // Play the recorded circulation cine only while the preview is in use.
 {
@@ -146,4 +146,93 @@ const telemetry = (() => {
     motion.addEventListener("change",update);
     document.addEventListener("visibilitychange",update);
   }
+}
+
+// Receiver transitions identify events. Display refreshes, the frozen trace
+// and the synthetic BPM never decide whether the signal is usable.
+function mountSignalAlert(root) {
+  root.innerHTML = `
+    <div class="signal-card" role="group" aria-labelledby="signal-title" hidden>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/>
+        <path d="M12 9v5m0 3v.1"/>
+      </svg>
+      <div class="signal-message">
+        <strong id="signal-title"></strong> <span class="signal-time"></span>
+        <p id="signal-detail"></p>
+      </div>
+      <button type="button" id="signal-ack" aria-describedby="signal-title signal-detail">Acknowledge</button>
+    </div>
+    <span class="signal-announce" role="alert" aria-atomic="true"></span>
+    <span class="signal-announce" role="status" aria-atomic="true"></span>`;
+
+  const card = root.querySelector(".signal-card");
+  const title = root.querySelector("#signal-title");
+  const detail = root.querySelector("#signal-detail");
+  const stamp = root.querySelector(".signal-time");
+  const button = root.querySelector("#signal-ack");
+  const urgent = root.querySelector('[role="alert"]');
+  const update = root.querySelector('[role="status"]');
+  const storageKey = "ecg.signal.acknowledged";
+  let eventId, acknowledged, previousRun, lastAction;
+  // Retain a single acknowledgment when moving between bench and dashboard
+  // in this tab. The active receiver state remains visible after acknowledgment.
+  try { acknowledged = sessionStorage.getItem(storageKey); } catch {}
+
+  function showAcknowledgment() {
+    const done = eventId === acknowledged;
+    card.dataset.acknowledged = String(done);
+    button.setAttribute("aria-disabled", String(done));
+    button.textContent = done ? "Acknowledged" : "Acknowledge";
+  }
+
+  button.addEventListener("click", () => {
+    if (!eventId || eventId === acknowledged) return;
+    acknowledged = eventId;
+    try { sessionStorage.setItem(storageKey, eventId); } catch {}
+    showAcknowledgment();
+    update.textContent = "Acknowledged. The simulation fault is still active.";
+  });
+
+  return observation => {
+    const state = !observation?.error && observation?.state;
+    const lost = state === "SIGNAL LOST";
+    if (!lost && state !== "STALE DATA") {
+      if (!eventId) return;
+      const recovered = state === "LIVE" && previousRun === observation.run_id;
+      card.hidden = true;
+      eventId = null;
+      urgent.textContent = "";
+      update.textContent = recovered ? "Fresh simulated ECG packets resumed." : "";
+      return;
+    }
+
+    const edge = observation.transitions.at(-1);
+    const onset = edge?.state === state ? edge.at_ms : null;
+    const id = [observation.run_id, state, onset].join("/");
+    const finished = ["PASS", "FAIL"].includes(observation.verdict);
+    const action = finished ? "Final snapshot. Select Live for a new run."
+      : observation.running ? "Plan running. Check Event review."
+      : "Select Live to resume fresh data.";
+    if (eventId === id && lastAction === action) return;
+
+    const changed = eventId !== id;
+    eventId = id;
+    previousRun = observation.run_id;
+    lastAction = action;
+    card.dataset.level = lost ? "urgent" : "warning";
+    title.textContent = lost ? "Urgent · Signal lost" : "Warning · Stale data";
+    stamp.textContent = "Simulated ECG" + (Number.isFinite(onset) ? " · +" + (onset / 1000).toFixed(3) + " s" : "");
+    const reason = lost ? "No packet arrived within " + observation.timeout_ms + " ms."
+      : "Acquisition" + (Number.isFinite(edge?.trigger_seq) ? " #" + edge.trigger_seq : "") + " repeated. Current value withheld.";
+    detail.textContent = reason + " " + action;
+    showAcknowledgment();
+    card.hidden = false;
+    if (!changed || eventId === acknowledged) return;
+    urgent.textContent = "";
+    update.textContent = "";
+    const message = title.textContent + ". " + stamp.textContent + ". " + detail.textContent;
+    if (lost) urgent.textContent = message;
+    else update.textContent = message;
+  };
 }

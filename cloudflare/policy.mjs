@@ -47,15 +47,34 @@ export function prepare(studies, payload) {
   return {body:{...template, input}, times};
 }
 
-export function answer(data, times, model) {
+export function answer(data, times, model, panels) {
   if (data?.status !== "completed" || !Array.isArray(data.output)) return null;
   const parts = data.output.filter(item => item?.type === "message").flatMap(item => item.content);
   if (parts.length !== 1 || parts[0]?.type !== "output_text") return null;
   let parsed;
   try { parsed = JSON.parse(parts[0].text); } catch { return null; }
-  if (!fields(parsed, ["answer","citations"]) || !shortText(parsed.answer,2000)) return null;
+  if (!fields(parsed, ["answer","citations","panels"]) || !shortText(parsed.answer,2000)) return null;
   const {citations} = parsed;
   if (!Array.isArray(citations) || citations.length > 3 || new Set(citations).size !== citations.length ||
       citations.some(ms => !times.includes(ms))) return null;
-  return {answer:parsed.answer.trim(), citations, model};
+  // The model chooses references. Only the server export supplies numbers and verdicts.
+  const selected = parsed.panels;
+  if (!Array.isArray(selected) || selected.length > 3 || new Set(selected).size !== selected.length) return null;
+  const partsToShow = [];
+  const prose = parsed.answer.trim();
+  if (!/[\p{Nd}\u0e00-\u0e7f]/u.test(prose) && prose.length <= 450) partsToShow.push(prose);
+  for (const key of selected) {
+    if (typeof key !== "string" || !Object.hasOwn(panels,key)) return null;
+    const panel = panels[key];
+    if (typeof panel === "string") partsToShow.push(panel);
+    else {
+      if (!citations.length) return null;
+      for (const ms of citations) {
+        if (!Object.hasOwn(panel,ms)) return null;
+        partsToShow.push(panel[ms]);
+      }
+    }
+  }
+  const answer = partsToShow.join("\n\n");
+  return shortText(answer,2000) ? {answer, citations, model} : null;
 }

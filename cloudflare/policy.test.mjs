@@ -27,7 +27,7 @@ test("the Worker accepts a selected time and bounded history, preserving server 
 
 test("provider responses require exact clicks on the study clock", () => {
   const read = citations => answer({status:"completed", output:[{type:"message", content:[
-    {type:"output_text",text:JSON.stringify({answer:"  review  ",citations})}
+    {type:"output_text",text:JSON.stringify({answer:"  review  ",citations,panels:[]})}
   ]}]}, [5840,6160], "test-model");
   assert.deepEqual(read([6160]),{answer:"review",citations:[6160],model:"test-model"});
   for (const invalid of [[6160,6160],[5800],["5840"],null,{}]) assert.equal(read(invalid),null);
@@ -59,4 +59,21 @@ test("personal requests never inherit the operator secret or silently switch mod
   assert.equal(selectAccess(headers,env,false).failure.status,403);
   headers.delete("X-Replay-Mode");
   assert.equal(selectAccess(headers,env,false).failure.status,403);
+});
+
+test("the Worker renders verified numbers and refuses invented panels or times", () => {
+  const proofs = {summary:"58 of 82 passed",comparison:{"6160":"Increase 0.01523804 U"}};
+  const render = (panels,citations=[6160],prose="The gap grew.") => answer(
+    {status:"completed",output:[{type:"message",content:[
+      {type:"output_text", text:JSON.stringify({answer:prose,citations,panels})}
+    ]}]}, [5840,6160], "proof-model", proofs);
+  assert.equal(render(["comparison"]).answer,"The gap grew.\n\nIncrease 0.01523804 U");
+  assert.equal(render(["comparison"],[6160],"Incorrect 3000 U").answer,"Increase 0.01523804 U");
+  assert.equal(render(["summary"],[]).answer,"The gap grew.\n\n58 of 82 passed");
+  for (const selection of [["comparison","comparison"],["__proto__"],["x"],[null],null]) {
+    assert.equal(render(selection),null);
+  }
+  assert.equal(render(["comparison"],[]),null);
+  assert.equal(render(["comparison"],[5840]),null);
+  assert.equal(render([],[],"123"),null);
 });

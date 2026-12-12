@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#152b2e"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/pump-heart.css"><link rel="stylesheet" href="/valves.css"><link rel="stylesheet" href="/valves-control.css">
+  <script type="module" src="/valves.js"></script><script type="module" src="/valves-control.js"></script>
+  <title>Valve timing comparison · ECG Replay Lab</title>
+</head>
+<body>
+<a class="vt-skip" href="#valve-study">Skip to comparison</a>
+<header class="vt-mast"><div class="vt-width"><a class="vt-brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/loadstep">Afterload challenge</a><a href="/valves" aria-current="page">Valve timing</a><a href="/brain">Cerebral circulation</a></nav>
+</div></header>
+<main id="valve-study" class="vt-width" data-ready="false">
+  <header class="vt-title"><div><h1>Valve timing comparison</h1><p>Compare two QNX afterload experiments at the same instant within a beat.</p></div>
+    <button id="valve-full" type="button" hidden>Full screen</button></header>
+  <div id="valve-acquisition"></div>
+  <div id="valve-workspace" hidden>
+    <section id="valve-board" class="vt-board" aria-label="Synchronized ventricular cutaways">
+      <header class="vt-controls">
+        <label class="vt-select">Beat
+          <select id="valve-beat" aria-label="Selected beat"></select>
+        </label>
+        <div class="vt-gap"><span>Aortic opening gap</span><b id="valve-gap"></b><small id="valve-order"></small></div>
+        <div class="vt-actions"><button id="valve-largest" type="button">Largest gap</button><button id="valve-midpoint" type="button">Inside gap</button><button id="valve-zoom" type="button" aria-pressed="false" disabled>Valve close-up</button></div>
+      </header>
+      <div class="vt-pair" id="valve-pair"></div>
+      <div class="vt-transport"><button id="valve-replay" class="vt-accent" type="button" aria-pressed="false">Replay opening</button>
+        <button id="valve-play" type="button" aria-pressed="false">Play beat</button>
+        <label for="valve-time" class="vt-clock">Beat clock <output id="valve-clock" for="valve-time">—</output></label>
+        <input type="range" id="valve-time" min="0" max="840" step="0.25" value="0" aria-label="Time within beat in milliseconds">
+      </div>
+      <section class="vt-scope" aria-labelledby="valve-scope-title"><header><div><h2 id="valve-scope-title">Aortic opening window</h2><span>Valve events and forward flow</span></div><b id="valve-window"></b></header>
+        <canvas id="valve-timeline" role="slider" tabindex="0" aria-label="Inspect aortic opening window in milliseconds"></canvas>
+      </section>
+    </section>
+    <section class="vt-proof" aria-labelledby="valve-proof-title">
+      <header><h2 id="valve-proof-title">QNX execution</h2><span>Two independent experiments · comparison on the model clock</span></header>
+      <div id="valve-receipts" class="vt-receipts"></div>
+      <details id="valve-proof"><summary>Guest clocks and fingerprints</summary><div id="valve-fingerprints"></div></details>
+    </section>
+    <footer>Synthetic left-heart model · engineering study</footer>
+  </div>
+</main>
+</body></html>

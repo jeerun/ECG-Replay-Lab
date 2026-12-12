@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101e27"><title>Tracer source map · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/transit.css"><link rel="stylesheet" href="/origins.css">
+  <!--window-capability-->
+  <script type="module" src="/origins.js"></script>
+</head>
+<body>
+<a class="skip" href="#origin-map">Skip to source map</a>
+<header class="mast"><div><a class="brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a><span>Simulation studio</span></div><nav aria-label="Workstations"><a id="origin-transit" href="/transit">Cerebral tracer transit</a><a id="origin-lungs" href="/lungs">Lung mechanics</a><a href="/">← Dashboard</a></nav></header>
+<main id="origin-app" data-ready="false" aria-busy="true">
+  <header class="heading"><div><h1>Tracer source map</h1><p>Trace a cerebral readout back to the 20 ms intervals of a tagged breath.</p></div>
+    <div class="study"><label>Airway model<select id="origin-preset" disabled><option value="obstructed">Left resistance ×4</option><option value="symmetric">Symmetric resistance</option></select></label><label>Tracer entry<select id="origin-side" disabled><option value="left">Left lung</option><option value="right">Right lung</option><option value="both">Both lungs</option></select></label></div></header>
+  <div class="source-line"><span id="origin-line">Opening QNX recordings…</span><span role="status" aria-live="polite" id="origin-status"></span></div>
+  <nav class="origin-workspace-switch" role="tablist" aria-label="Tracer investigation" hidden>
+    <button type="button" role="tab" id="origin-map-tab" aria-controls="source-workspace" aria-selected="true">Source map</button>
+    <button type="button" role="tab" id="origin-window-tab" aria-controls="window-workspace" aria-selected="false" tabindex="-1">Minimize input</button>
+  </nav>
+  <div id="source-workspace">
+  <section class="console" aria-label="Source analysis">
+    <div class="origin-workspace">
+      <section class="origin-map-pane">
+        <header class="panel-head"><h2>Cerebral contribution map</h2><select aria-label="Map values" id="origin-mode" disabled><option value="difference">Airway difference</option><option value="amount">Tracer amount</option></select></header>
+        <div class="map-frame"><canvas id="origin-map" role="group" tabindex="0" aria-label="Tracer contribution map. Left and right choose entry time. Up and down choose readout time." aria-describedby="origin-map-description"></canvas></div>
+        <p id="origin-map-description" class="sr-only">Each column represents one 20 ms entry interval. Each row represents one brain readout. The lower profile shows the contributions across the selected row.</p>
+        <div class="heat-key"><span id="origin-key-name">Selected minus reference</span><div class="ramp"><i id="origin-ramp"></i><div><span id="origin-key-lo">—</span><span id="origin-key-mid">0</span><span id="origin-key-hi">—</span></div></div></div>
+      </section>
+      <section class="origin-replay"><header class="panel-head"><h2>Isolated tracer replay</h2><div class="focus" aria-label="Anatomical view"><button data-origin-focus="overview" aria-pressed="true" disabled>Route</button><button data-origin-focus="brain" aria-pressed="false" disabled>Brain</button></div></header>
+        <div class="origin-scan"><canvas id="origin-scene" role="img" aria-label="Tracer from the selected entry interval through the lungs, arterial pool and cerebral vessels"></canvas></div>
+        <div class="origin-trace-frame"><div><h3>Cerebral tracer from this interval</h3><span class="trace-key"><i></i>Selected <i></i>Reference</span></div><canvas id="origin-trace" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="20000" aria-valuenow="0" aria-label="Isolated tracer readout time in milliseconds"></canvas></div>
+      </section>
+    </div>
+    <div class="readouts origin-readouts" aria-label="Selected interval and observations">
+      <div><span>Entry interval</span><strong id="origin-window">—</strong><small>ms</small></div>
+      <div><span>Selected cerebral contribution</span><strong id="origin-amount">—</strong><small>U</small></div>
+      <div><span>Interval difference <small>vs reference</small></span><strong id="origin-delta">—</strong><small>U</small></div>
+      <div><span>All intervals <small>both lungs · difference</small></span><strong id="origin-total">—</strong><small>U</small></div>
+    </div>
+    <div class="origin-entry"><label for="origin-source">Tracer entry</label><input id="origin-source" type="range" min="0" max="89" step="1" disabled><button id="origin-strongest" disabled>Strongest source here</button><button id="origin-opposing" disabled>Opposing source</button></div>
+    <div class="transport"><button id="origin-play" disabled aria-pressed="false"><i></i><span>Play readout</span></button><input id="origin-seek" type="range" min="0" max="1000" step="1" aria-label="Brain readout time" disabled><output id="origin-time">— / 20.00 s</output></div>
+  </section>
+  <details id="origin-proof"><summary><strong>QNX omission check</strong><span id="origin-verdict">Host reconstruction</span></summary>
+    <div class="proof-body"><p>The verification worker repeats transport with the selected lung and entry interval omitted. Subtracting that replay from the original cerebral readout independently checks the isolated amount.</p>
+      <div class="balance"><h2>Selected readout <output id="origin-proof-time">—</output></h2><dl><div><dt>Original QNX run</dt><dd id="origin-full">—</dd></div><div><dt>QNX with entry omitted</dt><dd id="origin-muted">—</dd></div><div><dt>Full minus omitted</dt><dd id="origin-native">—</dd></div><div><dt>Source reconstruction</dt><dd id="origin-host">—</dd></div></dl></div>
+      <p id="origin-partition"></p><dl id="origin-evidence"></dl>
+      <div class="proof-actions"><button class="acquire" id="origin-capture" disabled>Run omission on QNX</button><button id="origin-save" disabled>Export verification</button><button id="origin-open" disabled>Open verification…</button><input type="file" accept="application/json,.json" hidden id="origin-file"><a href="/transit-credits">Anatomical atlas credits</a></div>
+      <p class="origin-method">The host separates each tagged interval using the two recorded QNX waveforms. Map color uses a square-root scale. Anatomy brightness is relative to each pool’s peak across the paired isolated replays. Traces and readouts use model tracer units (U).</p>
+    </div>
+  </details>
+  </div>
+  <section id="window-workspace" role="tabpanel" aria-labelledby="origin-window-tab" hidden></section>
+</main></body></html>

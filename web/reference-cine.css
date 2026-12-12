@@ -1,0 +1,23 @@
+#cine-dialog{width:min(820px,95vw);max-height:94svh;overflow:auto;padding:0;margin:auto;background:#14292e;color:#e1ebe7;border:1px solid #637b7c;border-radius:5px;box-shadow:0 24px 76px #0008;color-scheme:dark}
+#cine-dialog::backdrop{background:rgb(5 14 17 / .78)}
+#cine-dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #486062;background:#20363c}
+.cine-overline,.cine-position,.cine-controls label{font:11px/1.5 var(--mono);color:#b6ccca}
+#cine-dialog h2{font:600 22px/1.2 "Segoe UI",sans-serif;letter-spacing:-.02em;margin:0}
+.cine-body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(200px,1fr)}
+.cine-screen{position:relative;display:grid;place-items:center;min-width:0;background:#050909;border-bottom:1px solid #354c50}
+#cine-video{display:block;width:100%;max-height:53svh;aspect-ratio:1;object-fit:contain}
+#cine-load{position:absolute;color:#c7d5d4;font:12px var(--mono);background:#14292e;padding:6px 10px}
+.cine-inspector{padding:15px;border-left:1px solid #405558}
+.cine-switch,.cine-transport{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.cine-switch button[aria-pressed=true],#cine-dialog #cine-play{background:#cee7d7;color:#17352d;border-color:#a9c9ba}
+#cine-dialog h3{font:600 20px/1.2 "Segoe UI",sans-serif;letter-spacing:-.02em;margin:18px 0 5px}
+.cine-inspector p{font:13px/1.5 "Segoe UI",sans-serif;margin:4px 0 10px;color:#c1d1cf}
+.cine-inspector #cine-detail{color:#d5c5a4;font:11px/1.5 var(--mono)}
+.cine-citation{margin:18px 0 12px;padding-top:13px;border-top:1px solid #435a5b;font-size:12px}
+.cine-citation a{color:#a6d9c8;text-decoration:underline;text-underline-offset:2px}
+.cine-inspector .cine-note{font-size:11px;color:#acc1be}
+.cine-controls{padding:10px 16px 14px;border-top:1px solid #486062}
+.cine-position{display:flex;justify-content:space-between}
+#cine-seek{width:100%;accent-color:#a8d7c2}
+.cine-transport{margin-top:7px}.cine-transport label{margin-left:8px}
+@media(max-width:650px){.cine-body{grid-template-columns:1fr}#cine-video{height:clamp(155px,30svh,300px)}.cine-inspector{padding:9px 13px;border-left:none}.cine-switch button{padding:3px 7px}#cine-dialog h3{font-size:16px;margin-top:8px}.cine-citation{margin:6px 0;padding-top:6px}.cine-inspector p{margin:3px 0;font-size:12px}.cine-transport{gap:3px}}

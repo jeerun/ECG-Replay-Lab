@@ -1,0 +1,28 @@
+{
+  "schema": "ecg-replay-lab/policy-target-proof/v1",
+  "run_id": "a9552d16930c4f1a9b5ce16abf70af32",
+  "guest_system": "QNX 8.0.0 x86pc",
+  "timeout_settings": 1521,
+  "transition_rows": 6814,
+  "min_timeout_ms": 80,
+  "max_timeout_ms": 1600,
+  "packet_count_per_setting": 136,
+  "timer_count_per_setting": 678,
+  "trace_sha256": "f311c20fc2fd2e10b0d79e83430cca784b36a2e09eee837b3a34bfb9413797d8",
+  "receipt_sha256": "018e435a73ce33ec3f4114cbbfcd826aa671da880e37bab457d76688a4da2a3d",
+  "cross_built_elf_sha256": "f23d7f1f569aab6bdcdaccf74bb0d96f2dd809d3289ae09f021c5846db6db928",
+  "guest_elf_sha256": "f23d7f1f569aab6bdcdaccf74bb0d96f2dd809d3289ae09f021c5846db6db928",
+  "host_executable_sha256": "39b27bcb7dbc4efc76e4f407b4c9ed5a41474982381218e71d8c4302391a9026",
+  "native_input_sha256": "f10748279cb9d142258e888ae4f50b4913642050f6a9c3ee8aa43535a3ad3f06",
+  "host_output_sha256": "fed31fb000b17b5c263e3cf9807cc6b94aee6c50b79acba378ad5e54d641827f",
+  "guest_output_sha256": "fed31fb000b17b5c263e3cf9807cc6b94aee6c50b79acba378ad5e54d641827f",
+  "native_sources_sha256": {
+    "monitor.c": "075b36f33378875cfa248087f2e959831d035076378cb70a243223a04c60b620",
+    "monitor.h": "010a424bab35c07dc68f32106324fa9fb97f00d6ec30ec98ff9c72c1bc0ca7f8",
+    "landmarks.c": "7ef63800dfa8e41f9919bb095f99fcb9b9713a8f347eb4cafaabdeb1baf89e0b",
+    "landmarks.h": "cce1dba49d028f7763cef0634b41f37a233241327c70725c07e763d15be2d675",
+    "policy_replay.c": "5436215f8e412ec7ece03bdace529cdede7edc77ded39ac6cd0686c37e4a2c58"
+  },
+  "transcript": "qnx-policy-target-output.gz",
+  "comparison": "Exact match of event, state, guest clock and counters after normalizing line endings to LF"
+}

@@ -1,0 +1,13 @@
+.loadstep-scene{display:grid;grid-template-rows:minmax(0,1fr) auto;height:var(--loadstep-anatomy-height,340px);min-width:0;color:#d9e7e2;background:#10262b}
+.ls-heart-viewport{height:100%;min-height:0;position:relative;overflow:hidden}
+.ls-volume-readout{position:absolute;z-index:3;top:12px;left:14px;color:#edf5ef;pointer-events:none;font:600 10px/1.25 "Segoe UI",system-ui,sans-serif;letter-spacing:.025em;text-shadow:0 1px 4px #102529}
+.ls-volume-readout>div{color:#b1ceca}.ls-volume-readout strong{font:500 23px/1.2 Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.ls-volume-readout small{font:11px/1.1 Consolas,ui-monospace,monospace}.ls-volume-readout>span{display:block;color:#add7dc;font:10px/1.4 Consolas,ui-monospace,monospace;letter-spacing:0}
+.ls-heart-tools{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;justify-content:center;padding:5px 7px;border-top:1px solid #39504e;background:#142d2e}
+.ls-heart-tools button{appearance:none;border:1px solid #536d6a;border-radius:3px;padding:4px 8px;line-height:1.3;font:600 11px/1.35 "Segoe UI",system-ui,sans-serif;background:#1a3537;color:#dae7df;cursor:pointer}
+.ls-heart-tools button:hover:enabled{background:#2a4746}.ls-heart-tools button[aria-pressed=true]{color:#092d2d;background:#bfdfd7;border-color:#bfdfd7}
+.ls-heart-tools button[aria-pressed=true]:hover:enabled{color:#092d2d;background:#cbe9e2}.ls-heart-tools button:disabled{cursor:default;opacity:.45}.ls-heart-tools button:focus-visible{outline:2px solid #ffc286;outline-offset:2px}
+.ls-heart-modes{display:inline-flex}.ls-heart-modes button:first-child{border-radius:3px 0 0 3px}.ls-heart-modes button:last-child{border-radius:0 3px 3px 0;margin-left:-1px}
+.ls-heart-tools [data-view=baseline] i{display:inline-block;width:10px;height:0;border-top:2px solid #8fdbef;vertical-align:middle;margin-right:5px}
+.ls-heart-tools [data-view=baseline][aria-pressed=true] i{border-top-color:#276574}
+@media(max-width:500px){.loadstep-scene{height:var(--loadstep-anatomy-height,310px)}.ls-heart-tools{gap:3px;padding:5px 3px}.ls-heart-tools button{padding:4px 5px;font-size:10px}.ls-volume-readout{left:8px;top:7px}.ls-volume-readout strong{font-size:18px}.ls-volume-readout>span{font-size:9px}}

@@ -1,0 +1,8 @@
+:is(#valve-acquisition,#brain-acquisition){margin:0 0 12px;padding:10px 14px;border:1px solid #b6c8bf;border-radius:4px;background:#f7faf5;color:#203b37}
+.va-bar,.va-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.va-bar{justify-content:space-between;gap:8px 16px}
+.va-status{flex:1 1 245px;min-width:0}.va-status b,.va-status span{display:block;overflow-wrap:anywhere}.va-status b{font:650 14px/1.3 "Segoe UI",system-ui,sans-serif}
+:is(#valve-status,#brain-status){margin-top:3px;color:#49625e;font:12px/1.4 "Segoe UI",system-ui,sans-serif}
+:is(#valve-acquisition,#brain-acquisition)[data-status=error] :is(#valve-status,#brain-status){color:#904326}
+.va-actions :is(button,select){cursor:pointer;border:1px solid #9cb6ad;border-radius:3px;background:#fbfdf8;color:#234540;padding:7px 10px;font:600 12px/1.3 "Segoe UI",system-ui,sans-serif}
+.va-actions button:focus-visible{outline:2px solid #2a7371;outline-offset:2px}.va-actions button:disabled{opacity:.5;cursor:default}:is(#valve-run,#brain-run):enabled{background:#205c52;color:white;border-color:#205c52}
+@media(max-width:600px){.va-bar{display:block}.va-actions{margin-top:9px}.va-actions :is(button,select){padding:6px 9px}}

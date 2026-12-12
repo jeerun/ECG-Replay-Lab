@@ -1,0 +1,793 @@
+{
+  "format_version": 1,
+  "plan": {
+    "steps": [
+      {
+        "mode": "LIVE",
+        "duration_ms": 5000,
+        "replay_window_ms": null
+      },
+      {
+        "mode": "REPLAY",
+        "duration_ms": 6000,
+        "replay_window_ms": 3000
+      },
+      {
+        "mode": "DISCONNECT",
+        "duration_ms": 2000,
+        "replay_window_ms": null
+      },
+      {
+        "mode": "LIVE",
+        "duration_ms": 4000,
+        "replay_window_ms": null
+      }
+    ]
+  },
+  "requested_trials": 5,
+  "timeout_ms": 500,
+  "status": "PASS",
+  "trials": [
+    {
+      "trial": 1,
+      "verdict": "PASS",
+      "app_exit_code": 0,
+      "run_id": "45d53c1c288844848a062e1448b01241",
+      "backend": "QNX 8.0.0",
+      "platform": "QNX",
+      "release": "8.0.0",
+      "arch": "x86pc",
+      "monitor_pid": 1134622,
+      "clock": "receiver monotonic nanoseconds",
+      "clock_resolution_ns": 1000000,
+      "timeout_ms": 500,
+      "checks": [
+        {
+          "check": "Observed transition sequence matches scenario",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 STALE DATA within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 SIGNAL LOST within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 delivered 125 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 delivered 150 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 cycled the original acquisition window",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 delivered 0 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 delivered 100 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 received data at the planned cadence",
+          "passed": true
+        }
+      ],
+      "transitions": [
+        {
+          "state": "LIVE",
+          "at_ms": 1.425,
+          "at_ns": 346022709340,
+          "trigger_seq": 1,
+          "trigger_arrival_ns": 346022709063
+        },
+        {
+          "state": "STALE DATA",
+          "at_ms": 4985.011,
+          "at_ns": 351006296030,
+          "trigger_seq": 51,
+          "trigger_arrival_ns": 351006295678
+        },
+        {
+          "state": "SIGNAL LOST",
+          "at_ms": 11429.311,
+          "at_ns": 357450595515,
+          "trigger_seq": null,
+          "trigger_arrival_ns": null
+        },
+        {
+          "state": "LIVE",
+          "at_ms": 12957.336,
+          "at_ns": 358978620083,
+          "trigger_seq": 126,
+          "trigger_arrival_ns": 358978619550
+        }
+      ],
+      "cadence": [
+        {
+          "stage": 0,
+          "intervals": 124,
+          "mean_ms": 39.85869141129032,
+          "min_ms": 37.952362,
+          "max_ms": 41.692272
+        },
+        {
+          "stage": 1,
+          "intervals": 149,
+          "mean_ms": 39.852778026845634,
+          "min_ms": 38.071221,
+          "max_ms": 41.469725
+        },
+        {
+          "stage": 3,
+          "intervals": 99,
+          "mean_ms": 39.855453323232325,
+          "min_ms": 38.006294,
+          "max_ms": 41.586015
+        }
+      ],
+      "metric_samples": {
+        "replay_ms": [
+          {
+            "from_ns": 351006295678,
+            "to_ns": 351006296030,
+            "ms": 0.000352
+          }
+        ],
+        "loss_ms": [
+          {
+            "from_ns": 356944359604,
+            "to_ns": 357450595515,
+            "ms": 506.235911
+          }
+        ],
+        "recovery_ms": [
+          {
+            "from_ns": 358978619550,
+            "to_ns": 358978620083,
+            "ms": 0.000533
+          }
+        ]
+      },
+      "error": null,
+      "app_verdict": "PASS"
+    },
+    {
+      "trial": 2,
+      "verdict": "PASS",
+      "app_exit_code": 0,
+      "run_id": "5396135cc4684d8eb8501d8070e8bd88",
+      "backend": "QNX 8.0.0",
+      "platform": "QNX",
+      "release": "8.0.0",
+      "arch": "x86pc",
+      "monitor_pid": 1175582,
+      "clock": "receiver monotonic nanoseconds",
+      "clock_resolution_ns": 1000000,
+      "timeout_ms": 500,
+      "checks": [
+        {
+          "check": "Observed transition sequence matches scenario",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 STALE DATA within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 SIGNAL LOST within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 delivered 125 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 delivered 150 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 cycled the original acquisition window",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 delivered 0 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 delivered 100 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 received data at the planned cadence",
+          "passed": true
+        }
+      ],
+      "transitions": [
+        {
+          "state": "LIVE",
+          "at_ms": 1.109,
+          "at_ns": 363282908344,
+          "trigger_seq": 1,
+          "trigger_arrival_ns": 363282908099
+        },
+        {
+          "state": "STALE DATA",
+          "at_ms": 4985.303,
+          "at_ns": 368267102472,
+          "trigger_seq": 51,
+          "trigger_arrival_ns": 368267101826
+        },
+        {
+          "state": "SIGNAL LOST",
+          "at_ms": 11429.461,
+          "at_ns": 374711260480,
+          "trigger_seq": null,
+          "trigger_arrival_ns": null
+        },
+        {
+          "state": "LIVE",
+          "at_ms": 12956.685,
+          "at_ns": 376238484822,
+          "trigger_seq": 126,
+          "trigger_arrival_ns": 376238484173
+        }
+      ],
+      "cadence": [
+        {
+          "stage": 0,
+          "intervals": 124,
+          "mean_ms": 39.86478835483871,
+          "min_ms": 38.1078,
+          "max_ms": 41.213799
+        },
+        {
+          "stage": 1,
+          "intervals": 149,
+          "mean_ms": 39.854090838926176,
+          "min_ms": 38.221319,
+          "max_ms": 41.448201
+        },
+        {
+          "stage": 3,
+          "intervals": 99,
+          "mean_ms": 39.87060361616162,
+          "min_ms": 38.251931,
+          "max_ms": 41.279034
+        }
+      ],
+      "metric_samples": {
+        "replay_ms": [
+          {
+            "from_ns": 368267101826,
+            "to_ns": 368267102472,
+            "ms": 0.000646
+          }
+        ],
+        "loss_ms": [
+          {
+            "from_ns": 374205361361,
+            "to_ns": 374711260480,
+            "ms": 505.899119
+          }
+        ],
+        "recovery_ms": [
+          {
+            "from_ns": 376238484173,
+            "to_ns": 376238484822,
+            "ms": 0.000649
+          }
+        ]
+      },
+      "error": null,
+      "app_verdict": "PASS"
+    },
+    {
+      "trial": 3,
+      "verdict": "PASS",
+      "app_exit_code": 0,
+      "run_id": "cdcdeb3763bb4481845006ff4e1ca462",
+      "backend": "QNX 8.0.0",
+      "platform": "QNX",
+      "release": "8.0.0",
+      "arch": "x86pc",
+      "monitor_pid": 1216542,
+      "clock": "receiver monotonic nanoseconds",
+      "clock_resolution_ns": 1000000,
+      "timeout_ms": 500,
+      "checks": [
+        {
+          "check": "Observed transition sequence matches scenario",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 STALE DATA within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 SIGNAL LOST within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 delivered 125 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 delivered 150 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 cycled the original acquisition window",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 delivered 0 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 delivered 100 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 received data at the planned cadence",
+          "passed": true
+        }
+      ],
+      "transitions": [
+        {
+          "state": "LIVE",
+          "at_ms": 0.896,
+          "at_ns": 380513345088,
+          "trigger_seq": 1,
+          "trigger_arrival_ns": 380513344886
+        },
+        {
+          "state": "STALE DATA",
+          "at_ms": 4984.339,
+          "at_ns": 385496787799,
+          "trigger_seq": 51,
+          "trigger_arrival_ns": 385496787705
+        },
+        {
+          "state": "SIGNAL LOST",
+          "at_ms": 11429.767,
+          "at_ns": 391942215769,
+          "trigger_seq": null,
+          "trigger_arrival_ns": null
+        },
+        {
+          "state": "LIVE",
+          "at_ms": 12956.994,
+          "at_ns": 393469443753,
+          "trigger_seq": 126,
+          "trigger_arrival_ns": 393469443508
+        }
+      ],
+      "cadence": [
+        {
+          "stage": 0,
+          "intervals": 124,
+          "mean_ms": 39.86585545967742,
+          "min_ms": 37.796779,
+          "max_ms": 41.699787
+        },
+        {
+          "stage": 1,
+          "intervals": 149,
+          "mean_ms": 39.865274624161074,
+          "min_ms": 38.118728,
+          "max_ms": 41.251153
+        },
+        {
+          "stage": 3,
+          "intervals": 99,
+          "mean_ms": 39.84885990909091,
+          "min_ms": 38.000069,
+          "max_ms": 41.492849
+        }
+      ],
+      "metric_samples": {
+        "replay_ms": [
+          {
+            "from_ns": 385496787705,
+            "to_ns": 385496787799,
+            "ms": 9.4e-05
+          }
+        ],
+        "loss_ms": [
+          {
+            "from_ns": 391436713624,
+            "to_ns": 391942215769,
+            "ms": 505.502145
+          }
+        ],
+        "recovery_ms": [
+          {
+            "from_ns": 393469443508,
+            "to_ns": 393469443753,
+            "ms": 0.000245
+          }
+        ]
+      },
+      "error": null,
+      "app_verdict": "PASS"
+    },
+    {
+      "trial": 4,
+      "verdict": "PASS",
+      "app_exit_code": 0,
+      "run_id": "42bb9422f5f648838ff0c32f9e07b3f6",
+      "backend": "QNX 8.0.0",
+      "platform": "QNX",
+      "release": "8.0.0",
+      "arch": "x86pc",
+      "monitor_pid": 1277982,
+      "clock": "receiver monotonic nanoseconds",
+      "clock_resolution_ns": 1000000,
+      "timeout_ms": 500,
+      "checks": [
+        {
+          "check": "Observed transition sequence matches scenario",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 STALE DATA within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 SIGNAL LOST within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 delivered 125 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 delivered 150 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 cycled the original acquisition window",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 delivered 0 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 delivered 100 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 received data at the planned cadence",
+          "passed": true
+        }
+      ],
+      "transitions": [
+        {
+          "state": "LIVE",
+          "at_ms": 0.817,
+          "at_ns": 397748070930,
+          "trigger_seq": 1,
+          "trigger_arrival_ns": 397748070729
+        },
+        {
+          "state": "STALE DATA",
+          "at_ms": 4984.551,
+          "at_ns": 402731804977,
+          "trigger_seq": 51,
+          "trigger_arrival_ns": 402731803964
+        },
+        {
+          "state": "SIGNAL LOST",
+          "at_ms": 11432.056,
+          "at_ns": 409179310473,
+          "trigger_seq": null,
+          "trigger_arrival_ns": null
+        },
+        {
+          "state": "LIVE",
+          "at_ms": 12956.37,
+          "at_ns": 410703624317,
+          "trigger_seq": 126,
+          "trigger_arrival_ns": 410703623869
+        }
+      ],
+      "cadence": [
+        {
+          "stage": 0,
+          "intervals": 124,
+          "mean_ms": 39.868414104838706,
+          "min_ms": 37.944756,
+          "max_ms": 41.849261
+        },
+        {
+          "stage": 1,
+          "intervals": 149,
+          "mean_ms": 39.85961827516779,
+          "min_ms": 37.751727,
+          "max_ms": 41.834895
+        },
+        {
+          "stage": 3,
+          "intervals": 99,
+          "mean_ms": 39.86134255555555,
+          "min_ms": 38.109299,
+          "max_ms": 41.789309
+        }
+      ],
+      "metric_samples": {
+        "replay_ms": [
+          {
+            "from_ns": 402731803964,
+            "to_ns": 402731804977,
+            "ms": 0.001013
+          }
+        ],
+        "loss_ms": [
+          {
+            "from_ns": 408670887087,
+            "to_ns": 409179310473,
+            "ms": 508.423386
+          }
+        ],
+        "recovery_ms": [
+          {
+            "from_ns": 410703623869,
+            "to_ns": 410703624317,
+            "ms": 0.000448
+          }
+        ]
+      },
+      "error": null,
+      "app_verdict": "PASS"
+    },
+    {
+      "trial": 5,
+      "verdict": "PASS",
+      "app_exit_code": 0,
+      "run_id": "cb06fd68166941f0b284fe2fe91988f8",
+      "backend": "QNX 8.0.0",
+      "platform": "QNX",
+      "release": "8.0.0",
+      "arch": "x86pc",
+      "monitor_pid": 1318942,
+      "clock": "receiver monotonic nanoseconds",
+      "clock_resolution_ns": 1000000,
+      "timeout_ms": 500,
+      "checks": [
+        {
+          "check": "Observed transition sequence matches scenario",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 STALE DATA within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 SIGNAL LOST within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 LIVE within receiver timing policy",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 delivered 125 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 1 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 delivered 150 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 received data at the planned cadence",
+          "passed": true
+        },
+        {
+          "check": "Stage 2 cycled the original acquisition window",
+          "passed": true
+        },
+        {
+          "check": "Stage 3 delivered 0 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 delivered 100 packets",
+          "passed": true
+        },
+        {
+          "check": "Stage 4 received data at the planned cadence",
+          "passed": true
+        }
+      ],
+      "transitions": [
+        {
+          "state": "LIVE",
+          "at_ms": 0.913,
+          "at_ns": 414999671141,
+          "trigger_seq": 1,
+          "trigger_arrival_ns": 414999670891
+        },
+        {
+          "state": "STALE DATA",
+          "at_ms": 4984.485,
+          "at_ns": 419983242962,
+          "trigger_seq": 51,
+          "trigger_arrival_ns": 419983242638
+        },
+        {
+          "state": "SIGNAL LOST",
+          "at_ms": 11431.544,
+          "at_ns": 426430302685,
+          "trigger_seq": null,
+          "trigger_arrival_ns": null
+        },
+        {
+          "state": "LIVE",
+          "at_ms": 12957.363,
+          "at_ns": 427956121705,
+          "trigger_seq": 126,
+          "trigger_arrival_ns": 427956121317
+        }
+      ],
+      "cadence": [
+        {
+          "stage": 0,
+          "intervals": 124,
+          "mean_ms": 39.87479950806452,
+          "min_ms": 37.704929,
+          "max_ms": 41.592389
+        },
+        {
+          "stage": 1,
+          "intervals": 149,
+          "mean_ms": 39.85392995973154,
+          "min_ms": 37.552756,
+          "max_ms": 41.811092
+        },
+        {
+          "stage": 3,
+          "intervals": 99,
+          "mean_ms": 39.84838497979798,
+          "min_ms": 37.370283,
+          "max_ms": 41.258139
+        }
+      ],
+      "metric_samples": {
+        "replay_ms": [
+          {
+            "from_ns": 419983242638,
+            "to_ns": 419983242962,
+            "ms": 0.000324
+          }
+        ],
+        "loss_ms": [
+          {
+            "from_ns": 425921478202,
+            "to_ns": 426430302685,
+            "ms": 508.824483
+          }
+        ],
+        "recovery_ms": [
+          {
+            "from_ns": 427956121317,
+            "to_ns": 427956121705,
+            "ms": 0.000388
+          }
+        ]
+      },
+      "error": null,
+      "app_verdict": "PASS"
+    }
+  ],
+  "completed_trials": 5,
+  "passed_trials": 5,
+  "summary": {
+    "replay_ms": {
+      "n": 5,
+      "trials_with_samples": 5,
+      "trials_without_samples": 0,
+      "min_ms": 9.4e-05,
+      "median_ms": 0.000352,
+      "max_ms": 0.001013
+    },
+    "loss_ms": {
+      "n": 5,
+      "trials_with_samples": 5,
+      "trials_without_samples": 0,
+      "min_ms": 505.502145,
+      "median_ms": 506.235911,
+      "max_ms": 508.824483
+    },
+    "recovery_ms": {
+      "n": 5,
+      "trials_with_samples": 5,
+      "trials_without_samples": 0,
+      "min_ms": 0.000245,
+      "median_ms": 0.000448,
+      "max_ms": 0.000649
+    }
+  },
+  "clock_resolutions_ns": [
+    1000000
+  ]
+}

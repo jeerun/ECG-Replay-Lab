@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101d21"><title>Receiver clock · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/rule-sweep.css">
+  <link rel="stylesheet" href="/receiver-clock.css"><link rel="stylesheet" href="/receiver-anatomy.css"><script type="module" src="/receiver-clock.js"></script>
+</head>
+<body>
+<a class="skip" href="#rc-transport">Skip to replay controls</a>
+<header class="mast"><div class="mast-inner">
+  <div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24">ECG Replay Lab</a><span class="product">Simulation studio</span></div>
+  <nav aria-label="Workstations"><a href="/">← Dashboard</a><a href="/display-refresh">Display refresh ↗</a><!--renderer-queue--></nav>
+</div></header>
+<main id="receiver-clock" data-ready="false">
+  <header class="rc-head"><div><h1>Receiver clock</h1><p>Replay a cardiac beat against timer pulses captured on QNX.</p></div>
+    <div class="rc-acquire"><span id="rc-origin" role="status">Loading acquisition…</span><button id="rc-run" type="button" disabled>Capture on QNX</button></div>
+  </header>
+  <p id="rc-message" role="status" hidden></p>
+  <div class="rc-workspace">
+    <section class="rc-panel rc-scope" aria-labelledby="rc-scope-title">
+      <header class="rc-panel-head"><div><h2 id="rc-scope-title">Pulse delivery scope</h2><span>Aligned beat time · milliseconds</span></div>
+        <label class="rc-window">Window <select id="rc-window" disabled><option value="detail">Cursor detail</option><option value="beat">Full beat</option></select></label></header>
+      <div id="rc-runs" role="group" aria-label="Receiver acquisition">
+        <button type="button" data-run="reference" aria-pressed="false" disabled><strong>Reference</strong><span>No injected sleep</span><b id="rc-max-reference">—</b></button>
+        <button type="button" data-run="stall" aria-pressed="true" disabled><strong>Receiver stall</strong><span>48 ms requested sleep</span><b id="rc-max-stall">—</b></button>
+      </div>
+      <div class="rc-legend"><span class="rc-line lo">75% load</span><span class="rc-line hi">145% load</span><span class="rc-line held">Held frame</span><span class="rc-square">Receiver sleep</span></div>
+      <canvas id="rc-chart" height="308" role="slider" tabindex="0" aria-label="Timing scope cursor" aria-valuemin="0" aria-valuemax="840" aria-valuenow="487" aria-describedby="rc-caption"></canvas>
+      <div id="rc-transport">
+        <div class="rc-playback"><button type="button" id="rc-play" disabled>▶ Play</button><label>Beat <select id="rc-beat" disabled></select></label>
+          <input type="range" id="rc-time" min="0" max="840" step="1" value="487" aria-label="Replay cursor in milliseconds" disabled><output id="rc-time-value" for="rc-time">—</output></div>
+        <div class="rc-jumps"><span>Jump to</span><button type="button" id="rc-closure" disabled>Valve closure</button><button type="button" id="rc-gap" disabled>Longest gap</button><button type="button" id="rc-stall" disabled>Receiver stall</button><a href="#rc-anatomy">Anatomy ↓</a></div>
+      </div>
+      <p id="rc-caption">Each received pulse samples the latest available cardiac row. Open aortic valves appear as high steps.</p>
+    </section>
+    <section class="rc-panel rc-inspector" aria-labelledby="rc-inspect-title">
+      <header class="rc-panel-head"><div><h2 id="rc-inspect-title">Frame inspector</h2><span id="rc-position">Aortic valve cross-section · schematic</span></div></header>
+      <div class="rc-age"><div><span>Held sample age</span><output id="rc-age">—</output></div><p id="rc-age-detail">Waiting for a clock capture</p></div>
+      <div class="rc-valves" id="rc-valves">
+        <span></span><b>Native source</b><b>On display</b>
+        <strong class="rc-load lo">75%<small>load</small></strong>
+        <div class="rc-cell" id="rc-actual75"><canvas width="60" height="60" aria-hidden="true"></canvas><strong>—</strong><small>—</small></div>
+        <div class="rc-cell" id="rc-held75"><canvas width="60" height="60" aria-hidden="true"></canvas><strong>—</strong><small>—</small></div>
+        <strong class="rc-load hi">145%<small>load</small></strong>
+        <div class="rc-cell" id="rc-actual145"><canvas width="60" height="60" aria-hidden="true"></canvas><strong>—</strong><small>—</small></div>
+        <div class="rc-cell" id="rc-held145"><canvas width="60" height="60" aria-hidden="true"></canvas><strong>—</strong><small>—</small></div>
+      </div>
+      <div id="rc-verdict" role="status">Loading native state…</div>
+    </section>
+  </div>
+  <section class="rc-panel rc-receipts" aria-labelledby="rc-receipt-title">
+    <header class="rc-panel-head"><div><h2 id="rc-receipt-title">Pulse receipt</h2><span id="rc-pid">QNX CLOCK_MONOTONIC</span></div>
+      <div class="rc-actions"><button type="button" id="rc-prev" disabled aria-label="Previous pulse receipt">← Previous</button><button type="button" id="rc-next" disabled aria-label="Next pulse receipt">Next →</button></div></header>
+    <dl class="rc-registers"><div><dt>Timer slot</dt><dd id="rc-slot">—</dd></div><div><dt>Deadline</dt><dd id="rc-due">—</dd></div><div><dt>Received</dt><dd id="rc-received">—</dd></div><div><dt>After deadline</dt><dd id="rc-late">—</dd></div><div><dt>Previous interval</dt><dd id="rc-interval">—</dd></div><div><dt>Sample selected</dt><dd id="rc-sample">—</dd></div></dl>
+  </section>
+  <section id="rc-anatomy" aria-label="Anatomical replay"></section>
+  <details id="rc-proof" class="rc-panel"><summary>Acquisition evidence &amp; export</summary>
+    <div class="rc-proof-grid"><div><h3>Clock alignment</h3><p>Two QNX receivers each collect 64 individually tagged timer pulses. The first deadline maps to 4 ms on the beat clock. The host uses the elapsed receive time to select the latest 4 ms cardiac sample from separate QNX solver recordings.</p>
+      <p id="rc-stall-proof"></p><p id="rc-full-gap"></p><code id="rc-gate"></code></div>
+      <div><h3>Receipt provenance</h3><dl id="rc-hashes"></dl></div></div>
+    <div class="rc-actions rc-exports"><button type="button" id="rc-csv" disabled>Export beat CSV</button><button type="button" id="rc-trace" disabled>Export Perfetto trace</button><button type="button" id="rc-save" disabled>Save clock capture</button><button type="button" id="rc-open" disabled>Open capture…</button><input hidden id="rc-file" type="file" accept="application/json,.json"></div>
+  </details>
+  <noscript>Enable JavaScript to inspect and play the QNX timer acquisition.</noscript>
+</main></body></html>

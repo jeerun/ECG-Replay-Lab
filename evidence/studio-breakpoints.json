@@ -1,0 +1,269 @@
+{
+  "schema": "ecg-studio-breakpoint-report/v1",
+  "point": {
+    "schema": "ecg-studio-pair-point/v1",
+    "provenance": "profile",
+    "run": 9,
+    "step_pct": 145,
+    "position": {
+      "beat": 8,
+      "time_ms": 480,
+      "compliance_milli": 320
+    },
+    "camera": "brain",
+    "plane_mm": 0,
+    "source_waveform_sha256": "3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1",
+    "receipts": {
+      "heart": {
+        "caller_pid": 34222114,
+        "worker_pid": 34226211,
+        "send_ns": "80804147155666",
+        "receive_ns": "80804147159039",
+        "done_ns": "80804155299750",
+        "reply_ns": "80804155429841",
+        "compute_ns": 8140711,
+        "roundtrip_ns": 8274175,
+        "guest_elf_sha256": "7399de78b453b11cf88d861e30ad72e3ada0acd33880e1e1f1b1a5bcd95aca90",
+        "waveform_sha256": "3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1",
+        "ipc_messages": 1,
+        "steps": 178080,
+        "step_ms": 0.25,
+        "warmup_cycles": 40,
+        "sample_count": 2743
+      },
+      "low": {
+        "caller_pid": 34263074,
+        "worker_pid": 34267171,
+        "send_ns": "80804307916046",
+        "receive_ns": "80804307919478",
+        "done_ns": "80804317521705",
+        "reply_ns": "80804317660300",
+        "compute_ns": 9602227,
+        "roundtrip_ns": 9744254,
+        "waveform_sha256": "d6f5312936ad8129c14c324425f4053cccc2adc996763fdf9c19fe12743750cf",
+        "guest_elf_sha256": "7757241ee4d775bbc3208956248ae9b8390b3e857fe9297ef46b0063e908836d",
+        "ipc_messages": 1,
+        "warmup_cycles": 40,
+        "cardiac_step_ms": 0.25,
+        "cerebral_step_ms": 4,
+        "cerebral_intervals": 2730,
+        "sample_count": 2743
+      },
+      "high": {
+        "caller_pid": 34304034,
+        "worker_pid": 34308131,
+        "send_ns": "80804466951761",
+        "receive_ns": "80804466955710",
+        "done_ns": "80804476613864",
+        "reply_ns": "80804476831919",
+        "compute_ns": 9658154,
+        "roundtrip_ns": 9880158,
+        "waveform_sha256": "b9a98f94744521c1b3da3fdf9a24b7b066b1c6223ff05de2a3ffa2bd9e117ced",
+        "guest_elf_sha256": "7757241ee4d775bbc3208956248ae9b8390b3e857fe9297ef46b0063e908836d",
+        "ipc_messages": 1,
+        "warmup_cycles": 40,
+        "cardiac_step_ms": 0.25,
+        "cerebral_step_ms": 4,
+        "cerebral_intervals": 2730,
+        "sample_count": 2743
+      }
+    },
+    "sample": {
+      "index": 120,
+      "time_ms": 480,
+      "inlet_mmhg": 124.295412,
+      "low_mmhg": 94.15212077,
+      "high_mmhg": 88.00496973,
+      "high_minus_low_mmhg": -6.14715104
+    },
+    "crc32": "a769cb42"
+  },
+  "rule": {
+    "direction": "absolute",
+    "thresholdMmhg": 6,
+    "holdMs": 20
+  },
+  "hits": [
+    {
+      "beat": 1,
+      "startMs": 148,
+      "triggerMs": 168,
+      "endMs": 268,
+      "peakMs": 236,
+      "peakDeltaMmhg": 7.30763482,
+      "triggerDeltaMmhg": 6.33151111
+    },
+    {
+      "beat": 1,
+      "startMs": 408,
+      "triggerMs": 428,
+      "endMs": 544,
+      "peakMs": 468,
+      "peakDeltaMmhg": -7.56384893,
+      "triggerDeltaMmhg": -6.84291973
+    },
+    {
+      "beat": 2,
+      "startMs": 148,
+      "triggerMs": 168,
+      "endMs": 268,
+      "peakMs": 236,
+      "peakDeltaMmhg": 7.30763482,
+      "triggerDeltaMmhg": 6.33151111
+    },
+    {
+      "beat": 2,
+      "startMs": 408,
+      "triggerMs": 428,
+      "endMs": 544,
+      "peakMs": 468,
+      "peakDeltaMmhg": -7.56384893,
+      "triggerDeltaMmhg": -6.84291973
+    },
+    {
+      "beat": 3,
+      "startMs": 148,
+      "triggerMs": 168,
+      "endMs": 268,
+      "peakMs": 236,
+      "peakDeltaMmhg": 7.30763482,
+      "triggerDeltaMmhg": 6.33151111
+    },
+    {
+      "beat": 3,
+      "startMs": 408,
+      "triggerMs": 428,
+      "endMs": 544,
+      "peakMs": 468,
+      "peakDeltaMmhg": -7.56384893,
+      "triggerDeltaMmhg": -6.84291973
+    },
+    {
+      "beat": 4,
+      "startMs": 196,
+      "triggerMs": 216,
+      "endMs": 252,
+      "peakMs": 240,
+      "peakDeltaMmhg": 6.38872013,
+      "triggerDeltaMmhg": 6.20514304
+    },
+    {
+      "beat": 4,
+      "startMs": 388,
+      "triggerMs": 408,
+      "endMs": 616,
+      "peakMs": 476,
+      "peakDeltaMmhg": -8.97307058,
+      "triggerDeltaMmhg": -7.17156803
+    },
+    {
+      "beat": 5,
+      "startMs": 408,
+      "triggerMs": 428,
+      "endMs": 572,
+      "peakMs": 472,
+      "peakDeltaMmhg": -7.77880243,
+      "triggerDeltaMmhg": -6.9036072
+    },
+    {
+      "beat": 6,
+      "startMs": 436,
+      "triggerMs": 456,
+      "endMs": 524,
+      "peakMs": 476,
+      "peakDeltaMmhg": -6.68943108,
+      "triggerDeltaMmhg": -6.51787504
+    },
+    {
+      "beat": 7,
+      "startMs": 452,
+      "triggerMs": 472,
+      "endMs": 504,
+      "peakMs": 476,
+      "peakDeltaMmhg": -6.28434476,
+      "triggerDeltaMmhg": -6.27983952
+    },
+    {
+      "beat": 8,
+      "startMs": 460,
+      "triggerMs": 480,
+      "endMs": 492,
+      "peakMs": 476,
+      "peakDeltaMmhg": -6.16142015,
+      "triggerDeltaMmhg": -6.14715104
+    },
+    {
+      "beat": 9,
+      "startMs": 192,
+      "triggerMs": 212,
+      "endMs": 284,
+      "peakMs": 256,
+      "peakDeltaMmhg": 7.1036835,
+      "triggerDeltaMmhg": 6.38801631
+    },
+    {
+      "beat": 10,
+      "startMs": 56,
+      "triggerMs": 76,
+      "endMs": 284,
+      "peakMs": 240,
+      "peakDeltaMmhg": 8.79790489,
+      "triggerDeltaMmhg": 6.45175297
+    },
+    {
+      "beat": 11,
+      "startMs": 112,
+      "triggerMs": 132,
+      "endMs": 272,
+      "peakMs": 236,
+      "peakDeltaMmhg": 7.87464268,
+      "triggerDeltaMmhg": 6.39745109
+    },
+    {
+      "beat": 11,
+      "startMs": 420,
+      "triggerMs": 440,
+      "endMs": 528,
+      "peakMs": 472,
+      "peakDeltaMmhg": -7.08805172,
+      "triggerDeltaMmhg": -6.67750251
+    },
+    {
+      "beat": 12,
+      "startMs": 140,
+      "triggerMs": 160,
+      "endMs": 268,
+      "peakMs": 236,
+      "peakDeltaMmhg": 7.46593288,
+      "triggerDeltaMmhg": 6.38271729
+    },
+    {
+      "beat": 12,
+      "startMs": 412,
+      "triggerMs": 432,
+      "endMs": 540,
+      "peakMs": 472,
+      "peakDeltaMmhg": -7.44219885,
+      "triggerDeltaMmhg": -6.83512545
+    },
+    {
+      "beat": 13,
+      "startMs": 148,
+      "triggerMs": 168,
+      "endMs": 268,
+      "peakMs": 236,
+      "peakDeltaMmhg": 7.3466307,
+      "triggerDeltaMmhg": 6.37570463
+    },
+    {
+      "beat": 13,
+      "startMs": 408,
+      "triggerMs": 428,
+      "endMs": 544,
+      "peakMs": 472,
+      "peakDeltaMmhg": -7.53518545,
+      "triggerDeltaMmhg": -6.81191734
+    }
+  ],
+  "crc32": "816aa667"
+}

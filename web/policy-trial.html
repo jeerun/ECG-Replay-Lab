@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102127"><title>Queue policy trial · ECG Replay Lab</title>
+<link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/rule-sweep.css">
+<link rel="stylesheet" href="/receiver-anatomy.css"><link rel="stylesheet" href="/policy-trial.css">
+<script type="module" src="/policy-trial-app.js"></script>
+</head><body>
+<a class="skip" href="#pt-limits">Skip to policy budgets</a>
+<header class="mast"><div class="mast-inner"><div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24">ECG Replay Lab</a><span class="product">Simulation studio</span></div><nav aria-label="Workstations"><!--policy-window--><a href="/">← Dashboard</a><a href="/frame-budget">Frame budget ↗</a></nav></div></header>
+<main id="policy-trial" data-ready="false">
+<header class="pt-title"><div><h1>Queue policy trial</h1><p>Compare FIFO and Keep latest on the same QNX receiver inputs.</p></div>
+<div class="pt-files"><button id="pt-archive" type="button">Open archived case</button><button id="pt-open" type="button">Open case…</button><input id="pt-file" type="file" accept=".json,application/json" hidden><button id="pt-save" type="button" disabled>Save case</button><button id="pt-capture" class="pt-acquire" type="button" disabled>Capture on QNX</button></div></header>
+<p id="pt-status" role="status">Checking queue receipts…</p>
+<div id="pt-work" hidden>
+<section class="pt-budget" aria-labelledby="pt-budget-title"><div><h2 id="pt-budget-title">Acceptance budgets</h2><p>Both limits include equality.</p></div>
+<form id="pt-limits"><label>Pressure channel<select id="pt-channel"><option value="brain">Cerebral bed</option><option value="aorta">Aorta</option></select></label><label>Peak |Δ| (mmHg)<input id="pt-pressure-limit" required inputmode="decimal" autocomplete="off" value="0.3"></label>
+<label>Max source age (ns)<input id="pt-age-limit" required inputmode="numeric" autocomplete="off" value="60000000"></label>
+<button id="pt-apply">Apply budgets</button></form>
+<div class="pt-outcome"><span>Eligible policies</span><strong id="pt-verdict" role="status">—</strong></div><button id="pt-export" type="button" disabled>Export decision</button></section>
+<div class="pt-overview">
+<section class="pt-panel"><div class="pt-section-head"><div><h2>Policy outcomes</h2><p>Peak pressure compares retimed and recorded displays while their valves agree. Age uses each retimed display.</p></div></div><div id="pt-policies"></div></section>
+<section class="pt-panel pt-envelope"><div class="pt-section-head"><div><h2>Budget comparison</h2><p>Shading marks the range within both limits.</p></div></div><svg id="pt-budget-chart" role="img" aria-label="Peak pressure difference against maximum source age"></svg></section>
+</div>
+<section id="pt-clock" class="pt-panel"><div class="pt-section-head"><div><h2>Source age over the beat</h2><p>Elapsed time since the source sample held on each retimed display.</p></div><div class="pt-key"><span data-policy="fifo">FIFO</span><span data-policy="latest">Keep latest</span></div></div>
+<svg id="pt-age-chart" role="slider" tabindex="0" aria-label="Inspect the retimed displays at a shared replay cursor" aria-describedby="pt-key-help"></svg>
+<p class="pt-sr" id="pt-key-help">Left and right move one millisecond. Hold Shift to move one nanosecond. Home and End select the first and last comparable tick.</p>
+<div class="pt-transport"><form id="pt-seek-form"><label>Cursor (ns)<input id="pt-cursor-input" required inputmode="numeric" autocomplete="off"></label><button>Go</button></form><div class="pt-jumps"><button id="pt-prev" type="button" aria-label="Previous presentation">← Previous</button><button id="pt-next" type="button" aria-label="Next presentation">Next →</button></div>
+<div class="pt-phys"><label>Beat<select id="pt-beat"></select></label><label>Protocol arm<select id="pt-load"><option value="75">75%</option><option value="145">145%</option></select></label></div>
+</div>
+<div id="pt-held"></div><div class="pt-sim"><span>Paired simulation at cursor</span><button id="pt-open-brain" type="button">Open brain sections ↗</button><button id="pt-open-heart" type="button">Open paired valves ↗</button></div>
+</section>
+<section id="pt-anatomy" aria-label="Paired policy anatomy"></section>
+<details class="pt-evidence"><summary>Verified QNX inputs</summary><div id="pt-digests"></div></details>
+</div></main></body></html>

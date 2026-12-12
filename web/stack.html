@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><meta name="theme-color" content="#10191d">
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/stack.css"><link rel="stylesheet" href="/stack-review.css"><link rel="stylesheet" href="/stack-caliper.css">
+  <script type="module" src="/stack.js"></script>
+  <title>Cardiac slice stack · ECG Replay Lab</title>
+</head>
+<body>
+<a class="skip" href="#stack-study">Skip to study</a>
+<header class="mast"><div class="mast-inner">
+  <a href="/" class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/physiology" class="phys-link">Physiology</a><a href="/stack" aria-current="page">Slice stack</a><a href="/pump">Cardiac pump</a></nav>
+</div></header>
+<main id="stack-study">
+  <header class="study-heading"><div><h1>Cardiac slice stack</h1><p>Nine short-axis sections through the ventricular atlas.</p></div>
+    <div class="phase-control" role="group" aria-label="Modeled beat phase">
+      <button type="button" id="phase-rest" aria-pressed="true"><i class="rest-key"></i>Rest <span>0 ms</span></button>
+      <button type="button" id="phase-contraction" aria-pressed="false"><i class="contract-key"></i>Contraction <span>365 ms</span></button>
+    </div>
+  </header>
+  <div class="study-grid">
+    <section class="hero panel" aria-labelledby="hero-title">
+      <header class="panel-head"><h2 id="hero-title">Stack reconstruction</h2><div class="head-actions">
+        <button type="button" class="utility" id="reset-view" aria-label="Reset stack rotation">Reset view</button>
+        <button type="button" class="utility icon-only" id="full-view" aria-label="Enter full screen" title="Full screen"><span class="expand-icon" aria-hidden="true">⛶</span></button>
+      </div></header>
+      <div class="hero-stage">
+        <canvas id="stack-canvas" tabindex="0" aria-label="Nine cardiac sections in perspective. Drag to rotate or select a plane. Left and right arrow keys change the section."></canvas>
+        <p id="stack-loading" class="loading" role="status">Loading anatomy…</p>
+        <div class="tissue-key" aria-label="Anatomy colors"><span>Left ventricle</span><span>Right ventricle</span><span>Septum</span></div>
+      </div>
+      <div class="toolbar">
+        <button id="scan-toggle" class="scan" type="button" aria-pressed="false" disabled><span class="play-icon" aria-hidden="true"></span><span id="scan-label">Scan through</span></button>
+        <div class="spread"><label for="stack-spread">Plane spacing</label><input type="range" id="stack-spread" min="0" max="140" step="5" value="100" aria-valuetext="100 percent"></div>
+        <span class="orbit-hint">Drag to orbit · Click a plane</span>
+      </div>
+    </section>
+    <section class="section-panel panel" aria-labelledby="section-title">
+      <header class="panel-head"><h2 id="section-title">Selected section</h2><div class="step-controls">
+        <button type="button" id="slice-prev" aria-label="Previous section" title="Previous section">‹</button>
+        <span id="slice-index">05 / 09</span><button type="button" id="slice-next" aria-label="Next section" title="Next section">›</button>
+      </div></header>
+      <div class="slice-top"><div><span class="label">Plane offset</span><div class="offset"><output id="plane-offset">—</output><span>mm</span></div></div>
+        <span id="slice-clock" class="clock">0 ms</span>
+      </div>
+      <div class="slice-frame"><canvas id="slice-canvas" role="img" aria-label="Selected short-axis anatomical section"></canvas></div>
+      <div class="flat-tools"><label for="flat-structure">Structure</label><select id="flat-structure"><option>All structures</option></select></div>
+      <div id="stack-caliper"></div>
+      <div class="receipt-brief">
+        <span class="source-stamp"><i></i>Recorded on QNX 8</span>
+        <dl class="receipt-stats"><div><dt>Cut segments</dt><dd id="count-segments">—</dd></div><div><dt>Receiver compute</dt><dd id="compute-time">—</dd></div></dl>
+      </div>
+      <a id="open-section" class="open-link" href="/physiology?scene=heart&amp;view=section&amp;plane=short&amp;beat=0&amp;av=90">Open this plane in Inside heart <span aria-hidden="true">↗</span></a>
+    </section>
+    <section class="profile panel" aria-labelledby="profile-title">
+      <header class="panel-head"><h2 id="profile-title">Contour length by depth</h2><span class="chart-unit">Atlas mm</span></header>
+      <div class="profile-inner">
+        <div class="measure-keys"><div><i class="rest-key"></i>Rest <output id="profile-rest">—</output></div><div><i class="contract-key"></i>Contraction <output id="profile-contract">—</output></div></div>
+        <div class="plot-wrap"><canvas id="profile-canvas" tabindex="0" role="slider" aria-label="Select depth on the recorded QNX contour length profile" aria-valuemin="1" aria-valuemax="9" aria-valuenow="5" aria-valuetext="Section 5, central plane"></canvas><p id="profile-message" class="loading" role="status">Opening QNX records…</p></div>
+        <p class="chart-note">Sum of the cut edges across intersected atlas surfaces. Depth is relative to the central plane.</p>
+      </div>
+    </section>
+        <section class="target-panel panel" aria-labelledby="native-heading">
+      <header class="panel-head"><h2 id="native-heading">QNX section evidence</h2><span class="chart-unit">Target capture</span></header>
+      <div class="native-brief">
+        <dl><div><dt>Surface messages</dt><dd id="native-messages">—</dd></div><div><dt>Intersected surfaces</dt><dd id="native-surfaces">—</dd></div><div><dt>Send / reply total</dt><dd id="native-roundtrip">—</dd></div></dl>
+        <div id="stack-live" aria-label="QNX target verification"></div>
+        <a class="evidence-link" href="/api/sections/stack" download="qnx-slice-stack.json">Save target records <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+  </div>
+  <section id="stack-review" aria-label="Local study worksheet"></section>
+  <footer class="study-foot"><span>HuBMAP Human Reference Atlas · Modeled cardiac motion</span><a href="/heart-credits">Anatomy credits ↗</a></footer>
+  <p id="stack-status" class="sr-only" role="status"></p>
+</main>
+</body></html>

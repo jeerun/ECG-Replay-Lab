@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102127"><title>Display refresh · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/rule-sweep.css">
+  <link rel="stylesheet" href="/twin-replay.css"><link rel="stylesheet" href="/refresh-lab.css">
+  <link rel="stylesheet" href="/display-refresh.css"><script type="module" src="/display-refresh.js"></script>
+</head>
+<body>
+<a class="skip" href="#dr-controls">Skip to sample controls</a>
+<header class="mast"><div class="mast-inner"><div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24">ECG Replay Lab</a><span class="product">Simulation studio</span></div>
+<nav aria-label="Workstations"><a href="/">← Dashboard</a><!--receiver-clock--><a id="dr-return" href="/regression-case?example=mixed#case-twin">Two-load case ↗</a></nav></div></header>
+<main id="display-refresh" data-ready="false">
+  <header class="dr-head"><div><h1>Display refresh</h1><p>Aortic valve closure across two simulated resistance protocols</p></div>
+    <div class="dr-ops"><span id="dr-origin" role="status">Loading QNX recordings…</span><button id="dr-live" type="button" disabled>Run on QNX</button></div></header>
+  <p id="dr-message" role="status" hidden></p>
+  <section id="dr-controls" aria-label="Native sample cursor"><label>Beat <select id="dr-beat" disabled></select></label>
+    <label class="dr-slider">Native clock <input type="range" id="dr-time" min="0" max="840" step="4" value="484" disabled></label>
+    <output id="dr-ms" for="dr-time">—</output><a href="#refresh-twin" id="dr-twin-link">3D replay ↓</a></section>
+  <div id="dr-scope"></div>
+  <section id="refresh-twin" aria-label="Anatomical frame comparison" hidden>
+    <div class="dr-view-controls"><label>3D input <select id="dr-view-source"><option value="native">Native sample</option><option value="held">Display frame</option></select></label>
+    <label>Frame phase <select id="dr-view-phase"></select></label><span id="dr-view-age"></span></div>
+    <div id="case-twin"></div></section>
+  <details id="dr-proof"><summary>QNX acquisition and CI</summary>
+    <div class="dr-proof-body"><div><h2>Native solver transactions</h2><div id="dr-pids"></div>
+      <p id="dr-digest"></p></div>
+      <div><h2>Replay this policy</h2><code id="dr-ci"></code><div class="dr-files">
+        <button id="dr-open" type="button" disabled>Open audit…</button><input id="dr-file" hidden type="file" accept=".json,application/json">
+        <button id="dr-save" type="button" disabled>Save audit ↓</button><button id="dr-copy" type="button" disabled>Copy setup link</button></div>
+        <a id="dr-permalink" hidden>Open this setup ↗</a></div></div>
+  </details>
+  <noscript>Enable JavaScript to replay and verify the native sample grid.</noscript>
+</main></body></html>

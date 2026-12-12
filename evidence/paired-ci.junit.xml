@@ -1,0 +1,1001 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="Paired cerebral replay" errors="0" skipped="0" tests="82" failures="24">
+  <properties>
+    <property name="target_ms" value="5900" />
+    <property name="margin_ms" value="400" />
+    <property name="sample_ms" value="20" />
+    <property name="side" value="left" />
+    <property name="selected_preset" value="obstructed" />
+    <property name="budget_u" value="0.03000000" />
+    <property name="previous_input" value="[20, 100) ms" />
+    <property name="previous.peer.stdout_sha256" value="d409c031d301454cba569e25695f395f4c170def2f95df78debe43a0511333a0" />
+    <property name="previous.selected.stdout_sha256" value="797beb070bac65fdba7dae4d1e6491566882c7f47b7e47eff7504963cceaad58" />
+    <property name="next_input" value="[0, 80) ms" />
+    <property name="next.peer.stdout_sha256" value="511f2d053d0dd09fc35375fc3c3e9690e5baf002c1d30c50aa77694b073da4a8" />
+    <property name="next.selected.stdout_sha256" value="aa8a16210db179b362f5d931d5c3259849240a5415d90f1a483f8bac330d0009" />
+  </properties>
+  <testcase classname="qnx.paired_replay" name="budget@5500ms">
+    <system-out>Previous signed gap -0.01813970 U
+New signed gap -0.00100643 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:282
+5500 3.30143495 4.19645281 7.31334389 1.96819983 0.89501786 0.00000000 0.89640875 0.25400386
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:282
+5500 3.67997488 4.19645281 7.55754423 1.95006013 0.26459735 0.00000000 0.26734171 0.07473162
+next peer (symmetric), PID 4685858, next.cases[0].stdout:282
+5500 3.24200842 4.19645281 7.25219066 1.94987535 0.95444439 0.00000000 0.95756198 0.27232834
+next selected (obstructed), PID 4853794, next.cases[1].stdout:282
+5500 3.67712467 4.19645281 7.55423179 1.94886892 0.26744756 0.00000000 0.27065415 0.07592283</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5500ms">
+    <system-out>Previous signed gap -0.01813970 U
+New signed gap -0.00100643 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:282
+5500 3.30143495 4.19645281 7.31334389 1.96819983 0.89501786 0.00000000 0.89640875 0.25400386
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:282
+5500 3.67997488 4.19645281 7.55754423 1.95006013 0.26459735 0.00000000 0.26734171 0.07473162
+next peer (symmetric), PID 4685858, next.cases[0].stdout:282
+5500 3.24200842 4.19645281 7.25219066 1.94987535 0.95444439 0.00000000 0.95756198 0.27232834
+next selected (obstructed), PID 4853794, next.cases[1].stdout:282
+5500 3.67712467 4.19645281 7.55423179 1.94886892 0.26744756 0.00000000 0.27065415 0.07592283</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5520ms">
+    <system-out>Previous signed gap -0.01747405 U
+New signed gap -0.00039634 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:283
+5520 3.27793729 4.16658494 7.26984536 1.96314553 0.88864765 0.00000000 0.89090617 0.25325739
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:283
+5520 3.65378300 4.16658494 7.51350553 1.94567148 0.26271410 0.00000000 0.26568405 0.07451916
+next peer (symmetric), PID 4685858, next.cases[0].stdout:283
+5520 3.21893372 4.16658494 7.20907913 1.94488188 0.94765122 0.00000000 0.95167240 0.27152104
+next selected (obstructed), PID 4853794, next.cases[1].stdout:283
+5520 3.65095308 4.16658494 7.51021667 1.94448554 0.26554402 0.00000000 0.26897291 0.07570510</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5520ms">
+    <system-out>Previous signed gap -0.01747405 U
+New signed gap -0.00039634 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:283
+5520 3.27793729 4.16658494 7.26984536 1.96314553 0.88864765 0.00000000 0.89090617 0.25325739
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:283
+5520 3.65378300 4.16658494 7.51350553 1.94567148 0.26271410 0.00000000 0.26568405 0.07451916
+next peer (symmetric), PID 4685858, next.cases[0].stdout:283
+5520 3.21893372 4.16658494 7.20907913 1.94488188 0.94765122 0.00000000 0.95167240 0.27152104
+next selected (obstructed), PID 4853794, next.cases[1].stdout:283
+5520 3.65095308 4.16658494 7.51021667 1.94448554 0.26554402 0.00000000 0.26897291 0.07570510</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5540ms">
+    <system-out>Previous signed gap -0.01681609 U
+New signed gap 0.00020588 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:284
+5540 3.25460687 4.13692966 7.22654313 1.95805509 0.88232279 0.00000000 0.88543113 0.25250743
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:284
+5540 3.62777753 4.13692966 7.46965111 1.94123900 0.26084427 0.00000000 0.26403496 0.07430552
+next peer (symmetric), PID 4685858, next.cases[0].stdout:284
+5540 3.19602326 4.13692966 7.16616179 1.93985244 0.94090640 0.00000000 0.94581247 0.27071008
+next selected (obstructed), PID 4853794, next.cases[1].stdout:284
+5540 3.62496776 4.13692966 7.46638567 1.94005832 0.26365404 0.00000000 0.26730040 0.07548620</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5540ms">
+    <system-out>Previous signed gap -0.01681609 U
+New signed gap 0.00020588 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:284
+5540 3.25460687 4.13692966 7.22654313 1.95805509 0.88232279 0.00000000 0.88543113 0.25250743
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:284
+5540 3.62777753 4.13692966 7.46965111 1.94123900 0.26084427 0.00000000 0.26403496 0.07430552
+next peer (symmetric), PID 4685858, next.cases[0].stdout:284
+5540 3.19602326 4.13692966 7.16616179 1.93985244 0.94090640 0.00000000 0.94581247 0.27071008
+next selected (obstructed), PID 4853794, next.cases[1].stdout:284
+5540 3.62496776 4.13692966 7.46638567 1.94005832 0.26365404 0.00000000 0.26730040 0.07548620</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5560ms">
+    <system-out>Previous signed gap -0.01616578 U
+New signed gap 0.00080029 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:285
+5560 3.23144251 4.10748545 7.18343732 1.95292928 0.87604294 0.00000000 0.87998358 0.25175404
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:285
+5560 3.60195716 4.10748545 7.42598138 1.93676350 0.25898773 0.00000000 0.26239439 0.07409073
+next peer (symmetric), PID 4685858, next.cases[0].stdout:285
+5560 3.17327586 4.10748545 7.12343875 1.93478779 0.93420959 0.00000000 0.93998215 0.26989553
+next selected (obstructed), PID 4853794, next.cases[1].stdout:285
+5560 3.59916739 4.10748545 7.42273919 1.93558808 0.26177750 0.00000000 0.26563658 0.07526615</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5560ms">
+    <system-out>Previous signed gap -0.01616578 U
+New signed gap 0.00080029 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:285
+5560 3.23144251 4.10748545 7.18343732 1.95292928 0.87604294 0.00000000 0.87998358 0.25175404
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:285
+5560 3.60195716 4.10748545 7.42598138 1.93676350 0.25898773 0.00000000 0.26239439 0.07409073
+next peer (symmetric), PID 4685858, next.cases[0].stdout:285
+5560 3.17327586 4.10748545 7.12343875 1.93478779 0.93420959 0.00000000 0.93998215 0.26989553
+next selected (obstructed), PID 4853794, next.cases[1].stdout:285
+5560 3.59916739 4.10748545 7.42273919 1.93558808 0.26177750 0.00000000 0.26563658 0.07526615</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5580ms">
+    <system-out>Previous signed gap -0.01552307 U
+New signed gap 0.00138696 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:286
+5580 3.20844302 4.07825080 7.14052799 1.94776883 0.86980778 0.00000000 0.87456350 0.25099733
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:286
+5580 3.57632057 4.07825080 7.38249670 1.93224576 0.25714440 0.00000000 0.26076234 0.07387483
+next peer (symmetric), PID 4685858, next.cases[0].stdout:286
+5580 3.15069036 4.07825080 7.08091010 1.92968865 0.92756044 0.00000000 0.93418139 0.26907751
+next selected (obstructed), PID 4853794, next.cases[1].stdout:286
+5580 3.57355064 4.07825080 7.37927760 1.93107561 0.25991433 0.00000000 0.26398144 0.07504498</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5580ms">
+    <system-out>Previous signed gap -0.01552307 U
+New signed gap 0.00138696 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:286
+5580 3.20844302 4.07825080 7.14052799 1.94776883 0.86980778 0.00000000 0.87456350 0.25099733
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:286
+5580 3.57632057 4.07825080 7.38249670 1.93224576 0.25714440 0.00000000 0.26076234 0.07387483
+next peer (symmetric), PID 4685858, next.cases[0].stdout:286
+5580 3.15069036 4.07825080 7.08091010 1.92968865 0.92756044 0.00000000 0.93418139 0.26907751
+next selected (obstructed), PID 4853794, next.cases[1].stdout:286
+5580 3.57355064 4.07825080 7.37927760 1.93107561 0.25991433 0.00000000 0.26398144 0.07504498</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5600ms">
+    <system-out>Previous signed gap -0.01488788 U
+New signed gap 0.00196593 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:287
+5600 3.18560722 4.04922422 7.09781523 1.94257447 0.86361700 0.00000000 0.86917082 0.25023739
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:287
+5600 3.55086643 4.04922422 7.33919743 1.92768659 0.25531421 0.00000000 0.25913879 0.07365783
+next peer (symmetric), PID 4685858, next.cases[0].stdout:287
+5600 3.12826561 4.04922422 7.03857591 1.92455575 0.92095861 0.00000000 0.92841014 0.26825611
+next selected (obstructed), PID 4853794, next.cases[1].stdout:287
+5600 3.54811623 4.04922422 7.33600125 1.92652168 0.25806441 0.00000000 0.26233497 0.07482274</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5600ms">
+    <system-out>Previous signed gap -0.01488788 U
+New signed gap 0.00196593 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:287
+5600 3.18560722 4.04922422 7.09781523 1.94257447 0.86361700 0.00000000 0.86917082 0.25023739
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:287
+5600 3.55086643 4.04922422 7.33919743 1.92768659 0.25531421 0.00000000 0.25913879 0.07365783
+next peer (symmetric), PID 4685858, next.cases[0].stdout:287
+5600 3.12826561 4.04922422 7.03857591 1.92455575 0.92095861 0.00000000 0.92841014 0.26825611
+next selected (obstructed), PID 4853794, next.cases[1].stdout:287
+5600 3.54811623 4.04922422 7.33600125 1.92652168 0.25806441 0.00000000 0.26233497 0.07482274</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5620ms">
+    <system-out>Previous signed gap -0.01426019 U
+New signed gap 0.00253727 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:288
+5620 3.16293396 4.02040425 7.05529906 1.93734695 0.85747029 0.00000000 0.86380551 0.24947429
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:288
+5620 3.52559347 4.02040425 7.29608389 1.92308676 0.25349703 0.00000000 0.25752371 0.07343976
+next peer (symmetric), PID 4685858, next.cases[0].stdout:288
+5620 3.10600047 4.02040425 6.99643623 1.91938982 0.91440378 0.00000000 0.92266834 0.26743142
+next selected (obstructed), PID 4853794, next.cases[1].stdout:288
+5620 3.52286284 4.02040425 7.29291047 1.92192709 0.25622766 0.00000000 0.26069713 0.07459943</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5620ms">
+    <system-out>Previous signed gap -0.01426019 U
+New signed gap 0.00253727 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:288
+5620 3.16293396 4.02040425 7.05529906 1.93734695 0.85747029 0.00000000 0.86380551 0.24947429
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:288
+5620 3.52559347 4.02040425 7.29608389 1.92308676 0.25349703 0.00000000 0.25752371 0.07343976
+next peer (symmetric), PID 4685858, next.cases[0].stdout:288
+5620 3.10600047 4.02040425 6.99643623 1.91938982 0.91440378 0.00000000 0.92266834 0.26743142
+next selected (obstructed), PID 4853794, next.cases[1].stdout:288
+5620 3.52286284 4.02040425 7.29291047 1.92192709 0.25622766 0.00000000 0.26069713 0.07459943</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5640ms">
+    <system-out>Previous signed gap -0.01363992 U
+New signed gap 0.00310104 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:289
+5640 3.14042207 3.99178939 7.01297951 1.93208697 0.85136732 0.00000000 0.85846751 0.24870812
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:289
+5640 3.50050039 3.99178939 7.25315638 1.91844705 0.25169278 0.00000000 0.25591709 0.07322065
+next peer (symmetric), PID 4685858, next.cases[0].stdout:289
+5640 3.08389380 3.99178939 6.95449109 1.91419157 0.90789559 0.00000000 0.91695593 0.26660352
+next selected (obstructed), PID 4853794, next.cases[1].stdout:289
+5640 3.49778919 3.99178939 7.25000555 1.91729261 0.25440398 0.00000000 0.25906792 0.07437509</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5640ms">
+    <system-out>Previous signed gap -0.01363992 U
+New signed gap 0.00310104 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:289
+5640 3.14042207 3.99178939 7.01297951 1.93208697 0.85136732 0.00000000 0.85846751 0.24870812
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:289
+5640 3.50050039 3.99178939 7.25315638 1.91844705 0.25169278 0.00000000 0.25591709 0.07322065
+next peer (symmetric), PID 4685858, next.cases[0].stdout:289
+5640 3.08389380 3.99178939 6.95449109 1.91419157 0.90789559 0.00000000 0.91695593 0.26660352
+next selected (obstructed), PID 4853794, next.cases[1].stdout:289
+5640 3.49778919 3.99178939 7.25000555 1.91729261 0.25440398 0.00000000 0.25906792 0.07437509</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5660ms">
+    <system-out>Previous signed gap -0.01302704 U
+New signed gap 0.00365730 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:290
+5660 3.11807040 3.96337820 6.97085658 1.92679525 0.84530780 0.00000000 0.85315678 0.24793897
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:290
+5660 3.47558590 3.96337820 7.21041518 1.91376821 0.24990139 0.00000000 0.25431891 0.07300053
+next peer (symmetric), PID 4685858, next.cases[0].stdout:290
+5660 3.06194447 3.96337820 6.91274051 1.90896171 0.90143373 0.00000000 0.91127285 0.26577251
+next selected (obstructed), PID 4853794, next.cases[1].stdout:290
+5660 3.47289400 3.96337820 7.20728679 1.91261901 0.25259329 0.00000000 0.25744730 0.07414973</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5660ms">
+    <system-out>Previous signed gap -0.01302704 U
+New signed gap 0.00365730 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:290
+5660 3.11807040 3.96337820 6.97085658 1.92679525 0.84530780 0.00000000 0.85315678 0.24793897
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:290
+5660 3.47558590 3.96337820 7.21041518 1.91376821 0.24990139 0.00000000 0.25431891 0.07300053
+next peer (symmetric), PID 4685858, next.cases[0].stdout:290
+5660 3.06194447 3.96337820 6.91274051 1.90896171 0.90143373 0.00000000 0.91127285 0.26577251
+next selected (obstructed), PID 4853794, next.cases[1].stdout:290
+5660 3.47289400 3.96337820 7.20728679 1.91261901 0.25259329 0.00000000 0.25744730 0.07414973</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5680ms">
+    <system-out>Previous signed gap -0.01242147 U
+New signed gap 0.00420608 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:291
+5680 3.09587782 3.93516922 6.92893027 1.92147249 0.83929140 0.00000000 0.84787325 0.24716694
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:291
+5680 3.45084874 3.93516922 7.16786053 1.90905102 0.24812273 0.00000000 0.25272915 0.07277942
+next peer (symmetric), PID 4685858, next.cases[0].stdout:291
+5680 3.04015136 3.93516922 6.87118446 1.90370095 0.89501786 0.00000000 0.90561906 0.26493848
+next selected (obstructed), PID 4853794, next.cases[1].stdout:291
+5680 3.44817599 3.93516922 7.16475442 1.90790703 0.25079548 0.00000000 0.25583526 0.07392341</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5680ms">
+    <system-out>Previous signed gap -0.01242147 U
+New signed gap 0.00420608 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:291
+5680 3.09587782 3.93516922 6.92893027 1.92147249 0.83929140 0.00000000 0.84787325 0.24716694
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:291
+5680 3.45084874 3.93516922 7.16786053 1.90905102 0.24812273 0.00000000 0.25272915 0.07277942
+next peer (symmetric), PID 4685858, next.cases[0].stdout:291
+5680 3.04015136 3.93516922 6.87118446 1.90370095 0.89501786 0.00000000 0.90561906 0.26493848
+next selected (obstructed), PID 4853794, next.cases[1].stdout:291
+5680 3.44817599 3.93516922 7.16475442 1.90790703 0.25079548 0.00000000 0.25583526 0.07392341</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5700ms">
+    <system-out>Previous signed gap -0.01182319 U
+New signed gap 0.00474748 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:292
+5700 3.07384320 3.90716102 6.88720054 1.91611941 0.83331782 0.00000000 0.84261689 0.24639207
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:292
+5700 3.42628764 3.90716102 7.12549268 1.90429622 0.24635675 0.00000000 0.25114778 0.07255735
+next peer (symmetric), PID 4685858, next.cases[0].stdout:292
+5700 3.01851337 3.90716102 6.82982293 1.89840996 0.88864765 0.00000000 0.89999450 0.26410152
+next selected (obstructed), PID 4853794, next.cases[1].stdout:292
+5700 3.42363392 3.90716102 7.12240868 1.90315744 0.24901047 0.00000000 0.25423178 0.07369613</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5700ms">
+    <system-out>Previous signed gap -0.01182319 U
+New signed gap 0.00474748 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:292
+5700 3.07384320 3.90716102 6.88720054 1.91611941 0.83331782 0.00000000 0.84261689 0.24639207
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:292
+5700 3.42628764 3.90716102 7.12549268 1.90429622 0.24635675 0.00000000 0.25114778 0.07255735
+next peer (symmetric), PID 4685858, next.cases[0].stdout:292
+5700 3.01851337 3.90716102 6.82982293 1.89840996 0.88864765 0.00000000 0.89999450 0.26410152
+next selected (obstructed), PID 4853794, next.cases[1].stdout:292
+5700 3.42363392 3.90716102 7.12240868 1.90315744 0.24901047 0.00000000 0.25423178 0.07369613</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5720ms">
+    <system-out>Previous signed gap -0.01123213 U
+New signed gap 0.00528153 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:293
+5720 3.05196540 3.87935216 6.84566734 1.91073668 0.82738676 0.00000000 0.83738762 0.24561448
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:293
+5720 3.40190135 3.87935216 7.08331183 1.89950455 0.24460333 0.00000000 0.24957479 0.07233436
+next peer (symmetric), PID 4685858, next.cases[0].stdout:293
+5720 2.99702938 3.87935216 6.78865588 1.89308945 0.88232278 0.00000000 0.89439908 0.26326171
+next selected (obstructed), PID 4853794, next.cases[1].stdout:293
+5720 3.39926652 3.87935216 7.08024979 1.89837098 0.24723816 0.00000000 0.25263683 0.07346793</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5720ms">
+    <system-out>Previous signed gap -0.01123213 U
+New signed gap 0.00528153 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:293
+5720 3.05196540 3.87935216 6.84566734 1.91073668 0.82738676 0.00000000 0.83738762 0.24561448
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:293
+5720 3.40190135 3.87935216 7.08331183 1.89950455 0.24460333 0.00000000 0.24957479 0.07233436
+next peer (symmetric), PID 4685858, next.cases[0].stdout:293
+5720 2.99702938 3.87935216 6.78865588 1.89308945 0.88232278 0.00000000 0.89439908 0.26326171
+next selected (obstructed), PID 4853794, next.cases[1].stdout:293
+5720 3.39926652 3.87935216 7.08024979 1.89837098 0.24723816 0.00000000 0.25263683 0.07346793</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5740ms">
+    <system-out>Previous signed gap -0.01064822 U
+New signed gap 0.00580829 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:294
+5740 3.03024332 3.85174123 6.80433059 1.90532499 0.82149791 0.00000000 0.83218541 0.24483424
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:294
+5740 3.37768864 3.85174123 7.04131816 1.89467677 0.24286238 0.00000000 0.24801015 0.07211045
+next peer (symmetric), PID 4685858, next.cases[0].stdout:294
+5740 2.97569830 3.85174123 6.74768324 1.88774010 0.87604293 0.00000000 0.88883276 0.26241913
+next selected (obstructed), PID 4853794, next.cases[1].stdout:294
+5740 3.37507256 3.85174123 7.03827792 1.89354839 0.24547846 0.00000000 0.25105039 0.07323883</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5740ms">
+    <system-out>Previous signed gap -0.01064822 U
+New signed gap 0.00580829 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:294
+5740 3.03024332 3.85174123 6.80433059 1.90532499 0.82149791 0.00000000 0.83218541 0.24483424
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:294
+5740 3.37768864 3.85174123 7.04131816 1.89467677 0.24286238 0.00000000 0.24801015 0.07211045
+next peer (symmetric), PID 4685858, next.cases[0].stdout:294
+5740 2.97569830 3.85174123 6.74768324 1.88774010 0.87604293 0.00000000 0.88883276 0.26241913
+next selected (obstructed), PID 4853794, next.cases[1].stdout:294
+5740 3.37507256 3.85174123 7.03827792 1.89354839 0.24547846 0.00000000 0.25105039 0.07323883</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5760ms">
+    <system-out>Previous signed gap -0.01007145 U
+New signed gap 0.00632782 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:295
+5760 3.00867585 3.82432682 6.76319022 1.89988503 0.81565097 0.00000000 0.82701019 0.24405142
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:295
+5760 3.35364825 3.82432682 6.99951184 1.88981358 0.24113383 0.00000000 0.24645385 0.07188568
+next peer (symmetric), PID 4685858, next.cases[0].stdout:295
+5760 2.95451904 3.82432682 6.70690494 1.88236257 0.86980778 0.00000000 0.88329547 0.26157388
+next selected (obstructed), PID 4853794, next.cases[1].stdout:295
+5760 3.35105079 3.82432682 6.99649325 1.88869039 0.24373129 0.00000000 0.24947244 0.07300887</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5760ms">
+    <system-out>Previous signed gap -0.01007145 U
+New signed gap 0.00632782 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:295
+5760 3.00867585 3.82432682 6.76319022 1.89988503 0.81565097 0.00000000 0.82701019 0.24405142
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:295
+5760 3.35364825 3.82432682 6.99951184 1.88981358 0.24113383 0.00000000 0.24645385 0.07188568
+next peer (symmetric), PID 4685858, next.cases[0].stdout:295
+5760 2.95451904 3.82432682 6.70690494 1.88236257 0.86980778 0.00000000 0.88329547 0.26157388
+next selected (obstructed), PID 4853794, next.cases[1].stdout:295
+5760 3.35105079 3.82432682 6.99649325 1.88869039 0.24373129 0.00000000 0.24947244 0.07300887</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5780ms">
+    <system-out>Previous signed gap -0.00950172 U
+New signed gap 0.00684019 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:296
+5780 2.98726187 3.79710752 6.72224613 1.89441746 0.80984565 0.00000000 0.82186189 0.24326611
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:296
+5780 3.32977897 3.79710752 6.95789301 1.88491574 0.23941758 0.00000000 0.24490586 0.07166003
+next peer (symmetric), PID 4685858, next.cases[0].stdout:296
+5780 2.93349052 3.79710752 6.66632088 1.87695753 0.86361700 0.00000000 0.87778714 0.26072604
+next selected (obstructed), PID 4853794, next.cases[1].stdout:296
+5780 3.32720000 3.79710752 6.95489591 1.88379772 0.24199655 0.00000000 0.24790296 0.07277805</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5780ms">
+    <system-out>Previous signed gap -0.00950172 U
+New signed gap 0.00684019 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:296
+5780 2.98726187 3.79710752 6.72224613 1.89441746 0.80984565 0.00000000 0.82186189 0.24326611
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:296
+5780 3.32977897 3.79710752 6.95789301 1.88491574 0.23941758 0.00000000 0.24490586 0.07166003
+next peer (symmetric), PID 4685858, next.cases[0].stdout:296
+5780 2.93349052 3.79710752 6.66632088 1.87695753 0.86361700 0.00000000 0.87778714 0.26072604
+next selected (obstructed), PID 4853794, next.cases[1].stdout:296
+5780 3.32720000 3.79710752 6.95489591 1.88379772 0.24199655 0.00000000 0.24790296 0.07277805</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5800ms">
+    <system-out>Previous signed gap -0.00893902 U
+New signed gap 0.00734545 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:297
+5800 2.96600031 3.77008196 6.68149819 1.88892296 0.80408165 0.00000000 0.81674046 0.24247838
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:297
+5800 3.30607957 3.77008196 6.91646180 1.87998394 0.23771356 0.00000000 0.24336615 0.07143356
+next peer (symmetric), PID 4685858, next.cases[0].stdout:297
+5800 2.91261168 3.77008196 6.62593095 1.87152564 0.85747028 0.00000000 0.87230770 0.25987570
+next selected (obstructed), PID 4853794, next.cases[1].stdout:297
+5800 3.30351896 3.77008196 6.91348604 1.87887109 0.24027417 0.00000000 0.24634191 0.07254641</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5800ms">
+    <system-out>Previous signed gap -0.00893902 U
+New signed gap 0.00734545 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:297
+5800 2.96600031 3.77008196 6.68149819 1.88892296 0.80408165 0.00000000 0.81674046 0.24247838
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:297
+5800 3.30607957 3.77008196 6.91646180 1.87998394 0.23771356 0.00000000 0.24336615 0.07143356
+next peer (symmetric), PID 4685858, next.cases[0].stdout:297
+5800 2.91261168 3.77008196 6.62593095 1.87152564 0.85747028 0.00000000 0.87230770 0.25987570
+next selected (obstructed), PID 4853794, next.cases[1].stdout:297
+5800 3.30351896 3.77008196 6.91348604 1.87887109 0.24027417 0.00000000 0.24634191 0.07254641</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5820ms">
+    <system-out>Previous signed gap -0.00838326 U
+New signed gap 0.00784366 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:298
+5820 2.94489008 3.74324875 6.64094627 1.88340216 0.79835867 0.00000000 0.81164584 0.24168832
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:298
+5820 3.28254886 3.74324875 6.87521831 1.87501890 0.23602165 0.00000000 0.24183471 0.07120629
+next peer (symmetric), PID 4685858, next.cases[0].stdout:298
+5820 2.89188143 3.74324875 6.58573502 1.86606755 0.85136732 0.00000000 0.86685709 0.25902293
+next selected (obstructed), PID 4853794, next.cases[1].stdout:298
+5820 3.28000647 3.74324875 6.87226374 1.87391121 0.23856404 0.00000000 0.24478928 0.07231398</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5820ms">
+    <system-out>Previous signed gap -0.00838326 U
+New signed gap 0.00784366 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:298
+5820 2.94489008 3.74324875 6.64094627 1.88340216 0.79835867 0.00000000 0.81164584 0.24168832
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:298
+5820 3.28254886 3.74324875 6.87521831 1.87501890 0.23602165 0.00000000 0.24183471 0.07120629
+next peer (symmetric), PID 4685858, next.cases[0].stdout:298
+5820 2.89188143 3.74324875 6.58573502 1.86606755 0.85136732 0.00000000 0.86685709 0.25902293
+next selected (obstructed), PID 4853794, next.cases[1].stdout:298
+5820 3.28000647 3.74324875 6.87226374 1.87391121 0.23856404 0.00000000 0.24478928 0.07231398</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5840ms">
+    <system-out>Previous signed gap -0.00783442 U
+New signed gap 0.00833487 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:299
+5840 2.92393010 3.71660653 6.60059022 1.87785574 0.79267643 0.00000000 0.80657797 0.24089600
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:299
+5840 3.25918562 3.71660653 6.83416262 1.87002132 0.23434179 0.00000000 0.24031151 0.07097824
+next peer (symmetric), PID 4685858, next.cases[0].stdout:299
+5840 2.87129873 3.71660653 6.54573295 1.86058392 0.84530780 0.00000000 0.86143524 0.25816782
+next selected (obstructed), PID 4853794, next.cases[1].stdout:299
+5840 3.25666132 3.71660653 6.83122909 1.86891879 0.23686609 0.00000000 0.24324504 0.07208077</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5840ms">
+    <failure type="no_worse" message="New absolute gap 0.00833487 U exceeds previous absolute gap 0.00783442 U">Previous signed gap -0.00783442 U
+New signed gap 0.00833487 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:299
+5840 2.92393010 3.71660653 6.60059022 1.87785574 0.79267643 0.00000000 0.80657797 0.24089600
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:299
+5840 3.25918562 3.71660653 6.83416262 1.87002132 0.23434179 0.00000000 0.24031151 0.07097824
+next peer (symmetric), PID 4685858, next.cases[0].stdout:299
+5840 2.87129873 3.71660653 6.54573295 1.86058392 0.84530780 0.00000000 0.86143524 0.25816782
+next selected (obstructed), PID 4853794, next.cases[1].stdout:299
+5840 3.25666132 3.71660653 6.83122909 1.86891879 0.23686609 0.00000000 0.24324504 0.07208077</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5860ms">
+    <system-out>Previous signed gap -0.00729242 U
+New signed gap 0.00881914 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:300
+5860 2.90311930 3.69015392 6.56042988 1.87228432 0.78703462 0.00000000 0.80153677 0.24010150
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:300
+5860 3.23598867 3.69015392 6.79329479 1.86499190 0.23267388 0.00000000 0.23879654 0.07074943
+next peer (symmetric), PID 4685858, next.cases[0].stdout:300
+5860 2.85086253 3.69015392 6.50592458 1.85507538 0.83929139 0.00000000 0.85604207 0.25731044
+next selected (obstructed), PID 4853794, next.cases[1].stdout:300
+5860 3.23348234 3.69015392 6.79038215 1.86389452 0.23518021 0.00000000 0.24170918 0.07184681</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5860ms">
+    <failure type="no_worse" message="New absolute gap 0.00881914 U exceeds previous absolute gap 0.00729242 U">Previous signed gap -0.00729242 U
+New signed gap 0.00881914 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:300
+5860 2.90311930 3.69015392 6.56042988 1.87228432 0.78703462 0.00000000 0.80153677 0.24010150
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:300
+5860 3.23598867 3.69015392 6.79329479 1.86499190 0.23267388 0.00000000 0.23879654 0.07074943
+next peer (symmetric), PID 4685858, next.cases[0].stdout:300
+5860 2.85086253 3.69015392 6.50592458 1.85507538 0.83929139 0.00000000 0.85604207 0.25731044
+next selected (obstructed), PID 4853794, next.cases[1].stdout:300
+5860 3.23348234 3.69015392 6.79038215 1.86389452 0.23518021 0.00000000 0.24170918 0.07184681</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5880ms">
+    <system-out>Previous signed gap -0.00675722 U
+New signed gap 0.00929652 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:301
+5880 2.88245661 3.66388959 6.52046506 1.86668856 0.78143298 0.00000000 0.79652219 0.23930487
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:301
+5880 3.21295682 3.66388959 6.75261488 1.85993134 0.23101784 0.00000000 0.23728975 0.07051988
+next peer (symmetric), PID 4685858, next.cases[0].stdout:301
+5880 2.83057178 3.66388959 6.46630974 1.84954256 0.83331781 0.00000000 0.85067751 0.25645087
+next selected (obstructed), PID 4853794, next.cases[1].stdout:301
+5880 3.21046833 3.66388959 6.74972298 1.85883908 0.23350633 0.00000000 0.24018165 0.07161214</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5880ms">
+    <failure type="no_worse" message="New absolute gap 0.00929652 U exceeds previous absolute gap 0.00675722 U">Previous signed gap -0.00675722 U
+New signed gap 0.00929652 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:301
+5880 2.88245661 3.66388959 6.52046506 1.86668856 0.78143298 0.00000000 0.79652219 0.23930487
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:301
+5880 3.21295682 3.66388959 6.75261488 1.85993134 0.23101784 0.00000000 0.23728975 0.07051988
+next peer (symmetric), PID 4685858, next.cases[0].stdout:301
+5880 2.83057178 3.66388959 6.46630974 1.84954256 0.83331781 0.00000000 0.85067751 0.25645087
+next selected (obstructed), PID 4853794, next.cases[1].stdout:301
+5880 3.21046833 3.66388959 6.74972298 1.85883908 0.23350633 0.00000000 0.24018165 0.07161214</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5900ms">
+    <system-out>Previous signed gap -0.00622877 U
+New signed gap 0.00976709 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:302
+5900 2.86194099 3.63781220 6.48069557 1.86106907 0.77587121 0.00000000 0.79153416 0.23850623
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:302
+5900 3.19008889 3.63781220 6.71212291 1.85484030 0.22937360 0.00000000 0.23579113 0.07028963
+next peer (symmetric), PID 4685858, next.cases[0].stdout:302
+5900 2.81042545 3.63781220 6.42688824 1.84398608 0.82738675 0.00000000 0.84534149 0.25558922
+next selected (obstructed), PID 4853794, next.cases[1].stdout:302
+5900 3.18761812 3.63781220 6.70925160 1.85375317 0.23184437 0.00000000 0.23866244 0.07137676</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5900ms">
+    <failure type="no_worse" message="New absolute gap 0.00976709 U exceeds previous absolute gap 0.00622877 U">Previous signed gap -0.00622877 U
+New signed gap 0.00976709 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:302
+5900 2.86194099 3.63781220 6.48069557 1.86106907 0.77587121 0.00000000 0.79153416 0.23850623
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:302
+5900 3.19008889 3.63781220 6.71212291 1.85484030 0.22937360 0.00000000 0.23579113 0.07028963
+next peer (symmetric), PID 4685858, next.cases[0].stdout:302
+5900 2.81042545 3.63781220 6.42688824 1.84398608 0.82738675 0.00000000 0.84534149 0.25558922
+next selected (obstructed), PID 4853794, next.cases[1].stdout:302
+5900 3.18761812 3.63781220 6.70925160 1.85375317 0.23184437 0.00000000 0.23866244 0.07137676</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5920ms">
+    <system-out>Previous signed gap -0.00570701 U
+New signed gap 0.01023088 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:303
+5920 2.84157139 3.61192041 6.44112119 1.85542649 0.77034902 0.00000000 0.78657262 0.23770561
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:303
+5920 3.16738373 3.61192041 6.67181888 1.84971948 0.22774105 0.00000000 0.23430066 0.07005869
+next peer (symmetric), PID 4685858, next.cases[0].stdout:303
+5920 2.79042250 3.61192041 6.38765989 1.83840658 0.82149791 0.00000000 0.84003392 0.25472552
+next selected (obstructed), PID 4853794, next.cases[1].stdout:303
+5920 3.16493054 3.61192041 6.66896802 1.84863746 0.23019424 0.00000000 0.23715152 0.07114071</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5920ms">
+    <failure type="no_worse" message="New absolute gap 0.01023088 U exceeds previous absolute gap 0.00570701 U">Previous signed gap -0.00570701 U
+New signed gap 0.01023088 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:303
+5920 2.84157139 3.61192041 6.44112119 1.85542649 0.77034902 0.00000000 0.78657262 0.23770561
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:303
+5920 3.16738373 3.61192041 6.67181888 1.84971948 0.22774105 0.00000000 0.23430066 0.07005869
+next peer (symmetric), PID 4685858, next.cases[0].stdout:303
+5920 2.79042250 3.61192041 6.38765989 1.83840658 0.82149791 0.00000000 0.84003392 0.25472552
+next selected (obstructed), PID 4853794, next.cases[1].stdout:303
+5920 3.16493054 3.61192041 6.66896802 1.84863746 0.23019424 0.00000000 0.23715152 0.07114071</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5940ms">
+    <system-out>Previous signed gap -0.00519189 U
+New signed gap 0.01068796 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:304
+5940 2.82134677 3.58621290 6.40174172 1.84976143 0.76486613 0.00000000 0.78163747 0.23690310
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:304
+5940 3.14484017 3.58621290 6.63170279 1.84456954 0.22612013 0.00000000 0.23281831 0.06982708
+next peer (symmetric), PID 4685858, next.cases[0].stdout:304
+5940 2.77056193 3.58621290 6.34862445 1.83280466 0.81565097 0.00000000 0.83475474 0.25385987
+next selected (obstructed), PID 4853794, next.cases[1].stdout:304
+5940 3.14240444 3.58621290 6.62887223 1.84349262 0.22855586 0.00000000 0.23564887 0.07090400</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5940ms">
+    <failure type="no_worse" message="New absolute gap 0.01068796 U exceeds previous absolute gap 0.00519189 U">Previous signed gap -0.00519189 U
+New signed gap 0.01068796 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:304
+5940 2.82134677 3.58621290 6.40174172 1.84976143 0.76486613 0.00000000 0.78163747 0.23690310
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:304
+5940 3.14484017 3.58621290 6.63170279 1.84456954 0.22612013 0.00000000 0.23281831 0.06982708
+next peer (symmetric), PID 4685858, next.cases[0].stdout:304
+5940 2.77056193 3.58621290 6.34862445 1.83280466 0.81565097 0.00000000 0.83475474 0.25385987
+next selected (obstructed), PID 4853794, next.cases[1].stdout:304
+5940 3.14240444 3.58621290 6.62887223 1.84349262 0.22855586 0.00000000 0.23564887 0.07090400</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5960ms">
+    <system-out>Previous signed gap -0.00468336 U
+New signed gap 0.01113840 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:305
+5960 2.80126610 3.56068836 6.36255690 1.84407450 0.75942226 0.00000000 0.77672868 0.23609878
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:305
+5960 3.12245706 3.56068836 6.59177461 1.83939114 0.22451074 0.00000000 0.23134406 0.06959484
+next peer (symmetric), PID 4685858, next.cases[0].stdout:305
+5960 2.75084271 3.56068836 6.30978170 1.82718092 0.80984565 0.00000000 0.82950388 0.25299236
+next selected (obstructed), PID 4853794, next.cases[1].stdout:305
+5960 3.12003866 3.56068836 6.58896420 1.83831932 0.22692914 0.00000000 0.23415447 0.07066666</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5960ms">
+    <failure type="no_worse" message="New absolute gap 0.01113840 U exceeds previous absolute gap 0.00468336 U">Previous signed gap -0.00468336 U
+New signed gap 0.01113840 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:305
+5960 2.80126610 3.56068836 6.36255690 1.84407450 0.75942226 0.00000000 0.77672868 0.23609878
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:305
+5960 3.12245706 3.56068836 6.59177461 1.83939114 0.22451074 0.00000000 0.23134406 0.06959484
+next peer (symmetric), PID 4685858, next.cases[0].stdout:305
+5960 2.75084271 3.56068836 6.30978170 1.82718092 0.80984565 0.00000000 0.82950388 0.25299236
+next selected (obstructed), PID 4853794, next.cases[1].stdout:305
+5960 3.12003866 3.56068836 6.58896420 1.83831932 0.22692914 0.00000000 0.23415447 0.07066666</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@5980ms">
+    <system-out>Previous signed gap -0.00418137 U
+New signed gap 0.01158223 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:306
+5980 2.78132834 3.53534549 6.32356648 1.83836631 0.75401715 0.00000000 0.77184616 0.23529270
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:306
+5980 3.10023326 3.53534549 6.55203429 1.83418494 0.22291280 0.00000000 0.22987788 0.06936197
+next peer (symmetric), PID 4685858, next.cases[0].stdout:306
+5980 2.73126384 3.53534549 6.27113140 1.82153597 0.80408165 0.00000000 0.82428124 0.25212304
+next selected (obstructed), PID 4853794, next.cases[1].stdout:306
+5980 3.09783208 3.53534549 6.54924389 1.83311820 0.22531398 0.00000000 0.23266828 0.07042871</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@5980ms">
+    <failure type="no_worse" message="New absolute gap 0.01158223 U exceeds previous absolute gap 0.00418137 U">Previous signed gap -0.00418137 U
+New signed gap 0.01158223 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:306
+5980 2.78132834 3.53534549 6.32356648 1.83836631 0.75401715 0.00000000 0.77184616 0.23529270
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:306
+5980 3.10023326 3.53534549 6.55203429 1.83418494 0.22291280 0.00000000 0.22987788 0.06936197
+next peer (symmetric), PID 4685858, next.cases[0].stdout:306
+5980 2.73126384 3.53534549 6.27113140 1.82153597 0.80408165 0.00000000 0.82428124 0.25212304
+next selected (obstructed), PID 4853794, next.cases[1].stdout:306
+5980 3.09783208 3.53534549 6.54924389 1.83311820 0.22531398 0.00000000 0.23266828 0.07042871</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6000ms">
+    <system-out>Previous signed gap -0.00368586 U
+New signed gap 0.01201951 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:307
+6000 2.76153250 3.51018299 6.28477021 1.83263745 0.74865049 0.00000000 0.76698982 0.23448495
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:307
+6000 3.07816764 3.51018299 6.51248178 1.82895159 0.22132624 0.00000000 0.22841974 0.06912852
+next peer (symmetric), PID 4685858, next.cases[0].stdout:307
+6000 2.71182432 3.51018299 6.23267329 1.81587041 0.79835867 0.00000000 0.81908674 0.25125199
+next selected (obstructed), PID 4853794, next.cases[1].stdout:307
+6000 3.07578354 3.51018299 6.50971124 1.82788992 0.22371034 0.00000000 0.23119028 0.07019019</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6000ms">
+    <failure type="no_worse" message="New absolute gap 0.01201951 U exceeds previous absolute gap 0.00368586 U">Previous signed gap -0.00368586 U
+New signed gap 0.01201951 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:307
+6000 2.76153250 3.51018299 6.28477021 1.83263745 0.74865049 0.00000000 0.76698982 0.23448495
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:307
+6000 3.07816764 3.51018299 6.51248178 1.82895159 0.22132624 0.00000000 0.22841974 0.06912852
+next peer (symmetric), PID 4685858, next.cases[0].stdout:307
+6000 2.71182432 3.51018299 6.23267329 1.81587041 0.79835867 0.00000000 0.81908674 0.25125199
+next selected (obstructed), PID 4853794, next.cases[1].stdout:307
+6000 3.07578354 3.51018299 6.50971124 1.82788992 0.22371034 0.00000000 0.23119028 0.07019019</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6020ms">
+    <system-out>Previous signed gap -0.00319679 U
+New signed gap 0.01245031 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:308
+6020 2.74187754 3.48519959 6.24616780 1.82688852 0.74332205 0.00000000 0.76215962 0.23367558
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:308
+6020 3.05625906 3.48519959 6.47311699 1.82369173 0.21975098 0.00000000 0.22696963 0.06889449
+next peer (symmetric), PID 4685858, next.cases[0].stdout:308
+6020 2.69252316 3.48519959 6.19440711 1.81018481 0.79267643 0.00000000 0.81392031 0.25037929
+next selected (obstructed), PID 4853794, next.cases[1].stdout:308
+6020 3.05389194 3.48519959 6.47036618 1.82263512 0.22211810 0.00000000 0.22972044 0.06995110</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6020ms">
+    <failure type="no_worse" message="New absolute gap 0.01245031 U exceeds previous absolute gap 0.00319679 U">Previous signed gap -0.00319679 U
+New signed gap 0.01245031 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:308
+6020 2.74187754 3.48519959 6.24616780 1.82688852 0.74332205 0.00000000 0.76215962 0.23367558
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:308
+6020 3.05625906 3.48519959 6.47311699 1.82369173 0.21975098 0.00000000 0.22696963 0.06889449
+next peer (symmetric), PID 4685858, next.cases[0].stdout:308
+6020 2.69252316 3.48519959 6.19440711 1.81018481 0.79267643 0.00000000 0.81392031 0.25037929
+next selected (obstructed), PID 4853794, next.cases[1].stdout:308
+6020 3.05389194 3.48519959 6.47036618 1.82263512 0.22211810 0.00000000 0.22972044 0.06995110</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6040ms">
+    <system-out>Previous signed gap -0.00271408 U
+New signed gap 0.01287469 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:309
+6040 2.72236248 3.46039400 6.20775897 1.82112009 0.73803152 0.00000000 0.75735546 0.23286468
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:309
+6040 3.03450642 3.46039400 6.43393983 1.81840601 0.21818692 0.00000000 0.22552751 0.06865989
+next peer (symmetric), PID 4685858, next.cases[0].stdout:309
+6040 2.67335938 3.46039400 6.15633256 1.80447975 0.78703462 0.00000000 0.80878187 0.24950502
+next selected (obstructed), PID 4853794, next.cases[1].stdout:309
+6040 3.03215615 3.46039400 6.43120861 1.81735444 0.22053719 0.00000000 0.22825873 0.06971146</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6040ms">
+    <failure type="no_worse" message="New absolute gap 0.01287469 U exceeds previous absolute gap 0.00271408 U">Previous signed gap -0.00271408 U
+New signed gap 0.01287469 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:309
+6040 2.72236248 3.46039400 6.20775897 1.82112009 0.73803152 0.00000000 0.75735546 0.23286468
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:309
+6040 3.03450642 3.46039400 6.43393983 1.81840601 0.21818692 0.00000000 0.22552751 0.06865989
+next peer (symmetric), PID 4685858, next.cases[0].stdout:309
+6040 2.67335938 3.46039400 6.15633256 1.80447975 0.78703462 0.00000000 0.80878187 0.24950502
+next selected (obstructed), PID 4853794, next.cases[1].stdout:309
+6040 3.03215615 3.46039400 6.43120861 1.81735444 0.22053719 0.00000000 0.22825873 0.06971146</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6060ms">
+    <system-out>Previous signed gap -0.00223772 U
+New signed gap 0.01329269 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:310
+6060 2.70298632 3.43576497 6.16954340 1.81533276 0.73277865 0.00000000 0.75257728 0.23205229
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:310
+6060 3.01290860 3.43576497 6.39495019 1.81309504 0.21663399 0.00000000 0.22409336 0.06842478
+next peer (symmetric), PID 4685858, next.cases[0].stdout:310
+6060 2.65433199 3.43576497 6.11844935 1.79875582 0.78143298 0.00000000 0.80367133 0.24862923
+next selected (obstructed), PID 4853794, next.cases[1].stdout:310
+6060 3.01057505 3.43576497 6.39223841 1.81204851 0.21896754 0.00000000 0.22680514 0.06947131</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6060ms">
+    <failure type="no_worse" message="New absolute gap 0.01329269 U exceeds previous absolute gap 0.00223772 U">Previous signed gap -0.00223772 U
+New signed gap 0.01329269 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:310
+6060 2.70298632 3.43576497 6.16954340 1.81533276 0.73277865 0.00000000 0.75257728 0.23205229
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:310
+6060 3.01290860 3.43576497 6.39495019 1.81309504 0.21663399 0.00000000 0.22409336 0.06842478
+next peer (symmetric), PID 4685858, next.cases[0].stdout:310
+6060 2.65433199 3.43576497 6.11844935 1.79875582 0.78143298 0.00000000 0.80367133 0.24862923
+next selected (obstructed), PID 4853794, next.cases[1].stdout:310
+6060 3.01057505 3.43576497 6.39223841 1.81204851 0.21896754 0.00000000 0.22680514 0.06947131</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6080ms">
+    <system-out>Previous signed gap -0.00176764 U
+New signed gap 0.01370436 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:311
+6080 2.68374807 3.41131123 6.13152079 1.80952709 0.72756316 0.00000000 0.74782500 0.23123849
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:311
+6080 2.99146450 3.41131123 6.35614795 1.80775945 0.21509212 0.00000000 0.22266715 0.06818916
+next peer (symmetric), PID 4685858, next.cases[0].stdout:311
+6080 2.63544003 3.41131123 6.08075718 1.79301359 0.77587120 0.00000000 0.79858861 0.24775199
+next selected (obstructed), PID 4853794, next.cases[1].stdout:311
+6080 2.98914756 3.41131123 6.35345548 1.80671795 0.21740906 0.00000000 0.22535962 0.06923066</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6080ms">
+    <failure type="no_worse" message="New absolute gap 0.01370436 U exceeds previous absolute gap 0.00176764 U">Previous signed gap -0.00176764 U
+New signed gap 0.01370436 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:311
+6080 2.68374807 3.41131123 6.13152079 1.80952709 0.72756316 0.00000000 0.74782500 0.23123849
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:311
+6080 2.99146450 3.41131123 6.35614795 1.80775945 0.21509212 0.00000000 0.22266715 0.06818916
+next peer (symmetric), PID 4685858, next.cases[0].stdout:311
+6080 2.63544003 3.41131123 6.08075718 1.79301359 0.77587120 0.00000000 0.79858861 0.24775199
+next selected (obstructed), PID 4853794, next.cases[1].stdout:311
+6080 2.98914756 3.41131123 6.35345548 1.80671795 0.21740906 0.00000000 0.22535962 0.06923066</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6100ms">
+    <system-out>Previous signed gap -0.00130377 U
+New signed gap 0.01410978 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:312
+6100 2.66464674 3.38703154 6.09369081 1.80370364 0.72238480 0.00000000 0.74309855 0.23042336
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:312
+6100 2.97017303 3.38703154 6.31753296 1.80239987 0.21356122 0.00000000 0.22124886 0.06795304
+next peer (symmetric), PID 4685858, next.cases[0].stdout:312
+6100 2.61668253 3.38703154 6.04325573 1.78725360 0.77034901 0.00000000 0.79353363 0.24687340
+next selected (obstructed), PID 4853794, next.cases[1].stdout:312
+6100 2.96787258 3.38703154 6.31485966 1.80136338 0.21586167 0.00000000 0.22392216 0.06898953</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6100ms">
+    <failure type="no_worse" message="New absolute gap 0.01410978 U exceeds previous absolute gap 0.00130377 U">Previous signed gap -0.00130377 U
+New signed gap 0.01410978 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:312
+6100 2.66464674 3.38703154 6.09369081 1.80370364 0.72238480 0.00000000 0.74309855 0.23042336
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:312
+6100 2.97017303 3.38703154 6.31753296 1.80239987 0.21356122 0.00000000 0.22124886 0.06795304
+next peer (symmetric), PID 4685858, next.cases[0].stdout:312
+6100 2.61668253 3.38703154 6.04325573 1.78725360 0.77034901 0.00000000 0.79353363 0.24687340
+next selected (obstructed), PID 4853794, next.cases[1].stdout:312
+6100 2.96787258 3.38703154 6.31485966 1.80136338 0.21586167 0.00000000 0.22392216 0.06898953</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6120ms">
+    <system-out>Previous signed gap -0.00084608 U
+New signed gap 0.01450899 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:313
+6120 2.64568136 3.36292465 6.05605312 1.79786298 0.71724329 0.00000000 0.73839784 0.22960694
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:313
+6120 2.94903310 3.36292465 6.27910507 1.79701690 0.21204122 0.00000000 0.21983846 0.06771645
+next peer (symmetric), PID 4685858, next.cases[0].stdout:313
+6120 2.59805853 3.36292465 6.00594467 1.78147642 0.76486612 0.00000000 0.78850629 0.24599350
+next selected (obstructed), PID 4853794, next.cases[1].stdout:313
+6120 2.94674902 3.36292465 6.27645081 1.79598541 0.21432530 0.00000000 0.22249272 0.06874794</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6120ms">
+    <failure type="no_worse" message="New absolute gap 0.01450899 U exceeds previous absolute gap 0.00084608 U">Previous signed gap -0.00084608 U
+New signed gap 0.01450899 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:313
+6120 2.64568136 3.36292465 6.05605312 1.79786298 0.71724329 0.00000000 0.73839784 0.22960694
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:313
+6120 2.94903310 3.36292465 6.27910507 1.79701690 0.21204122 0.00000000 0.21983846 0.06771645
+next peer (symmetric), PID 4685858, next.cases[0].stdout:313
+6120 2.59805853 3.36292465 6.00594467 1.78147642 0.76486612 0.00000000 0.78850629 0.24599350
+next selected (obstructed), PID 4853794, next.cases[1].stdout:313
+6120 2.94674902 3.36292465 6.27645081 1.79598541 0.21432530 0.00000000 0.22249272 0.06874794</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6140ms">
+    <system-out>Previous signed gap -0.00039453 U
+New signed gap 0.01490204 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:314
+6140 2.62685097 3.33898935 6.01860738 1.79200567 0.71213838 0.00000000 0.73372278 0.22878930
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:314
+6140 2.92804363 3.33898935 6.24086412 1.79161114 0.21053203 0.00000000 0.21843592 0.06747942
+next peer (symmetric), PID 4685858, next.cases[0].stdout:314
+6140 2.57956709 3.33898935 5.96882365 1.77568260 0.75942226 0.00000000 0.78350651 0.24511237
+next selected (obstructed), PID 4853794, next.cases[1].stdout:314
+6140 2.92577581 3.33898935 6.23822876 1.79058464 0.21279985 0.00000000 0.22107128 0.06850592</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6140ms">
+    <failure type="no_worse" message="New absolute gap 0.01490204 U exceeds previous absolute gap 0.00039453 U">Previous signed gap -0.00039453 U
+New signed gap 0.01490204 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:314
+6140 2.62685097 3.33898935 6.01860738 1.79200567 0.71213838 0.00000000 0.73372278 0.22878930
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:314
+6140 2.92804363 3.33898935 6.24086412 1.79161114 0.21053203 0.00000000 0.21843592 0.06747942
+next peer (symmetric), PID 4685858, next.cases[0].stdout:314
+6140 2.57956709 3.33898935 5.96882365 1.77568260 0.75942226 0.00000000 0.78350651 0.24511237
+next selected (obstructed), PID 4853794, next.cases[1].stdout:314
+6140 2.92577581 3.33898935 6.23822876 1.79058464 0.21279985 0.00000000 0.22107128 0.06850592</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6160ms">
+    <system-out>Previous signed gap 0.00005096 U
+New signed gap 0.01528900 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:315
+6160 2.60815460 3.31522440 5.98135321 1.78613223 0.70706980 0.00000000 0.72907333 0.22797052
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:315
+6160 2.90720355 3.31522440 6.20280991 1.78618319 0.20903359 0.00000000 0.21704121 0.06724197
+next peer (symmetric), PID 4685858, next.cases[0].stdout:315
+6160 2.56120726 3.31522440 5.93189232 1.76987268 0.75401714 0.00000000 0.77853422 0.24423007
+next selected (obstructed), PID 4853794, next.cases[1].stdout:315
+6160 2.90495187 3.31522440 6.20019331 1.78516168 0.21128527 0.00000000 0.21965781 0.06826348</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6160ms">
+    <failure type="no_worse" message="New absolute gap 0.01528900 U exceeds previous absolute gap 0.00005096 U">Previous signed gap 0.00005096 U
+New signed gap 0.01528900 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:315
+6160 2.60815460 3.31522440 5.98135321 1.78613223 0.70706980 0.00000000 0.72907333 0.22797052
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:315
+6160 2.90720355 3.31522440 6.20280991 1.78618319 0.20903359 0.00000000 0.21704121 0.06724197
+next peer (symmetric), PID 4685858, next.cases[0].stdout:315
+6160 2.56120726 3.31522440 5.93189232 1.76987268 0.75401714 0.00000000 0.77853422 0.24423007
+next selected (obstructed), PID 4853794, next.cases[1].stdout:315
+6160 2.90495187 3.31522440 6.20019331 1.78516168 0.21128527 0.00000000 0.21965781 0.06826348</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6180ms">
+    <system-out>Previous signed gap 0.00049043 U
+New signed gap 0.01566991 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:316
+6180 2.58959130 3.29162860 5.94429026 1.78024323 0.70203730 0.00000000 0.72444937 0.22715064
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:316
+6180 2.88651180 3.29162860 6.16494225 1.78073366 0.20754581 0.00000000 0.21565432 0.06700410
+next peer (symmetric), PID 4685858, next.cases[0].stdout:316
+6180 2.54297810 3.29162860 5.89515033 1.76404719 0.74865050 0.00000000 0.77358930 0.24334668
+next selected (obstructed), PID 4853794, next.cases[1].stdout:316
+6180 2.88427615 3.29162860 6.16234428 1.77971710 0.20978146 0.00000000 0.21825229 0.06802066</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6180ms">
+    <failure type="no_worse" message="New absolute gap 0.01566991 U exceeds previous absolute gap 0.00049043 U">Previous signed gap 0.00049043 U
+New signed gap 0.01566991 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:316
+6180 2.58959130 3.29162860 5.94429026 1.78024323 0.70203730 0.00000000 0.72444937 0.22715064
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:316
+6180 2.88651180 3.29162860 6.16494225 1.78073366 0.20754581 0.00000000 0.21565432 0.06700410
+next peer (symmetric), PID 4685858, next.cases[0].stdout:316
+6180 2.54297810 3.29162860 5.89515033 1.76404719 0.74865050 0.00000000 0.77358930 0.24334668
+next selected (obstructed), PID 4853794, next.cases[1].stdout:316
+6180 2.88427615 3.29162860 6.16234428 1.77971710 0.20978146 0.00000000 0.21825229 0.06802066</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6200ms">
+    <system-out>Previous signed gap 0.00092392 U
+New signed gap 0.01604483 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:317
+6200 2.57116012 3.26820073 5.90741814 1.77433919 0.69704061 0.00000000 0.71985084 0.22632974
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:317
+6200 2.86596732 3.26820073 6.12726093 1.77526311 0.20606862 0.00000000 0.21427520 0.06676584
+next peer (symmetric), PID 4685858, next.cases[0].stdout:317
+6200 2.52487869 3.26820073 5.85859729 1.75820668 0.74332204 0.00000000 0.76867169 0.24246225
+next selected (obstructed), PID 4853794, next.cases[1].stdout:317
+6200 2.86374758 3.26820073 6.12468146 1.77425151 0.20828836 0.00000000 0.21685467 0.06777744</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6200ms">
+    <failure type="no_worse" message="New absolute gap 0.01604483 U exceeds previous absolute gap 0.00092392 U">Previous signed gap 0.00092392 U
+New signed gap 0.01604483 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:317
+6200 2.57116012 3.26820073 5.90741814 1.77433919 0.69704061 0.00000000 0.71985084 0.22632974
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:317
+6200 2.86596732 3.26820073 6.12726093 1.77526311 0.20606862 0.00000000 0.21427520 0.06676584
+next peer (symmetric), PID 4685858, next.cases[0].stdout:317
+6200 2.52487869 3.26820073 5.85859729 1.75820668 0.74332204 0.00000000 0.76867169 0.24246225
+next selected (obstructed), PID 4853794, next.cases[1].stdout:317
+6200 2.86374758 3.26820073 6.12468146 1.77425151 0.20828836 0.00000000 0.21685467 0.06777744</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6220ms">
+    <system-out>Previous signed gap 0.00135149 U
+New signed gap 0.01641383 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:318
+6220 2.55286013 3.24493962 5.87073645 1.76842064 0.69207949 0.00000000 0.71527766 0.22550786
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:318
+6220 2.84556906 3.24493962 6.08976573 1.76977213 0.20460195 0.00000000 0.21290383 0.06652722
+next peer (symmetric), PID 4685858, next.cases[0].stdout:318
+6220 2.50690810 3.24493962 5.82223282 1.75235165 0.73803152 0.00000000 0.76378129 0.24157685
+next selected (obstructed), PID 4853794, next.cases[1].stdout:318
+6220 2.84336512 3.24493962 6.08720462 1.76876548 0.20680589 0.00000000 0.21546494 0.06753387</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6220ms">
+    <failure type="no_worse" message="New absolute gap 0.01641383 U exceeds previous absolute gap 0.00135149 U">Previous signed gap 0.00135149 U
+New signed gap 0.01641383 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:318
+6220 2.55286013 3.24493962 5.87073645 1.76842064 0.69207949 0.00000000 0.71527766 0.22550786
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:318
+6220 2.84556906 3.24493962 6.08976573 1.76977213 0.20460195 0.00000000 0.21290383 0.06652722
+next peer (symmetric), PID 4685858, next.cases[0].stdout:318
+6220 2.50690810 3.24493962 5.82223282 1.75235165 0.73803152 0.00000000 0.76378129 0.24157685
+next selected (obstructed), PID 4853794, next.cases[1].stdout:318
+6220 2.84336512 3.24493962 6.08720462 1.76876548 0.20680589 0.00000000 0.21546494 0.06753387</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6240ms">
+    <system-out>Previous signed gap 0.00177320 U
+New signed gap 0.01677693 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:319
+6240 2.53469038 3.22184406 5.83424480 1.76248810 0.68715368 0.00000000 0.71072973 0.22468509
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:319
+6240 2.82531598 3.22184406 6.05245640 1.76426130 0.20314572 0.00000000 0.21154019 0.06628824
+next peer (symmetric), PID 4685858, next.cases[0].stdout:319
+6240 2.48906542 3.22184406 5.78605654 1.74648264 0.73277864 0.00000000 0.75891799 0.24069055
+next selected (obstructed), PID 4853794, next.cases[1].stdout:319
+6240 2.82312773 3.22184406 6.04991353 1.76325957 0.20533397 0.00000000 0.21408306 0.06728997</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6240ms">
+    <failure type="no_worse" message="New absolute gap 0.01677693 U exceeds previous absolute gap 0.00177320 U">Previous signed gap 0.00177320 U
+New signed gap 0.01677693 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:319
+6240 2.53469038 3.22184406 5.83424480 1.76248810 0.68715368 0.00000000 0.71072973 0.22468509
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:319
+6240 2.82531598 3.22184406 6.05245640 1.76426130 0.20314572 0.00000000 0.21154019 0.06628824
+next peer (symmetric), PID 4685858, next.cases[0].stdout:319
+6240 2.48906542 3.22184406 5.78605654 1.74648264 0.73277864 0.00000000 0.75891799 0.24069055
+next selected (obstructed), PID 4853794, next.cases[1].stdout:319
+6240 2.82312773 3.22184406 6.04991353 1.76325957 0.20533397 0.00000000 0.21408306 0.06728997</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6260ms">
+    <system-out>Previous signed gap 0.00218908 U
+New signed gap 0.01713421 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:320
+6260 2.51664996 3.19891288 5.79794277 1.75654210 0.68226292 0.00000000 0.70620699 0.22386145
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:320
+6260 2.80520706 3.19891288 6.01533270 1.75873118 0.20169984 0.00000000 0.21018424 0.06604893
+next peer (symmetric), PID 4685858, next.cases[0].stdout:320
+6260 2.47134972 3.19891288 5.75006802 1.74060016 0.72756316 0.00000000 0.75408174 0.23980339
+next selected (obstructed), PID 4853794, next.cases[1].stdout:320
+6260 2.80303438 3.19891288 6.01280793 1.75773437 0.20387252 0.00000000 0.21270901 0.06704574</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6260ms">
+    <failure type="no_worse" message="New absolute gap 0.01713421 U exceeds previous absolute gap 0.00218908 U">Previous signed gap 0.00218908 U
+New signed gap 0.01713421 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:320
+6260 2.51664996 3.19891288 5.79794277 1.75654210 0.68226292 0.00000000 0.70620699 0.22386145
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:320
+6260 2.80520706 3.19891288 6.01533270 1.75873118 0.20169984 0.00000000 0.21018424 0.06604893
+next peer (symmetric), PID 4685858, next.cases[0].stdout:320
+6260 2.47134972 3.19891288 5.75006802 1.74060016 0.72756316 0.00000000 0.75408174 0.23980339
+next selected (obstructed), PID 4853794, next.cases[1].stdout:320
+6260 2.80303438 3.19891288 6.01280793 1.75773437 0.20387252 0.00000000 0.21270901 0.06704574</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6280ms">
+    <system-out>Previous signed gap 0.00259920 U
+New signed gap 0.01748571 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:321
+6280 2.49873793 3.17614492 5.76182995 1.75058313 0.67740699 0.00000000 0.70170933 0.22303704
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:321
+6280 2.78524126 3.17614492 5.97839436 1.75318233 0.20026426 0.00000000 0.20883596 0.06580931
+next peer (symmetric), PID 4685858, next.cases[0].stdout:321
+6280 2.45376012 3.17614492 5.71426687 1.73470471 0.72238480 0.00000000 0.74927241 0.23891546
+next selected (obstructed), PID 4853794, next.cases[1].stdout:321
+6280 2.78308404 3.17614492 5.97588757 1.75219042 0.20242148 0.00000000 0.21134275 0.06680122</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6280ms">
+    <failure type="no_worse" message="New absolute gap 0.01748571 U exceeds previous absolute gap 0.00259920 U">Previous signed gap 0.00259920 U
+New signed gap 0.01748571 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:321
+6280 2.49873793 3.17614492 5.76182995 1.75058313 0.67740699 0.00000000 0.70170933 0.22303704
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:321
+6280 2.78524126 3.17614492 5.97839436 1.75318233 0.20026426 0.00000000 0.20883596 0.06580931
+next peer (symmetric), PID 4685858, next.cases[0].stdout:321
+6280 2.45376012 3.17614492 5.71426687 1.73470471 0.72238480 0.00000000 0.74927241 0.23891546
+next selected (obstructed), PID 4853794, next.cases[1].stdout:321
+6280 2.78308404 3.17614492 5.97588757 1.75219042 0.20242148 0.00000000 0.21134275 0.06680122</failure>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="budget@6300ms">
+    <system-out>Previous signed gap 0.00300359 U
+New signed gap 0.01783149 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:322
+6300 2.48095340 3.15353900 5.72590590 1.74461171 0.67258560 0.00000000 0.69723668 0.22221189
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:322
+6300 2.76541756 3.15353900 5.94164111 1.74761530 0.19883890 0.00000000 0.20749533 0.06556940
+next peer (symmetric), PID 4685858, next.cases[0].stdout:322
+6300 2.43629571 3.15353900 5.67865266 1.72879679 0.71724329 0.00000000 0.74448992 0.23802681
+next selected (obstructed), PID 4853794, next.cases[1].stdout:322
+6300 2.76327570 3.15353900 5.93915217 1.74662828 0.20098076 0.00000000 0.20998427 0.06655642</system-out>
+  </testcase>
+  <testcase classname="qnx.paired_replay" name="no_worse@6300ms">
+    <failure type="no_worse" message="New absolute gap 0.01783149 U exceeds previous absolute gap 0.00300359 U">Previous signed gap 0.00300359 U
+New signed gap 0.01783149 U
+previous peer (symmetric), PID 4349986, previous.cases[0].stdout:322
+6300 2.48095340 3.15353900 5.72590590 1.74461171 0.67258560 0.00000000 0.69723668 0.22221189
+previous selected (obstructed), PID 4517922, previous.cases[1].stdout:322
+6300 2.76541756 3.15353900 5.94164111 1.74761530 0.19883890 0.00000000 0.20749533 0.06556940
+next peer (symmetric), PID 4685858, next.cases[0].stdout:322
+6300 2.43629571 3.15353900 5.67865266 1.72879679 0.71724329 0.00000000 0.74448992 0.23802681
+next selected (obstructed), PID 4853794, next.cases[1].stdout:322
+6300 2.76327570 3.15353900 5.93915217 1.74662828 0.20098076 0.00000000 0.20998427 0.06655642</failure>
+  </testcase>
+</testsuite>

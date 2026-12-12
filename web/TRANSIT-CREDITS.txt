@@ -1,0 +1,30 @@
+Tracer transit anatomical plates
+
+BodyParts3D, © The Database Center for Life Science, CC BY 4.0.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://doi.org/10.1093/nar/gkn613
+The anterior skull, thorax, cerebral surfaces, aorta and carotid/brain arteries
+are projections of the bundled BodyParts3D v4.0 registered meshes. The basal
+brain inset is a second projection of the same geometry. See BRAIN-CREDITS.txt
+for source element IDs, original-coordinate processing and the source archive.
+
+HuBMAP Human Reference Atlas. Kristen Browne and Heidi Schlehlein.
+3D Reference Organ for Heart, Female v1.3, and Blood Vasculature, Female v1.3.
+https://doi.org/10.48539/HBM449.SHRV.225
+https://doi.org/10.48539/HBM322.KKFC.394
+3D Reference Organ for Lung, Female v1.2.
+https://doi.org/10.48539/HBM733.JCZJ.647
+All three licensed CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+See HEART-CREDITS.txt and LUNG-CREDITS.txt for source assets and authorship.
+
+ECG Replay Lab projected the registered surfaces into orthographic plates.
+Pulmonary veins and heart chambers are aligned to the aortic valve landmark.
+Lung surfaces originate in the separate HuBMAP lung reference and are fitted
+to the thorax in frontal projection. Two illustrated cervical segments connect
+the existing carotid artery fragments. The lung/brain registration, lighting,
+tracer color and direction cues are project additions. The model tracks a
+single mixed cerebral vascular compartment. Spatial color on its arteries shows
+that compartment's state. Moving marks indicate the direction of transport.
+
+Rebuild transit-atlas.webp from the bundled JSON surfaces with NumPy and Pillow:
+python tools/prepare_transit_atlas.py

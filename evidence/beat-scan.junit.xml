@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Aortic valve display disagreement" tests="26" failures="5" errors="0">
+  <properties>
+    <property name="receiver" value="reference"/>
+    <property name="policy" value="latest"/>
+    <property name="paint_us" value="19000"/>
+    <property name="retimed_read_ns" value="500959089"/>
+    <property name="clock_sha256" value="d0fa6e54ca97b18325683def63d44b7a65391f23529d3ebaa7d436a8dd899292"/>
+    <property name="audit_sha256" value="87c400dca911073b6af4a12b3901cbc5464c214084797533f2ed6c2ca48bf891"/>
+    <property name="cardiac_75_sha256" value="3ff42c24dd8e9b32ad2d80861b1d16f19903932e0a7e3986c5e60d86ef55a1d0"/>
+    <property name="cardiac_145_sha256" value="3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1"/>
+    <property name="compared_ns" value="814040911"/>
+    <property name="max_disagreement_ns" value="18999999"/>
+    <property name="native_proof_sha256" value="fb27ad16905cf7cca7d4cd408b10a329eff9c56e609198f856193c9e5e3e775b"/>
+  </properties>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 1"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 1"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 2"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 2"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 3"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 3"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 4">
+    <failure type="DisplayDisagreement" message="19000000 ns disagreement exceeds the 18999999 ns allowance">First interval [519959089, 538959089) ns. At 519959089 ns the original shows tag #31 (closed) and the retimed display shows tag #30 (open).</failure>
+  </testcase>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 4"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 5">
+    <failure type="DisplayDisagreement" message="19000000 ns disagreement exceeds the 18999999 ns allowance">First interval [519959089, 538959089) ns. At 519959089 ns the original shows tag #31 (closed) and the retimed display shows tag #30 (open).</failure>
+  </testcase>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 5"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 6">
+    <failure type="DisplayDisagreement" message="19000000 ns disagreement exceeds the 18999999 ns allowance">First interval [519959089, 538959089) ns. At 519959089 ns the original shows tag #31 (closed) and the retimed display shows tag #30 (open).</failure>
+  </testcase>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 6"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 7">
+    <failure type="DisplayDisagreement" message="19000000 ns disagreement exceeds the 18999999 ns allowance">First interval [519959089, 538959089) ns. At 519959089 ns the original shows tag #31 (closed) and the retimed display shows tag #30 (open).</failure>
+  </testcase>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 7"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 8">
+    <failure type="DisplayDisagreement" message="19000000 ns disagreement exceeds the 18999999 ns allowance">First interval [519959089, 538959089) ns. At 519959089 ns the original shows tag #31 (closed) and the retimed display shows tag #30 (open).</failure>
+  </testcase>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 8"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 9"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 9"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 10"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 10"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 11"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 11"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 12"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 12"/>
+  <testcase classname="ecg.valve.protocol_75" name="Beat 13"/>
+  <testcase classname="ecg.valve.protocol_145" name="Beat 13"/>
+</testsuite>

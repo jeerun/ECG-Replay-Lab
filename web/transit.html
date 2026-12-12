@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#121f28">
+  <title>Cerebral tracer transit · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/transit.css">
+  <script type="module" src="/transit.js"></script>
+</head>
+<body>
+<a class="skip" href="#transit-preset">Skip to study controls</a>
+<header class="mast"><div><a class="brand" href="/"><img alt="" width="25" height="25" src="/app-icon.png">ECG Replay Lab</a><span>Simulation studio</span></div>
+  <nav aria-label="Workstations"><a id="transit-lungs" href="/lungs">Lung mechanics</a><a href="/studio">Heart–brain studio</a><a href="/">← Dashboard</a></nav>
+</header>
+<main id="transit-app" data-ready="false">
+  <header class="heading"><div><h1>Cerebral tracer transit</h1><p>Follow one simulated breath from the lungs to the cerebral vascular bed.</p></div>
+    <div class="study"><label>Airway model<select id="transit-preset" disabled><option value="obstructed">Left bronchial resistance ×4</option><option value="symmetric">Symmetric resistance</option></select></label><button class="acquire" id="transit-capture" disabled>Run on QNX</button></div>
+  </header>
+  <div class="source-line"><span id="transit-source">Opening QNX recording…</span><span id="transit-status" role="status" aria-live="polite"></span></div>
+  <section class="console" aria-label="Tracer workstation">
+    <div class="workspace">
+      <section class="anatomy"><header class="panel-head"><h2>Tracer distribution</h2><div class="focus" aria-label="Anatomical view"><button data-focus="overview" aria-pressed="true" disabled>Overview</button><button data-focus="lung" aria-pressed="false" disabled>Lungs</button><button data-focus="brain" aria-pressed="false" disabled>Brain</button></div></header>
+        <div class="scan"><canvas id="transit-scene" role="img" aria-label="Tracer distribution within a lung and cerebral anatomy model"></canvas></div>
+        <div class="scan-key"><span><i aria-hidden="true"></i>Regional tracer intensity</span><span id="transit-voxtime">—</span></div>
+      </section>
+      <section class="signals"><header class="panel-head"><h2>Time–activity curves</h2><button id="transit-compare" aria-pressed="false" disabled>Compare airways</button></header>
+        <canvas id="transit-traces" tabindex="0" role="slider" aria-label="Native tracer sample time" aria-valuemin="0" aria-valuemax="20000" aria-valuenow="0"></canvas>
+        <div class="line-key"><span id="transit-line-name"><i></i>Current</span><span id="transit-ref-name" hidden><i></i>Reference</span><span>Tracer units (U)</span></div>
+      </section>
+    </div>
+    <div class="readouts">
+      <div><span>Arterial peak</span><strong id="transit-artpeak">—</strong><small>s</small></div>
+      <div><span>Cerebral peak</span><strong id="transit-brainpeak">—</strong><small>s</small></div>
+      <div><span>Peak separation</span><strong id="transit-delay">—</strong><small>s</small></div>
+      <div><span>Cerebral difference <small>vs other airway</small></span><strong id="transit-gap">—</strong><small>U</small></div>
+    </div>
+    <div class="transport"><button id="transit-play" disabled aria-pressed="false"><i></i><span>Play transit</span></button>
+      <select id="transit-speed" aria-label="Playback speed" disabled><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
+      <input id="transit-seek" type="range" min="0" max="1000" value="0" aria-label="Time within the tracer recording" disabled><output id="transit-time" for="transit-seek">— / 20.00 s</output>
+    </div>
+    <div class="events"><span>Inspect</span><button data-event="pulseEnd" disabled>Pulse end</button><button data-event="arterialPeak" disabled>Arterial peak</button><button data-event="brainPeak" disabled>Cerebral peak</button><button data-event="maxGap" disabled>Largest cerebral gap</button><!--origin-link--></div>
+  </section>
+  <details id="transit-proof"><summary><strong>QNX execution &amp; mass balance</strong><span id="transit-proof-mode">Native evidence</span></summary><div class="proof-body">
+    <section class="balance"><h2>Tracer account at <output id="transit-account-time">—</output></h2>
+      <dl><div><dt>Inspired</dt><dd id="transit-input">—</dd></div><div><dt>In compartments</dt><dd id="transit-held">—</dd></div><div><dt>Exhaled</dt><dd id="transit-exhaled">—</dd></div><div><dt>Drained</dt><dd id="transit-drained">—</dd></div><div><dt>Residual</dt><dd id="transit-residual">—</dd></div></dl>
+    </section>
+    <p>The guest transports a single 1.80 s pulse of arbitrary tracer units through two pulmonary compartments, an arterial pool and a cerebral vascular compartment. Color intensity is scaled independently for each region, using its highest tracer amount across both airway protocols. Moving marks indicate the modeled route.</p>
+    <dl id="transit-evidence"></dl><div class="proof-actions"><button id="transit-save" disabled>Export QNX recording</button><a href="/transit-credits">Anatomical atlas credits</a></div>
+  </div></details>
+</main>
+</body></html>

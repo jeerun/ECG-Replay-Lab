@@ -1,0 +1,2570 @@
+{
+  "schema": "ecg-replay-lab/cadence-comparison/v1",
+  "stage_number": 1,
+  "comparable": true,
+  "reason": null,
+  "method": {
+    "interval": "Adjacent retained deliveries within the same stage and source mode",
+    "alignment": "Within-stage interval ordinal",
+    "packet_indices": "Zero-based in each recording",
+    "clock": "Receiver monotonic nanoseconds, local to each run",
+    "p95": "Nearest rank"
+  },
+  "subject": {
+    "run_id": "8a70cb1192a247948761555764523123",
+    "backend": "QNX 8.0.0",
+    "recorded_verdict": "PASS",
+    "ledger_complete": true,
+    "clock_resolution_ns": 1000000,
+    "stage_evidence": {
+      "mode": "LIVE",
+      "coverage_note": null,
+      "packet_count": 125,
+      "interval_count": 124,
+      "summary_ms": {
+        "mean": 39.87396639516129,
+        "p95": 41.512964,
+        "max": 42.033904
+      },
+      "recorded_cadence_check": "PASS",
+      "mean_acceptance_band_ms": [
+        34,
+        46
+      ],
+      "longest_interval_limit_ms": 200,
+      "longest": {
+        "ordinal": 44,
+        "from_packet_index": 43,
+        "to_packet_index": 44,
+        "from_seq": "44",
+        "to_seq": "45",
+        "from_ns": "39882142854136",
+        "to_ns": "39882184888040",
+        "gap_ns": "42033904"
+      },
+      "intervals": [
+        {
+          "ordinal": 1,
+          "from_packet_index": 0,
+          "to_packet_index": 1,
+          "from_seq": "1",
+          "to_seq": "2",
+          "from_ns": "39880428823741",
+          "to_ns": "39880470640260",
+          "gap_ns": "41816519"
+        },
+        {
+          "ordinal": 2,
+          "from_packet_index": 1,
+          "to_packet_index": 2,
+          "from_seq": "2",
+          "to_seq": "3",
+          "from_ns": "39880470640260",
+          "to_ns": "39880508738061",
+          "gap_ns": "38097801"
+        },
+        {
+          "ordinal": 3,
+          "from_packet_index": 2,
+          "to_packet_index": 3,
+          "from_seq": "3",
+          "to_seq": "4",
+          "from_ns": "39880508738061",
+          "to_ns": "39880548555905",
+          "gap_ns": "39817844"
+        },
+        {
+          "ordinal": 4,
+          "from_packet_index": 3,
+          "to_packet_index": 4,
+          "from_seq": "4",
+          "to_seq": "5",
+          "from_ns": "39880548555905",
+          "to_ns": "39880588624249",
+          "gap_ns": "40068344"
+        },
+        {
+          "ordinal": 5,
+          "from_packet_index": 4,
+          "to_packet_index": 5,
+          "from_seq": "5",
+          "to_seq": "6",
+          "from_ns": "39880588624249",
+          "to_ns": "39880628307858",
+          "gap_ns": "39683609"
+        },
+        {
+          "ordinal": 6,
+          "from_packet_index": 5,
+          "to_packet_index": 6,
+          "from_seq": "6",
+          "to_seq": "7",
+          "from_ns": "39880628307858",
+          "to_ns": "39880670010175",
+          "gap_ns": "41702317"
+        },
+        {
+          "ordinal": 7,
+          "from_packet_index": 6,
+          "to_packet_index": 7,
+          "from_seq": "7",
+          "to_seq": "8",
+          "from_ns": "39880670010175",
+          "to_ns": "39880708067829",
+          "gap_ns": "38057654"
+        },
+        {
+          "ordinal": 8,
+          "from_packet_index": 7,
+          "to_packet_index": 8,
+          "from_seq": "8",
+          "to_seq": "9",
+          "from_ns": "39880708067829",
+          "to_ns": "39880748474446",
+          "gap_ns": "40406617"
+        },
+        {
+          "ordinal": 9,
+          "from_packet_index": 8,
+          "to_packet_index": 9,
+          "from_seq": "9",
+          "to_seq": "10",
+          "from_ns": "39880748474446",
+          "to_ns": "39880787878299",
+          "gap_ns": "39403853"
+        },
+        {
+          "ordinal": 10,
+          "from_packet_index": 9,
+          "to_packet_index": 10,
+          "from_seq": "10",
+          "to_seq": "11",
+          "from_ns": "39880787878299",
+          "to_ns": "39880828087993",
+          "gap_ns": "40209694"
+        },
+        {
+          "ordinal": 11,
+          "from_packet_index": 10,
+          "to_packet_index": 11,
+          "from_seq": "11",
+          "to_seq": "12",
+          "from_ns": "39880828087993",
+          "to_ns": "39880869920032",
+          "gap_ns": "41832039"
+        },
+        {
+          "ordinal": 12,
+          "from_packet_index": 11,
+          "to_packet_index": 12,
+          "from_seq": "12",
+          "to_seq": "13",
+          "from_ns": "39880869920032",
+          "to_ns": "39880908210161",
+          "gap_ns": "38290129"
+        },
+        {
+          "ordinal": 13,
+          "from_packet_index": 12,
+          "to_packet_index": 13,
+          "from_seq": "13",
+          "to_seq": "14",
+          "from_ns": "39880908210161",
+          "to_ns": "39880947439405",
+          "gap_ns": "39229244"
+        },
+        {
+          "ordinal": 14,
+          "from_packet_index": 13,
+          "to_packet_index": 14,
+          "from_seq": "14",
+          "to_seq": "15",
+          "from_ns": "39880947439405",
+          "to_ns": "39880988905146",
+          "gap_ns": "41465741"
+        },
+        {
+          "ordinal": 15,
+          "from_packet_index": 14,
+          "to_packet_index": 15,
+          "from_seq": "15",
+          "to_seq": "16",
+          "from_ns": "39880988905146",
+          "to_ns": "39881027997330",
+          "gap_ns": "39092184"
+        },
+        {
+          "ordinal": 16,
+          "from_packet_index": 15,
+          "to_packet_index": 16,
+          "from_seq": "16",
+          "to_seq": "17",
+          "from_ns": "39881027997330",
+          "to_ns": "39881068732111",
+          "gap_ns": "40734781"
+        },
+        {
+          "ordinal": 17,
+          "from_packet_index": 16,
+          "to_packet_index": 17,
+          "from_seq": "17",
+          "to_seq": "18",
+          "from_ns": "39881068732111",
+          "to_ns": "39881106750440",
+          "gap_ns": "38018329"
+        },
+        {
+          "ordinal": 18,
+          "from_packet_index": 17,
+          "to_packet_index": 18,
+          "from_seq": "18",
+          "to_seq": "19",
+          "from_ns": "39881106750440",
+          "to_ns": "39881146350493",
+          "gap_ns": "39600053"
+        },
+        {
+          "ordinal": 19,
+          "from_packet_index": 18,
+          "to_packet_index": 19,
+          "from_seq": "19",
+          "to_seq": "20",
+          "from_ns": "39881146350493",
+          "to_ns": "39881186929699",
+          "gap_ns": "40579206"
+        },
+        {
+          "ordinal": 20,
+          "from_packet_index": 19,
+          "to_packet_index": 20,
+          "from_seq": "20",
+          "to_seq": "21",
+          "from_ns": "39881186929699",
+          "to_ns": "39881226279303",
+          "gap_ns": "39349604"
+        },
+        {
+          "ordinal": 21,
+          "from_packet_index": 20,
+          "to_packet_index": 21,
+          "from_seq": "21",
+          "to_seq": "22",
+          "from_ns": "39881226279303",
+          "to_ns": "39881266361965",
+          "gap_ns": "40082662"
+        },
+        {
+          "ordinal": 22,
+          "from_packet_index": 21,
+          "to_packet_index": 22,
+          "from_seq": "22",
+          "to_seq": "23",
+          "from_ns": "39881266361965",
+          "to_ns": "39881305924396",
+          "gap_ns": "39562431"
+        },
+        {
+          "ordinal": 23,
+          "from_packet_index": 22,
+          "to_packet_index": 23,
+          "from_seq": "23",
+          "to_seq": "24",
+          "from_ns": "39881305924396",
+          "to_ns": "39881346400851",
+          "gap_ns": "40476455"
+        },
+        {
+          "ordinal": 24,
+          "from_packet_index": 23,
+          "to_packet_index": 24,
+          "from_seq": "24",
+          "to_seq": "25",
+          "from_ns": "39881346400851",
+          "to_ns": "39881387366472",
+          "gap_ns": "40965621"
+        },
+        {
+          "ordinal": 25,
+          "from_packet_index": 24,
+          "to_packet_index": 25,
+          "from_seq": "25",
+          "to_seq": "26",
+          "from_ns": "39881387366472",
+          "to_ns": "39881426110979",
+          "gap_ns": "38744507"
+        },
+        {
+          "ordinal": 26,
+          "from_packet_index": 25,
+          "to_packet_index": 26,
+          "from_seq": "26",
+          "to_seq": "27",
+          "from_ns": "39881426110979",
+          "to_ns": "39881466023501",
+          "gap_ns": "39912522"
+        },
+        {
+          "ordinal": 27,
+          "from_packet_index": 26,
+          "to_packet_index": 27,
+          "from_seq": "27",
+          "to_seq": "28",
+          "from_ns": "39881466023501",
+          "to_ns": "39881505906966",
+          "gap_ns": "39883465"
+        },
+        {
+          "ordinal": 28,
+          "from_packet_index": 27,
+          "to_packet_index": 28,
+          "from_seq": "28",
+          "to_seq": "29",
+          "from_ns": "39881505906966",
+          "to_ns": "39881547284876",
+          "gap_ns": "41377910"
+        },
+        {
+          "ordinal": 29,
+          "from_packet_index": 28,
+          "to_packet_index": 29,
+          "from_seq": "29",
+          "to_seq": "30",
+          "from_ns": "39881547284876",
+          "to_ns": "39881586248676",
+          "gap_ns": "38963800"
+        },
+        {
+          "ordinal": 30,
+          "from_packet_index": 29,
+          "to_packet_index": 30,
+          "from_seq": "30",
+          "to_seq": "31",
+          "from_ns": "39881586248676",
+          "to_ns": "39881625873988",
+          "gap_ns": "39625312"
+        },
+        {
+          "ordinal": 31,
+          "from_packet_index": 30,
+          "to_packet_index": 31,
+          "from_seq": "31",
+          "to_seq": "32",
+          "from_ns": "39881625873988",
+          "to_ns": "39881665388567",
+          "gap_ns": "39514579"
+        },
+        {
+          "ordinal": 32,
+          "from_packet_index": 31,
+          "to_packet_index": 32,
+          "from_seq": "32",
+          "to_seq": "33",
+          "from_ns": "39881665388567",
+          "to_ns": "39881704707039",
+          "gap_ns": "39318472"
+        },
+        {
+          "ordinal": 33,
+          "from_packet_index": 32,
+          "to_packet_index": 33,
+          "from_seq": "33",
+          "to_seq": "34",
+          "from_ns": "39881704707039",
+          "to_ns": "39881744795751",
+          "gap_ns": "40088712"
+        },
+        {
+          "ordinal": 34,
+          "from_packet_index": 33,
+          "to_packet_index": 34,
+          "from_seq": "34",
+          "to_seq": "35",
+          "from_ns": "39881744795751",
+          "to_ns": "39881784980055",
+          "gap_ns": "40184304"
+        },
+        {
+          "ordinal": 35,
+          "from_packet_index": 34,
+          "to_packet_index": 35,
+          "from_seq": "35",
+          "to_seq": "36",
+          "from_ns": "39881784980055",
+          "to_ns": "39881824516424",
+          "gap_ns": "39536369"
+        },
+        {
+          "ordinal": 36,
+          "from_packet_index": 35,
+          "to_packet_index": 36,
+          "from_seq": "36",
+          "to_seq": "37",
+          "from_ns": "39881824516424",
+          "to_ns": "39881864969256",
+          "gap_ns": "40452832"
+        },
+        {
+          "ordinal": 37,
+          "from_packet_index": 36,
+          "to_packet_index": 37,
+          "from_seq": "37",
+          "to_seq": "38",
+          "from_ns": "39881864969256",
+          "to_ns": "39881904991135",
+          "gap_ns": "40021879"
+        },
+        {
+          "ordinal": 38,
+          "from_packet_index": 37,
+          "to_packet_index": 38,
+          "from_seq": "38",
+          "to_seq": "39",
+          "from_ns": "39881904991135",
+          "to_ns": "39881944785362",
+          "gap_ns": "39794227"
+        },
+        {
+          "ordinal": 39,
+          "from_packet_index": 38,
+          "to_packet_index": 39,
+          "from_seq": "39",
+          "to_seq": "40",
+          "from_ns": "39881944785362",
+          "to_ns": "39881984751125",
+          "gap_ns": "39965763"
+        },
+        {
+          "ordinal": 40,
+          "from_packet_index": 39,
+          "to_packet_index": 40,
+          "from_seq": "40",
+          "to_seq": "41",
+          "from_ns": "39881984751125",
+          "to_ns": "39882023902851",
+          "gap_ns": "39151726"
+        },
+        {
+          "ordinal": 41,
+          "from_packet_index": 40,
+          "to_packet_index": 41,
+          "from_seq": "41",
+          "to_seq": "42",
+          "from_ns": "39882023902851",
+          "to_ns": "39882065415815",
+          "gap_ns": "41512964"
+        },
+        {
+          "ordinal": 42,
+          "from_packet_index": 41,
+          "to_packet_index": 42,
+          "from_seq": "42",
+          "to_seq": "43",
+          "from_ns": "39882065415815",
+          "to_ns": "39882103476609",
+          "gap_ns": "38060794"
+        },
+        {
+          "ordinal": 43,
+          "from_packet_index": 42,
+          "to_packet_index": 43,
+          "from_seq": "43",
+          "to_seq": "44",
+          "from_ns": "39882103476609",
+          "to_ns": "39882142854136",
+          "gap_ns": "39377527"
+        },
+        {
+          "ordinal": 44,
+          "from_packet_index": 43,
+          "to_packet_index": 44,
+          "from_seq": "44",
+          "to_seq": "45",
+          "from_ns": "39882142854136",
+          "to_ns": "39882184888040",
+          "gap_ns": "42033904"
+        },
+        {
+          "ordinal": 45,
+          "from_packet_index": 44,
+          "to_packet_index": 45,
+          "from_seq": "45",
+          "to_seq": "46",
+          "from_ns": "39882184888040",
+          "to_ns": "39882222811225",
+          "gap_ns": "37923185"
+        },
+        {
+          "ordinal": 46,
+          "from_packet_index": 45,
+          "to_packet_index": 46,
+          "from_seq": "46",
+          "to_seq": "47",
+          "from_ns": "39882222811225",
+          "to_ns": "39882263544156",
+          "gap_ns": "40732931"
+        },
+        {
+          "ordinal": 47,
+          "from_packet_index": 46,
+          "to_packet_index": 47,
+          "from_seq": "47",
+          "to_seq": "48",
+          "from_ns": "39882263544156",
+          "to_ns": "39882303387255",
+          "gap_ns": "39843099"
+        },
+        {
+          "ordinal": 48,
+          "from_packet_index": 47,
+          "to_packet_index": 48,
+          "from_seq": "48",
+          "to_seq": "49",
+          "from_ns": "39882303387255",
+          "to_ns": "39882343198638",
+          "gap_ns": "39811383"
+        },
+        {
+          "ordinal": 49,
+          "from_packet_index": 48,
+          "to_packet_index": 49,
+          "from_seq": "49",
+          "to_seq": "50",
+          "from_ns": "39882343198638",
+          "to_ns": "39882384471954",
+          "gap_ns": "41273316"
+        },
+        {
+          "ordinal": 50,
+          "from_packet_index": 49,
+          "to_packet_index": 50,
+          "from_seq": "50",
+          "to_seq": "51",
+          "from_ns": "39882384471954",
+          "to_ns": "39882422326120",
+          "gap_ns": "37854166"
+        },
+        {
+          "ordinal": 51,
+          "from_packet_index": 50,
+          "to_packet_index": 51,
+          "from_seq": "51",
+          "to_seq": "52",
+          "from_ns": "39882422326120",
+          "to_ns": "39882462452040",
+          "gap_ns": "40125920"
+        },
+        {
+          "ordinal": 52,
+          "from_packet_index": 51,
+          "to_packet_index": 52,
+          "from_seq": "52",
+          "to_seq": "53",
+          "from_ns": "39882462452040",
+          "to_ns": "39882501728905",
+          "gap_ns": "39276865"
+        },
+        {
+          "ordinal": 53,
+          "from_packet_index": 52,
+          "to_packet_index": 53,
+          "from_seq": "53",
+          "to_seq": "54",
+          "from_ns": "39882501728905",
+          "to_ns": "39882542271182",
+          "gap_ns": "40542277"
+        },
+        {
+          "ordinal": 54,
+          "from_packet_index": 53,
+          "to_packet_index": 54,
+          "from_seq": "54",
+          "to_seq": "55",
+          "from_ns": "39882542271182",
+          "to_ns": "39882581742727",
+          "gap_ns": "39471545"
+        },
+        {
+          "ordinal": 55,
+          "from_packet_index": 54,
+          "to_packet_index": 55,
+          "from_seq": "55",
+          "to_seq": "56",
+          "from_ns": "39882581742727",
+          "to_ns": "39882623363790",
+          "gap_ns": "41621063"
+        },
+        {
+          "ordinal": 56,
+          "from_packet_index": 55,
+          "to_packet_index": 56,
+          "from_seq": "56",
+          "to_seq": "57",
+          "from_ns": "39882623363790",
+          "to_ns": "39882661368224",
+          "gap_ns": "38004434"
+        },
+        {
+          "ordinal": 57,
+          "from_packet_index": 56,
+          "to_packet_index": 57,
+          "from_seq": "57",
+          "to_seq": "58",
+          "from_ns": "39882661368224",
+          "to_ns": "39882701461057",
+          "gap_ns": "40092833"
+        },
+        {
+          "ordinal": 58,
+          "from_packet_index": 57,
+          "to_packet_index": 58,
+          "from_seq": "58",
+          "to_seq": "59",
+          "from_ns": "39882701461057",
+          "to_ns": "39882740919662",
+          "gap_ns": "39458605"
+        },
+        {
+          "ordinal": 59,
+          "from_packet_index": 58,
+          "to_packet_index": 59,
+          "from_seq": "59",
+          "to_seq": "60",
+          "from_ns": "39882740919662",
+          "to_ns": "39882781491560",
+          "gap_ns": "40571898"
+        },
+        {
+          "ordinal": 60,
+          "from_packet_index": 59,
+          "to_packet_index": 60,
+          "from_seq": "60",
+          "to_seq": "61",
+          "from_ns": "39882781491560",
+          "to_ns": "39882822519850",
+          "gap_ns": "41028290"
+        },
+        {
+          "ordinal": 61,
+          "from_packet_index": 60,
+          "to_packet_index": 61,
+          "from_seq": "61",
+          "to_seq": "62",
+          "from_ns": "39882822519850",
+          "to_ns": "39882862233310",
+          "gap_ns": "39713460"
+        },
+        {
+          "ordinal": 62,
+          "from_packet_index": 61,
+          "to_packet_index": 62,
+          "from_seq": "62",
+          "to_seq": "63",
+          "from_ns": "39882862233310",
+          "to_ns": "39882901120164",
+          "gap_ns": "38886854"
+        },
+        {
+          "ordinal": 63,
+          "from_packet_index": 62,
+          "to_packet_index": 63,
+          "from_seq": "63",
+          "to_seq": "64",
+          "from_ns": "39882901120164",
+          "to_ns": "39882941209739",
+          "gap_ns": "40089575"
+        },
+        {
+          "ordinal": 64,
+          "from_packet_index": 63,
+          "to_packet_index": 64,
+          "from_seq": "64",
+          "to_seq": "65",
+          "from_ns": "39882941209739",
+          "to_ns": "39882981983329",
+          "gap_ns": "40773590"
+        },
+        {
+          "ordinal": 65,
+          "from_packet_index": 64,
+          "to_packet_index": 65,
+          "from_seq": "65",
+          "to_seq": "66",
+          "from_ns": "39882981983329",
+          "to_ns": "39883020949066",
+          "gap_ns": "38965737"
+        },
+        {
+          "ordinal": 66,
+          "from_packet_index": 65,
+          "to_packet_index": 66,
+          "from_seq": "66",
+          "to_seq": "67",
+          "from_ns": "39883020949066",
+          "to_ns": "39883060176414",
+          "gap_ns": "39227348"
+        },
+        {
+          "ordinal": 67,
+          "from_packet_index": 66,
+          "to_packet_index": 67,
+          "from_seq": "67",
+          "to_seq": "68",
+          "from_ns": "39883060176414",
+          "to_ns": "39883099682383",
+          "gap_ns": "39505969"
+        },
+        {
+          "ordinal": 68,
+          "from_packet_index": 67,
+          "to_packet_index": 68,
+          "from_seq": "68",
+          "to_seq": "69",
+          "from_ns": "39883099682383",
+          "to_ns": "39883140650183",
+          "gap_ns": "40967800"
+        },
+        {
+          "ordinal": 69,
+          "from_packet_index": 68,
+          "to_packet_index": 69,
+          "from_seq": "69",
+          "to_seq": "70",
+          "from_ns": "39883140650183",
+          "to_ns": "39883179800537",
+          "gap_ns": "39150354"
+        },
+        {
+          "ordinal": 70,
+          "from_packet_index": 69,
+          "to_packet_index": 70,
+          "from_seq": "70",
+          "to_seq": "71",
+          "from_ns": "39883179800537",
+          "to_ns": "39883219057778",
+          "gap_ns": "39257241"
+        },
+        {
+          "ordinal": 71,
+          "from_packet_index": 70,
+          "to_packet_index": 71,
+          "from_seq": "71",
+          "to_seq": "72",
+          "from_ns": "39883219057778",
+          "to_ns": "39883259443186",
+          "gap_ns": "40385408"
+        },
+        {
+          "ordinal": 72,
+          "from_packet_index": 71,
+          "to_packet_index": 72,
+          "from_seq": "72",
+          "to_seq": "73",
+          "from_ns": "39883259443186",
+          "to_ns": "39883298891052",
+          "gap_ns": "39447866"
+        },
+        {
+          "ordinal": 73,
+          "from_packet_index": 72,
+          "to_packet_index": 73,
+          "from_seq": "73",
+          "to_seq": "74",
+          "from_ns": "39883298891052",
+          "to_ns": "39883339136712",
+          "gap_ns": "40245660"
+        },
+        {
+          "ordinal": 74,
+          "from_packet_index": 73,
+          "to_packet_index": 74,
+          "from_seq": "74",
+          "to_seq": "75",
+          "from_ns": "39883339136712",
+          "to_ns": "39883378570156",
+          "gap_ns": "39433444"
+        },
+        {
+          "ordinal": 75,
+          "from_packet_index": 74,
+          "to_packet_index": 75,
+          "from_seq": "75",
+          "to_seq": "76",
+          "from_ns": "39883378570156",
+          "to_ns": "39883419150011",
+          "gap_ns": "40579855"
+        },
+        {
+          "ordinal": 76,
+          "from_packet_index": 75,
+          "to_packet_index": 76,
+          "from_seq": "76",
+          "to_seq": "77",
+          "from_ns": "39883419150011",
+          "to_ns": "39883460480666",
+          "gap_ns": "41330655"
+        },
+        {
+          "ordinal": 77,
+          "from_packet_index": 76,
+          "to_packet_index": 77,
+          "from_seq": "77",
+          "to_seq": "78",
+          "from_ns": "39883460480666",
+          "to_ns": "39883498294278",
+          "gap_ns": "37813612"
+        },
+        {
+          "ordinal": 78,
+          "from_packet_index": 77,
+          "to_packet_index": 78,
+          "from_seq": "78",
+          "to_seq": "79",
+          "from_ns": "39883498294278",
+          "to_ns": "39883538456135",
+          "gap_ns": "40161857"
+        },
+        {
+          "ordinal": 79,
+          "from_packet_index": 78,
+          "to_packet_index": 79,
+          "from_seq": "79",
+          "to_seq": "80",
+          "from_ns": "39883538456135",
+          "to_ns": "39883579677456",
+          "gap_ns": "41221321"
+        },
+        {
+          "ordinal": 80,
+          "from_packet_index": 79,
+          "to_packet_index": 80,
+          "from_seq": "80",
+          "to_seq": "81",
+          "from_ns": "39883579677456",
+          "to_ns": "39883618083309",
+          "gap_ns": "38405853"
+        },
+        {
+          "ordinal": 81,
+          "from_packet_index": 80,
+          "to_packet_index": 81,
+          "from_seq": "81",
+          "to_seq": "82",
+          "from_ns": "39883618083309",
+          "to_ns": "39883658361277",
+          "gap_ns": "40277968"
+        },
+        {
+          "ordinal": 82,
+          "from_packet_index": 81,
+          "to_packet_index": 82,
+          "from_seq": "82",
+          "to_seq": "83",
+          "from_ns": "39883658361277",
+          "to_ns": "39883698015696",
+          "gap_ns": "39654419"
+        },
+        {
+          "ordinal": 83,
+          "from_packet_index": 82,
+          "to_packet_index": 83,
+          "from_seq": "83",
+          "to_seq": "84",
+          "from_ns": "39883698015696",
+          "to_ns": "39883737538661",
+          "gap_ns": "39522965"
+        },
+        {
+          "ordinal": 84,
+          "from_packet_index": 83,
+          "to_packet_index": 84,
+          "from_seq": "84",
+          "to_seq": "85",
+          "from_ns": "39883737538661",
+          "to_ns": "39883777201451",
+          "gap_ns": "39662790"
+        },
+        {
+          "ordinal": 85,
+          "from_packet_index": 84,
+          "to_packet_index": 85,
+          "from_seq": "85",
+          "to_seq": "86",
+          "from_ns": "39883777201451",
+          "to_ns": "39883817397230",
+          "gap_ns": "40195779"
+        },
+        {
+          "ordinal": 86,
+          "from_packet_index": 85,
+          "to_packet_index": 86,
+          "from_seq": "86",
+          "to_seq": "87",
+          "from_ns": "39883817397230",
+          "to_ns": "39883856898979",
+          "gap_ns": "39501749"
+        },
+        {
+          "ordinal": 87,
+          "from_packet_index": 86,
+          "to_packet_index": 87,
+          "from_seq": "87",
+          "to_seq": "88",
+          "from_ns": "39883856898979",
+          "to_ns": "39883898862547",
+          "gap_ns": "41963568"
+        },
+        {
+          "ordinal": 88,
+          "from_packet_index": 87,
+          "to_packet_index": 88,
+          "from_seq": "88",
+          "to_seq": "89",
+          "from_ns": "39883898862547",
+          "to_ns": "39883937590411",
+          "gap_ns": "38727864"
+        },
+        {
+          "ordinal": 89,
+          "from_packet_index": 88,
+          "to_packet_index": 89,
+          "from_seq": "89",
+          "to_seq": "90",
+          "from_ns": "39883937590411",
+          "to_ns": "39883977252729",
+          "gap_ns": "39662318"
+        },
+        {
+          "ordinal": 90,
+          "from_packet_index": 89,
+          "to_packet_index": 90,
+          "from_seq": "90",
+          "to_seq": "91",
+          "from_ns": "39883977252729",
+          "to_ns": "39884016632610",
+          "gap_ns": "39379881"
+        },
+        {
+          "ordinal": 91,
+          "from_packet_index": 90,
+          "to_packet_index": 91,
+          "from_seq": "91",
+          "to_seq": "92",
+          "from_ns": "39884016632610",
+          "to_ns": "39884056924820",
+          "gap_ns": "40292210"
+        },
+        {
+          "ordinal": 92,
+          "from_packet_index": 91,
+          "to_packet_index": 92,
+          "from_seq": "92",
+          "to_seq": "93",
+          "from_ns": "39884056924820",
+          "to_ns": "39884096417468",
+          "gap_ns": "39492648"
+        },
+        {
+          "ordinal": 93,
+          "from_packet_index": 92,
+          "to_packet_index": 93,
+          "from_seq": "93",
+          "to_seq": "94",
+          "from_ns": "39884096417468",
+          "to_ns": "39884136499481",
+          "gap_ns": "40082013"
+        },
+        {
+          "ordinal": 94,
+          "from_packet_index": 93,
+          "to_packet_index": 94,
+          "from_seq": "94",
+          "to_seq": "95",
+          "from_ns": "39884136499481",
+          "to_ns": "39884176265167",
+          "gap_ns": "39765686"
+        },
+        {
+          "ordinal": 95,
+          "from_packet_index": 94,
+          "to_packet_index": 95,
+          "from_seq": "95",
+          "to_seq": "96",
+          "from_ns": "39884176265167",
+          "to_ns": "39884216692899",
+          "gap_ns": "40427732"
+        },
+        {
+          "ordinal": 96,
+          "from_packet_index": 95,
+          "to_packet_index": 96,
+          "from_seq": "96",
+          "to_seq": "97",
+          "from_ns": "39884216692899",
+          "to_ns": "39884256673121",
+          "gap_ns": "39980222"
+        },
+        {
+          "ordinal": 97,
+          "from_packet_index": 96,
+          "to_packet_index": 97,
+          "from_seq": "97",
+          "to_seq": "98",
+          "from_ns": "39884256673121",
+          "to_ns": "39884295511394",
+          "gap_ns": "38838273"
+        },
+        {
+          "ordinal": 98,
+          "from_packet_index": 97,
+          "to_packet_index": 98,
+          "from_seq": "98",
+          "to_seq": "99",
+          "from_ns": "39884295511394",
+          "to_ns": "39884335840438",
+          "gap_ns": "40329044"
+        },
+        {
+          "ordinal": 99,
+          "from_packet_index": 98,
+          "to_packet_index": 99,
+          "from_seq": "99",
+          "to_seq": "100",
+          "from_ns": "39884335840438",
+          "to_ns": "39884375130038",
+          "gap_ns": "39289600"
+        },
+        {
+          "ordinal": 100,
+          "from_packet_index": 99,
+          "to_packet_index": 100,
+          "from_seq": "100",
+          "to_seq": "101",
+          "from_ns": "39884375130038",
+          "to_ns": "39884416575778",
+          "gap_ns": "41445740"
+        },
+        {
+          "ordinal": 101,
+          "from_packet_index": 100,
+          "to_packet_index": 101,
+          "from_seq": "101",
+          "to_seq": "102",
+          "from_ns": "39884416575778",
+          "to_ns": "39884455010300",
+          "gap_ns": "38434522"
+        },
+        {
+          "ordinal": 102,
+          "from_packet_index": 101,
+          "to_packet_index": 102,
+          "from_seq": "102",
+          "to_seq": "103",
+          "from_ns": "39884455010300",
+          "to_ns": "39884494850253",
+          "gap_ns": "39839953"
+        },
+        {
+          "ordinal": 103,
+          "from_packet_index": 102,
+          "to_packet_index": 103,
+          "from_seq": "103",
+          "to_seq": "104",
+          "from_ns": "39884494850253",
+          "to_ns": "39884536283309",
+          "gap_ns": "41433056"
+        },
+        {
+          "ordinal": 104,
+          "from_packet_index": 103,
+          "to_packet_index": 104,
+          "from_seq": "104",
+          "to_seq": "105",
+          "from_ns": "39884536283309",
+          "to_ns": "39884575770583",
+          "gap_ns": "39487274"
+        },
+        {
+          "ordinal": 105,
+          "from_packet_index": 104,
+          "to_packet_index": 105,
+          "from_seq": "105",
+          "to_seq": "106",
+          "from_ns": "39884575770583",
+          "to_ns": "39884615409803",
+          "gap_ns": "39639220"
+        },
+        {
+          "ordinal": 106,
+          "from_packet_index": 105,
+          "to_packet_index": 106,
+          "from_seq": "106",
+          "to_seq": "107",
+          "from_ns": "39884615409803",
+          "to_ns": "39884654437663",
+          "gap_ns": "39027860"
+        },
+        {
+          "ordinal": 107,
+          "from_packet_index": 106,
+          "to_packet_index": 107,
+          "from_seq": "107",
+          "to_seq": "108",
+          "from_ns": "39884654437663",
+          "to_ns": "39884695534790",
+          "gap_ns": "41097127"
+        },
+        {
+          "ordinal": 108,
+          "from_packet_index": 107,
+          "to_packet_index": 108,
+          "from_seq": "108",
+          "to_seq": "109",
+          "from_ns": "39884695534790",
+          "to_ns": "39884735096720",
+          "gap_ns": "39561930"
+        },
+        {
+          "ordinal": 109,
+          "from_packet_index": 108,
+          "to_packet_index": 109,
+          "from_seq": "109",
+          "to_seq": "110",
+          "from_ns": "39884735096720",
+          "to_ns": "39884774509041",
+          "gap_ns": "39412321"
+        },
+        {
+          "ordinal": 110,
+          "from_packet_index": 109,
+          "to_packet_index": 110,
+          "from_seq": "110",
+          "to_seq": "111",
+          "from_ns": "39884774509041",
+          "to_ns": "39884813448032",
+          "gap_ns": "38938991"
+        },
+        {
+          "ordinal": 111,
+          "from_packet_index": 110,
+          "to_packet_index": 111,
+          "from_seq": "111",
+          "to_seq": "112",
+          "from_ns": "39884813448032",
+          "to_ns": "39884854562968",
+          "gap_ns": "41114936"
+        },
+        {
+          "ordinal": 112,
+          "from_packet_index": 111,
+          "to_packet_index": 112,
+          "from_seq": "112",
+          "to_seq": "113",
+          "from_ns": "39884854562968",
+          "to_ns": "39884895588516",
+          "gap_ns": "41025548"
+        },
+        {
+          "ordinal": 113,
+          "from_packet_index": 112,
+          "to_packet_index": 113,
+          "from_seq": "113",
+          "to_seq": "114",
+          "from_ns": "39884895588516",
+          "to_ns": "39884933329251",
+          "gap_ns": "37740735"
+        },
+        {
+          "ordinal": 114,
+          "from_packet_index": 113,
+          "to_packet_index": 114,
+          "from_seq": "114",
+          "to_seq": "115",
+          "from_ns": "39884933329251",
+          "to_ns": "39884973389592",
+          "gap_ns": "40060341"
+        },
+        {
+          "ordinal": 115,
+          "from_packet_index": 114,
+          "to_packet_index": 115,
+          "from_seq": "115",
+          "to_seq": "116",
+          "from_ns": "39884973389592",
+          "to_ns": "39885014610955",
+          "gap_ns": "41221363"
+        },
+        {
+          "ordinal": 116,
+          "from_packet_index": 115,
+          "to_packet_index": 116,
+          "from_seq": "116",
+          "to_seq": "117",
+          "from_ns": "39885014610955",
+          "to_ns": "39885052954990",
+          "gap_ns": "38344035"
+        },
+        {
+          "ordinal": 117,
+          "from_packet_index": 116,
+          "to_packet_index": 117,
+          "from_seq": "117",
+          "to_seq": "118",
+          "from_ns": "39885052954990",
+          "to_ns": "39885092650306",
+          "gap_ns": "39695316"
+        },
+        {
+          "ordinal": 118,
+          "from_packet_index": 117,
+          "to_packet_index": 118,
+          "from_seq": "118",
+          "to_seq": "119",
+          "from_ns": "39885092650306",
+          "to_ns": "39885133329413",
+          "gap_ns": "40679107"
+        },
+        {
+          "ordinal": 119,
+          "from_packet_index": 118,
+          "to_packet_index": 119,
+          "from_seq": "119",
+          "to_seq": "120",
+          "from_ns": "39885133329413",
+          "to_ns": "39885173654564",
+          "gap_ns": "40325151"
+        },
+        {
+          "ordinal": 120,
+          "from_packet_index": 119,
+          "to_packet_index": 120,
+          "from_seq": "120",
+          "to_seq": "121",
+          "from_ns": "39885173654564",
+          "to_ns": "39885213029529",
+          "gap_ns": "39374965"
+        },
+        {
+          "ordinal": 121,
+          "from_packet_index": 120,
+          "to_packet_index": 121,
+          "from_seq": "121",
+          "to_seq": "122",
+          "from_ns": "39885213029529",
+          "to_ns": "39885253286130",
+          "gap_ns": "40256601"
+        },
+        {
+          "ordinal": 122,
+          "from_packet_index": 121,
+          "to_packet_index": 122,
+          "from_seq": "122",
+          "to_seq": "123",
+          "from_ns": "39885253286130",
+          "to_ns": "39885292545979",
+          "gap_ns": "39259849"
+        },
+        {
+          "ordinal": 123,
+          "from_packet_index": 122,
+          "to_packet_index": 123,
+          "from_seq": "123",
+          "to_seq": "124",
+          "from_ns": "39885292545979",
+          "to_ns": "39885331782217",
+          "gap_ns": "39236238"
+        },
+        {
+          "ordinal": 124,
+          "from_packet_index": 123,
+          "to_packet_index": 124,
+          "from_seq": "124",
+          "to_seq": "125",
+          "from_ns": "39885331782217",
+          "to_ns": "39885373195574",
+          "gap_ns": "41413357"
+        }
+      ]
+    }
+  },
+  "reference": {
+    "run_id": "1aff509cc9f749f5b69be7db0aea76a9",
+    "backend": "QNX 8.0.0",
+    "recorded_verdict": "FAIL",
+    "ledger_complete": true,
+    "clock_resolution_ns": 1000000,
+    "stage_evidence": {
+      "mode": "LIVE",
+      "coverage_note": null,
+      "packet_count": 125,
+      "interval_count": 124,
+      "summary_ms": {
+        "mean": 49.70681596774194,
+        "p95": 101.521191,
+        "max": 137.207636
+      },
+      "recorded_cadence_check": "FAIL",
+      "mean_acceptance_band_ms": [
+        34,
+        46
+      ],
+      "longest_interval_limit_ms": 200,
+      "longest": {
+        "ordinal": 109,
+        "from_packet_index": 108,
+        "to_packet_index": 109,
+        "from_seq": "109",
+        "to_seq": "110",
+        "from_ns": "1642114873396",
+        "to_ns": "1642252081032",
+        "gap_ns": "137207636"
+      },
+      "intervals": [
+        {
+          "ordinal": 1,
+          "from_packet_index": 0,
+          "to_packet_index": 1,
+          "from_seq": "1",
+          "to_seq": "2",
+          "from_ns": "1636656379007",
+          "to_ns": "1636696639795",
+          "gap_ns": "40260788"
+        },
+        {
+          "ordinal": 2,
+          "from_packet_index": 1,
+          "to_packet_index": 2,
+          "from_seq": "2",
+          "to_seq": "3",
+          "from_ns": "1636696639795",
+          "to_ns": "1636739398889",
+          "gap_ns": "42759094"
+        },
+        {
+          "ordinal": 3,
+          "from_packet_index": 2,
+          "to_packet_index": 3,
+          "from_seq": "3",
+          "to_seq": "4",
+          "from_ns": "1636739398889",
+          "to_ns": "1636783709601",
+          "gap_ns": "44310712"
+        },
+        {
+          "ordinal": 4,
+          "from_packet_index": 3,
+          "to_packet_index": 4,
+          "from_seq": "4",
+          "to_seq": "5",
+          "from_ns": "1636783709601",
+          "to_ns": "1636819153448",
+          "gap_ns": "35443847"
+        },
+        {
+          "ordinal": 5,
+          "from_packet_index": 4,
+          "to_packet_index": 5,
+          "from_seq": "5",
+          "to_seq": "6",
+          "from_ns": "1636819153448",
+          "to_ns": "1636918706463",
+          "gap_ns": "99553015"
+        },
+        {
+          "ordinal": 6,
+          "from_packet_index": 5,
+          "to_packet_index": 6,
+          "from_seq": "6",
+          "to_seq": "7",
+          "from_ns": "1636918706463",
+          "to_ns": "1637029066695",
+          "gap_ns": "110360232"
+        },
+        {
+          "ordinal": 7,
+          "from_packet_index": 6,
+          "to_packet_index": 7,
+          "from_seq": "7",
+          "to_seq": "8",
+          "from_ns": "1637029066695",
+          "to_ns": "1637096984116",
+          "gap_ns": "67917421"
+        },
+        {
+          "ordinal": 8,
+          "from_packet_index": 7,
+          "to_packet_index": 8,
+          "from_seq": "8",
+          "to_seq": "9",
+          "from_ns": "1637096984116",
+          "to_ns": "1637226125970",
+          "gap_ns": "129141854"
+        },
+        {
+          "ordinal": 9,
+          "from_packet_index": 8,
+          "to_packet_index": 9,
+          "from_seq": "9",
+          "to_seq": "10",
+          "from_ns": "1637226125970",
+          "to_ns": "1637266577828",
+          "gap_ns": "40451858"
+        },
+        {
+          "ordinal": 10,
+          "from_packet_index": 9,
+          "to_packet_index": 10,
+          "from_seq": "10",
+          "to_seq": "11",
+          "from_ns": "1637266577828",
+          "to_ns": "1637368099019",
+          "gap_ns": "101521191"
+        },
+        {
+          "ordinal": 11,
+          "from_packet_index": 10,
+          "to_packet_index": 11,
+          "from_seq": "11",
+          "to_seq": "12",
+          "from_ns": "1637368099019",
+          "to_ns": "1637472959252",
+          "gap_ns": "104860233"
+        },
+        {
+          "ordinal": 12,
+          "from_packet_index": 11,
+          "to_packet_index": 12,
+          "from_seq": "12",
+          "to_seq": "13",
+          "from_ns": "1637472959252",
+          "to_ns": "1637483697037",
+          "gap_ns": "10737785"
+        },
+        {
+          "ordinal": 13,
+          "from_packet_index": 12,
+          "to_packet_index": 13,
+          "from_seq": "13",
+          "to_seq": "14",
+          "from_ns": "1637483697037",
+          "to_ns": "1637545047322",
+          "gap_ns": "61350285"
+        },
+        {
+          "ordinal": 14,
+          "from_packet_index": 13,
+          "to_packet_index": 14,
+          "from_seq": "14",
+          "to_seq": "15",
+          "from_ns": "1637545047322",
+          "to_ns": "1637572266689",
+          "gap_ns": "27219367"
+        },
+        {
+          "ordinal": 15,
+          "from_packet_index": 14,
+          "to_packet_index": 15,
+          "from_seq": "15",
+          "to_seq": "16",
+          "from_ns": "1637572266689",
+          "to_ns": "1637603133387",
+          "gap_ns": "30866698"
+        },
+        {
+          "ordinal": 16,
+          "from_packet_index": 15,
+          "to_packet_index": 16,
+          "from_seq": "16",
+          "to_seq": "17",
+          "from_ns": "1637603133387",
+          "to_ns": "1637659263327",
+          "gap_ns": "56129940"
+        },
+        {
+          "ordinal": 17,
+          "from_packet_index": 16,
+          "to_packet_index": 17,
+          "from_seq": "17",
+          "to_seq": "18",
+          "from_ns": "1637659263327",
+          "to_ns": "1637682298915",
+          "gap_ns": "23035588"
+        },
+        {
+          "ordinal": 18,
+          "from_packet_index": 17,
+          "to_packet_index": 18,
+          "from_seq": "18",
+          "to_seq": "19",
+          "from_ns": "1637682298915",
+          "to_ns": "1637722958655",
+          "gap_ns": "40659740"
+        },
+        {
+          "ordinal": 19,
+          "from_packet_index": 18,
+          "to_packet_index": 19,
+          "from_seq": "19",
+          "to_seq": "20",
+          "from_ns": "1637722958655",
+          "to_ns": "1637762505340",
+          "gap_ns": "39546685"
+        },
+        {
+          "ordinal": 20,
+          "from_packet_index": 19,
+          "to_packet_index": 20,
+          "from_seq": "20",
+          "to_seq": "21",
+          "from_ns": "1637762505340",
+          "to_ns": "1637801268784",
+          "gap_ns": "38763444"
+        },
+        {
+          "ordinal": 21,
+          "from_packet_index": 20,
+          "to_packet_index": 21,
+          "from_seq": "21",
+          "to_seq": "22",
+          "from_ns": "1637801268784",
+          "to_ns": "1637841534341",
+          "gap_ns": "40265557"
+        },
+        {
+          "ordinal": 22,
+          "from_packet_index": 21,
+          "to_packet_index": 22,
+          "from_seq": "22",
+          "to_seq": "23",
+          "from_ns": "1637841534341",
+          "to_ns": "1637940060921",
+          "gap_ns": "98526580"
+        },
+        {
+          "ordinal": 23,
+          "from_packet_index": 22,
+          "to_packet_index": 23,
+          "from_seq": "23",
+          "to_seq": "24",
+          "from_ns": "1637940060921",
+          "to_ns": "1638014629477",
+          "gap_ns": "74568556"
+        },
+        {
+          "ordinal": 24,
+          "from_packet_index": 23,
+          "to_packet_index": 24,
+          "from_seq": "24",
+          "to_seq": "25",
+          "from_ns": "1638014629477",
+          "to_ns": "1638033208212",
+          "gap_ns": "18578735"
+        },
+        {
+          "ordinal": 25,
+          "from_packet_index": 24,
+          "to_packet_index": 25,
+          "from_seq": "25",
+          "to_seq": "26",
+          "from_ns": "1638033208212",
+          "to_ns": "1638073942135",
+          "gap_ns": "40733923"
+        },
+        {
+          "ordinal": 26,
+          "from_packet_index": 25,
+          "to_packet_index": 26,
+          "from_seq": "26",
+          "to_seq": "27",
+          "from_ns": "1638073942135",
+          "to_ns": "1638111236391",
+          "gap_ns": "37294256"
+        },
+        {
+          "ordinal": 27,
+          "from_packet_index": 26,
+          "to_packet_index": 27,
+          "from_seq": "27",
+          "to_seq": "28",
+          "from_ns": "1638111236391",
+          "to_ns": "1638151323245",
+          "gap_ns": "40086854"
+        },
+        {
+          "ordinal": 28,
+          "from_packet_index": 27,
+          "to_packet_index": 28,
+          "from_seq": "28",
+          "to_seq": "29",
+          "from_ns": "1638151323245",
+          "to_ns": "1638191823365",
+          "gap_ns": "40500120"
+        },
+        {
+          "ordinal": 29,
+          "from_packet_index": 28,
+          "to_packet_index": 29,
+          "from_seq": "29",
+          "to_seq": "30",
+          "from_ns": "1638191823365",
+          "to_ns": "1638233655095",
+          "gap_ns": "41831730"
+        },
+        {
+          "ordinal": 30,
+          "from_packet_index": 29,
+          "to_packet_index": 30,
+          "from_seq": "30",
+          "to_seq": "31",
+          "from_ns": "1638233655095",
+          "to_ns": "1638272455723",
+          "gap_ns": "38800628"
+        },
+        {
+          "ordinal": 31,
+          "from_packet_index": 30,
+          "to_packet_index": 31,
+          "from_seq": "31",
+          "to_seq": "32",
+          "from_ns": "1638272455723",
+          "to_ns": "1638310262134",
+          "gap_ns": "37806411"
+        },
+        {
+          "ordinal": 32,
+          "from_packet_index": 31,
+          "to_packet_index": 32,
+          "from_seq": "32",
+          "to_seq": "33",
+          "from_ns": "1638310262134",
+          "to_ns": "1638384478076",
+          "gap_ns": "74215942"
+        },
+        {
+          "ordinal": 33,
+          "from_packet_index": 32,
+          "to_packet_index": 33,
+          "from_seq": "33",
+          "to_seq": "34",
+          "from_ns": "1638384478076",
+          "to_ns": "1638390488499",
+          "gap_ns": "6010423"
+        },
+        {
+          "ordinal": 34,
+          "from_packet_index": 33,
+          "to_packet_index": 34,
+          "from_seq": "34",
+          "to_seq": "35",
+          "from_ns": "1638390488499",
+          "to_ns": "1638430280051",
+          "gap_ns": "39791552"
+        },
+        {
+          "ordinal": 35,
+          "from_packet_index": 34,
+          "to_packet_index": 35,
+          "from_seq": "35",
+          "to_seq": "36",
+          "from_ns": "1638430280051",
+          "to_ns": "1638499796532",
+          "gap_ns": "69516481"
+        },
+        {
+          "ordinal": 36,
+          "from_packet_index": 35,
+          "to_packet_index": 36,
+          "from_seq": "36",
+          "to_seq": "37",
+          "from_ns": "1638499796532",
+          "to_ns": "1638559542841",
+          "gap_ns": "59746309"
+        },
+        {
+          "ordinal": 37,
+          "from_packet_index": 36,
+          "to_packet_index": 37,
+          "from_seq": "37",
+          "to_seq": "38",
+          "from_ns": "1638559542841",
+          "to_ns": "1638610105607",
+          "gap_ns": "50562766"
+        },
+        {
+          "ordinal": 38,
+          "from_packet_index": 37,
+          "to_packet_index": 38,
+          "from_seq": "38",
+          "to_seq": "39",
+          "from_ns": "1638610105607",
+          "to_ns": "1638636929303",
+          "gap_ns": "26823696"
+        },
+        {
+          "ordinal": 39,
+          "from_packet_index": 38,
+          "to_packet_index": 39,
+          "from_seq": "39",
+          "to_seq": "40",
+          "from_ns": "1638636929303",
+          "to_ns": "1638683584043",
+          "gap_ns": "46654740"
+        },
+        {
+          "ordinal": 40,
+          "from_packet_index": 39,
+          "to_packet_index": 40,
+          "from_seq": "40",
+          "to_seq": "41",
+          "from_ns": "1638683584043",
+          "to_ns": "1638757672430",
+          "gap_ns": "74088387"
+        },
+        {
+          "ordinal": 41,
+          "from_packet_index": 40,
+          "to_packet_index": 41,
+          "from_seq": "41",
+          "to_seq": "42",
+          "from_ns": "1638757672430",
+          "to_ns": "1638875630679",
+          "gap_ns": "117958249"
+        },
+        {
+          "ordinal": 42,
+          "from_packet_index": 41,
+          "to_packet_index": 42,
+          "from_seq": "42",
+          "to_seq": "43",
+          "from_ns": "1638875630679",
+          "to_ns": "1638926592814",
+          "gap_ns": "50962135"
+        },
+        {
+          "ordinal": 43,
+          "from_packet_index": 42,
+          "to_packet_index": 43,
+          "from_seq": "43",
+          "to_seq": "44",
+          "from_ns": "1638926592814",
+          "to_ns": "1638991400894",
+          "gap_ns": "64808080"
+        },
+        {
+          "ordinal": 44,
+          "from_packet_index": 43,
+          "to_packet_index": 44,
+          "from_seq": "44",
+          "to_seq": "45",
+          "from_ns": "1638991400894",
+          "to_ns": "1639005758096",
+          "gap_ns": "14357202"
+        },
+        {
+          "ordinal": 45,
+          "from_packet_index": 44,
+          "to_packet_index": 45,
+          "from_seq": "45",
+          "to_seq": "46",
+          "from_ns": "1639005758096",
+          "to_ns": "1639078415996",
+          "gap_ns": "72657900"
+        },
+        {
+          "ordinal": 46,
+          "from_packet_index": 45,
+          "to_packet_index": 46,
+          "from_seq": "46",
+          "to_seq": "47",
+          "from_ns": "1639078415996",
+          "to_ns": "1639086142501",
+          "gap_ns": "7726505"
+        },
+        {
+          "ordinal": 47,
+          "from_packet_index": 46,
+          "to_packet_index": 47,
+          "from_seq": "47",
+          "to_seq": "48",
+          "from_ns": "1639086142501",
+          "to_ns": "1639168434231",
+          "gap_ns": "82291730"
+        },
+        {
+          "ordinal": 48,
+          "from_packet_index": 47,
+          "to_packet_index": 48,
+          "from_seq": "48",
+          "to_seq": "49",
+          "from_ns": "1639168434231",
+          "to_ns": "1639218994781",
+          "gap_ns": "50560550"
+        },
+        {
+          "ordinal": 49,
+          "from_packet_index": 48,
+          "to_packet_index": 49,
+          "from_seq": "49",
+          "to_seq": "50",
+          "from_ns": "1639218994781",
+          "to_ns": "1639259235004",
+          "gap_ns": "40240223"
+        },
+        {
+          "ordinal": 50,
+          "from_packet_index": 49,
+          "to_packet_index": 50,
+          "from_seq": "50",
+          "to_seq": "51",
+          "from_ns": "1639259235004",
+          "to_ns": "1639300216697",
+          "gap_ns": "40981693"
+        },
+        {
+          "ordinal": 51,
+          "from_packet_index": 50,
+          "to_packet_index": 51,
+          "from_seq": "51",
+          "to_seq": "52",
+          "from_ns": "1639300216697",
+          "to_ns": "1639339658132",
+          "gap_ns": "39441435"
+        },
+        {
+          "ordinal": 52,
+          "from_packet_index": 51,
+          "to_packet_index": 52,
+          "from_seq": "52",
+          "to_seq": "53",
+          "from_ns": "1639339658132",
+          "to_ns": "1639379460004",
+          "gap_ns": "39801872"
+        },
+        {
+          "ordinal": 53,
+          "from_packet_index": 52,
+          "to_packet_index": 53,
+          "from_seq": "53",
+          "to_seq": "54",
+          "from_ns": "1639379460004",
+          "to_ns": "1639419562175",
+          "gap_ns": "40102171"
+        },
+        {
+          "ordinal": 54,
+          "from_packet_index": 53,
+          "to_packet_index": 54,
+          "from_seq": "54",
+          "to_seq": "55",
+          "from_ns": "1639419562175",
+          "to_ns": "1639458724061",
+          "gap_ns": "39161886"
+        },
+        {
+          "ordinal": 55,
+          "from_packet_index": 54,
+          "to_packet_index": 55,
+          "from_seq": "55",
+          "to_seq": "56",
+          "from_ns": "1639458724061",
+          "to_ns": "1639498808297",
+          "gap_ns": "40084236"
+        },
+        {
+          "ordinal": 56,
+          "from_packet_index": 55,
+          "to_packet_index": 56,
+          "from_seq": "56",
+          "to_seq": "57",
+          "from_ns": "1639498808297",
+          "to_ns": "1639538085398",
+          "gap_ns": "39277101"
+        },
+        {
+          "ordinal": 57,
+          "from_packet_index": 56,
+          "to_packet_index": 57,
+          "from_seq": "57",
+          "to_seq": "58",
+          "from_ns": "1639538085398",
+          "to_ns": "1639578143064",
+          "gap_ns": "40057666"
+        },
+        {
+          "ordinal": 58,
+          "from_packet_index": 57,
+          "to_packet_index": 58,
+          "from_seq": "58",
+          "to_seq": "59",
+          "from_ns": "1639578143064",
+          "to_ns": "1639618119059",
+          "gap_ns": "39975995"
+        },
+        {
+          "ordinal": 59,
+          "from_packet_index": 58,
+          "to_packet_index": 59,
+          "from_seq": "59",
+          "to_seq": "60",
+          "from_ns": "1639618119059",
+          "to_ns": "1639658561921",
+          "gap_ns": "40442862"
+        },
+        {
+          "ordinal": 60,
+          "from_packet_index": 59,
+          "to_packet_index": 60,
+          "from_seq": "60",
+          "to_seq": "61",
+          "from_ns": "1639658561921",
+          "to_ns": "1639698718812",
+          "gap_ns": "40156891"
+        },
+        {
+          "ordinal": 61,
+          "from_packet_index": 60,
+          "to_packet_index": 61,
+          "from_seq": "61",
+          "to_seq": "62",
+          "from_ns": "1639698718812",
+          "to_ns": "1639738043950",
+          "gap_ns": "39325138"
+        },
+        {
+          "ordinal": 62,
+          "from_packet_index": 61,
+          "to_packet_index": 62,
+          "from_seq": "62",
+          "to_seq": "63",
+          "from_ns": "1639738043950",
+          "to_ns": "1639778051302",
+          "gap_ns": "40007352"
+        },
+        {
+          "ordinal": 63,
+          "from_packet_index": 62,
+          "to_packet_index": 63,
+          "from_seq": "63",
+          "to_seq": "64",
+          "from_ns": "1639778051302",
+          "to_ns": "1639817240111",
+          "gap_ns": "39188809"
+        },
+        {
+          "ordinal": 64,
+          "from_packet_index": 63,
+          "to_packet_index": 64,
+          "from_seq": "64",
+          "to_seq": "65",
+          "from_ns": "1639817240111",
+          "to_ns": "1639857379848",
+          "gap_ns": "40139737"
+        },
+        {
+          "ordinal": 65,
+          "from_packet_index": 64,
+          "to_packet_index": 65,
+          "from_seq": "65",
+          "to_seq": "66",
+          "from_ns": "1639857379848",
+          "to_ns": "1639898595169",
+          "gap_ns": "41215321"
+        },
+        {
+          "ordinal": 66,
+          "from_packet_index": 65,
+          "to_packet_index": 66,
+          "from_seq": "66",
+          "to_seq": "67",
+          "from_ns": "1639898595169",
+          "to_ns": "1639936649478",
+          "gap_ns": "38054309"
+        },
+        {
+          "ordinal": 67,
+          "from_packet_index": 66,
+          "to_packet_index": 67,
+          "from_seq": "67",
+          "to_seq": "68",
+          "from_ns": "1639936649478",
+          "to_ns": "1639977070711",
+          "gap_ns": "40421233"
+        },
+        {
+          "ordinal": 68,
+          "from_packet_index": 67,
+          "to_packet_index": 68,
+          "from_seq": "68",
+          "to_seq": "69",
+          "from_ns": "1639977070711",
+          "to_ns": "1640017194456",
+          "gap_ns": "40123745"
+        },
+        {
+          "ordinal": 69,
+          "from_packet_index": 68,
+          "to_packet_index": 69,
+          "from_seq": "69",
+          "to_seq": "70",
+          "from_ns": "1640017194456",
+          "to_ns": "1640056546645",
+          "gap_ns": "39352189"
+        },
+        {
+          "ordinal": 70,
+          "from_packet_index": 69,
+          "to_packet_index": 70,
+          "from_seq": "70",
+          "to_seq": "71",
+          "from_ns": "1640056546645",
+          "to_ns": "1640096092903",
+          "gap_ns": "39546258"
+        },
+        {
+          "ordinal": 71,
+          "from_packet_index": 70,
+          "to_packet_index": 71,
+          "from_seq": "71",
+          "to_seq": "72",
+          "from_ns": "1640096092903",
+          "to_ns": "1640136175592",
+          "gap_ns": "40082689"
+        },
+        {
+          "ordinal": 72,
+          "from_packet_index": 71,
+          "to_packet_index": 72,
+          "from_seq": "72",
+          "to_seq": "73",
+          "from_ns": "1640136175592",
+          "to_ns": "1640176314780",
+          "gap_ns": "40139188"
+        },
+        {
+          "ordinal": 73,
+          "from_packet_index": 72,
+          "to_packet_index": 73,
+          "from_seq": "73",
+          "to_seq": "74",
+          "from_ns": "1640176314780",
+          "to_ns": "1640216498648",
+          "gap_ns": "40183868"
+        },
+        {
+          "ordinal": 74,
+          "from_packet_index": 73,
+          "to_packet_index": 74,
+          "from_seq": "74",
+          "to_seq": "75",
+          "from_ns": "1640216498648",
+          "to_ns": "1640267030582",
+          "gap_ns": "50531934"
+        },
+        {
+          "ordinal": 75,
+          "from_packet_index": 74,
+          "to_packet_index": 75,
+          "from_seq": "75",
+          "to_seq": "76",
+          "from_ns": "1640267030582",
+          "to_ns": "1640296529051",
+          "gap_ns": "29498469"
+        },
+        {
+          "ordinal": 76,
+          "from_packet_index": 75,
+          "to_packet_index": 76,
+          "from_seq": "76",
+          "to_seq": "77",
+          "from_ns": "1640296529051",
+          "to_ns": "1640336720831",
+          "gap_ns": "40191780"
+        },
+        {
+          "ordinal": 77,
+          "from_packet_index": 76,
+          "to_packet_index": 77,
+          "from_seq": "77",
+          "to_seq": "78",
+          "from_ns": "1640336720831",
+          "to_ns": "1640422025087",
+          "gap_ns": "85304256"
+        },
+        {
+          "ordinal": 78,
+          "from_packet_index": 77,
+          "to_packet_index": 78,
+          "from_seq": "78",
+          "to_seq": "79",
+          "from_ns": "1640422025087",
+          "to_ns": "1640492027925",
+          "gap_ns": "70002838"
+        },
+        {
+          "ordinal": 79,
+          "from_packet_index": 78,
+          "to_packet_index": 79,
+          "from_seq": "79",
+          "to_seq": "80",
+          "from_ns": "1640492027925",
+          "to_ns": "1640530484009",
+          "gap_ns": "38456084"
+        },
+        {
+          "ordinal": 80,
+          "from_packet_index": 79,
+          "to_packet_index": 80,
+          "from_seq": "80",
+          "to_seq": "81",
+          "from_ns": "1640530484009",
+          "to_ns": "1640578848047",
+          "gap_ns": "48364038"
+        },
+        {
+          "ordinal": 81,
+          "from_packet_index": 80,
+          "to_packet_index": 81,
+          "from_seq": "81",
+          "to_seq": "82",
+          "from_ns": "1640578848047",
+          "to_ns": "1640610665502",
+          "gap_ns": "31817455"
+        },
+        {
+          "ordinal": 82,
+          "from_packet_index": 81,
+          "to_packet_index": 82,
+          "from_seq": "82",
+          "to_seq": "83",
+          "from_ns": "1640610665502",
+          "to_ns": "1640650917338",
+          "gap_ns": "40251836"
+        },
+        {
+          "ordinal": 83,
+          "from_packet_index": 82,
+          "to_packet_index": 83,
+          "from_seq": "83",
+          "to_seq": "84",
+          "from_ns": "1640650917338",
+          "to_ns": "1640693186189",
+          "gap_ns": "42268851"
+        },
+        {
+          "ordinal": 84,
+          "from_packet_index": 83,
+          "to_packet_index": 84,
+          "from_seq": "84",
+          "to_seq": "85",
+          "from_ns": "1640693186189",
+          "to_ns": "1640729172324",
+          "gap_ns": "35986135"
+        },
+        {
+          "ordinal": 85,
+          "from_packet_index": 84,
+          "to_packet_index": 85,
+          "from_seq": "85",
+          "to_seq": "86",
+          "from_ns": "1640729172324",
+          "to_ns": "1640769476128",
+          "gap_ns": "40303804"
+        },
+        {
+          "ordinal": 86,
+          "from_packet_index": 85,
+          "to_packet_index": 86,
+          "from_seq": "86",
+          "to_seq": "87",
+          "from_ns": "1640769476128",
+          "to_ns": "1640809360333",
+          "gap_ns": "39884205"
+        },
+        {
+          "ordinal": 87,
+          "from_packet_index": 86,
+          "to_packet_index": 87,
+          "from_seq": "87",
+          "to_seq": "88",
+          "from_ns": "1640809360333",
+          "to_ns": "1640849053065",
+          "gap_ns": "39692732"
+        },
+        {
+          "ordinal": 88,
+          "from_packet_index": 87,
+          "to_packet_index": 88,
+          "from_seq": "88",
+          "to_seq": "89",
+          "from_ns": "1640849053065",
+          "to_ns": "1640888981304",
+          "gap_ns": "39928239"
+        },
+        {
+          "ordinal": 89,
+          "from_packet_index": 88,
+          "to_packet_index": 89,
+          "from_seq": "89",
+          "to_seq": "90",
+          "from_ns": "1640888981304",
+          "to_ns": "1640928640491",
+          "gap_ns": "39659187"
+        },
+        {
+          "ordinal": 90,
+          "from_packet_index": 89,
+          "to_packet_index": 90,
+          "from_seq": "90",
+          "to_seq": "91",
+          "from_ns": "1640928640491",
+          "to_ns": "1640968229609",
+          "gap_ns": "39589118"
+        },
+        {
+          "ordinal": 91,
+          "from_packet_index": 90,
+          "to_packet_index": 91,
+          "from_seq": "91",
+          "to_seq": "92",
+          "from_ns": "1640968229609",
+          "to_ns": "1641008832428",
+          "gap_ns": "40602819"
+        },
+        {
+          "ordinal": 92,
+          "from_packet_index": 91,
+          "to_packet_index": 92,
+          "from_seq": "92",
+          "to_seq": "93",
+          "from_ns": "1641008832428",
+          "to_ns": "1641047313655",
+          "gap_ns": "38481227"
+        },
+        {
+          "ordinal": 93,
+          "from_packet_index": 92,
+          "to_packet_index": 93,
+          "from_seq": "93",
+          "to_seq": "94",
+          "from_ns": "1641047313655",
+          "to_ns": "1641087757804",
+          "gap_ns": "40444149"
+        },
+        {
+          "ordinal": 94,
+          "from_packet_index": 93,
+          "to_packet_index": 94,
+          "from_seq": "94",
+          "to_seq": "95",
+          "from_ns": "1641087757804",
+          "to_ns": "1641127779894",
+          "gap_ns": "40022090"
+        },
+        {
+          "ordinal": 95,
+          "from_packet_index": 94,
+          "to_packet_index": 95,
+          "from_seq": "95",
+          "to_seq": "96",
+          "from_ns": "1641127779894",
+          "to_ns": "1641168345682",
+          "gap_ns": "40565788"
+        },
+        {
+          "ordinal": 96,
+          "from_packet_index": 95,
+          "to_packet_index": 96,
+          "from_seq": "96",
+          "to_seq": "97",
+          "from_ns": "1641168345682",
+          "to_ns": "1641207280324",
+          "gap_ns": "38934642"
+        },
+        {
+          "ordinal": 97,
+          "from_packet_index": 96,
+          "to_packet_index": 97,
+          "from_seq": "97",
+          "to_seq": "98",
+          "from_ns": "1641207280324",
+          "to_ns": "1641272366398",
+          "gap_ns": "65086074"
+        },
+        {
+          "ordinal": 98,
+          "from_packet_index": 97,
+          "to_packet_index": 98,
+          "from_seq": "98",
+          "to_seq": "99",
+          "from_ns": "1641272366398",
+          "to_ns": "1641393831535",
+          "gap_ns": "121465137"
+        },
+        {
+          "ordinal": 99,
+          "from_packet_index": 98,
+          "to_packet_index": 99,
+          "from_seq": "99",
+          "to_seq": "100",
+          "from_ns": "1641393831535",
+          "to_ns": "1641467038219",
+          "gap_ns": "73206684"
+        },
+        {
+          "ordinal": 100,
+          "from_packet_index": 99,
+          "to_packet_index": 100,
+          "from_seq": "100",
+          "to_seq": "101",
+          "from_ns": "1641467038219",
+          "to_ns": "1641555903409",
+          "gap_ns": "88865190"
+        },
+        {
+          "ordinal": 101,
+          "from_packet_index": 100,
+          "to_packet_index": 101,
+          "from_seq": "101",
+          "to_seq": "102",
+          "from_ns": "1641555903409",
+          "to_ns": "1641643126455",
+          "gap_ns": "87223046"
+        },
+        {
+          "ordinal": 102,
+          "from_packet_index": 101,
+          "to_packet_index": 102,
+          "from_seq": "102",
+          "to_seq": "103",
+          "from_ns": "1641643126455",
+          "to_ns": "1641716990867",
+          "gap_ns": "73864412"
+        },
+        {
+          "ordinal": 103,
+          "from_packet_index": 102,
+          "to_packet_index": 103,
+          "from_seq": "103",
+          "to_seq": "104",
+          "from_ns": "1641716990867",
+          "to_ns": "1641756258635",
+          "gap_ns": "39267768"
+        },
+        {
+          "ordinal": 104,
+          "from_packet_index": 103,
+          "to_packet_index": 104,
+          "from_seq": "104",
+          "to_seq": "105",
+          "from_ns": "1641756258635",
+          "to_ns": "1641824136962",
+          "gap_ns": "67878327"
+        },
+        {
+          "ordinal": 105,
+          "from_packet_index": 104,
+          "to_packet_index": 105,
+          "from_seq": "105",
+          "to_seq": "106",
+          "from_ns": "1641824136962",
+          "to_ns": "1641891168105",
+          "gap_ns": "67031143"
+        },
+        {
+          "ordinal": 106,
+          "from_packet_index": 105,
+          "to_packet_index": 106,
+          "from_seq": "106",
+          "to_seq": "107",
+          "from_ns": "1641891168105",
+          "to_ns": "1641970618553",
+          "gap_ns": "79450448"
+        },
+        {
+          "ordinal": 107,
+          "from_packet_index": 106,
+          "to_packet_index": 107,
+          "from_seq": "107",
+          "to_seq": "108",
+          "from_ns": "1641970618553",
+          "to_ns": "1642036535497",
+          "gap_ns": "65916944"
+        },
+        {
+          "ordinal": 108,
+          "from_packet_index": 107,
+          "to_packet_index": 108,
+          "from_seq": "108",
+          "to_seq": "109",
+          "from_ns": "1642036535497",
+          "to_ns": "1642114873396",
+          "gap_ns": "78337899"
+        },
+        {
+          "ordinal": 109,
+          "from_packet_index": 108,
+          "to_packet_index": 109,
+          "from_seq": "109",
+          "to_seq": "110",
+          "from_ns": "1642114873396",
+          "to_ns": "1642252081032",
+          "gap_ns": "137207636"
+        },
+        {
+          "ordinal": 110,
+          "from_packet_index": 109,
+          "to_packet_index": 110,
+          "from_seq": "110",
+          "to_seq": "111",
+          "from_ns": "1642252081032",
+          "to_ns": "1642270711520",
+          "gap_ns": "18630488"
+        },
+        {
+          "ordinal": 111,
+          "from_packet_index": 110,
+          "to_packet_index": 111,
+          "from_seq": "111",
+          "to_seq": "112",
+          "from_ns": "1642270711520",
+          "to_ns": "1642300183800",
+          "gap_ns": "29472280"
+        },
+        {
+          "ordinal": 112,
+          "from_packet_index": 111,
+          "to_packet_index": 112,
+          "from_seq": "112",
+          "to_seq": "113",
+          "from_ns": "1642300183800",
+          "to_ns": "1642343802109",
+          "gap_ns": "43618309"
+        },
+        {
+          "ordinal": 113,
+          "from_packet_index": 112,
+          "to_packet_index": 113,
+          "from_seq": "113",
+          "to_seq": "114",
+          "from_ns": "1642343802109",
+          "to_ns": "1642411669064",
+          "gap_ns": "67866955"
+        },
+        {
+          "ordinal": 114,
+          "from_packet_index": 113,
+          "to_packet_index": 114,
+          "from_seq": "114",
+          "to_seq": "115",
+          "from_ns": "1642411669064",
+          "to_ns": "1642419845264",
+          "gap_ns": "8176200"
+        },
+        {
+          "ordinal": 115,
+          "from_packet_index": 114,
+          "to_packet_index": 115,
+          "from_seq": "115",
+          "to_seq": "116",
+          "from_ns": "1642419845264",
+          "to_ns": "1642458860013",
+          "gap_ns": "39014749"
+        },
+        {
+          "ordinal": 116,
+          "from_packet_index": 115,
+          "to_packet_index": 116,
+          "from_seq": "116",
+          "to_seq": "117",
+          "from_ns": "1642458860013",
+          "to_ns": "1642499127802",
+          "gap_ns": "40267789"
+        },
+        {
+          "ordinal": 117,
+          "from_packet_index": 116,
+          "to_packet_index": 117,
+          "from_seq": "117",
+          "to_seq": "118",
+          "from_ns": "1642499127802",
+          "to_ns": "1642539363555",
+          "gap_ns": "40235753"
+        },
+        {
+          "ordinal": 118,
+          "from_packet_index": 117,
+          "to_packet_index": 118,
+          "from_seq": "118",
+          "to_seq": "119",
+          "from_ns": "1642539363555",
+          "to_ns": "1642580401054",
+          "gap_ns": "41037499"
+        },
+        {
+          "ordinal": 119,
+          "from_packet_index": 118,
+          "to_packet_index": 119,
+          "from_seq": "119",
+          "to_seq": "120",
+          "from_ns": "1642580401054",
+          "to_ns": "1642618427561",
+          "gap_ns": "38026507"
+        },
+        {
+          "ordinal": 120,
+          "from_packet_index": 119,
+          "to_packet_index": 120,
+          "from_seq": "120",
+          "to_seq": "121",
+          "from_ns": "1642618427561",
+          "to_ns": "1642658613495",
+          "gap_ns": "40185934"
+        },
+        {
+          "ordinal": 121,
+          "from_packet_index": 120,
+          "to_packet_index": 121,
+          "from_seq": "121",
+          "to_seq": "122",
+          "from_ns": "1642658613495",
+          "to_ns": "1642699626135",
+          "gap_ns": "41012640"
+        },
+        {
+          "ordinal": 122,
+          "from_packet_index": 121,
+          "to_packet_index": 122,
+          "from_seq": "122",
+          "to_seq": "123",
+          "from_ns": "1642699626135",
+          "to_ns": "1642739334101",
+          "gap_ns": "39707966"
+        },
+        {
+          "ordinal": 123,
+          "from_packet_index": 122,
+          "to_packet_index": 123,
+          "from_seq": "123",
+          "to_seq": "124",
+          "from_ns": "1642739334101",
+          "to_ns": "1642779533842",
+          "gap_ns": "40199741"
+        },
+        {
+          "ordinal": 124,
+          "from_packet_index": 123,
+          "to_packet_index": 124,
+          "from_seq": "124",
+          "to_seq": "125",
+          "from_ns": "1642779533842",
+          "to_ns": "1642820024187",
+          "gap_ns": "40490345"
+        }
+      ]
+    }
+  },
+  "delta_reference_minus_subject_ms": {
+    "mean": 9.832849572580649,
+    "p95": 60.008227000000005,
+    "max": 95.173732
+  }
+}

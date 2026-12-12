@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#122328"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/telemetry.css"><link rel="stylesheet" href="/physiology.css">
+  <link rel="stylesheet" href="/blind-spot.css"><link rel="stylesheet" href="/reference-cine.css"><link rel="stylesheet" href="/section-qnx.css">
+  <script type="module" src="/reference-cine.js"></script>
+  <script type="module" src="/physiology.js"></script><title>Cardiac electrophysiology · ECG Replay Lab</title>
+</head>
+<body class="physiology">
+<a class="skip" href="#experiment">Skip to experiment</a>
+<header class="masthead"><div class="mast-inner">
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/simulation">Bench simulation</a><a href="/physiology" aria-current="page">Physiology</a><a href="/pump">Cardiac pump</a><a href="/recorder">Flight recorder</a><a href="/policy">Policy lab</a><a href="/runs">Saved runs</a></nav>
+</div></header>
+<main id="experiment">
+  <div class="lab-heading"><div><h1>Cardiac electrophysiology</h1><p>Follow electrical activation through a beat and measure its projection onto a lead.</p></div>
+    <div class="scene-switch" role="group" aria-label="Simulation"><button id="scene-heart" type="button" aria-pressed="true">Cardiac activation</button><button id="scene-field" type="button" aria-pressed="false">Electrode field</button></div></div>
+  <div class="workbench">
+    <div class="primary">
+      <section class="scene-pane" aria-labelledby="scene-title">
+        <div class="scene-head"><div><h2 id="scene-title">Cardiac activation</h2><span id="view-subtitle">Anatomical surface</span></div><div class="view-controls"><button id="inside-heart" type="button" aria-pressed="false" aria-controls="section-pane" title="Open a linked cross-section of the beating heart">Inside heart</button><button id="activation-map" aria-pressed="true" title="Show the modeled electrical front on the anatomical surface">Activation map</button><button id="cutaway" aria-pressed="false" title="Open the anterior chamber walls to reveal the valves and septum">Cutaway</button><button id="toggle-labels" aria-pressed="true">Labels</button><button id="reset-camera">Reset view</button></div></div>
+        <div class="section-tools" id="section-tools" hidden>
+          <div class="section-preset" role="group" aria-label="Section plane"><button type="button" id="section-long" aria-pressed="true">Four-chamber</button><button type="button" id="section-short" aria-pressed="false">Short-axis</button></div>
+          <div class="section-depth"><label for="section-depth">Plane offset</label><input id="section-depth" type="range" min="-100" max="100" step="1" value="0"><output id="section-depth-value" for="section-depth">Center</output><button type="button" id="section-center">Recenter</button></div>
+          <div class="section-actions"><button type="button" id="open-cine" aria-haspopup="dialog">Reference MRI</button><button type="button" id="export-section-image" title="Download the current cardiac section and ECG as a presentation PNG" disabled>Export image</button></div>
+        </div>
+        <div class="anatomy-views" id="anatomy-views">
+        <div class="viewport" id="viewport" role="img" aria-label="Interactive three-dimensional heart. Drag to rotate, scroll or pinch to zoom.">
+          <span id="locator-heading" class="locator-heading" hidden>3D locator</span>
+          <div id="scene-labels" aria-hidden="true"></div><div id="scene-message" role="status">Opening 3D model…</div>
+          <div class="viewport-legend" id="viewport-legend"></div><span class="orbit-tip">Drag to orbit · Scroll to zoom</span>
+        </div>
+          <div class="section-pane" id="section-pane" hidden>
+            <div class="section-plate-head"><h3>Anatomical section</h3><output id="section-clock">—</output></div>
+            <div class="section-drawing"><canvas id="section-canvas" role="img" aria-label="Anatomical section through the current modeled heartbeat"></canvas></div>
+            <div class="section-selection"><label for="section-structures">Highlight</label><select id="section-structures"><option value="">All structures</option></select><a id="open-stack" href="/stack">Slice stack &#8599;</a></div>
+          </div>
+        </div>
+      </section>
+      <section class="wave-pane" aria-labelledby="wave-title"><div class="wave-head"><div><h2 id="wave-title">Modeled ECG</h2><span id="trace-lead">Lead II</span></div><output id="sample-value">—</output></div>
+        <div class="wave-frame"><canvas id="ecg-trace" role="img" aria-label="Modeled ECG, with cursor aligned to the 3D scene"></canvas></div>
+        <div class="time-control"><label for="beat-time">Beat time</label><input type="range" id="beat-time" min="0" max="800" step="1" value="0"><output for="beat-time" id="beat-clock">0 ms</output></div>
+        <div class="transport"><button type="button" id="beat-play" aria-pressed="false">Play beat</button><button id="step-back" aria-label="Step back 10 milliseconds">−10 ms</button><button id="step-next" aria-label="Step forward 10 milliseconds">+10 ms</button><label for="beat-speed">Speed</label><select id="beat-speed"><option value=".25">¼× slow</option><option value=".5">½×</option><option value="1" selected>1× paced</option></select><span id="beat-length">—</span></div>
+      </section>
+    </div>
+    <aside class="inspector" aria-label="Experiment controls">
+      <div class="rail-section readout"><span class="caption">Current phase</span><h2 id="stage-name">Loading model</h2><p id="phase-detail"></p></div>
+      <section id="section-qnx" aria-label="Verify this section on QNX" hidden></section>
+      <div class="rail-section"><h2>Beat sequence</h2><div id="phase-times" class="phase-list" role="group" aria-label="Seek to a cardiac phase"></div></div>
+      <div class="rail-section settings"><h2>Model settings</h2><div class="setting-label"><label for="av-delay">AV delay</label><output for="av-delay" id="av-readout">—</output></div><input id="av-delay" type="range" min="60" max="220" step="5" value="120"><div class="bounds"><span id="av-min"></span><span id="av-max"></span></div>
+        <div class="setting-label"><label for="lead-select">ECG lead</label><select id="lead-select"><option value="II" selected>Lead II</option></select></div>
+        <div id="field-controls" hidden></div>
+      </div>
+      <section id="blind-spot" hidden></section>
+      <details class="model-notes"><summary>Model and anatomy sources</summary><p id="model-note">Electrical timing, wall motion and the ECG are educational idealizations. Lead I, II and III use approximate frontal directions on a simplified conductor. Signal amplitude is in arbitrary units.</p><div id="anatomy-source"></div><a href="/heart-credits" target="_blank" rel="noopener">Anatomy credits and license ↗</a></details>
+    </aside>
+  </div>
+  <p id="feedback" class="sr-only" role="status"></p>
+</main>
+</body></html>

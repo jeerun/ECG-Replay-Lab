@@ -1,0 +1,21 @@
+3D Reference Organ for Heart, Female v1.3 (June 2024)
+Kristen Browne and Heidi Schlehlein. Publisher: HuBMAP / Human Reference Atlas.
+Based on the Visible Human Dataset, National Library of Medicine.
+Digital object: https://doi.org/10.48539/HBM449.SHRV.225
+Metadata: https://apps.humanatlas.io/kg-explorer/ref-organ/heart-female/v1.3
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Source mesh: https://cdn.humanatlas.io/digital-objects/ref-organ/heart-female/v1.3/assets/3d-vh-f-heart.glb
+
+ECG Replay Lab converted the indexed glTF surfaces to JSON, centered and uniformly scaled the coordinates, rounded positions, grouped the surfaces by region, and added illustrative electrical activation and display materials. For the virtual echo phantom the lab sectioned these surfaces through the apex, mitral and aortic landmarks. Acoustic scatter, dynamic valve leaflets, chordae and trabecular detail are modeled additions. The original creators are credited for anatomy only. The electrical timing, dipole, phantom, rendering and waveforms are educational models created by this project.
+
+Co-registered vasculature: 3D Reference Organ for Blood Vasculature, Female v1.3 (June 2024)
+Kristen Browne and Heidi Schlehlein. Publisher: HuBMAP / Human Reference Atlas.
+Based on the Visible Human Dataset, National Library of Medicine.
+Digital object: https://doi.org/10.48539/HBM322.KKFC.394
+Metadata: https://apps.humanatlas.io/kg-explorer/ref-organ/blood-vasculature-female/v1.3
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Source mesh: https://cdn.humanatlas.io/digital-objects/ref-organ/blood-vasculature-female/v1.3/assets/3d-vh-f-blood-vasculature.glb
+
+ECG Replay Lab selected 29 co-registered vessel surfaces near the heart, including the coronary vessels, proximal caval segments, pulmonary vessels, and thoracic aorta. Coordinates share the heart conversion's translation, uniform scale and rounding. The application supplies its own vessel materials.

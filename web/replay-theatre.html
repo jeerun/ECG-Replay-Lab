@@ -1,0 +1,96 @@
+<section id="replay-theatre" tabindex="-1" aria-labelledby="theatre-title">
+  <header class="theatre-head">
+    <div><h1 id="theatre-title">Cerebral tracer replay</h1><p id="theatre-protocol"></p></div>
+    <nav class="theatre-actions" aria-label="Study tools">
+      <button type="button" id="tour-start" aria-controls="study-tour" hidden>Quick tour</button>
+      <a href="#job-summary">CI evidence <span aria-hidden="true">↓</span></a>
+      <a id="theatre-ask" href="#ask-replay" aria-controls="theatre-dock" aria-expanded="false">Ask this replay <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <section id="study-tour" aria-labelledby="tour-title" hidden>
+    <div class="tour-info" aria-live="polite" aria-atomic="true">
+      <div><span id="tour-count"></span><h2 id="tour-title"></h2></div>
+      <p id="tour-note"></p>
+    </div>
+    <div class="tour-tools">
+      <button type="button" id="tour-back">Back</button>
+      <button type="button" id="tour-next">Next</button>
+      <button type="button" id="tour-close" aria-label="End tour">×</button>
+    </div>
+  </section>
+  <div class="theatre-layout">
+  <div class="theatre-console">
+    <div class="theatre-gates" aria-label="Assertions at the current sample">
+      <div>Budget <output id="theatre-budget"></output></div>
+      <div>No worse <output id="theatre-no-worse"></output></div>
+      <span id="theatre-delta"></span>
+    </div>
+    <div class="theatre-tools">
+      <div class="theatre-view-group" role="group" aria-label="Anatomical view">
+        <button id="theatre-surface" type="button" aria-pressed="false">Surface</button>
+        <button id="theatre-section" type="button" aria-pressed="true">Coronal section</button>
+      </div>
+      <label class="theatre-depth-control" for="theatre-depth">Plane
+        <input id="theatre-depth" type="range" min="-45" max="50" step="1" value="15">
+        <output for="theatre-depth" id="theatre-depth-value">+15 mm</output>
+      </label>
+      <button id="theatre-reset" type="button">Reset camera</button>
+    </div>
+    <div class="theatre-pair">
+      <article class="theatre-study theatre-ref" aria-labelledby="theatre-previous-heading">
+        <header><h2 id="theatre-previous-heading">Previous input</h2><span id="theatre-previous-omission"></span></header>
+        <div class="theatre-viewport" id="theatre-previous" aria-label="Previous input, registered brain atlas"></div>
+        <div class="theatre-readout">
+          <div><span class="theatre-measure">Retained cerebral tracer</span><div class="theatre-value"><output id="theatre-previous-value"></output> <small>U</small></div></div>
+          <svg class="theatre-trend" id="theatre-previous-trend" viewBox="0 0 132 34" role="img" aria-label="Previous input, retained tracer over the required band, shared scale"><path></path><circle r="2.8"></circle></svg>
+          <a id="theatre-previous-source" href="#native-heading"></a>
+        </div>
+      </article>
+      <article class="theatre-study theatre-new" aria-labelledby="theatre-next-heading">
+        <header><h2 id="theatre-next-heading">New input</h2><span id="theatre-next-omission"></span></header>
+        <div class="theatre-viewport" id="theatre-next" aria-label="New input, registered brain atlas"></div>
+        <div class="theatre-readout">
+          <div><span class="theatre-measure">Retained cerebral tracer</span><div class="theatre-value"><output id="theatre-next-value"></output> <small>U</small></div></div>
+          <svg class="theatre-trend" id="theatre-next-trend" viewBox="0 0 132 34" role="img" aria-label="New input, retained tracer over the required band, shared scale"><path></path><circle r="2.8"></circle></svg>
+          <a id="theatre-next-source" href="#native-heading"></a>
+        </div>
+      </article>
+    </div>
+    <div class="theatre-transport">
+      <div class="theatre-clock"><label for="theatre-range">Sample clock</label><output id="theatre-time" for="theatre-range"></output></div>
+      <div class="theatre-stepper" role="group" aria-label="Replay transport">
+        <button type="button" id="theatre-back" aria-label="Previous sample" title="Previous sample">‹</button>
+        <button type="button" id="theatre-play" aria-pressed="false" title="Play at one sample per 200 ms">Play</button>
+        <button type="button" id="theatre-forward" aria-label="Next sample" title="Next sample">›</button>
+      </div>
+      <div class="theatre-scrub"><input type="range" id="theatre-range" aria-label="Replay time in milliseconds">
+        <div class="theatre-limits"><span id="theatre-start"></span><span id="theatre-rate"></span><span id="theatre-end"></span></div>
+      </div>
+      <button id="theatre-first" type="button">First failure</button>
+    </div>
+  </div>
+  <aside id="theatre-dock" aria-labelledby="ask-title" hidden>
+    <button id="theatre-dock-close" type="button" aria-label="Close replay questions" title="Close replay questions">×</button>
+    <section class="dock-gap" aria-label="Measured absolute gap">
+      <header><h3>Absolute airway gap</h3><output id="dock-time"></output></header>
+      <div class="dock-meter">
+        <span>Previous</span><div aria-hidden="true"><i id="dock-old-bar"></i></div><output id="dock-old"></output>
+        <span>New</span><div aria-hidden="true"><i id="dock-new-bar"></i></div><output id="dock-new"></output>
+      </div>
+      <footer><span>Budget <output id="dock-budget"></output></span><a href="#review-track">Inspect curve ↗</a></footer>
+    </section>
+    <section class="dock-brief" aria-label="Sample explanation">
+      <h3 id="brief-heading"></h3>
+      <p id="brief-summary"></p>
+      <button id="brief-jump" type="button"></button>
+      <a href="#native-heading">QNX rows <span aria-hidden="true">↓</span></a>
+    </section>
+  </aside>
+  </div>
+  <div class="theatre-probe" id="theatre-probe" hidden>
+    <span>Atlas probe</span><output id="theatre-probe-output" aria-live="polite" aria-atomic="true"></output>
+    <button type="button" id="theatre-clear-probe">Clear probe</button>
+  </div>
+  <footer class="theatre-foot"><div><span id="theatre-status" role="status">Loading registered anatomy…</span><span id="theatre-probe-help" hidden>Click tissue to identify · Enter probes the centre · Esc clears</span></div><a href="/brain-credits">Atlas · BodyParts3D</a></footer>
+</section>

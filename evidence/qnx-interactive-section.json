@@ -1,0 +1,554 @@
+{
+  "schema": "ecg-replay-lab/portable-section-example/v1",
+  "source": "Extracted Windows WebView2 application",
+  "backend": "QNX 8.0.0",
+  "view": "short-axis",
+  "depth": 17,
+  "time_ms": 349,
+  "av_delay_ms": 117,
+  "comparison": "Live guest \u00b7 contours agree",
+  "comparison_details": "Max perimeter difference 1.26e-6 model units \u00b7 max segment count difference 0.",
+  "receipt": {
+    "backend": "qnx",
+    "caller_pid": 10633255,
+    "worker_pid": 10637352,
+    "mode": "live",
+    "input_sha256": "ec195cea27a01bfa10b8b1b62cf60c16e7ee5d56bf678fdca9b9dfb26f084f95",
+    "guest_elf_sha256": "17cae8452e0e41c48faed284a12e7db707a1342a7f5b2e358b238bf533faf8fc",
+    "vertices": 90971,
+    "triangles": 178914,
+    "segments": 1200,
+    "worker_compute_ns": "2437811",
+    "roundtrip_ns": "6124101",
+    "parts": [
+      {
+        "id": 0,
+        "name": "interventricular septum",
+        "segments": 257,
+        "perimeter": 1.486317,
+        "bounds": [
+          -0.327674,
+          -0.313055,
+          0.001898,
+          0.267384
+        ],
+        "send_ns": "44087573359334",
+        "recv_ns": "44087573395679",
+        "done_ns": "44087574050043",
+        "return_ns": "44087574235452"
+      },
+      {
+        "id": 1,
+        "name": "left cardiac atrium",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087578729717",
+        "recv_ns": "44087578756461",
+        "done_ns": "44087578781851",
+        "return_ns": "44087578858686"
+      },
+      {
+        "id": 2,
+        "name": "heart left ventricle",
+        "segments": 254,
+        "perimeter": 4.051509,
+        "bounds": [
+          -0.280898,
+          -0.388965,
+          0.495552,
+          0.430115
+        ],
+        "send_ns": "44087590812344",
+        "recv_ns": "44087590838334",
+        "done_ns": "44087591347851",
+        "return_ns": "44087591363944"
+      },
+      {
+        "id": 3,
+        "name": "right cardiac atrium",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087603824410",
+        "recv_ns": "44087603851181",
+        "done_ns": "44087603877036",
+        "return_ns": "44087603903876"
+      },
+      {
+        "id": 4,
+        "name": "heart right ventricle",
+        "segments": 329,
+        "perimeter": 3.372048,
+        "bounds": [
+          -0.505608,
+          -0.387388,
+          -0.079843,
+          0.381678
+        ],
+        "send_ns": "44087622508259",
+        "recv_ns": "44087622686647",
+        "done_ns": "44087623366688",
+        "return_ns": "44087623389609"
+      },
+      {
+        "id": 5,
+        "name": "Anterior papillary muscle of left ventricle",
+        "segments": 7,
+        "perimeter": 0.062509,
+        "bounds": [
+          -0.421568,
+          0.023681,
+          -0.376721,
+          0.065392
+        ],
+        "send_ns": "44087623483114",
+        "recv_ns": "44087623486654",
+        "done_ns": "44087623491883",
+        "return_ns": "44087623497847"
+      },
+      {
+        "id": 6,
+        "name": "Anterolateral head of lateral papillary muscle of left ventricle",
+        "segments": 89,
+        "perimeter": 0.574602,
+        "bounds": [
+          0.091602,
+          -0.060471,
+          0.241288,
+          0.160679
+        ],
+        "send_ns": "44087625839518",
+        "recv_ns": "44087625849564",
+        "done_ns": "44087625881720",
+        "return_ns": "44087625927504"
+      },
+      {
+        "id": 7,
+        "name": "Septal papillary muscle of right ventricle",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087626092292",
+        "recv_ns": "44087626095972",
+        "done_ns": "44087626098126",
+        "return_ns": "44087626113158"
+      },
+      {
+        "id": 8,
+        "name": "Posterior papillary muscle of right ventricle",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087626131926",
+        "recv_ns": "44087626133885",
+        "done_ns": "44087626134464",
+        "return_ns": "44087626139995"
+      },
+      {
+        "id": 9,
+        "name": "Posteromedial head of posterior papillary muscle of left ventricle",
+        "segments": 80,
+        "perimeter": 0.518901,
+        "bounds": [
+          -0.056452,
+          -0.16251,
+          0.086942,
+          0.02376
+        ],
+        "send_ns": "44087628069156",
+        "recv_ns": "44087628075643",
+        "done_ns": "44087628099081",
+        "return_ns": "44087628109384"
+      },
+      {
+        "id": 10,
+        "name": "aortic valve",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087632607337",
+        "recv_ns": "44087632622858",
+        "done_ns": "44087632636192",
+        "return_ns": "44087632652407"
+      },
+      {
+        "id": 11,
+        "name": "pulmonary valve",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087634769029",
+        "recv_ns": "44087634778842",
+        "done_ns": "44087634786850",
+        "return_ns": "44087634796796"
+      },
+      {
+        "id": 12,
+        "name": "mitral valve",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087637106562",
+        "recv_ns": "44087637116362",
+        "done_ns": "44087637124278",
+        "return_ns": "44087637279738"
+      },
+      {
+        "id": 13,
+        "name": "tricuspid valve",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087651305410",
+        "recv_ns": "44087651336527",
+        "done_ns": "44087651368113",
+        "return_ns": "44087651458803"
+      },
+      {
+        "id": 14,
+        "name": "pulmonary vein L sup",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087655643001",
+        "recv_ns": "44087655661510",
+        "done_ns": "44087655674466",
+        "return_ns": "44087655687425"
+      },
+      {
+        "id": 15,
+        "name": "pulmonary vein R inf",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087657950225",
+        "recv_ns": "44087657959133",
+        "done_ns": "44087657965550",
+        "return_ns": "44087658015667"
+      },
+      {
+        "id": 16,
+        "name": "pulmonary vein R sup",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087661078153",
+        "recv_ns": "44087661090734",
+        "done_ns": "44087661100113",
+        "return_ns": "44087661190131"
+      },
+      {
+        "id": 17,
+        "name": "pulmonary vein L inf",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087663925991",
+        "recv_ns": "44087663937180",
+        "done_ns": "44087663946640",
+        "return_ns": "44087663950170"
+      },
+      {
+        "id": 18,
+        "name": "coronary sinus",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087672501324",
+        "recv_ns": "44087672523863",
+        "done_ns": "44087672542845",
+        "return_ns": "44087672555213"
+      },
+      {
+        "id": 19,
+        "name": "great cardiac vein",
+        "segments": 48,
+        "perimeter": 0.066034,
+        "bounds": [
+          -0.134018,
+          0.405068,
+          -0.115246,
+          0.428629
+        ],
+        "send_ns": "44087681005180",
+        "recv_ns": "44087681026687",
+        "done_ns": "44087681060781",
+        "return_ns": "44087681545770"
+      },
+      {
+        "id": 20,
+        "name": "middle cardiac vein",
+        "segments": 32,
+        "perimeter": 0.034401,
+        "bounds": [
+          -0.052874,
+          -0.389339,
+          -0.043412,
+          -0.377096
+        ],
+        "send_ns": "44087685705876",
+        "recv_ns": "44087685719965",
+        "done_ns": "44087685778160",
+        "return_ns": "44087685802923"
+      },
+      {
+        "id": 21,
+        "name": "oblique vein of left atrium",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087685892612",
+        "recv_ns": "44087685896105",
+        "done_ns": "44087685900016",
+        "return_ns": "44087685911359"
+      },
+      {
+        "id": 22,
+        "name": "left marginal vein",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087689927149",
+        "recv_ns": "44087689941220",
+        "done_ns": "44087689952886",
+        "return_ns": "44087689974919"
+      },
+      {
+        "id": 23,
+        "name": "posterior vein of left ventricle",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087694604389",
+        "recv_ns": "44087694618105",
+        "done_ns": "44087694630814",
+        "return_ns": "44087694638583"
+      },
+      {
+        "id": 24,
+        "name": "anterior cardiac vein",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087702346977",
+        "recv_ns": "44087702493798",
+        "done_ns": "44087702505917",
+        "return_ns": "44087702517384"
+      },
+      {
+        "id": 25,
+        "name": "small cardiac vein",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087710075835",
+        "recv_ns": "44087710609196",
+        "done_ns": "44087710626240",
+        "return_ns": "44087710692099"
+      },
+      {
+        "id": 26,
+        "name": "superior vena cava",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087715639296",
+        "recv_ns": "44087715651583",
+        "done_ns": "44087715662155",
+        "return_ns": "44087715839600"
+      },
+      {
+        "id": 27,
+        "name": "inferior vena cava a",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087719612431",
+        "recv_ns": "44087719625891",
+        "done_ns": "44087719637773",
+        "return_ns": "44087719649011"
+      },
+      {
+        "id": 28,
+        "name": "left anterior descending artery",
+        "segments": 36,
+        "perimeter": 0.089139,
+        "bounds": [
+          -0.159702,
+          0.38502,
+          -0.133915,
+          0.417127
+        ],
+        "send_ns": "44087722594621",
+        "recv_ns": "44087722607020",
+        "done_ns": "44087722627772",
+        "return_ns": "44087722631303"
+      },
+      {
+        "id": 29,
+        "name": "left circumflex artery",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087725960545",
+        "recv_ns": "44087725969417",
+        "done_ns": "44087725976407",
+        "return_ns": "44087725990248"
+      },
+      {
+        "id": 30,
+        "name": "diagonal branch of left anterior descending artery",
+        "segments": 32,
+        "perimeter": 0.098674,
+        "bounds": [
+          0.299598,
+          0.344804,
+          0.331835,
+          0.376901
+        ],
+        "send_ns": "44087726428308",
+        "recv_ns": "44087726434808",
+        "done_ns": "44087726448780",
+        "return_ns": "44087726458763"
+      },
+      {
+        "id": 31,
+        "name": "left coronary artery",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087726552024",
+        "recv_ns": "44087726554354",
+        "done_ns": "44087726556170",
+        "return_ns": "44087726563956"
+      },
+      {
+        "id": 32,
+        "name": "left marginal branch",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087728423658",
+        "recv_ns": "44087728429075",
+        "done_ns": "44087728433624",
+        "return_ns": "44087728471355"
+      },
+      {
+        "id": 33,
+        "name": "left posterior descending branch of circumflex branch of left coronary artery",
+        "segments": 36,
+        "perimeter": 0.064672,
+        "bounds": [
+          -0.071329,
+          -0.392979,
+          -0.051963,
+          -0.371481
+        ],
+        "send_ns": "44087731627196",
+        "recv_ns": "44087731641486",
+        "done_ns": "44087731661022",
+        "return_ns": "44087731665494"
+      },
+      {
+        "id": 34,
+        "name": "posterior left ventricular branch",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087733671715",
+        "recv_ns": "44087733680962",
+        "done_ns": "44087733688038",
+        "return_ns": "44087733700033"
+      },
+      {
+        "id": 35,
+        "name": "right coronary artery",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087741405453",
+        "recv_ns": "44087741428583",
+        "done_ns": "44087741445676",
+        "return_ns": "44087741515669"
+      },
+      {
+        "id": 36,
+        "name": "right marginal artery",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087743202509",
+        "recv_ns": "44087743212548",
+        "done_ns": "44087743220305",
+        "return_ns": "44087743230509"
+      },
+      {
+        "id": 37,
+        "name": "pulmonary artery L",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087747421538",
+        "recv_ns": "44087747435754",
+        "done_ns": "44087747446730",
+        "return_ns": "44087747523843"
+      },
+      {
+        "id": 38,
+        "name": "pulmonary trunk",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087751013264",
+        "recv_ns": "44087751029117",
+        "done_ns": "44087751039270",
+        "return_ns": "44087751257573"
+      },
+      {
+        "id": 39,
+        "name": "pulmonary artery R",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087757739500",
+        "recv_ns": "44087757755259",
+        "done_ns": "44087757767272",
+        "return_ns": "44087757791549"
+      },
+      {
+        "id": 40,
+        "name": "aortic arch",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087773824486",
+        "recv_ns": "44087773899580",
+        "done_ns": "44087773919958",
+        "return_ns": "44087773939307"
+      },
+      {
+        "id": 41,
+        "name": "ascending aorta",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087789066537",
+        "recv_ns": "44087789089131",
+        "done_ns": "44087789106218",
+        "return_ns": "44087789116727"
+      },
+      {
+        "id": 42,
+        "name": "descending aorta a",
+        "segments": 0,
+        "perimeter": 0.0,
+        "bounds": null,
+        "send_ns": "44087805481414",
+        "recv_ns": "44087805506929",
+        "done_ns": "44087805525639",
+        "return_ns": "44087805529934"
+      }
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102127"><title>Frame budget · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/rule-sweep.css">
+  <link rel="stylesheet" href="/frame-budget.css"><link rel="stylesheet" href="/receiver-anatomy.css">
+  <script type="module" src="/frame-budget.js"></script>
+</head>
+<body>
+<a class="skip" href="#fb-grid">Skip to paint cost sweep</a>
+<header class="mast"><div class="mast-inner"><div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24">ECG Replay Lab</a><span class="product">Simulation studio</span></div>
+<nav aria-label="Workstations"><!--policy-trial--><a href="/">← Dashboard</a><a href="/paint-queue">Renderer queue ↗</a></nav></div></header>
+<main id="frame-budget" data-ready="false">
+  <header class="fb-title"><div><h1>Frame budget</h1><p>Find the paint times that preserve the aortic closing interval on a recorded QNX receiver clock.</p></div>
+    <div class="fb-origin"><span id="fb-origin" role="status">Opening acquisition…</span><button type="button" id="fb-live" disabled>Capture &amp; audit on QNX</button></div>
+  </header>
+  <p id="fb-message" role="status" hidden></p>
+  <div id="fb-request" hidden><h2>Open the linked acquisition</h2><p id="fb-request-digest"></p>
+    <div><button id="fb-request-open" type="button">Open matching study</button><button id="fb-use-archive" type="button">Use archived study</button></div></div>
+  <section class="fb-tools" aria-label="Sweep controls">
+    <label>Receiver <select id="fb-run" disabled><option value="reference">Reference</option><option value="stall">Receiver stall</option></select></label>
+    <label>Queue <select id="fb-policy" disabled><option value="latest">Keep latest</option><option value="fifo">FIFO</option></select></label>
+    <label>Beat <select id="fb-beat" disabled></select></label>
+    <form id="fb-range"><label>From <input id="fb-min" type="number" min="250" max="40000" step="250" value="16000" required disabled></label>
+      <label>To <input id="fb-max" type="number" min="250" max="40000" step="250" value="22000" required disabled></label><span>µs</span>
+      <button id="fb-apply" disabled>Apply</button><button type="button" id="fb-full" disabled>Full range</button></form>
+    <a href="#fb-anatomy">Paired anatomy ↓</a>
+  </section>
+  <div class="fb-work">
+    <section class="fb-panel fb-map" aria-labelledby="fb-map-title">
+      <header class="fb-bar"><div><h2 id="fb-map-title">Paint cost sweep</h2><p>Tagged frame disposition · 250 µs increments</p></div><output id="fb-tally">—</output></header>
+      <div class="fb-key" aria-label="Outcome key"><span data-kind="visible">Visible in beat</span><span data-kind="replaced">Replaced</span><span data-kind="late">After beat</span><span data-kind="missing">Missing tag</span><span data-kind="no-gap">No native interval</span></div>
+      <canvas id="fb-grid" height="226" tabindex="0" role="slider" aria-label="Select adjacent paint costs" aria-valuemin="250" aria-valuemax="39750" aria-valuenow="18750" aria-describedby="fb-grid-help"></canvas>
+      <p class="sr-only" id="fb-grid-help">Left and right arrows select adjacent paint costs. Home and End select the edges of the current window.</p>
+      <div class="fb-overview"><span>Full sweep</span><div><canvas id="fb-overview" height="20" role="img" aria-label="Outcome bands across all 160 costs with selected window outlined"></canvas><p><span>0.25 ms</span><span>40 ms</span></p></div></div>
+      <div class="fb-switch"><div><button type="button" id="fb-previous" disabled aria-label="Previous coverage change">← Previous change</button><button type="button" id="fb-next" disabled aria-label="Next coverage change">Next change →</button></div><output id="fb-flips">—</output></div>
+      <details class="fb-band-list"><summary>Cost bands in this window</summary><table><thead><tr><th scope="col">Paint time</th><th scope="col">Costs</th><th scope="col">Closing interval</th></tr></thead><tbody id="fb-bands"></tbody></table></details>
+    </section>
+    <section class="fb-panel" id="fb-compare" aria-labelledby="fb-compare-title">
+      <header class="fb-bar"><div><h2 id="fb-compare-title">Adjacent paint costs</h2><p id="fb-context">Tag 30 · paired projection</p></div></header>
+      <div id="fb-pair"></div><p id="fb-gap" class="fb-footnote"></p>
+    </section>
+  </div>
+  <section class="fb-panel fb-cursor" aria-labelledby="fb-cursor-title">
+    <div><h2 id="fb-cursor-title">Shared replay cursor</h2><p id="fb-frame-stamps">—</p></div>
+    <div class="fb-playbar"><button type="button" id="fb-play" disabled aria-pressed="false">▶ Play</button><input id="fb-time" type="range" min="0" max="840" step="any" value="0" disabled aria-label="Replay cursor in milliseconds"><output id="fb-ms" for="fb-time">—</output></div>
+    <button type="button" id="fb-witness" disabled>Jump to valve difference</button>
+  </section>
+  <section id="fb-anatomy" aria-label="Paired anatomical replay"></section>
+  <!--beat-scan-->
+  <!--pressure-residual-->
+  <!--queue-microscope-->
+  <!--receipt-race-->
+  <section class="fb-panel fb-evidence" aria-labelledby="fb-proof-title">
+    <div><h2 id="fb-proof-title">QNX evidence</h2><p id="fb-proof">Verifying receiver clock and target audit…</p>
+      <details id="fb-receipts"><summary>Acquisition digests</summary><dl id="fb-digests"></dl></details></div>
+    <div class="fb-files"><button id="fb-save" type="button" disabled>Save study JSON</button><button id="fb-csv" type="button" disabled>Export window CSV</button>
+      <button id="fb-open" type="button" disabled>Open study</button><button id="fb-audit-file" type="button" disabled>Audit a saved clock</button>
+      <input type="file" accept=".json,application/json" id="fb-file" hidden><input type="file" accept=".json,application/json" id="fb-clock-file" hidden></div>
+  </section>
+</main>
+</body></html>

@@ -1,0 +1,11 @@
+.doppler-probe .pump-flow-key{display:none}
+.doppler-probe .pump-render-type{bottom:9px;left:10px;max-width:48%;font-size:9px}
+.dp-probe-angle,.dp-probe-key,.dp-probe-error{position:absolute;z-index:2;pointer-events:none}
+.dp-probe-angle{left:11px;top:11px;border:1px solid #719798;border-radius:3px;background:#122a2edc;color:#e0f3ec;padding:3px 6px;font:600 13px/1.25 Consolas,monospace}
+.dp-probe-key{right:10px;bottom:8px;display:flex;gap:9px;color:#d2e5de;font:10px/1.3 "Segoe UI",sans-serif;text-shadow:0 1px 3px #102225}
+.dp-probe-key span{display:flex;align-items:center;gap:4px}
+.dp-probe-key i{display:block;width:15px;height:0;border-top:2px solid #ffd79a}
+.dp-probe-key i[data-kind=beam]{border-color:#8fe4ef;border-top-style:dashed}
+.dp-probe-error{inset:0;display:grid;place-items:center;background:#12282bf2;color:#d4e4dd;padding:14px;text-align:center;font-size:12px}
+.dp-probe-error[hidden]{display:none}
+@media(max-width:500px){.dp-probe-angle{left:8px;top:8px}.dp-probe-key{font-size:9px;gap:7px;right:7px}}

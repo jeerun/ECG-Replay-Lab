@@ -1,0 +1,27 @@
+Registered brain and cerebral arteries
+
+BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
+License: https://creativecommons.org/licenses/by/4.0/
+Official attribution and terms: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Dataset and methods: https://doi.org/10.1093/nar/gkn613
+Archive download catalogue: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html
+
+Anatomy source: BodyParts3D v4.0 IS-A tree, OBJ archive (99% polygon reduction).
+https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip
+SHA-256 ac7d9ab0b3d75b4c75445f0f39e3782f309bbb321d2191f449773107ae504793
+
+FMA concept → element mapping:
+https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_element_parts.txt
+SHA-256 a3de74423f943b0d724ae8f59b3a817f87c423a544f8db98113b1980817cbeaf
+
+ECG Replay Lab selected cortical regions from both hemispheres, the cerebellum, the brainstem and intracranial arteries including major arterial inflows. We trimmed the arteries below the displayed brainstem, reduced triangles, computed vertex shading, and applied the same centering, unit conversion and axis rotation to every mesh. Each source element and its anatomical identifier is included in brain-anatomy.json. The screen scale uses the geometry's millimetre coordinate system.
+
+The 3D display uses original atlas surfaces, project-defined materials and a translucent hemisphere for the arterial reveal. Arterial brightness follows aggregate simulated arterial inflow. The atlas provides spatial context; flow is calculated for a single lumped cerebral vascular bed. The Canvas2D fallback projects the same anatomy, omits the near hemisphere for the reveal and uses fixed arterial brightness.
+
+The coupled circulation view also draws the registered torso and skull bones, aortic arch and extracranial arterial fragments from this same BodyParts3D archive. Two tapered illustrative junctions span the missing cervical interval between its common and internal carotid artery fragments. The separate Human Reference Atlas heart is scaled in millimetres and placed by the aortic valve landmark. That alignment and the joining segments are illustrative. Deep brain surfaces and ventricular spaces come from 17 additional named elements in the same BodyParts3D coordinate system; the exported section store preserves their source FMA and element IDs. The displayed cut follows the selected anatomical plane in millimetres.
+
+To regenerate the coupled study's body and brain interior assets after downloading the inputs below, run python tools/prepare_circulation.py and python tools/prepare_brain_interior.py.
+
+Rebuild from the project checkout with Python 3.11+ and NumPy. Download the two pinned files above into build/ and run:
+python tools/prepare_brain.py build/isa_BP3D_4.0_obj_99.zip build/isa_element_parts.txt
+

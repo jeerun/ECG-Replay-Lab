@@ -1,0 +1,13 @@
+#blind-repeat[hidden],#blind-pair-table[hidden]{display:none}
+.blind-repeat{margin-block:14px;padding:16px 18px;border:1px solid #c2ceca;background:#f7f9f6;color:#193737;border-radius:4px}
+.br-head,.br-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.br-head{flex-wrap:wrap;gap:14px}.br-head h3{font:600 16px/1.25 "Segoe UI",system-ui,sans-serif;margin:0}
+.br-head p,#blind-pair-status{font-size:13px;line-height:1.45;margin:4px 0 0;color:#405957}
+.br-actions{flex-wrap:wrap;justify-content:flex-start}.br-actions button{padding:7px 11px;cursor:pointer;color:#224e49;border:1px solid #a9bbb7;border-radius:3px;background:#fff;font:600 13px "Segoe UI",system-ui,sans-serif}
+#blind-run-pair:enabled{background:#195c58;border-color:#195c58;color:white}.br-actions button:disabled{opacity:.54;cursor:default}
+#blind-pair-status{margin-top:12px}.blind-repeat[data-status="matched"] #blind-pair-status{color:#16614c}.blind-repeat[data-status="error"] #blind-pair-status{color:#883c25}
+#blind-pair-table{margin-top:9px;border-collapse:collapse;width:100%;font:13px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#blind-pair-table td,#blind-pair-table th{text-align:left;border-bottom:1px solid #cfdbd7;padding:5px 6px}
+@media(max-width:500px){.blind-repeat{padding:12px}#blind-pair-table{font-size:11px}#blind-pair-table th,#blind-pair-table td{padding:4px 2px}}
+
+#blind-inspect-pulses[hidden]{display:none}

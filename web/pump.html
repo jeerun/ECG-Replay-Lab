@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><meta name="theme-color" content="#101d22">
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/pump.css">
+  <link rel="stylesheet" href="/pump-heart.css"><link rel="stylesheet" href="/pump-proof.css">
+  <script type="module" src="/pump.js"></script><script type="module" src="/pump-report.js"></script>
+  <title>Left-heart hemodynamics · ECG Replay Lab</title>
+</head>
+<body>
+<a class="skip" href="#study">Skip to study</a>
+<header class="mast"><div class="wrap mast-inner"><a class="brand" href="/"><img src="/app-icon.png" width="26" height="26" alt="">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/physiology?scene=heart&amp;view=section">Inside heart</a><a href="/pump" aria-current="page">Pump study</a><a href="/loadstep">Afterload challenge</a><a href="/valves">Valve timing</a><a href="/doppler">Virtual Doppler</a><a href="/freshness">Pressure replay</a></nav>
+</div></header>
+<main class="wrap" id="study">
+  <header class="study-head"><div><h1>Left-heart hemodynamics</h1><p>Compare ventricular filling and ejection under a change in systemic resistance.</p></div>
+    <div class="head-right"><span id="source-mode" class="source" role="status">Opening target records…</span><button type="button" id="pump-report" disabled>Export study</button></div>
+  </header>
+  <section class="settings panel" aria-labelledby="r-heading"><div class="setting-name"><h2 id="r-heading">Systemic resistance</h2><span>Relative to reference</span></div>
+    <div class="presets" aria-label="Open recorded QNX run" role="group"><button type="button" data-resistance="75" disabled>Lower <b>75%</b></button><button type="button" data-resistance="100" disabled>Reference <b>100%</b></button><button type="button" data-resistance="145" disabled>Higher <b>145%</b></button></div>
+    <div class="native-setting"><div class="res-editor"><label for="pump-resistance">Target setting</label><div><input type="range" id="pump-resistance" min="70" max="160" step="1" value="100" disabled><output for="pump-resistance" id="set-value">100%</output></div></div><button type="button" id="run-pump" class="primary" disabled>Run on QNX</button></div>
+    <p id="load-message" role="status">Loading recorded QNX beats…</p>
+  </section>
+
+  <div class="work-grid">
+    <section class="anatomy panel" aria-labelledby="anatomy-title"><header class="panel-head"><h2 id="anatomy-title">Left-heart flow</h2><div class="tools"><div class="seg" role="group" aria-label="Anatomy view"><button id="cut-view" type="button" aria-pressed="true">Cutaway</button><button id="surface-view" type="button" aria-pressed="false">Surface</button></div><button id="reset-camera" type="button" aria-label="Reset anatomical camera" title="Reset view">↺</button></div></header>
+      <div class="heart-wrap"><div id="pump-heart" aria-label="Anatomical flow model"></div><div class="phase-chip"><span id="phase-dot"></span><strong id="phase-label">Loading beat…</strong></div></div>
+      <div class="valves"><div><i class="valve-dot" id="mitral-dot"></i><span>Mitral</span><strong id="mitral-state">—</strong></div><div><i class="valve-dot" id="aortic-dot"></i><span>Aortic</span><strong id="aortic-state">—</strong></div><div class="flow-reading"><span id="flow-title">Forward flow</span><strong id="flow-read">—</strong><small>mL/s</small></div></div>
+    </section>
+    <section class="signals panel" aria-labelledby="signals-title"><header class="panel-head"><h2 id="signals-title">Pressure waveforms</h2><span class="unit">mmHg</span></header>
+      <div class="wave-legend"><span class="lv">LV <b id="read-lv">—</b></span><span class="ao">Aorta <b id="read-ao">—</b></span><span class="la">LA <b id="read-la">—</b></span></div>
+      <div class="trace-frame"><canvas id="pressure-trace" tabindex="0" role="slider" aria-label="Seek in pressure waveforms, milliseconds" aria-valuemin="0" aria-valuemax="840" aria-valuenow="0"></canvas></div>
+      <div class="signal-bottom"><section class="pv-area" aria-labelledby="loop-title"><header><h2 id="loop-title">Pressure–volume loop</h2><label><input type="checkbox" id="compare-loop" checked> Reference</label></header>
+        <div class="pv-frame"><canvas id="pv-loop" tabindex="0" role="slider" aria-label="Seek to a point on the active pressure–volume loop" aria-valuemin="0" aria-valuemax="840" aria-valuenow="0"></canvas></div><p class="loop-work"><span>LV stroke work</span> <b id="stroke-work">—</b> J/beat</p></section>
+        <div class="readings"><dl><div><dt>LV volume</dt><dd><b id="read-vol">—</b> <small>mL</small></dd></div><div><dt>Mitral inflow</dt><dd><b id="read-mi">—</b> <small>mL/s</small></dd></div><div><dt>Aortic outflow</dt><dd><b id="read-out">—</b> <small>mL/s</small></dd></div></dl></div></div>
+    </section>
+    <section class="timeline panel" aria-label="Beat playback"><div class="transport"><button type="button" id="pump-play" disabled>Play beat</button><button type="button" id="step-back" aria-label="Step back one sample" disabled>‹</button><button type="button" id="step-forward" aria-label="Step forward one sample" disabled>›</button>
+      <label class="clock" for="beat-cursor"><b id="time-read">—</b><span> / <span id="period-read">840</span> ms</span></label>
+      <input type="range" id="beat-cursor" min="0" max="840" step="0.25" value="0" aria-label="Beat time in milliseconds" disabled>
+      <select id="speed" aria-label="Playback speed"><option value=".25" selected>¼ speed</option><option value=".5">½ speed</option><option value="1">1× speed</option></select></div>
+      <div class="event-list" aria-label="Jump to valve event"><span>Valve events</span><div id="events"></div><div id="pump-sounds"></div></div>
+      <div id="alignment" hidden><output id="event-offset" aria-live="polite"></output><button type="button" id="release-event">Release event</button></div>
+    </section>
+    <section class="summary panel" aria-labelledby="summary-title"><header class="panel-head"><h2 id="summary-title">Beat comparison</h2><span class="unit" id="compare-label">Reference 100%</span></header>
+      <table><thead><tr><th scope="col">Measurement</th><th scope="col">Reference</th><th scope="col" id="active-column">Selected</th><th scope="col">Change</th></tr></thead><tbody id="metrics"></tbody></table>
+    </section>
+    <section class="proof panel" aria-labelledby="proof-title"><header class="panel-head"><h2 id="proof-title">QNX execution</h2><button type="button" id="pump-json" disabled>Save receipt</button></header>
+      <div class="proof-in"><div class="ipc" aria-label="Native message path"><div><span>Caller process</span><b id="caller">—</b></div><em aria-hidden="true">⇄</em><div><span>Solver process</span><b id="worker">—</b></div><div class="ipc-cost"><span>Solver compute</span><b id="compute">—</b></div></div>
+      <p id="ipc-detail">Waiting for a target receipt.</p><div id="pump-repeat"></div></div>
+    </section>
+  </div>
+  <footer><span>Teaching model · fixed-rate left-heart circulation</span><a href="/heart-credits">Reference anatomy credits ↗</a></footer>
+</main></body></html>

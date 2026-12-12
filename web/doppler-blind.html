@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14272b"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/doppler.css"><link rel="stylesheet" href="/doppler-blind.css">
+  <link rel="stylesheet" href="/doppler-blind-repeat.css">
+  <script type="module" src="/doppler-blind-repeat.js"></script><script type="module" src="/doppler-blind.js"></script>
+  <title>Blind comparison · ECG Replay Lab</title>
+</head>
+<body>
+  <a class="dp-skip" href="#blind-study">Skip to comparison</a>
+  <header class="dp-mast"><div class="dp-wrap">
+    <a class="dp-brand" href="/"><img src="/app-icon.png" alt="" width="25" height="25">ECG Replay Lab</a>
+    <nav aria-label="Application"><a href="/">Dashboard</a><a href="/doppler">Virtual Doppler</a><a href="/doppler/blind" aria-current="page">Blind comparison</a><a href="/doppler/pulses">Pulse microscope</a></nav>
+  </div></header>
+  <main class="dp-wrap" id="blind-study" data-phase="loading">
+    <header class="dp-title"><div><h1>Blind comparison</h1><p>Read two outflow spectra from the same modeled beat. Decide which acquisition setting changed.</p></div>
+      <div id="blind-progress" hidden><span id="blind-round" aria-live="polite"></span><progress id="blind-progress-bar" value="0" max="4" aria-label="Completed comparisons"></progress></div>
+    </header>
+    <div id="blind-notice" role="status"><span id="blind-notice-text">Opening recorded QNX acquisitions…</span><button type="button" id="blind-retry" hidden>Retry</button></div>
+    <div id="blind-reader" hidden>
+      <div class="blind-scopes">
+        <section class="dp-panel dp-scope" aria-labelledby="blind-heading-a">
+          <header class="blind-scope-head"><h2 id="blind-heading-a">Acquisition <b>A</b></h2><span>PW Doppler</span></header>
+          <canvas id="blind-canvas-a" tabindex="0" role="slider" aria-label="Acquisition A spectrum cursor" aria-valuemin="0" aria-valuemax="840" aria-valuenow="298"></canvas>
+          <dl class="blind-readings"><div><dt>Measured velocity</dt><dd id="blind-velocity-a"></dd></div><div><dt>Measured shift</dt><dd id="blind-shift-a"></dd></div></dl>
+        </section>
+        <section class="dp-panel dp-scope" aria-labelledby="blind-heading-b">
+          <header class="blind-scope-head"><h2 id="blind-heading-b">Acquisition <b>B</b></h2><span>PW Doppler</span></header>
+          <canvas id="blind-canvas-b" tabindex="0" role="slider" aria-label="Acquisition B spectrum cursor" aria-valuemin="0" aria-valuemax="840" aria-valuenow="298"></canvas>
+          <dl class="blind-readings"><div><dt>Measured velocity</dt><dd id="blind-velocity-b"></dd></div><div><dt>Measured shift</dt><dd id="blind-shift-b"></dd></div></dl>
+        </section>
+      </div>
+      <div class="blind-transport">
+        <label for="blind-scrub">Linked cursor <output id="blind-time" for="blind-scrub"></output></label>
+        <input id="blind-scrub" type="range" min="0" max="840" step="1" value="298">
+        <button type="button" id="blind-play" aria-pressed="false">Play ¼×</button>
+        <button id="blind-ejection" type="button">Ejection midpoint</button>
+      </div>
+      <p class="blind-scale-note">Each vertical axis shows its own velocity range in m/s. Brightness is relative to the strongest spectral signal in that acquisition.</p>
+      <form id="blind-form" class="dp-panel">
+        <fieldset id="blind-choices"><legend>Which setting changed?</legend>
+          <div class="blind-options">
+            <label><input type="radio" name="blind-answer" value="angle">Beam angle only</label>
+            <label><input type="radio" name="blind-answer" value="rate">Pulse rate only</label>
+            <label><input type="radio" name="blind-answer" value="both">Angle and pulse rate</label>
+            <label><input type="radio" name="blind-answer" value="repeat">Same settings</label>
+          </div>
+        </fieldset>
+        <button type="submit" id="blind-lock" class="dp-primary" disabled>Lock answer &amp; reveal</button>
+      </form>
+      <section id="blind-reveal" class="dp-panel" aria-labelledby="blind-verdict" hidden>
+        <header class="blind-result-head"><div><p id="blind-outcome"></p><h2 id="blind-verdict" tabindex="-1"></h2></div>
+          <button type="button" id="blind-next" class="dp-primary">Next comparison</button></header>
+        <p id="blind-explanation"></p>
+        <table id="blind-evidence"><caption>Recorded QNX evidence</caption><thead><tr><th scope="col">Measurement</th><th scope="col">Acquisition A</th><th scope="col">Acquisition B</th></tr></thead><tbody></tbody></table>
+        <div id="blind-provenance"><p id="blind-source-result"></p><p id="blind-iq-result"></p>
+          <details><summary>Receipt fingerprints</summary><dl id="blind-hashes"></dl></details>
+        </div>
+      </section>
+      <section id="blind-repeat" hidden></section>
+    </div>
+    <section id="blind-summary" class="dp-panel" aria-labelledby="blind-summary-title" hidden>
+      <header class="blind-result-head"><div><p>Completed reading session</p><h2 id="blind-summary-title" tabindex="-1">Session results</h2></div><button type="button" class="dp-primary" id="blind-restart">Start a new session</button></header>
+      <p id="blind-score"></p>
+      <table id="blind-results"><thead><tr><th scope="col">Round</th><th scope="col">Your answer</th><th scope="col">Recorded change</th><th scope="col">Result</th></tr></thead><tbody></tbody></table>
+    </section>
+    <footer class="dp-foot">Simulated left ventricular outflow · recordings acquired on QNX 8</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0c151a" />
+    <link rel="icon" href="/app-icon.png" />
+    <link rel="stylesheet" href="/echo.css" />
+    <script type="module" src="/echo-app.js"></script>
+    <title>Virtual echocardiography · ECG Replay Lab</title>
+  </head>
+  <body>
+    <a class="echo-skip" href="#echo-play">Skip to cine controls</a>
+    <header class="echo-mast">
+      <div>
+        <a class="echo-brand" href="/"
+          ><img alt="" width="25" height="25" src="/app-icon.png" /> ECG Replay Lab</a
+        ><i></i><span>Simulation studio</span>
+      </div>
+      <nav aria-label="Workstations">
+        <a href="/lungs">Lung mechanics</a><a id="echo-studio" href="/studio">Heart–brain studio</a
+        ><a href="/">← Dashboard</a>
+      </nav>
+    </header>
+    <main id="echo-app" data-ready="false">
+      <header class="echo-heading">
+        <div>
+          <h1>Virtual echocardiography</h1>
+          <p>Apical long-axis phantom <span>·</span> Synthetic ultrasound</p>
+        </div>
+        <div class="echo-study">
+          <label
+            >Afterload<select id="echo-load" aria-label="Resistance protocol">
+              <option value="75">75% resistance</option>
+              <option value="145">145% resistance</option>
+            </select></label
+          >
+          <label>Beat<select id="echo-beat" aria-label="Cardiac beat"></select></label>
+          <button id="echo-capture" class="echo-primary" type="button" disabled>Run on QNX</button>
+        </div>
+      </header>
+      <div class="echo-acquisition-strip">
+        <strong id="echo-origin" hidden></strong><span id="echo-identity" hidden></span
+        ><span id="echo-status" role="status" aria-live="polite">Opening QNX acquisition…</span>
+      </div>
+      <section class="echo-console" aria-label="Ultrasound cine workstation">
+        <div class="echo-images">
+          <section class="echo-bpane" aria-label="B-mode imaging viewport">
+            <header class="echo-panel-head">
+              <div>
+                <span class="echo-index">B</span>
+                <h2>B-mode cine</h2>
+              </div>
+              <div class="echo-scan-controls">
+                <button id="echo-color" type="button" aria-pressed="true"><i></i>Color flow</button>
+              </div>
+            </header>
+            <div class="echo-scan" id="echo-scan">
+              <div class="echo-image-corner">
+                <span>APICAL LAX</span><span id="echo-image-mode">B + COLOR</span>
+              </div>
+              <canvas
+                id="echo-bmode"
+                role="img"
+                aria-label="Synthetic apical long-axis ultrasound; click inside the scan sector to set the M-mode beam"
+              ></canvas>
+              <div
+                class="echo-flow-scale"
+                id="echo-flow-scale"
+                aria-label="Synthetic color flow direction"
+              >
+                <span>Toward</span><i></i><span>Away</span>
+              </div>
+              <span class="echo-phase" id="echo-phase">—</span
+              ><output id="echo-image-stamp">— ms</output>
+            </div>
+            <div class="echo-beam-row">
+              <label for="echo-angle">M-mode beam</label
+              ><input type="range" min="-44" max="44" value="0" step="1" id="echo-angle" /><output
+                id="echo-angle-value"
+                for="echo-angle"
+                >—°</output
+              >
+            </div>
+          </section>
+          <div class="echo-strips">
+            <section class="echo-mpane">
+              <header class="echo-panel-head">
+                <div>
+                  <span class="echo-index echo-index-m">M</span>
+                  <h2>Beam motion</h2>
+                </div>
+                <span class="echo-pane-meta" id="echo-m-angle">—°</span>
+              </header>
+              <div class="echo-mframe">
+                <span class="echo-axis-caption">Depth <i>mm</i></span
+                ><canvas
+                  id="echo-mmode"
+                  tabindex="0"
+                  role="slider"
+                  aria-label="M-mode time cursor in milliseconds"
+                  aria-valuemin="0"
+                  aria-valuemax="840"
+                  aria-valuenow="0"
+                ></canvas>
+              </div>
+            </section>
+            <section class="echo-fpane">
+              <header class="echo-panel-head">
+                <div>
+                  <span class="echo-index echo-index-q">Q</span>
+                  <h2>Valve flow</h2>
+                </div>
+                <div class="echo-legend">
+                  <span class="aortic">Aortic</span><span class="mitral">Mitral</span>
+                </div>
+              </header>
+              <div class="echo-fframe">
+                <span class="echo-axis-caption">Flow <i>mL/s</i></span
+                ><canvas
+                  id="echo-flow"
+                  tabindex="0"
+                  role="slider"
+                  aria-label="Native cardiac flow time cursor in milliseconds"
+                  aria-valuemin="0"
+                  aria-valuemax="840"
+                  aria-valuenow="0"
+                ></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="echo-data">
+          <div><span>LV volume</span><output id="echo-volume">—</output><small>mL</small></div>
+          <div><span>Aortic outflow</span><output id="echo-aortic">—</output><small>mL/s</small></div>
+          <div><span>Mitral inflow</span><output id="echo-mitral">—</output><small>mL/s</small></div>
+          <div class="echo-sample-cell">
+            <span>Native sample</span><output id="echo-sample">—</output>
+          </div>
+        </div>
+        <div class="echo-transport">
+          <button id="echo-play" type="button" aria-pressed="false">
+            <i class="play-icon"></i><span>Play cine</span></button
+          ><select id="echo-speed" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1">1×</option>
+          </select>
+          <input
+            id="echo-seek"
+            type="range"
+            min="0"
+            max="210"
+            value="0"
+            step="1"
+            aria-label="Native sample in selected beat"
+          /><output id="echo-time" for="echo-seek">— ms</output>
+        </div>
+        <div class="echo-actions">
+          <div>
+            <span>Go to</span><button id="echo-aortic-open" type="button">Aortic opening</button
+            ><button id="echo-peak-outflow" type="button">Peak ejection</button
+            ><button id="echo-mitral-filling" type="button">Peak filling</button>
+          </div>
+          <button id="echo-cine" type="button">Export DICOM cine</button>
+        </div>
+      </section>
+      <details id="echo-proof">
+        <summary><span>QNX acquisition</span><span id="echo-proof-label">Native evidence</span></summary>
+        <dl id="echo-evidence"></dl>
+        <div class="echo-proof-actions">
+          <button type="button" id="echo-open">Open study…</button
+          ><input id="echo-file" hidden type="file" accept=".json,application/json" /><button
+            type="button"
+            id="echo-save"
+          >
+            Save study
+          </button>
+        </div>
+        <p>
+          QNX computes the sampled pressures, volumes, valve states and flow. The host synthesizes the
+          ultrasound phantom and directional color overlay from those samples. <a href="/heart-credits">HuBMAP anatomy credits</a>.
+        </p>
+      </details>
+    </main>
+  </body>
+</html>

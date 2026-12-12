@@ -1,0 +1,15 @@
+#studio-receipts>div{position:relative}
+#studio-receipts .inspect-call{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;color:transparent;border-radius:2px}
+#studio-receipts .inspect-call:hover{background:#84bdac0d;box-shadow:inset 2px 0 #80c0ad}
+#studio-receipts .inspect-call:focus-visible{outline-offset:1px}
+#studio-receipts [data-selected=true] strong::before{content:"";display:inline-block;width:5px;height:5px;margin:0 5px 2px 0;border-radius:50%;background:#91d6bc}
+.studio-trace{width:min(475px,calc(100vw - 28px));max-height:90vh;overflow:auto;margin:auto;padding:0;color:#e5eeea;background:#15262d;border:1px solid #607c7e;border-radius:6px;box-shadow:0 16px 70px #000a}
+.studio-trace::backdrop{background:#051115a3}
+.studio-trace header,.studio-trace footer{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;background:#1d3136}
+.studio-trace header{border-bottom:1px solid #3b5054}.studio-trace header p,.studio-trace caption{font-size:11px;color:#b2c4c0}.studio-trace h2{font-size:19px;margin-top:2px}
+.studio-trace .trace-identity{padding:13px 18px 6px;font:12px/1.5 Consolas,monospace}
+.studio-trace .trace-bar{margin:6px 18px 12px;height:10px;display:flex;background:#0b191d}.trace-bar i[data-stage="1"]{background:#e9c47f}.trace-bar i[data-stage="2"]{background:#70d3be}.trace-bar i[data-stage="3"]{background:#a5b6df}
+.studio-trace table{width:calc(100% - 36px);margin:0 18px 16px;border-collapse:collapse;font:12px/1.5 Consolas,monospace}.studio-trace caption{text-align:left;padding-bottom:4px}.studio-trace th,.studio-trace td{text-align:right;padding:5px 0;border-bottom:1px solid #354a4d}.studio-trace th{font-size:10px;font-weight:500;color:#a9bab7}.studio-trace :is(th,td):first-child{text-align:left}
+.studio-trace tr[data-stage="1"] td:first-child{color:#e9c47f}.studio-trace tr[data-stage="2"] td:first-child{color:#70d3be}.studio-trace tr[data-stage="3"] td:first-child{color:#a5b6df}
+.studio-trace footer{padding-block:9px}.studio-trace footer a{color:#b8e2cd;font-size:12px}
+#studio .trace-frame canvas{touch-action:none}

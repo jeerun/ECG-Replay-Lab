@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#172730">
+  <title>ECG Replay Lab · Telemetry console</title>
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/telemetry.css">
+  <script defer src="/telemetry.js"></script><script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workbench">Skip to workbench</a>
+  <header class="masthead">
+    <div class="mast-inner">
+      <a class="brand" href="#workbench"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+      <nav aria-label="Application">
+        <a href="#workbench" aria-current="page">Dashboard</a><a href="/simulation">Simulation</a><a href="#evidence">Event review</a><a href="/recorder">Flight recorder</a><!--policy-nav--><a href="#author">Test author</a><a href="/runs">Saved runs</a>
+      </nav>
+      <span class="system" id="backend"><i></i><span>Connecting</span></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="station" id="station"><div class="station-body">
+    <section id="workbench" aria-labelledby="workbench-title">
+      <div class="heading">
+        <div class="desk-title"><h1 id="workbench-title">Telemetry console</h1><span>Synthetic ECG</span></div>
+        <div class="session-info"><span id="session-id">Session —</span><strong id="session-time">00:00.0</strong></div>
+        <!--bmeg-imaging-->
+        <a href="/studio" class="rounds-shortcut studio-shortcut">Simulation studio <span aria-hidden="true">↗</span></a>
+        <a href="/circulation#circulation-diff" class="rounds-shortcut">Regression inspector <span aria-hidden="true">↗</span></a>
+        <a href="/rounds" class="rounds-shortcut">Bench rounds <span aria-hidden="true">↗</span></a>
+        <button class="button dark" id="preset-run"><span aria-hidden="true">▶</span> Run full preset</button>
+      </div>
+      <div class="source-bar">
+        <span class="source-label">Source controls</span>
+        <div class="control-group" role="group" aria-label="Manual source controls">
+          <button id="live" data-control="live" title="Live (L)" disabled><i class="dot-icon" aria-hidden="true"></i>Live</button>
+          <button id="replay" data-control="replay" title="Replay last 3 seconds (R)" disabled><span aria-hidden="true">↺</span> Replay last 3 s</button>
+          <button id="disconnect" data-control="disconnect" title="Disconnect (D)" disabled><span class="pause-icon" aria-hidden="true">Ⅱ</span> Disconnect</button>
+        </div>
+        <span id="source-hint" class="source-hint" aria-live="polite"></span>
+        <button class="reset" data-control="reset" title="Reset run" disabled>Reset</button>
+      </div>
+      <div id="bench-error" class="notice" role="alert" hidden></div>
+      <div class="channels">
+        <article class="scope" aria-labelledby="basic-title">
+          <div class="scope-head"><h2 id="basic-title">Basic display</h2><span id="basic-state" class="scope-state" data-tone="neutral">WAITING</span></div>
+          <div class="readout"><strong id="basic-bpm">--</strong><div><span>SIMULATED BPM</span><small id="basic-valid">Awaiting first packet</small></div></div>
+          <div class="plot"><canvas id="basic-wave" aria-label="ECG input trace on the basic display"></canvas></div>
+          <div class="scope-foot"><span><i></i> Synthetic ECG</span><span>4 s window · 250 Hz</span></div>
+        </article>
+        <article class="scope" aria-labelledby="monitor-title">
+          <div class="scope-head"><h2 id="monitor-title">Freshness monitor</h2><span id="monitor-state" class="scope-state" data-tone="neutral" role="status">WAITING</span></div>
+          <div class="readout"><strong id="monitor-bpm">--</strong><div><span>SIMULATED BPM</span><small id="monitor-valid">Awaiting first packet</small></div></div>
+          <div class="plot"><canvas id="monitor-wave" aria-label="Same ECG input trace on the freshness monitor"></canvas></div>
+          <div class="scope-foot"><span><i></i> Synthetic ECG</span><span>4 s window · 250 Hz</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="transport-review" aria-labelledby="transport-title">
+      <div class="trace-review"><button id="freeze" class="text-button" aria-pressed="false">Freeze traces</button>
+        <span id="caliper-readout" aria-live="polite">Freeze the traces to place two time calipers.</span><button id="clear-calipers" hidden>Clear calipers</button></div>
+      <div class="strip-title"><h2 id="transport-title">Trend recorder</h2><span>Last 8 seconds</span></div>
+      <div class="transport-grid">
+        <article class="trend-card"><div class="trend-heading"><span>Delivery interval</span><strong id="cadence-now">--</strong></div>
+          <canvas id="cadence-chart" aria-label="Interarrival time in milliseconds across the last eight seconds"></canvas><small>Nominal interval 40 ms · actual arrivals</small></article>
+        <article class="trend-card aged"><div class="trend-heading"><span>Age since first delivery</span><strong id="age-now">--</strong></div>
+          <canvas id="age-chart" aria-label="Time since each acquisition was originally delivered"></canvas><small>Original delivery to current delivery · same acquisition ID</small></article>
+        <article class="trend-card rr"><div class="trend-heading"><span>Synthetic R–R interval</span><strong id="rr-now">--</strong></div>
+          <canvas id="rr-chart" aria-label="Intervals between accepted synthetic waveform landmarks"></canvas><small>250 Hz source clock · fresh acquisitions only</small></article>
+      </div>
+      <div class="desk-status"><span>Amplitude, peak-to-peak <b id="amp-now">--</b></span><span>Window 250 samples</span><span>250 samples/s</span></div>
+    </section>
+    </div><aside class="station-rail" aria-label="Run observations">
+      <a class="preview-panel" href="/simulation" aria-label="Open full 3D simulation"><div><strong>Bench camera</strong><span>Open Simulation ↗</span></div><iframe title="Live miniature of the current test bench" id="bench-preview" src="/simulation?embed=1" tabindex="-1"></iframe></a>
+      <a class="circulation-shortcut" href="/circulation"><video id="circulation-preview" poster="/circulation-preview.webp" preload="none" muted loop playsinline aria-hidden="true"><source src="/circulation-preview.mp4" type="video/mp4"></video><span><strong>Heart–brain simulation</strong><small>Recorded QNX preview</small></span><b aria-hidden="true">↗</b></a>
+      <!--replay-studio-->
+      <nav class="qnx-timing-nav" aria-label="QNX timing tools">
+        <a class="qnx-timing-shortcut" href="/circulation#qnx-timeline"><span class="ipc-mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>QNX IPC timing</strong></a>
+        <a class="qnx-compare-shortcut" href="/circulation#qnx-compare">Compare runs</a>
+        <a class="qnx-compare-shortcut" href="/circulation#qnx-profile">Timing profile <span aria-hidden="true">↗</span></a>
+        <!--receiver-clock--><!--renderer-queue--><!--frame-budget--><!--frame-lineage--><!--paired-ci-->
+      </nav>
+      <!--physiology-shortcuts-->
+      <div class="rail-title"><h2>Event journal</h2><a href="#evidence">Review ↗</a></div>
+      <ol class="event-journal" id="journal"></ol>
+      <div class="rail-title"><h2>Acquisition record</h2></div><dl class="live-record">
+        <div><dt>Delivered sequence</dt><dd id="rail-seq">--</dd></div>
+        <div><dt>High-water mark</dt><dd id="rail-high">--</dd></div>
+        <div><dt>First delivery</dt><dd id="rail-original">--</dd></div>
+        <div><dt>Current delivery</dt><dd id="rail-arrival">--</dd></div>
+      </dl>
+      <details class="receiver" id="native-details" open><summary>Receiver diagnostics <span id="receiver-summary">Waiting for receiver</span></summary>
+        <div class="diag-values"><div><small>Monitor process</small><strong id="diag-pid">--</strong></div><div><small>Packet messages</small><strong id="diag-packets">--</strong></div>
+        <div><small id="diag-timer-name">Timer events</small><strong id="diag-ticks">--</strong></div><div><small>Longest timer interval</small><strong id="diag-gap">--</strong></div></div>
+        <p id="diag-path"></p><span class="diag-policy" id="diag-config"></span>
+      </details>
+      <a class="rail-export" href="/api/evidence" download="ecg-evidence.json">Export run evidence ↓</a>
+    </aside></div>
+
+    <section id="evidence" aria-labelledby="evidence-title">
+      <div class="section-title"><h2 id="evidence-title">Run evidence</h2><div class="evidence-actions"><a class="text-button" href="/recorder?current=1">Inspect snapshot</a><a class="text-button" href="/recorder?view=compare">Compare QNX runs</a><a class="text-button" href="/regression-case">Open regression case</a><!--refresh-station--><!--receiver-clock--><!--renderer-queue--><!--frame-budget--><!--beat-scan--><!--pressure-residual--><!--policy-trial--><!--policy-window--><a class="text-button" href="/runs">Save to library</a><a class="text-button" href="/api/evidence" download="ecg-evidence.json">Export JSON <span aria-hidden="true">↓</span></a></div></div>
+      <div class="evidence-grid">
+        <article class="paper">
+          <div class="paper-head"><h3>Packet inspector</h3><select id="inspect-mode" aria-label="Packet selection"><option value="auto">Auto-select replay</option><option value="latest">Latest delivery</option></select></div>
+          <p id="proof-copy" class="explainer">Awaiting a source packet.</p>
+          <dl class="record">
+            <div><dt>Acquisition sequence</dt><dd id="inspect-seq">--</dd></div>
+            <div><dt>First live delivery</dt><dd id="inspect-original">--</dd></div>
+            <div><dt>Selected delivery</dt><dd id="inspect-delivery">--</dd></div>
+            <div><dt>High-water mark before delivery</dt><dd id="inspect-mark">--</dd></div>
+          </dl>
+          <details class="payload"><summary>Sample payload <span>10 values</span></summary><code id="samples">Awaiting packet</code></details>
+        </article>
+        <article class="paper">
+          <div class="paper-head"><h3>Transition timeline</h3><span id="verdict" class="outcome">Manual</span></div>
+          <p id="timeline-caption" class="explainer">Transition times are relative to the start of this run.</p>
+          <div class="timeline-wrap"><table><caption class="sr-only">Independently expected and observed monitor transitions, in order</caption><thead><tr><th>Expected</th><th>Observed</th><th>Observed at</th></tr></thead><tbody id="timeline"></tbody></table></div>
+        </article>
+      </div>
+      <div class="measurements">
+        <div><span>Replay detection</span><strong id="metric-replay">--</strong><small id="replay-caption">From first replay arrival</small></div>
+        <div><span>Signal loss</span><strong id="metric-loss">--</strong><small id="timeout">From last packet arrival</small></div>
+        <div><span>Recovery</span><strong id="metric-recovery">--</strong><small id="recovery-caption">From first fresh return</small></div>
+      </div>
+    </section>
+
+    <section id="author" aria-labelledby="author-title">
+      <div class="section-title"><h2 id="author-title">Test author</h2><div class="author-actions"><button id="load-preset" class="text-button">Load preset</button><label class="text-button file-label">Import plan<input id="import-plan" type="file" accept=".json,application/json"></label></div></div>
+      <div class="author-grid">
+        <div class="paper">
+          <div class="paper-head"><h3><label for="scenario">Describe a scenario</label></h3></div>
+          <p class="explainer">Write in English or Thai. Preview the stages before running them.</p>
+          <textarea id="scenario" rows="4" maxlength="2000">Run normally for five seconds. Replay the last three seconds twice, disconnect for two seconds, then recover for four seconds.</textarea>
+          <button class="button outline" id="generate">Generate plan</button>
+          <p id="author-status" class="feedback" role="status"></p>
+        </div>
+        <div class="paper">
+          <div class="paper-head"><h3>Plan preview</h3><span class="origin" id="plan-origin">Preset</span></div>
+          <ol id="plan-preview" class="plan-list"></ol>
+          <details id="editor" class="json-editor"><summary>Edit structured plan</summary>
+            <label class="sr-only" for="plan-json">Scenario JSON</label><textarea id="plan-json" rows="9" spellcheck="false"></textarea>
+            <button class="text-button" id="apply-plan">Validate edits</button>
+          </details>
+          <div class="plan-actions"><button class="button dark" id="run-plan"><span aria-hidden="true">▶</span> Run plan</button><button class="text-button" id="save-plan">Save JSON <span aria-hidden="true">↓</span></button></div>
+        </div>
+      </div>
+    </section>
+    <footer>Synthetic signals · Biomedical software test instrument</footer>
+  </main>
+</body>
+</html>

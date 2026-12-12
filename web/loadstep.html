@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142d2e"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/pump-heart.css"><link rel="stylesheet" href="/loadstep-scene.css"><link rel="stylesheet" href="/loadstep.css">
+  <script type="module" src="/loadstep.js"></script><title>Afterload challenge · ECG Replay Lab</title>
+</head>
+<body>
+<a class="ls-skip" href="#ls-app">Skip to study</a>
+<header class="ls-mast"><div class="ls-width"><a class="ls-brand" href="/"><img src="/app-icon.png" width="26" height="26" alt="">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/pump">Pump study</a><a href="/loadstep" aria-current="page">Afterload challenge</a><a href="/valves">Valve timing</a><a href="/brain">Heart to brain</a><a href="/circulation">Coupled simulation</a></nav>
+</div></header>
+<main class="ls-width" id="ls-app" data-ready="false">
+  <header class="ls-title"><div><h1>Afterload challenge</h1><p>Follow the left ventricle through a five-beat change in systemic resistance.</p></div>
+    <button id="ls-full" type="button" hidden>Full screen</button></header>
+  <section class="ls-settings" aria-label="Experiment acquisition">
+    <fieldset><legend>Systemic resistance during challenge</legend><div class="ls-presets"><button id="ls-setting-75" type="button" aria-pressed="false" disabled>Lower · 75%</button><button id="ls-setting-145" type="button" aria-pressed="true" disabled>Higher · 145%</button></div></fieldset>
+    <div class="ls-origin"><b id="ls-source">Opening QNX recordings…</b><span id="ls-status" role="status" aria-live="polite"></span></div>
+    <button id="ls-run" class="ls-primary" type="button" disabled>Run on QNX</button>
+  </section>
+  <div id="ls-workspace" hidden>
+    <div class="ls-board">
+      <div class="ls-vitals">
+        <div class="ls-timecell"><span id="ls-phase">Baseline</span><b id="ls-beat">Beat 01 / 13</b></div>
+        <div><span>Resistance</span><strong id="ls-rval">—</strong></div>
+        <div><span>LV pressure</span><strong id="ls-lvp">—</strong></div>
+        <div><span>LV volume</span><strong id="ls-lvv">—</strong></div>
+        <div><span>Ejected this beat</span><strong id="ls-ejected">—</strong></div>
+      </div>
+      <div class="ls-sim">
+        <section class="ls-well ls-left" aria-labelledby="ls-heart-heading">
+          <header><h2 id="ls-heart-heading">Left ventricular cutaway</h2><div class="ls-heart-heading-tools"><span>Reference anatomy</span>
+            <button id="ls-focus" type="button" aria-pressed="false" aria-controls="ls-loop-panel">Enlarge heart</button></div></header>
+          <div id="ls-anatomy"></div>
+          <div class="ls-tracer-tools"><button type="button" id="ls-tracer" aria-pressed="false" aria-describedby="ls-tracer-note">Inject tracer</button>
+            <div><span>Tracer remaining</span><b id="ls-tracer-reading">—</b></div><small id="ls-tracer-note">Single-pass, well-mixed tracer<br> Computed from QNX flow</small></div>
+        </section>
+        <section id="ls-loop-panel" class="ls-well ls-right" aria-labelledby="ls-loop-heading">
+          <header><h2 id="ls-loop-heading">Pressure–volume loop</h2><span id="ls-loop-time">0 ms</span></header>
+          <div class="ls-loopbox"><canvas id="ls-loop" aria-label="Left ventricular pressure versus volume for the baseline and selected beat" role="img"></canvas>
+            <div class="ls-loop-key"><span class="ls-key-current"></span>Selected beat <span class="ls-key-base"></span>Baseline</div></div>
+          <div class="ls-loop-footer"><span id="ls-valve-phase">—</span><b id="ls-flow">—</b></div>
+        </section>
+      </div>
+      <div class="ls-transport">
+        <button id="ls-play" type="button" aria-pressed="false" disabled>Play run</button><label class="ls-clock" for="ls-seek"><b id="ls-clock">0.000</b> / <span id="ls-duration">10.920</span> s</label>
+        <input type="range" id="ls-seek" min="0" max="10920" step="0.25" value="0" aria-label="Experiment time in milliseconds" disabled>
+        <select id="ls-speed" aria-label="Playback speed"><option value="0.25">¼ speed</option><option value="0.5">½ speed</option><option value="1" selected>1× speed</option><option value="2">2× speed</option></select>
+      </div>
+      <section class="ls-trend" aria-labelledby="ls-trend-heading">
+        <header><div><h2 id="ls-trend-heading">Ejected volume per beat</h2><span>Integrated aortic outflow · mL</span></div><b id="ls-delta">—</b></header>
+        <canvas id="ls-trend" tabindex="0" role="slider" aria-label="Select a beat on the ejected volume trend" aria-valuemin="1" aria-valuemax="13" aria-valuenow="1"></canvas>
+        <div class="ls-jumps" role="group" aria-label="Jump to phase"><button id="ls-jump-baseline" type="button">Last baseline</button><button id="ls-jump-step" type="button">First challenge</button><button id="ls-jump-final" type="button">Last challenge</button><button id="ls-jump-release" type="button">First recovery</button></div>
+      </section>
+    </div>
+    <section class="ls-proof" aria-labelledby="ls-proof-heading"><header><div><h2 id="ls-proof-heading">QNX execution</h2><p>One IPC request carries the circulation state through all 13 beats.</p></div><button id="ls-save" type="button">Save run</button></header>
+      <dl class="ls-proof-grid"><div><dt>Caller → worker PID</dt><dd id="ls-worker">—</dd></div><div><dt>IPC round trip</dt><dd id="ls-ipc">—</dd></div><div><dt>Worker compute</dt><dd id="ls-compute">—</dd></div><div><dt>Warm-up</dt><dd id="ls-warmup">—</dd></div></dl>
+      <details id="ls-proof"><summary>Guest clocks and fingerprints</summary><dl class="ls-receipt"><dt>Guest send / reply (ns)</dt><dd id="ls-clocks">—</dd><dt>Waveform SHA-256</dt><dd id="ls-hash">—</dd><dt>Executable SHA-256</dt><dd id="ls-elf">—</dd></dl></details>
+    </section>
+    <footer class="ls-foot">Synthetic left-heart model · QNX engineering study</footer>
+  </div>
+</main>
+</body></html>

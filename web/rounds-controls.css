@@ -1,0 +1,7 @@
+#rounds-controls{border:1px solid #b9c9c4;background:#fafbf7;color:#183333;border-radius:4px;padding:10px 13px;margin:8px 0 12px}
+.rc-row,.rc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}.rc-row{justify-content:space-between;gap:8px 14px}
+.rc-source{min-width:0;flex:1 1 195px}.rc-source b,.rc-source span{display:block;overflow-wrap:anywhere}.rc-source b{font:600 13px/1.3 "Segoe UI",system-ui,sans-serif}.rc-source span{margin-top:3px;color:#466360;font:12px/1.4 "Segoe UI",system-ui,sans-serif}
+#rounds-controls[data-status=error] #rounds-status{color:#913d21}
+.rc-actions button{padding:6px 10px;border:1px solid #9fb7ae;background:#f6f9f5;color:#20423e;border-radius:3px;font:600 12px/1.4 "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.rc-actions button:disabled{opacity:.5;cursor:default}#rounds-run:enabled{background:#195953;color:#fff;border-color:#195953}#rounds-tour[aria-pressed=true]{background:#dce9e2}
+@media(max-width:640px){.rc-row{display:grid}.rc-actions{gap:5px}.rc-actions button{padding:6px 8px}}

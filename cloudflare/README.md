@@ -1,0 +1,54 @@
+# ECG Replay Lab on Cloudflare
+
+The judge site hosts two **recorded** QNX studies. Both include a paired 3D atlas, a timeline, a four-step Quick tour, native measurement rows and downloadable evidence. It needs no connection to the developer's computer. Live QNX acquisition, the full Dashboard and importing other cases are available in the desktop app.
+
+## Reviewing a run
+
+The demo, report text and replies in all AI modes use English only.
+
+1. Open **Quick tour**. At 5,840 ms the new gap is within budget but larger than the previous gap. Go to 6,160 ms and inspect the four QNX rows.
+2. **Local AI** starts on the device. Ask “Why did this sample fail?” or “Which sample had the worst regression?” within the six supported topics. Save the offline report if you need to leave the network.
+3. **My API key** is optional. Use it only if you trust the site operator. A submitted question sends your own OpenAI API key through the operator's Worker to OpenAI, along with the question, the recorded measurements and up to four previous exchanges. Usage is billed to your key. The app keeps the entered key in page memory. Clear it or switch modes to clear both the key and API conversation. Prefer a separate limited key.
+4. **Demo AI** lets anyone visiting the site use the operator’s OpenAI credits while enabled. It never switches to **My API key** automatically.
+
+## Local preview
+
+Extract the Cloudflare ZIP. In the directory containing `wrangler.jsonc`, use Node.js with Wrangler 4.
+
+    npx wrangler@4.173.1 dev --local
+
+Open the local address Wrangler prints. A preview still calls OpenAI if you explicitly submit a valid personal key. Use Local AI for an offline demonstration.
+
+## Publish the site
+
+Review the static QNX examples and their redistribution licenses first. Choose a unique Worker name in the config if necessary. To publish, deploy from the project folder to your own Cloudflare account.
+
+    npx wrangler@4.173.1 login
+    npx wrangler@4.173.1 deploy
+
+Users open the resulting HTTPS URL. Local AI and My API key work without any operator secret. The Worker accepts only two verified studies. It fixes the provider, model, request size and output schema and checks any returned citations against the study clock. Model answers may still be incorrect. Read the linked QNX evidence to verify them.
+
+## Enable the public demo
+
+The app sets no question cap or expiry. Public use can continue until you disable the demo, the key expires or is revoked, credits run out, or the provider enforces a limit. Use a dedicated OpenAI key and monitor usage. In the Cloudflare dashboard, select Workers & Pages → ecg-replay-judges → Settings → Variables and Secrets → Add. Choose Secret, name it OPENAI_API_KEY, enter the key and deploy. Alternatively, use the hidden Wrangler prompt in the project folder.
+
+    npx wrangler@4.173.1 secret put OPENAI_API_KEY
+
+Reload the normal website and select Demo AI. A ready status confirms that a secret is configured. Only submitting a question tests whether OpenAI accepts it. Keep keys out of source control, links, analytics, chat and deployment archives.
+
+## End the event
+
+Delete OPENAI_API_KEY from the Worker settings and deploy that change, or run the following command in the project folder.
+
+    npx wrangler@4.173.1 secret delete OPENAI_API_KEY
+
+Revoke the dedicated event key in OpenAI as well. New Demo AI requests will be unavailable. The site, offline evidence, Local AI and My API key remain usable. A request already submitted to OpenAI can still complete.
+
+## Rebuild from the source checkout
+
+    py -3 tools/build_judge_worker.py
+    node --test cloudflare/policy.test.mjs
+
+The build reuses the desktop evidence and API schema. It emits a self-contained Worker project in build/judge-site and a ZIP with an explicit file list. Only public/ is served as static assets. Keep that directory free of secrets.
+
+[Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/) · [Static assets](https://developers.cloudflare.com/workers/static-assets/binding/) · [OpenAI key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)

@@ -1,0 +1,19 @@
+/build/
+/__pycache__/
+**/__pycache__/
+*.pyc
+.env
+
+# Local Worker state and environment overrides
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env.*
+
+# Local development dependencies and private keys
+node_modules/
+.venv/
+*.pem
+*.key
+id_ed25519*
+id_rsa*

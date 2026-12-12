@@ -1,0 +1,78 @@
+{
+  "schema": "ecg-caliper-live/v1",
+  "depth": 12,
+  "surface": "interventricular septum",
+  "points": [
+    [
+      -0.39156586137933863,
+      0.009427846478245978
+    ],
+    [
+      -0.017537232059404172,
+      -0.0033088201659780547
+    ]
+  ],
+  "browser": [
+    {
+      "status": "ok",
+      "distanceMm": 29.38331005909391,
+      "coveredMm": 22.714989352386922,
+      "intervals": [
+        [
+          0.05530931559818542,
+          0.8283668542724849
+        ]
+      ],
+      "crossings": [
+        0.05530931559818542,
+        0.8283668542724849
+      ]
+    },
+    {
+      "status": "ok",
+      "distanceMm": 29.38331005909391,
+      "coveredMm": 19.09234753822157,
+      "intervals": [
+        [
+          0.24571824803928638,
+          0.8954866880082419
+        ]
+      ],
+      "crossings": [
+        0.24571824803928638,
+        0.8954866880082419
+      ]
+    }
+  ],
+  "target": {
+    "backend": "qnx",
+    "pid": 13402146,
+    "phases": [
+      {
+        "time_ms": 0,
+        "pose_sha256": "ca376f3dc5b5bc56008e7dd2e9e48446727db89540b4a7fa4171ffcf70f03c2b",
+        "candidate_triangles": 260,
+        "status": "ok",
+        "crossings": 2,
+        "covered_mm": 22.715002535328676,
+        "begin_ns": "46389696337597",
+        "end_ns": "46389696343082"
+      },
+      {
+        "time_ms": 365,
+        "pose_sha256": "efff0757af6fb2b2f1977d31eba6b304dfe8d8e546e48fed92573d499ac36944",
+        "candidate_triangles": 276,
+        "status": "ok",
+        "crossings": 2,
+        "covered_mm": 19.09234440048665,
+        "begin_ns": "46389696386332",
+        "end_ns": "46389696392261"
+      }
+    ],
+    "mode": "live",
+    "input_sha256": "f2cf7255fe309b1942d8f793392ad6f2a88001462d74dc29fc71b7f2d8e1a3de",
+    "guest_elf_sha256": "40ae026f2bcde088a7936059598f5a981c5e294076e7192edb9d6adc6c41a289"
+  },
+  "tolerance_mm": 0.02,
+  "comparison": "match"
+}

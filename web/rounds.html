@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14272b"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/doppler.css"><link rel="stylesheet" href="/pump-heart.css">
+  <link rel="stylesheet" href="/doppler-probe.css"><link rel="stylesheet" href="/rounds.css"><link rel="stylesheet" href="/rounds-controls.css">
+  <script type="module" src="/rounds.js"></script><script type="module" src="/rounds-controls.js"></script>
+  <title>Bench rounds · ECG Replay Lab</title>
+</head>
+<body>
+<a class="dp-skip" href="#rounds-study">Skip to rounds</a>
+<header class="dp-mast"><div class="dp-wrap"><a class="dp-brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/rounds" aria-current="page">Bench rounds</a><a href="/loadstep">Afterload challenge</a></nav>
+</div></header>
+<main id="rounds-study" class="dp-wrap" data-ready="false" data-stage="pump">
+  <header class="rounds-heading"><div><h1>Bench rounds</h1><p>Trace a modeled beat from ventricular pressure to a Doppler measurement and a receiver decision.</p></div>
+    <button id="rounds-fullscreen" type="button" hidden>Full screen</button></header>
+  <div id="rounds-controls"></div>
+  <div id="rounds-tabs" role="tablist" aria-label="Study stations">
+    <button id="rounds-tab-pump" role="tab" type="button" aria-selected="true" aria-controls="rounds-panel" data-stage="pump"><span>01</span><b>Cardiac pump</b><small>Pressure generation</small></button>
+    <button id="rounds-tab-doppler" role="tab" type="button" aria-selected="false" aria-controls="rounds-panel" data-stage="doppler" tabindex="-1"><span>02</span><b>Virtual Doppler</b><small>Flow measurement</small></button>
+    <button id="rounds-tab-freshness" role="tab" type="button" aria-selected="false" aria-controls="rounds-panel" data-stage="freshness" tabindex="-1"><span>03</span><b>Pressure replay</b><small>Receiver behaviour</small></button>
+  </div>
+  <div id="rounds-progress" role="status" hidden></div>
+  <p id="rounds-empty">Waiting for a verified session.</p>
+  <section id="rounds-panel" role="tabpanel" aria-labelledby="rounds-tab-pump" hidden>
+    <header class="rounds-strip"><div class="station-caption"><h2 id="rounds-title"></h2><span id="rounds-origin"></span></div>
+      <dl class="rounds-metrics"><div><dt id="rounds-label-1"></dt><dd id="rounds-metric-1"></dd></div><div><dt id="rounds-label-2"></dt><dd id="rounds-metric-2"></dd></div><div><dt id="rounds-label-3"></dt><dd id="rounds-metric-3"></dd></div></dl>
+    </header>
+    <div class="rounds-scope">
+      <section class="scene-well"><header><h3 id="rounds-scene-label"></h3><span id="rounds-scene-mode"></span></header>
+        <div id="rounds-anatomy"></div><div id="rounds-probe" hidden></div>
+        <div id="rounds-packet" hidden><div id="rounds-slot-state"></div><dl>
+          <div><dt>Source acquisition</dt><dd id="rounds-source-seq"></dd></div>
+          <div><dt>Delivered acquisition</dt><dd id="rounds-wire-seq"></dd></div>
+          <div><dt>Last accepted</dt><dd id="rounds-accepted-seq"></dd></div>
+        </dl><p id="rounds-event-note"></p><a id="rounds-inspect-decision" href="#rounds-decision">Inspect decision ↓</a></div>
+      </section>
+      <section class="signal-well"><header><h3 id="rounds-plot-label"></h3><span id="rounds-plot-mode"></span></header>
+        <canvas id="rounds-chart" role="slider" tabindex="0" aria-label="Signal cursor"></canvas>
+        <canvas id="rounds-spectrum" role="slider" tabindex="0" aria-label="Doppler spectrum cursor in milliseconds" aria-valuemin="0" aria-valuemax="840" hidden></canvas>
+        <div id="rounds-legend"></div>
+      </section>
+    </div>
+    <div class="rounds-transport"><button id="rounds-play" type="button" aria-pressed="false">Play</button><label for="rounds-cursor" id="rounds-cursor-label">Cursor</label><output id="rounds-time" for="rounds-cursor"></output><input id="rounds-cursor" type="range" min="0" value="0">
+      <div id="rounds-beat-jumps"><button id="rounds-peak" type="button">Peak outflow</button></div>
+      <div id="rounds-event-jumps" role="group" aria-label="Receiver events" hidden>
+        <button id="rounds-jump-baseline" type="button">Baseline</button><button id="rounds-jump-stale" type="button">Replay</button><button id="rounds-jump-loss" type="button">Signal lost</button><button id="rounds-jump-recovery" type="button">Recovery</button></div>
+    </div>
+    <div class="rounds-readout" id="rounds-readout"></div>
+    <section id="rounds-decision" aria-labelledby="rounds-decision-heading" tabindex="-1" hidden>
+      <header class="decision-heading"><div><h3 id="rounds-decision-heading">Decision trace</h3><span id="rounds-decision-observation"></span></div>
+        <button type="button" id="rounds-decision-export">Save decision sheet</button></header>
+      <div class="decision-grid"><div class="decision-evidence">
+        <h4 id="rounds-decision-title"></h4><p id="rounds-decision-reason"></p>
+        <div id="rounds-decision-packet"><div id="rounds-decision-samples"></div>
+          <button type="button" id="rounds-decision-origin" hidden></button></div>
+        <div id="rounds-decision-silence" hidden>
+          <div class="decision-track" aria-hidden="true"><span class="decision-age"></span><i class="decision-deadline"></i><i class="decision-transition"></i><i class="decision-observed"></i></div>
+          <div class="decision-axis" aria-hidden="true"><span>Last arrival · 0 ms</span><span id="rounds-decision-scale"></span></div>
+          <dl class="decision-legend" id="rounds-decision-clocks"></dl>
+        </div>
+      </div><div class="decision-counts"><table><caption>Receiver observations</caption>
+        <thead><tr><th scope="col">Field</th><th id="rounds-decision-before" scope="col">Previous</th><th id="rounds-decision-after" scope="col">Selected</th></tr></thead>
+        <tbody id="rounds-decision-counters"></tbody></table></div></div>
+      <details id="rounds-decision-raw"><summary>Native request and reply</summary>
+        <dl class="decision-wire"><dt>Request</dt><dd><pre id="rounds-decision-request"></pre></dd>
+        <dt>Reply</dt><dd><pre id="rounds-decision-reply"></pre></dd></dl></details>
+    </section>
+    <section class="rounds-proof" aria-labelledby="rounds-proof-heading"><header><h3 id="rounds-proof-heading">QNX execution</h3><a id="rounds-lab" href="/pump">Open pump lab</a></header>
+      <div class="rounds-receipt"><dl><dt id="rounds-worker-label"></dt><dd id="rounds-worker"></dd></dl>
+        <dl><dt id="rounds-cost-label"></dt><dd id="rounds-cost"></dd></dl><p id="rounds-linkage"></p></div>
+      <details><summary>Guest clocks and fingerprints</summary><dl id="rounds-hashes"></dl></details>
+    </section>
+    <footer class="rounds-next"><span>Simulated physiology · QNX 8 engineering study</span><button type="button" id="rounds-next">Next station</button></footer>
+  </section>
+</main>
+</body></html>

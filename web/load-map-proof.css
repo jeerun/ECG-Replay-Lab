@@ -1,0 +1,13 @@
+#load-proof {min-width:0}
+.lp-head,.lp-head>div {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.lp-head {justify-content:space-between;gap:8px}
+.lp-head h2 {margin:0;font-size:16px}
+.lp-head button {font:600 12px/1.3 "Segoe UI",sans-serif;padding:5px 8px}
+#lm-proof-status,#lm-proof-message {margin:6px 0 0;font-size:12px;color:#c3d1ce}
+#lm-proof-message:empty {display:none}
+#load-proof[data-source=live] #lm-proof-status,#load-proof[data-source=recorded] #lm-proof-status,#load-proof[data-source=opened] #lm-proof-status {color:#afe0c7}
+#lm-proof-receipts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:5px 14px}
+#lm-proof-receipts details {margin-top:5px;min-width:0;border-top:1px solid #405358;font-size:12px}
+#lm-proof-receipts summary {cursor:pointer;padding:5px 1px;color:#dae5dd;font-variant-numeric:tabular-nums}
+#lm-proof-receipts dl {display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:11px;margin:3px 0 7px}
+#lm-proof-receipts dt {color:#9fb7b3}#lm-proof-receipts dd {margin:0;overflow-wrap:anywhere;font-family:Consolas,monospace}

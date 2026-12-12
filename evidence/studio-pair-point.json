@@ -1,0 +1,78 @@
+{
+  "schema": "ecg-studio-pair-point/v1",
+  "provenance": "profile",
+  "run": 9,
+  "step_pct": 145,
+  "position": {
+    "beat": 8,
+    "time_ms": 476,
+    "compliance_milli": 320
+  },
+  "camera": "brain",
+  "plane_mm": 0,
+  "source_waveform_sha256": "3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1",
+  "receipts": {
+    "heart": {
+      "caller_pid": 34222114,
+      "worker_pid": 34226211,
+      "send_ns": "80804147155666",
+      "receive_ns": "80804147159039",
+      "done_ns": "80804155299750",
+      "reply_ns": "80804155429841",
+      "compute_ns": 8140711,
+      "roundtrip_ns": 8274175,
+      "guest_elf_sha256": "7399de78b453b11cf88d861e30ad72e3ada0acd33880e1e1f1b1a5bcd95aca90",
+      "waveform_sha256": "3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1",
+      "ipc_messages": 1,
+      "steps": 178080,
+      "step_ms": 0.25,
+      "warmup_cycles": 40,
+      "sample_count": 2743
+    },
+    "low": {
+      "caller_pid": 34263074,
+      "worker_pid": 34267171,
+      "send_ns": "80804307916046",
+      "receive_ns": "80804307919478",
+      "done_ns": "80804317521705",
+      "reply_ns": "80804317660300",
+      "compute_ns": 9602227,
+      "roundtrip_ns": 9744254,
+      "waveform_sha256": "d6f5312936ad8129c14c324425f4053cccc2adc996763fdf9c19fe12743750cf",
+      "guest_elf_sha256": "7757241ee4d775bbc3208956248ae9b8390b3e857fe9297ef46b0063e908836d",
+      "ipc_messages": 1,
+      "warmup_cycles": 40,
+      "cardiac_step_ms": 0.25,
+      "cerebral_step_ms": 4,
+      "cerebral_intervals": 2730,
+      "sample_count": 2743
+    },
+    "high": {
+      "caller_pid": 34304034,
+      "worker_pid": 34308131,
+      "send_ns": "80804466951761",
+      "receive_ns": "80804466955710",
+      "done_ns": "80804476613864",
+      "reply_ns": "80804476831919",
+      "compute_ns": 9658154,
+      "roundtrip_ns": 9880158,
+      "waveform_sha256": "b9a98f94744521c1b3da3fdf9a24b7b066b1c6223ff05de2a3ffa2bd9e117ced",
+      "guest_elf_sha256": "7757241ee4d775bbc3208956248ae9b8390b3e857fe9297ef46b0063e908836d",
+      "ipc_messages": 1,
+      "warmup_cycles": 40,
+      "cardiac_step_ms": 0.25,
+      "cerebral_step_ms": 4,
+      "cerebral_intervals": 2730,
+      "sample_count": 2743
+    }
+  },
+  "sample": {
+    "index": 119,
+    "time_ms": 476,
+    "inlet_mmhg": 125.33384,
+    "low_mmhg": 94.10274625,
+    "high_mmhg": 87.9413261,
+    "high_minus_low_mmhg": -6.16142015
+  },
+  "crc32": "627383f1"
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "ecg-circulation-diff/v1",
+  "origin": "injected",
+  "step_pct": 145,
+  "native": {
+    "heart": {
+      "mode": "live",
+      "worker_pid": 29540387,
+      "send_ns": "78492150608152",
+      "reply_ns": "78492161808292",
+      "waveform_sha256": "3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1",
+      "guest_elf_sha256": "7399de78b453b11cf88d861e30ad72e3ada0acd33880e1e1f1b1a5bcd95aca90"
+    },
+    "low": {
+      "mode": "live",
+      "worker_pid": 29618211,
+      "send_ns": "78492537262747",
+      "reply_ns": "78492548158922",
+      "waveform_sha256": "d6f5312936ad8129c14c324425f4053cccc2adc996763fdf9c19fe12743750cf",
+      "guest_elf_sha256": "7757241ee4d775bbc3208956248ae9b8390b3e857fe9297ef46b0063e908836d"
+    },
+    "high": {
+      "mode": "live",
+      "worker_pid": 29696035,
+      "send_ns": "78492901975548",
+      "reply_ns": "78492913985143",
+      "waveform_sha256": "b9a98f94744521c1b3da3fdf9a24b7b066b1c6223ff05de2a3ffa2bd9e117ced",
+      "guest_elf_sha256": "7757241ee4d775bbc3208956248ae9b8390b3e857fe9297ef46b0063e908836d"
+    }
+  },
+  "candidate": {
+    "schema": "ecg-circulation-candidate/v1",
+    "source_waveform_sha256": "3b92e7a973b7cff7d55ebe602c95eafd7696ed0493d5cb6d7c1e217b14a9d6d1",
+    "samples": [
+      {
+        "compliance_milli": 80,
+        "beat": 8,
+        "time_ms": 320,
+        "source_beat": 8,
+        "source_time_ms": 316,
+        "channel": "ao_mmhg",
+        "ao_mmhg": 123.409004
+      }
+    ]
+  },
+  "result": {
+    "verdict": "FAIL",
+    "compared_rows": 5486,
+    "candidate_rows": 1,
+    "mismatched_rows": 1,
+    "first": {
+      "reason": "timestamp",
+      "compliance_milli": 80,
+      "beat": 8,
+      "time_ms": 320,
+      "source_beat": 8,
+      "source_time_ms": 316,
+      "age_ms": 4,
+      "channel": "ao_mmhg",
+      "expected_mmhg": 124.315538,
+      "actual_mmhg": 123.409004
+    }
+  }
+}

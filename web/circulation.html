@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14262b"><link rel="icon" href="/app-icon.png">
+  <title>Heart–brain circulation · ECG Replay Lab</title>
+  <link rel="stylesheet" href="/circulation.css">
+  <script type="module" src="/circulation.js"></script>
+  <link rel="stylesheet" href="/circulation-diff.css"><link rel="stylesheet" href="/host-waveforms.css">
+  <script type="module" src="/circulation-diff.js"></script>
+  <link rel="stylesheet" href="/qnx-timeline.css">
+  <script type="module" src="/qnx-timeline.js"></script>
+  <link rel="stylesheet" href="/qnx-compare.css">
+  <script type="module" src="/qnx-compare.js"></script>
+  <link rel="stylesheet" href="/qnx-profile.css">
+  <script type="module" src="/qnx-profile.js"></script>
+  <script type="module" src="/circulation-control.js"></script>
+</head>
+<body>
+<a class="skip" href="#circulation-study">Skip to simulation</a>
+<header class="mast"><div class="width">
+  <a class="brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/studio">Simulation studio</a><a href="/valves">Valve timing</a><a href="/brain">Cerebral circulation</a><a href="/circulation" aria-current="page">Heart–brain</a></nav>
+</div></header>
+<main id="circulation-study" class="width" data-ready="false">
+  <header class="title"><h1>Heart–brain circulation</h1><p>Follow a ventricular ejection into the cerebral pressure response.</p><button id="circulation-full" type="button" hidden aria-pressed="false">Full screen</button></header>
+  <div id="circulation-acquisition" aria-label="Study acquisition"></div>
+  <div id="circulation-workspace" hidden>
+    <section class="console" aria-label="Synchronized heart and brain simulation">
+      <div class="upper">
+        <section class="anatomy" aria-labelledby="anatomy-title">
+          <header class="pane-head"><h2 id="anatomy-title">Coupled anatomy</h2><div class="tools">
+            <select id="circulation-view" aria-label="Anatomical view"><option value="both">Heart + brain</option><option value="heart">Heart</option><option value="brain">Brain</option></select>
+            <button id="circulation-section" type="button" aria-pressed="false" aria-controls="circulation-section-workspace">Brain section</button>
+            <button id="circulation-reveal" aria-pressed="true" type="button">Reveal vessels</button><button id="circulation-reset" type="button">Reset view</button>
+          </div></header>
+          <div id="circulation-anatomy" role="group" aria-label="Interactive anatomical scene of the beating heart and cerebral vessels"></div>
+          <div class="anatomy-caption"><span>Atlas anatomy · illustrative carotid junctions and heart alignment</span><span><a href="/heart-credits">Heart atlas</a> / <a href="/brain-credits">Brain atlas</a></span></div>
+        </section>
+        <section class="scopes" id="circulation-scopes" aria-label="Synchronized native recordings">
+          <header class="pane-head"><h2>Waveforms</h2><span class="sample-rate">Native samples · 4 ms</span></header>
+          <div class="scope">
+            <div class="scope-head"><div><h3>Ventricular ejection</h3><p class="legend"><span class="heart-key">Aortic outflow</span></p></div>
+              <div class="meter heart-color"><b id="circulation-outflow"></b><small>mL/s</small></div></div>
+            <canvas id="circulation-ejection-chart" tabindex="0" role="slider" aria-label="Ventricular outflow and time within the selected beat"></canvas>
+          </div>
+          <div class="scope">
+            <div class="scope-head"><div><h3>Arterial pressure</h3><p class="legend"><span class="root-key">Aortic root</span><span class="brain-key">Cerebral bed</span></p></div>
+              <div class="meter"><b id="circulation-ao" class="root-color"></b><span class="slash">/</span><b id="circulation-bed" class="brain-color"></b><small>mmHg</small></div></div>
+            <canvas id="circulation-pressure-chart" tabindex="0" role="slider" aria-label="Aortic root and cerebral bed pressure and time within the selected beat"></canvas>
+          </div>
+          <div class="scope">
+            <div class="scope-head"><div><h3>Cerebral flow</h3><p class="legend"><span class="brain-key">Inflow</span><span class="runoff-key">Runoff</span></p></div>
+              <div class="meter"><b id="circulation-inflow" class="brain-color"></b><span class="slash">/</span><b id="circulation-runoff" class="runoff-color"></b><small>mL/s</small></div></div>
+            <canvas id="circulation-flow-chart" tabindex="0" role="slider" aria-label="Cerebral inflow and runoff and time within the selected beat"></canvas>
+          </div>
+        </section>
+        <section id="circulation-section-workspace" class="section-workspace" aria-labelledby="section-title" hidden>
+          <header class="pane-head"><h2 id="section-title">Brain section</h2><button type="button" id="circulation-section-close">Close section</button></header>
+          <div class="section-settings">
+            <label for="circulation-section-axis">Plane <select id="circulation-section-axis"><option value="coronal">Coronal</option><option value="axial">Axial</option><option value="sagittal">Sagittal</option></select></label>
+            <label for="circulation-section-offset">Offset <output id="circulation-section-readout">0 mm</output></label>
+            <input id="circulation-section-offset" type="range" min="-30" max="30" step="1" value="0" aria-label="Section offset in millimetres">
+          </div>
+          <div id="circulation-section-plane" aria-label="Two-dimensional atlas section at the selected plane"></div>
+          <dl class="section-readings" aria-label="Native signals at the current model time">
+            <div><dt>Aortic outflow</dt><dd><b id="circulation-section-outflow"></b> mL/s</dd></div>
+            <div><dt>Bed pressure</dt><dd><b id="circulation-section-bed"></b> mmHg</dd></div>
+            <div><dt>Distal runoff</dt><dd><b id="circulation-section-runoff"></b> mL/s</dd></div>
+          </dl>
+        </section>
+      </div>
+      <div class="transport">
+        <button id="circulation-play" type="button" aria-pressed="false">Play protocol</button>
+        <select id="circulation-speed" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option><option value="2">2×</option></select>
+        <label class="beat-select" for="circulation-beat">Beat <select id="circulation-beat"></select></label>
+        <label class="native-time" for="circulation-time"><output id="circulation-clock">—</output><small> / 840 ms</small></label>
+        <input type="range" min="0" max="840" step="4" value="320" id="circulation-time" aria-label="Time in selected beat">
+        <span class="valve-state" id="circulation-valve"></span>
+      </div>
+      <div class="measurements">
+        <div class="event-group">
+          <header><h2>Pulse landmarks</h2><button id="circulation-replay" type="button" aria-pressed="false">Replay ejection to peak</button></header>
+          <div class="markers">
+            <button type="button" id="circulation-open-valve"><span>Aortic opening</span><b></b></button>
+            <button type="button" id="circulation-root-peak"><span>Root pressure peak</span><b></b></button>
+            <button type="button" id="circulation-bed-peak"><span>Bed pressure peak</span><b></b></button>
+          </div>
+        </div>
+        <div class="response-group"><header><h2>Cerebral compliance</h2><div class="toggle" role="group" aria-label="Cerebral compliance in millilitres per millimetre of mercury"><button type="button" id="circulation-low" aria-pressed="true">0.08</button><button type="button" id="circulation-high" aria-pressed="false">0.32</button></div><small>mL/mmHg</small></header>
+          <dl class="result"><div><dt>Root to bed peak offset</dt><dd id="circulation-delay"></dd></div><div><dt>Bed pulse pressure</dt><dd id="circulation-pulse"></dd></div></dl>
+        </div>
+      </div>
+    </section>
+    <section class="proof" aria-labelledby="circulation-proof-title"><header><h2 id="circulation-proof-title">QNX execution</h2><span>Three native transactions</span></header><div id="circulation-receipts"></div>
+      <section id="qnx-timeline" aria-label="QNX IPC timing waterfall" hidden></section>
+      <section id="qnx-compare" aria-label="Compare QNX run timing" hidden></section>
+      <section id="qnx-profile" aria-label="QNX timing profile" hidden></section>
+      <details id="circulation-proof"><summary>Model and guest clocks</summary><p>One cardiac experiment supplies the aortic input to both cerebral compliance settings. Both atlases share this model clock. The peak offset compares maxima of the two pressure traces within a beat. The numerical model contains one passive cerebral vascular bed.</p><div id="circulation-clocks"></div></details>
+    </section>
+    <footer>Synthetic engineering study · one-way heart-to-brain coupling <a href="/bci">EEG switch replay</a></footer>
+  </div>
+<section id="circulation-diff" aria-label="Host regression inspector"></section>
+</main>
+</body>
+</html>

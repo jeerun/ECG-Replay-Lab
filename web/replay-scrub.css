@@ -1,0 +1,113 @@
+.replay-scrub {
+  --scrub-fail: var(--coral, #ffa489);
+  --scrub-pad: 5px;
+  container-type: inline-size;
+}
+.replay-scrub .scrub-previous {color:var(--rt-ref)}
+.replay-scrub .scrub-new {color:var(--rt-new)}
+.replay-scrub .scrub-failed {color:var(--scrub-fail)}
+#scrub-legend {
+  display:flex;
+  align-items:center;
+  gap:4px 13px;
+  margin-bottom:3px;
+  color:var(--rt-soft);
+  font-size:10px;
+  line-height:14px;
+  white-space:nowrap;
+}
+#scrub-legend b {font:10px/1.2 var(--mono)}
+#scrub-legend span:not(:first-child)::before {
+  display:inline-block;
+  content:"";
+  width:11px;
+  border-top:2px solid currentColor;
+  margin-right:4px;
+  vertical-align:middle;
+}
+#scrub-legend .scrub-failed {margin-left:auto}
+#scrub-legend span.scrub-failed::before {
+  height:7px;
+  border:0;
+  background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 4px);
+}
+.replay-scrub-plot {
+  position:relative;
+  height:44px;
+  background:#0c1a21;
+  box-shadow:inset 0 0 0 1px #344952;
+  border-radius:3px;
+}
+.scrub-field {position:absolute;inset:0 var(--scrub-pad);pointer-events:none}
+.scrub-field svg {display:block;width:100%;height:100%;overflow:hidden}
+.scrub-field polyline,.scrub-field path,.scrub-field line {
+  fill:none;
+  stroke:currentColor;
+  vector-effect:non-scaling-stroke;
+}
+.scrub-field polyline {stroke-width:1.65;stroke-linejoin:round}
+.scrub-grid {color:#41535c;stroke-dasharray:3 4}
+.scrub-failures {fill:var(--scrub-fail);opacity:.12}
+.scrub-ticks .scrub-pass {color:var(--rt-new)}
+.scrub-ticks line {stroke-width:1.5}
+.scrub-cursor {
+  position:absolute;
+  inset-block:0;
+  width:1px;
+  transform:translateX(-50%);
+  background:#f1fbff;
+  box-shadow:0 0 0 1px #0d19265c;
+}
+.scrub-cursor::before {
+  content:"";
+  position:absolute;
+  left:-4px;
+  border:4.5px solid transparent;
+  border-top:5px solid white;
+}
+.scrub-cursor i {
+  position:absolute;
+  left:50%;
+  width:7px;
+  height:7px;
+  transform:translate(-50%,-50%);
+  background:currentColor;
+  border:1px solid #0c1a21;
+  border-radius:50%;
+}
+.replay-scrub-plot #theatre-range {
+  position:absolute;
+  inset:0;
+  height:100%;
+  appearance:none;
+  opacity:0;
+  cursor:ew-resize;
+  touch-action:pan-y;
+  padding:0;
+}
+.replay-scrub-plot #theatre-range::-webkit-slider-thumb {
+  appearance:none;
+  width:calc(2 * var(--scrub-pad));
+  height:44px;
+}
+.replay-scrub-plot #theatre-range::-moz-range-thumb {
+  width:calc(2 * var(--scrub-pad));
+  height:44px;
+  border:0;
+}
+.replay-scrub-plot:has(:focus-visible) {outline:2px solid var(--rt-new);outline-offset:2px}
+@media(max-width:360px) {
+  #replay-theatre .theatre-transport {column-gap:6px;padding-inline:7px}
+  #replay-theatre .theatre-clock {min-width:65px}
+  #replay-theatre #theatre-time {font-size:15px}
+  #replay-theatre .theatre-stepper button {min-width:31px;padding-inline:5px}
+  #replay-theatre #theatre-play {min-width:48px}
+}
+@container (max-width:480px) {
+  #scrub-legend {column-gap:8px}
+  #scrub-legend b {display:none}
+}
+@container (max-width:255px) {
+  #scrub-legend {flex-wrap:wrap;line-height:12px}
+  #scrub-legend .scrub-failed {margin-left:0}
+}

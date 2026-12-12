@@ -1,0 +1,15 @@
+.packet-inspector{background:#fbfcf9;color:#193034;border:1px solid #bccbc6;border-radius:4px;min-width:0;overflow:hidden}
+.packet-inspector>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;border-bottom:1px solid #d2dcd5}
+.packet-inspector h2{font:600 16px/1.2 "Segoe UI",sans-serif;margin:0}
+.packet-inspector .packet-result{font-size:12px;color:#496366;margin:3px 0 0}
+.packet-inspector button{font:600 12px/1.3 "Segoe UI",sans-serif;background:#f1f6f0;color:#164844;border:1px solid #abc1b9;padding:6px 10px;border-radius:3px;cursor:pointer}
+.packet-inspector button:hover:enabled{background:#e1eee6}.packet-inspector button:focus-visible{outline:2px solid #208078;outline-offset:2px}
+.packet-details{padding:10px 17px 12px}.packet-origin{display:flex;gap:9px 32px;flex-wrap:wrap;align-items:center;margin-bottom:11px}
+.packet-origin span{display:block;font-size:11px;color:#566c6b}.packet-origin b{font:600 14px/1.5 Consolas,monospace}
+.packet-table-wrap{overflow-x:auto}.packet-matrix{border-collapse:collapse;width:100%;font:12px/1.35 Consolas,monospace;font-variant-numeric:tabular-nums;color:#263f42}
+.packet-matrix th,.packet-matrix td{text-align:right;padding:4px 6px;border-bottom:1px solid #d5dfd8;white-space:nowrap}
+.packet-matrix th:first-child{text-align:left;padding-left:0;font:600 12px "Segoe UI",sans-serif}.packet-matrix thead th{color:#566c6b;font-weight:400}
+.packet-matrix .different{color:#964526;background:#f6eee3}.packet-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;color:#536d69;font-size:11px}
+@media(max-width:600px){.packet-details{padding:9px}.packet-inspector>header{padding:10px}.packet-origin{gap:6px 14px}.packet-matrix th,.packet-matrix td{padding:4px}.packet-table-wrap{max-width:100%}.packet-foot button{font-size:11px}}
+
+.packet-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:11px;padding:8px 10px;background:#eef3ed;border-left:2px solid #8da998}.packet-controls[hidden]{display:none}.packet-controls>strong{font:600 12px "Segoe UI",sans-serif}.lineage-stops{display:flex;gap:6px;flex-wrap:wrap}.lineage-stops button{display:grid;text-align:left;min-width:98px;padding:4px 8px}.lineage-stops small{color:#52655d;font-size:10px}.lineage-stops b{font:600 11px/1.3 Consolas,monospace}.lineage-stops button[aria-pressed=true]{background:#cedfd6;border-color:#557d6d}

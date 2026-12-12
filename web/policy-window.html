@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102127"><title>Paint cost sweep · ECG Replay Lab</title>
+<link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/rule-sweep.css"><link rel="stylesheet" href="/receiver-anatomy.css"><link rel="stylesheet" href="/policy-window.css">
+<script type="module" src="/policy-window-app.js"></script></head><body>
+<a class="skip" href="#pw-limits">Skip to display limits</a>
+<header class="mast"><div class="mast-inner"><div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" width="24" height="24" alt="">ECG Replay Lab</a><span class="product">Simulation studio</span></div><nav aria-label="Workstations"><a href="/">← Dashboard</a><a id="pw-trial-link" href="/policy-trial">Queue policy trial ↗</a></nav></div></header>
+<main id="policy-window" data-ready="false">
+<header class="pw-page-head"><div><h1>Paint cost sweep</h1><p>Test the same receiver inputs across sampled render times.</p></div>
+<div class="pw-actions"><button id="pw-archive" type="button">Open archive</button><button id="pw-open" type="button">Open sweep…</button><input hidden id="pw-file" type="file" accept=".json,application/json"><button id="pw-save" type="button" disabled>Save sweep</button><button id="pw-capture" type="button" disabled>Run sweep on QNX</button></div></header>
+<p id="pw-status" role="status">Checking QNX worker receipts…</p>
+<div id="pw-work" hidden>
+<section class="pw-limits" aria-labelledby="pw-limits-title"><div><h2 id="pw-limits-title">Display limits</h2><p>Boundaries are inclusive.</p></div>
+<form id="pw-limits"><label>Pressure channel<select id="pw-channel"><option value="brain">Cerebral bed</option><option value="aorta">Aorta</option></select></label>
+<label>Peak |Δ| (mmHg)<input required id="pw-pressure-limit" value="0.3" inputmode="decimal" autocomplete="off"></label>
+<label>Max source age (ns)<input required id="pw-age-limit" value="60000000" inputmode="numeric" autocomplete="off"></label><button id="pw-apply">Apply limits</button></form>
+<div class="pw-result"><span>Passes every sampled cost</span><strong id="pw-verdict" role="status">—</strong></div><button id="pw-export" type="button">Export decision</button></section>
+<div class="pw-layout">
+<section class="pw-panel" aria-labelledby="pw-matrix-head"><header class="pw-panel-head"><div><h2 id="pw-matrix-head">Policy coverage</h2><p>Choose a policy and paint cost to inspect its limiting samples.</p></div><output id="pw-range"></output></header>
+<div class="pw-map"><table id="pw-matrix" aria-label="Policy qualification at each sampled paint time in milliseconds"><thead></thead><tbody></tbody></table><p id="pw-coverage"></p></div>
+<div class="pw-chart-head"><div><h2 id="pw-plot-title">Peak pressure change</h2><p id="pw-plot-note"></p></div>
+<div class="pw-segment" role="group" aria-label="Displayed metric"><button id="pw-pressure" type="button" aria-pressed="true">Pressure</button><button id="pw-age" type="button" aria-pressed="false">Age</button></div></div>
+<svg id="pw-chart" role="img" aria-labelledby="pw-plot-title pw-plot-note"></svg>
+<div class="pw-key"><span class="pw-fifo">● FIFO</span><span class="pw-latest">◆ Keep latest</span><span class="pw-limit-key">╌ Limit</span></div></section>
+<section class="pw-panel pw-inspector" aria-labelledby="pw-case-title"><header class="pw-panel-head"><div><h2 id="pw-case-title">Selected witness</h2><p id="pw-witness-meta"></p></div><output id="pw-witness-pass"></output></header>
+<div class="pw-value"><span id="pw-metric-label"></span><div><strong id="pw-value"></strong><span id="pw-unit"></span></div><p id="pw-allowance"></p></div>
+<div class="pw-coordinates"><div><span>Replay cursor</span><strong id="pw-time"></strong></div><div><span>Protocol sample</span><strong id="pw-beat"></strong></div></div>
+<table id="pw-frames" aria-label="Original and retimed display samples for the selected policy"><thead><tr><th scope="col">Display</th><th scope="col">Tag / source</th><th scope="col">Valve</th><th scope="col" id="pw-channel-label">Cerebral bed</th></tr></thead><tbody></tbody></table>
+<div class="pw-native"><span id="pw-line"></span><code id="pw-job"></code></div>
+<div class="pw-drill"><button id="pw-valve" type="button">Paired valves ↗</button><button id="pw-section" type="button">Brain sections ↗</button><button id="pw-lineage" type="button">Trace frame ↗</button></div></section></div>
+<section id="pw-pair" aria-label="Adjacent paint cost replay"></section>
+<details id="pw-receipts"><summary>Shared inputs and native receipts</summary><dl id="pw-digests"></dl></details>
+</div></main></body></html>

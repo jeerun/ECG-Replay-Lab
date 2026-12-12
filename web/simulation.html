@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172321"><title>3D bench · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/simulation.css">
+  <script type="module" src="/simulation.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+  <nav><a href="/">Dashboard</a><a href="/simulation" aria-current="page">Simulation</a><a href="/circulation">Heart–brain simulation</a><a href="/recorder">Flight recorder</a><!--policy-nav--><a href="/runs">Saved runs</a></nav>
+  <span class="backend"><i></i><span id="backend">Connecting…</span></span>
+</header>
+<main>
+  <section id="policy-title" class="policy-title" hidden><div><h1>Timeout replay bench</h1><p>Two receivers replay the same QNX capture.</p></div><a id="policy-return" href="/policy">← Policy lab</a></section>
+  <section class="view" aria-label="Interactive 3D biomedical engineering test bench">
+    <div id="viewport" role="img" aria-label="Three-dimensional ECG generator and two live monitors. Drag to orbit and scroll to zoom."></div>
+    <div class="viewtools"><div class="angles" role="group" aria-label="Camera view">
+      <button data-camera="bench" aria-pressed="true">Bench</button><button data-camera="screens">Displays</button><button data-camera="source">Source</button>
+    </div><button id="expand" title="Full screen" aria-label="Toggle full screen">⛶</button></div>
+    <span class="orbit-help">Drag to orbit <b>·</b> Scroll to zoom</span>
+    <div class="notice" id="graphics-error" role="alert" hidden></div>
+  </section>
+  <section id="live-console" class="console" aria-label="Simulation controls and receiver evidence">
+    <div class="actions"><div class="action-groups"><h1>Signal source</h1><div class="buttons" role="group" aria-label="Source controls">
+      <button data-action="live"><i></i> Live</button><button data-action="replay"><b>↺</b> Replay last 3 s</button><button data-action="disconnect"><b>Ⅱ</b> Disconnect</button>
+    </div></div><div class="run"><span id="hint" role="status"></span><button id="preset">▶ &nbsp;Run full preset</button></div></div>
+    <div class="readbacks">
+      <div><span>Freshness monitor</span><strong id="state" role="status">WAITING</strong></div>
+      <div><span>Delivered sequence</span><strong id="seq">--</strong></div>
+      <div><span>High-water mark</span><strong id="high">--</strong></div>
+      <div><span id="interval-label">Replay detection</span><strong id="interval">--</strong></div>
+      <div class="transport"><span>Packet arrivals <em>Last 1.6 s</em></span><div id="ribbon"></div></div>
+    </div>
+    <footer><span id="proof">Awaiting a packet.</span><a href="/#evidence">Event review ↗</a></footer>
+  </section>
+  <section id="policy-console" class="policy-console" aria-label="Recorded timeout replay controls" hidden>
+    <div class="policy-instruments"><div class="instrument-readback"><span><i class="channel-a"></i> A · Recorded QNX</span><strong id="observed-status">Opening…</strong><small id="observed-limit">—</small></div>
+      <div class="instrument-readback"><span><i class="channel-b"></i> B · Policy replay</span><strong id="trial-status">Opening…</strong><small id="trial-limit">—</small></div>
+      <div class="age-readback"><span>Time since delivery</span><strong id="age-reading">—</strong><small id="delivery-reading"></small></div>
+      <div class="pulse-readback"><span>Receiver activity</span><strong id="pulse-reading">—</strong><small id="input-reading"></small></div></div>
+    <div class="policy-controls"><div class="policy-playback"><button id="gap-play" type="button" disabled>▶ Play</button><label for="gap-speed" class="a11y">Playback speed</label>
+      <select id="gap-speed" disabled><option value=".25" selected>0.25× speed</option><option value=".5">0.5× speed</option><option value="1">1× speed</option></select>
+      <label for="gap-select" class="a11y">Silence window</label><select id="gap-select" disabled><option>Loading gap…</option></select>
+      <button id="seek-pulse" type="button" disabled>Seek decision pulse</button></div>
+      <div class="boundary-controls"><span>Decision boundary</span><button id="threshold-detect" disabled>Last detecting</button><button id="threshold-miss" disabled>First missing</button></div></div>
+    <div class="timeline-top"><label for="gap-scrub">Receiver timeline</label><output id="gap-clock" for="gap-scrub">—</output></div>
+    <div class="scope-rows"><div class="lane-labels" aria-hidden="true"><span>Packets</span><span>Timer pulses</span></div><div class="raster-wrap"><canvas id="pulse-raster" role="img" aria-label="Recorded packet arrivals and actual QNX timer callbacks during the selected silence window"></canvas>
+      <input id="gap-scrub" type="range" min="0" max="1000" value="0" step="any" aria-label="Scrub recorded receiver time" disabled></div></div>
+    <div class="policy-foot"><span id="policy-provenance">Opening the recorded receiver trace…</span><a id="policy-details" href="/policy">Open policy evidence ↗</a></div>
+    <p id="policy-error" role="alert"></p><p id="policy-announce" class="a11y" role="status"></p>
+  </section>
+</main>
+</body>
+</html>

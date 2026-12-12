@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#172832"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/telemetry.css"><link rel="stylesheet" href="/policy.css">
+  <script src="/policy.js" defer></script><title>Timeout policy lab · ECG Replay Lab</title>
+</head>
+<body class="policy">
+  <a class="skip" href="#policy-lab">Skip to policy lab</a>
+  <header class="masthead"><div class="mast-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+    <nav aria-label="Application"><a href="/">Dashboard</a><a href="/simulation">Simulation</a><a href="/physiology">Physiology</a><a href="/recorder">Flight recorder</a><a href="/policy" aria-current="page">Policy lab</a><a href="/#evidence">Event review</a><a href="/#author">Test author</a><a href="/runs">Saved runs</a></nav>
+  </div></header>
+  <main id="policy-lab" aria-busy="true">
+    <div class="policy-heading"><div><h1>Timeout policy lab</h1><p>Replay the same packet arrivals and timer pulses with a different loss timeout.</p></div>
+      <div class="heading-tools"><div class="provenance"><strong id="platform">Opening capture…</strong><span id="run-id"></span></div><a id="open-3d" class="replay-link" hidden>Open 3D replay ↗</a></div></div>
+    <div id="load-error" class="error-bar" role="alert" hidden><span id="error-text"></span><button id="retry">Retry</button></div>
+    <div class="policy-deck">
+      <section class="scope-area" aria-labelledby="trace-heading">
+        <div class="pane-title"><h2 id="trace-heading">Receiver timeline</h2><div class="seg" role="group" aria-label="Time scale"><button id="focus-gap" aria-pressed="true" disabled>Gap detail</button><button id="full-run" aria-pressed="false" disabled>Full run</button></div></div>
+        <div class="plot-caption"><span id="scope-title">Opening receiver trace…</span><div class="state-key"><span data-key="live">Live</span><span data-key="stale">Stale data</span><span data-key="lost">Signal lost</span></div></div>
+        <figure class="scope-figure"><canvas id="policy-trace" role="img" aria-label="Aligned recorded receiver states, policy replay states, packet arrivals and timer pulses"></canvas><figcaption id="scope-description" class="sr-only"></figcaption></figure>
+        <div class="plot-foot"><span id="trace-range">—</span><span id="trace-count"></span></div>
+        <div class="pane-title"><h2>Silence windows</h2><span>Last arrival → next arrival</span></div>
+        <div id="gap-options" class="gap-options" role="group" aria-label="Select silence window"></div>
+        <div class="pane-title"><h2>Selected window</h2><span id="selected-gap-label">—</span></div>
+        <div class="evidence-data"><table id="gap-table"><caption class="sr-only">Observed and trial receiver timing in the selected silence window</caption><thead><tr><th scope="col">Receiver evidence</th><th scope="col">Recorded</th><th scope="col">Policy replay</th></tr></thead><tbody></tbody></table></div>
+      </section>
+      <aside class="policy-rail" aria-label="Timeout controls and capture details">
+        <div class="pane-title"><h2>Loss timeout</h2><span>Native replay</span></div>
+        <div class="tune-box"><div class="observed-setting"><span>Recorded setting</span><strong id="observed-ms">—</strong></div>
+          <label for="timeout-slider">Trial setting</label>
+          <div class="adjust"><output for="timeout-slider" id="trial-ms">—</output><span>ms</span><div class="steps"><button id="decrement" aria-label="Decrease timeout by 1 millisecond" disabled>−</button><button id="increment" aria-label="Increase timeout by 1 millisecond" disabled>+</button></div></div>
+          <input id="timeout-slider" type="range" min="80" max="1600" step="1" value="500" aria-label="Trial loss timeout in milliseconds" disabled>
+          <div class="slider-limits"><span id="limit-low">80 ms</span><span id="limit-high">1,600 ms</span></div>
+          <button id="use-observed" class="subtle" disabled>Use recorded setting</button>
+        </div>
+        <div class="pane-title"><h2>Decision boundary</h2><span>1 ms steps</span></div>
+        <div class="boundary-box"><p id="boundary-note">Select a silence window to inspect its boundary.</p>
+          <button id="edge-detect" class="edge detect" disabled><span>Last timeout detecting loss</span><strong>—</strong></button>
+          <button id="edge-miss" class="edge miss" disabled><span>First timeout missing loss</span><strong>—</strong></button>
+        </div>
+        <div class="pane-title"><h2>Capture record</h2></div>
+        <dl class="capture-facts" id="capture-facts"></dl>
+        <div class="downloads"><a id="trace-download" href="/api/policy/trace" download>Raw trace ↓</a><a id="receipt-download" href="/api/policy/receipt" download>Run receipt ↓</a><a id="proof-download" href="/api/policy/target-proof" download hidden>Target proof ↓</a></div>
+      </aside>
+    </div>
+    <p id="announce" role="status" class="sr-only"></p>
+  </main>
+</body></html>

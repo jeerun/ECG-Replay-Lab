@@ -1,0 +1,10 @@
+{
+  "steps": [
+    {"mode": "LIVE", "duration_ms": 1600, "replay_window_ms": null},
+    {"mode": "REPLAY", "duration_ms": 1200, "replay_window_ms": 800},
+    {"mode": "DISCONNECT", "duration_ms": 320, "replay_window_ms": null},
+    {"mode": "LIVE", "duration_ms": 1440, "replay_window_ms": null},
+    {"mode": "DISCONNECT", "duration_ms": 1040, "replay_window_ms": null},
+    {"mode": "LIVE", "duration_ms": 1200, "replay_window_ms": null}
+  ]
+}

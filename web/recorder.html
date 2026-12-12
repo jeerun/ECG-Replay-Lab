@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#172832">
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/telemetry.css">
+  <link rel="stylesheet" href="/recorder.css">
+  <script defer src="/recorder.js"></script>
+  <title>Flight recorder · ECG Replay Lab</title>
+</head>
+<body class="recorder">
+  <a class="skip" href="#recorder">Skip to recording</a>
+  <header class="masthead"><div class="mast-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+    <nav aria-label="Application"><a href="/">Dashboard</a><a href="/simulation">Simulation</a><a href="/recorder" aria-current="page">Flight recorder</a><!--policy-nav--><a href="/#evidence">Event review</a><a href="/#author">Test author</a><a href="/runs">Saved runs</a></nav>
+    <span class="archive-flag">Recorded evidence</span>
+  </div></header>
+  <main id="recorder">
+    <div class="record-heading">
+      <div><h1>Flight recorder</h1><p id="record-meta">Opening recording…</p></div>
+      <div class="source-picker">
+        <label id="primary-source-label" for="receipt-source">Recording</label>
+        <select id="receipt-source"><option value="pass">QNX · passed run</option><option value="fail">QNX · failed run</option><option value="current">Current session snapshot</option></select>
+        <label class="import-label">Import JSON<input type="file" id="receipt-file" accept=".json,application/json"></label>
+      </div>
+    </div>
+    <div class="modebar" aria-label="Recorder view" role="group">
+      <button type="button" id="mode-packets" aria-pressed="true">Packet review</button>
+      <button type="button" id="mode-compare" aria-pressed="false">Compare runs</button>
+      <button type="button" id="return-compare" hidden>← Return to comparison</button>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <div class="record-shell" id="record-shell" aria-busy="true">
+      <div class="record-main">
+        <section class="transport" aria-labelledby="timeline-title">
+          <div class="strip-head"><h2 id="timeline-title">Receiver timeline</h2><span id="observed-state" class="state-token">Awaiting record</span></div>
+          <div class="timeline-controls">
+            <div class="clock"><output id="clock-now">+0.000 s</output><small> / <span id="clock-end">—</span></small></div>
+            <div class="deck-controls">
+              <button id="prev-packet" disabled title="Previous packet (Left arrow)" aria-label="Previous packet">◀|</button>
+              <button id="play" disabled title="Play or pause recording (Space)">Play</button>
+              <button id="next-packet" disabled title="Next packet (Right arrow)" aria-label="Next packet">|▶</button>
+              <label class="speed-control"><span class="sr-only">Playback speed</span><select id="speed"><option value="1">1×</option><option value="4">4×</option></select></label>
+            </div>
+            <button class="jump" id="first-replay" disabled>First replay ↗</button>
+          </div>
+          <div class="lane-wrap">
+            <div class="lane-labels" aria-hidden="true"><span>Receiver state</span><span>Original arrivals</span><span>Repeat arrivals</span><span id="other-label" hidden>Unverified IDs</span></div>
+            <div class="timeline-track" id="scrub" role="slider" tabindex="0" aria-label="Recording time" aria-describedby="seek-help" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+              <canvas id="lanes" aria-hidden="true"></canvas><i class="cursor-line" id="cursor-line" aria-hidden="true"></i>
+            </div>
+          </div>
+          <span id="seek-help" class="sr-only">Drag to scrub. Left and right arrows step through packets. Shift and an arrow moves one second. Space plays or pauses.</span>
+          <div id="markers" class="markers" aria-label="Observed receiver transitions"></div>
+        </section>
+        <section class="record-wave" aria-labelledby="samples-title">
+          <div class="strip-head"><h2 id="samples-title">Recorded samples</h2><span id="wave-window">4 s window</span></div>
+          <div class="wave-floor"><canvas id="wave-strip" aria-label="Four seconds of packet sample data ending at the cursor"></canvas><p id="wave-hint">Waiting for recording.</p></div>
+          <div class="wave-axis"><span id="wave-start">—</span><span id="wave-legend"></span><span id="wave-end">—</span></div>
+        </section>
+        <section class="comparison" aria-labelledby="compare-title">
+          <div class="strip-head"><h2 id="compare-title">Identity comparison</h2><span id="pair-title" class="pair-token">Awaiting selection</span></div>
+          <p class="inspector-note" id="pair-note"></p>
+          <div class="pair-scroll"><table id="pair-table"><caption class="sr-only">Comparison of the original and selected delivery</caption><thead><tr><th scope="col">Packet record</th><th scope="col">Original delivery</th><th scope="col">Selected delivery</th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+      <aside class="record-rail" aria-label="Evidence summary">
+        <div class="strip-head"><h2>Run verdict</h2><span id="verdict" class="state-token">—</span></div>
+        <dl class="receipt-facts"><div><dt>Backend</dt><dd id="backend-name">—</dd></div><div><dt>Recorded packets</dt><dd id="packet-count">—</dd></div><div><dt>Ledger coverage</dt><dd id="coverage">—</dd></div><div><dt>Recorded checks</dt><dd id="check-score">—</dd></div></dl>
+        <div id="failed-checks" hidden></div>
+        <div class="strip-head"><h2>Receiver timing</h2></div>
+        <dl class="latency-list"><div><dt>Replay detection</dt><dd id="replay-latency">—</dd></div><div><dt>Loss after last arrival</dt><dd id="loss-latency">—</dd></div><div><dt>Recovery</dt><dd id="recovery-latency">—</dd></div></dl>
+        <p class="rail-note" id="timing-note"></p>
+        <details class="native-review" open><summary>Receiver diagnostics</summary>
+          <dl class="receipt-facts"><div><dt>Monitor process</dt><dd id="rx-pid">—</dd></div>
+            <div><dt>Architecture</dt><dd id="rx-arch">—</dd></div>
+            <div><dt>Packet messages</dt><dd id="rx-packets">—</dd></div>
+            <div><dt id="rx-timer-label">Timer events</dt><dd id="rx-ticks">—</dd></div>
+            <div><dt>Timer period</dt><dd id="rx-period">—</dd></div>
+            <div><dt>Longest timer interval</dt><dd id="rx-gap">—</dd></div></dl>
+        </details>
+        <div class="strip-head"><h2>Cadence by stage</h2></div>
+        <div class="cadence-scroll"><table class="cadence"><caption class="sr-only">Observed packet delivery intervals per scenario stage</caption><thead><tr><th>Stage</th><th>Intervals</th><th>Mean</th><th>Max</th></tr></thead><tbody id="cadence-body"></tbody></table></div>
+        <p class="rail-note" id="cadence-note"></p>
+        <details class="check-list"><summary>Recorded checks</summary><ul id="check-list"></ul></details>
+      </aside>
+    </div>
+    <section id="compare-panel" class="compare-panel" aria-labelledby="compare-title-main" hidden>
+      <div class="compare-title"><h2 id="compare-title-main">Run comparison</h2><span>Recorded delivery cadence</span></div>
+      <div class="compare-sources">
+        <div class="source-side subject-side"><div class="side-cap"><b>Subject A</b><span id="subject-verdict" class="state-token">—</span></div>
+          <strong id="subject-name">Opening subject…</strong><span class="compare-id" id="subject-id">—</span></div>
+        <div class="source-side reference-side"><div class="side-cap"><b>Reference B</b><span id="reference-verdict" class="state-token">—</span></div>
+          <div class="reference-picker"><label for="reference-source" class="sr-only">Reference recording</label>
+            <select id="reference-source"><option value="fail">QNX · failed run</option><option value="pass">QNX · passed run</option></select>
+            <label class="import-label">Import reference<input id="reference-file" type="file" accept=".json,application/json"></label></div>
+          <span class="compare-id" id="reference-id">—</span></div>
+      </div>
+      <p id="compare-error" class="compare-error" role="status" hidden></p>
+      <div class="stage-bar"><label for="compare-stage">Scenario stage</label><select id="compare-stage" disabled></select>
+        <button id="export-stage" type="button" disabled>Export stage evidence ↓</button></div>
+      <div class="comparison-deck">
+        <div class="analysis-pane">
+          <div class="strip-head"><h2>Interarrival intervals</h2><span>Shared receiver-clock scale</span></div>
+          <div class="trace-legend"><span class="subject-legend">Subject A</span><span class="reference-legend">Reference B</span><span class="nominal-legend">40 ms nominal</span></div>
+          <div class="compare-plot"><canvas id="trace-compare" aria-label="Subject and reference packet delivery interval traces by within-stage ordinal"></canvas><p id="plot-empty">Opening recordings…</p></div>
+          <div class="ordinal-label">Interval ordinal within stage</div>
+          <div class="strip-head"><h2>Stage statistics</h2><span>Milliseconds</span></div>
+          <div class="pair-scroll"><table id="compare-stats"><caption class="sr-only">Stage interval statistics for each recording and signed reference minus subject differences when comparable</caption>
+            <thead><tr><th scope="col">Recording</th><th scope="col">Intervals</th><th scope="col">Mean</th><th scope="col">P95</th><th scope="col">Longest</th></tr></thead><tbody></tbody></table></div>
+          <p id="compare-status" class="compare-status" role="status"></p>
+          <div class="strip-head"><h2>Recorded cadence check</h2></div><div id="compare-policy" class="compare-policy"></div>
+        </div>
+        <aside class="gap-rail" aria-label="Longest gap evidence">
+          <div class="strip-head"><h2>Longest gap evidence</h2><span>Receiver clock</span></div>
+          <section class="gap-card" id="worst-a"><div class="gap-title"><h3>Subject A</h3><strong class="gap-value">—</strong></div><p class="gap-stage"></p>
+            <dl class="gap-data"></dl><button id="inspect-a" disabled>Inspect subject endpoint ↗</button></section>
+          <section class="gap-card" id="worst-b"><div class="gap-title"><h3>Reference B</h3><strong class="gap-value">—</strong></div><p class="gap-stage"></p>
+            <dl class="gap-data"></dl><button id="inspect-b" disabled>Inspect reference endpoint ↗</button></section>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+

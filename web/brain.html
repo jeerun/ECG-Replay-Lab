@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b36"><link rel="icon" href="/app-icon.png">
+  <title>Cerebral circulation · ECG Replay Lab</title>
+  <link rel="stylesheet" href="/brain.css"><link rel="stylesheet" href="/valves-control.css">
+  <script type="module" src="/brain.js"></script><script type="module" src="/brain-control.js"></script>
+</head>
+<body>
+<a class="br-skip" href="#brain-study">Skip to study</a>
+<header class="br-mast"><div class="br-width"><a class="br-brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a><nav aria-label="Application"><a href="/">Dashboard</a><a href="/circulation">Heart–brain simulation</a><a href="/valves">Valve timing</a><a href="/brain" aria-current="page">Cerebral circulation</a></nav></div></header>
+<main class="br-width" id="brain-study" data-ready="false">
+  <header class="br-title"><h1>Cerebral circulation</h1><p>Trace a simulated aortic pressure wave through a passive cerebral vascular bed.</p></header>
+  <div id="brain-acquisition"></div>
+  <div id="brain-workspace" hidden>
+    <section class="br-console" aria-label="Synchronized circulatory study">
+      <header class="br-settings"><div class="br-setting"><span>Vascular compliance</span><div class="br-switch" role="group" aria-label="Vascular compliance in millilitres per millimetre of mercury"><button id="brain-low" aria-pressed="true" type="button">0.08</button><button id="brain-high" aria-pressed="false" type="button">0.32</button></div><span class="br-unit">mL/mmHg</span></div>
+        <label class="br-beat-label" for="brain-beat">Beat <select id="brain-beat"></select></label>
+        <button id="brain-play" class="br-play" aria-pressed="false" type="button">Play beat</button>
+        <label for="brain-time" class="br-clock">Beat clock <output id="brain-clock">—</output></label><input id="brain-time" type="range" min="0" max="840" step="4" aria-label="Native time within beat in milliseconds">
+      </header>
+      <div class="br-display">
+        <section class="br-anatomy-card" aria-labelledby="brain-atlas-title">
+          <header class="br-panelhead"><h2 id="brain-atlas-title">Cerebral arteries</h2><div class="br-scene-tools"><button id="brain-reveal" type="button" aria-pressed="true">Reveal arteries</button><button id="brain-reset" type="button">Reset view</button></div></header>
+          <div id="brain-anatomy" role="img" aria-label="Rotatable anatomical atlas of the brain and intracranial arteries"></div>
+          <div class="br-atlas-foot"><span>Arterial brightness follows total model inflow.</span><a href="/brain-credits">Atlas credits</a></div>
+        </section>
+        <section class="br-waveforms" aria-label="Synchronized native waveforms">
+          <section class="br-trace"><header><h2>Arterial pressure</h2><span>mmHg</span></header><div class="br-legend"><span class="br-source">Aortic root</span><span class="br-bed">Cerebral bed</span><span class="br-alternate">Other compliance · bed</span></div>
+            <canvas id="brain-pressure-chart" tabindex="0" role="slider" aria-label="Pressure waveform time within beat"></canvas></section>
+          <section class="br-trace"><header><h2>Cerebral flow</h2><span>mL/s</span></header><div class="br-legend"><span class="br-source">Proximal inflow</span><span class="br-bed">Distal runoff</span><span class="br-alternate">Other compliance · runoff</span></div>
+            <canvas id="brain-flow-chart" tabindex="0" role="slider" aria-label="Flow waveform time within beat"></canvas></section>
+        </section>
+      </div>
+      <dl class="br-readouts" aria-label="Values at the native sample"><div><dt>Aortic root pressure</dt><dd><span id="brain-ao">—</span> <small>mmHg</small></dd></div><div><dt>Cerebral bed pressure</dt><dd><span id="brain-bed">—</span> <small>mmHg</small></dd></div><div><dt>Proximal inflow</dt><dd><span id="brain-inflow">—</span> <small>mL/s</small></dd></div><div><dt>Distal runoff</dt><dd><span id="brain-runoff">—</span> <small>mL/s</small></dd></div></dl>
+    </section>
+    <section class="br-measure" aria-labelledby="brain-pulse-title"><header><div><h2 id="brain-pulse-title">Pulse pressure across the protocol</h2><p>Peak-to-trough bed pressure for each beat. Select a beat to inspect its waveforms.</p></div><strong id="brain-pulse"></strong></header><div class="br-protocol" id="brain-protocol" role="group" aria-label="Pulse pressure by beat"></div><div class="br-phases" id="brain-phases" aria-hidden="true"></div></section>
+    <section class="br-record" aria-labelledby="brain-execution-title"><h2 id="brain-execution-title">QNX execution</h2><div id="brain-receipts"></div><details id="brain-proof"><summary>Model parameters and guest fingerprints</summary><p id="brain-model"></p><div id="brain-evidence"></div></details></section>
+    <footer>Synthetic engineering model · one-way heart-to-brain coupling</footer>
+  </div>
+</main>
+</body></html>

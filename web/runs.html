@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#eef3f5">
+  <title>Run library · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/runs.css">
+  <script defer src="/runs.js"></script>
+</head>
+<body class="runs-page">
+  <a class="skip" href="#main">Skip to run library</a>
+  <header class="masthead"><div class="mast-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>ECG Replay Lab</a>
+    <nav aria-label="Main navigation"><a href="/">Dashboard</a><a href="/simulation">Simulation</a><a href="/recorder">Flight recorder</a><!--policy-nav--><a href="/runs" aria-current="page">Saved runs</a><a href="/#author">Test author</a></nav>
+  </div></header>
+  <main id="main">
+    <div class="library-heading">
+      <div><h1>Run library</h1><p>Review saved receiver evidence and repeat a scenario on the workbench.</p></div>
+      <button id="save" class="library-action primary" type="button">Save current run</button>
+    </div>
+    <p id="feedback" class="feedback" role="status" hidden></p>
+    <section id="empty" class="empty-state" hidden>
+      <span class="file-icon" aria-hidden="true"></span>
+      <h2>No saved runs yet</h2>
+      <p>Collect packets or finish a scenario in the workbench, then choose <strong>Save current run</strong> here. Your evidence is stored on this device.</p>
+      <a class="library-action" href="/">Open workbench</a>
+    </section>
+    <div id="records-view" class="records-layout" hidden>
+      <section class="run-list" aria-labelledby="records-header">
+        <div class="list-heading"><h2 id="records-header">Saved runs</h2><span id="count"></span></div>
+        <div id="records"></div>
+        <p class="retention">Showing up to 100 recent runs. Older records stay on this device.</p>
+      </section>
+      <article class="run-detail" id="detail" aria-label="Selected evidence record"></article>
+    </div>
+  </main>
+</body>
+</html>

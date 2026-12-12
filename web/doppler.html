@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14272b"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/doppler.css"><link rel="stylesheet" href="/pump-heart.css"><link rel="stylesheet" href="/doppler-probe.css"><link rel="stylesheet" href="/doppler-review.css">
+  <script type="module" src="/doppler-review.js"></script><script type="module" src="/doppler.js"></script>
+  <title>Virtual Doppler · ECG Replay Lab</title>
+</head>
+<body>
+  <a class="dp-skip" href="#dp-study">Skip to Doppler acquisition</a>
+  <header class="dp-mast"><div class="dp-wrap"><a class="dp-brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a>
+    <nav aria-label="Application"><a href="/">Dashboard</a><a href="/pump">Cardiac pump</a><a href="/doppler" aria-current="page">Virtual Doppler</a><a href="/doppler/blind">Blind comparison</a><a href="/doppler/pulses">Pulse microscope</a></nav>
+  </div></header>
+  <main class="dp-wrap" id="dp-study">
+    <header class="dp-title"><div><h1>Virtual Doppler</h1><p>Interrogate the same modeled beat at different beam angles and pulse rates.</p></div>
+      <div class="dp-deliver"><span id="dp-origin" role="status">Opening QNX recording…</span><button type="button" id="doppler-export" disabled>Export study</button></div>
+    </header>
+    <section class="dp-panel dp-control" aria-label="Acquisition settings">
+      <div class="dp-recordings"><h2>Recorded acquisitions</h2><div id="dp-presets" role="group" aria-label="Recorded angle and pulse repetition frequency">
+        <button type="button" data-angle="0" data-prf="8000" disabled>Aligned <small>0° / 8 kHz</small></button>
+        <button type="button" data-angle="60" data-prf="8000" disabled>Oblique <small>60° / 8 kHz</small></button>
+        <button type="button" data-angle="0" data-prf="2000" disabled>Low PRF <small>0° / 2 kHz</small></button>
+        <button type="button" data-angle="45" data-prf="4000" disabled>Midrange <small>45° / 4 kHz</small></button>
+      </div></div>
+      <div class="dp-target"><div class="dp-adjust"><label for="dp-angle">Beam angle <output id="dp-angle-set" for="dp-angle">0°</output></label>
+        <input type="range" id="dp-angle" min="0" max="75" step="1" value="0" disabled></div>
+        <label class="dp-prf">Pulse rate<select id="dp-prf" disabled><option value="2000">2 kHz</option><option value="4000">4 kHz</option><option value="8000" selected>8 kHz</option></select></label>
+        <button type="button" id="dp-run" class="dp-primary" disabled>Acquire on QNX</button></div>
+      <p id="dp-message" class="dp-message" role="status">Loading archived samples…</p>
+    </section>
+
+    <section class="dp-strip" aria-label="Acquired beat measurements">
+      <div><span>Source stroke volume</span><p><b id="dp-sv">—</b><small>mL</small></p></div>
+      <div><span>Peak projected velocity</span><p><b id="dp-vpeak">—</b><small>m/s</small></p></div>
+      <div><span>Signed apparent VTI</span><p><b id="dp-vti">—</b><small>cm</small></p></div>
+      <div><span>Nyquist limit</span><p><b id="dp-limit">—</b><small>m/s</small></p></div>
+      <div class="dp-fold-state" id="dp-fold-state"><span>Velocity folding</span><p><b id="dp-fold">—</b></p></div>
+    </section>
+    <div class="dp-work">
+      <section class="dp-panel dp-scope" aria-labelledby="dp-spectrum-title">
+        <header class="dp-panel-head"><div><h2 id="dp-spectrum-title">Pulsed-wave spectrum</h2><p id="dp-settings">Left ventricular outflow tract</p></div>
+          <span class="dp-mode">PW · 2.0 MHz</span></header>
+        <canvas id="dp-canvas" role="slider" tabindex="0" aria-label="Doppler spectrum cursor, milliseconds" aria-valuemin="0" aria-valuemax="840" aria-valuenow="314"></canvas>
+        <div class="dp-overlay"><span>Spectral amplitude</span><i class="dp-scale" aria-hidden="true"></i><small>−52 to 0 dB</small>
+          <label><input type="checkbox" id="dp-projected">Projected</label><label><input type="checkbox" id="dp-tracked">Lag-one trace</label></div>
+        <div class="dp-cursor-reads"><div><span>Axial velocity</span><b id="dp-axial">—</b></div><div><span>Beam projection</span><b id="dp-projection">—</b></div>
+          <div><span>Lag-one estimate</span><b id="dp-estimate">—</b></div><div><span>Measured shift</span><b id="dp-shift">—</b></div></div>
+      </section>
+      <section class="dp-panel dp-model" aria-labelledby="dp-gate-title">
+        <header class="dp-panel-head"><div><h2 id="dp-gate-title">LVOT sample gate</h2><p>Modeled lumen Ø 20 mm</p></div>
+          <button type="button" id="dp-reset" aria-label="Reset anatomical view">Reset view</button></header>
+        <div id="dp-probe" aria-label="Reference heart and Doppler beam"></div>
+        <div class="dp-anatomy-foot"><span>Reference anatomy</span><a href="/heart-credits">Atlas credits ↗</a></div>
+      </section>
+    </div>
+    <section class="dp-panel dp-transport" aria-label="Beat playback">
+      <div class="dp-transport-row"><button type="button" id="dp-play" class="dp-primary" aria-pressed="false" disabled>Play beat</button>
+        <button type="button" id="dp-prev" aria-label="Previous acquisition frame" disabled>‹</button><button type="button" id="dp-next" aria-label="Next acquisition frame" disabled>›</button>
+        <label class="dp-time" for="dp-scrub"><b id="dp-time">—</b> / 840 ms</label>
+        <input type="range" aria-label="Beat time in milliseconds" id="dp-scrub" min="0" max="840" step=".25" value="314" disabled>
+        <select id="dp-speed" aria-label="Playback speed" disabled><option value=".25" selected>¼ speed</option><option value=".5">½ speed</option><option value="1">1× speed</option></select><span id="doppler-audio"></span></div>
+      <div id="dp-jumps" role="group" aria-label="Jump to event"><span>Jump to</span><button type="button" data-at="open" disabled>Aortic opens</button><button type="button" data-at="peak" disabled>Peak flow</button>
+        <button type="button" data-at="fold" disabled>First folded frame</button><button type="button" data-at="close" disabled>Aortic closes</button><output id="dp-phase"></output></div>
+    </section>
+    <section id="doppler-calipers" aria-label="Doppler waveform measurements"></section>
+    <section class="dp-panel dp-proof" aria-labelledby="dp-proof-title"><header class="dp-panel-head"><div><h2 id="dp-proof-title">QNX acquisition record</h2><p id="dp-proof-status">Opening receiver record…</p></div>
+      <button type="button" id="dp-json" disabled>Save raw JSON</button></header>
+      <dl class="dp-proofs"><div><dt>Caller process</dt><dd id="dp-caller">—</dd></div><div><dt>Worker process</dt><dd id="dp-worker">—</dd></div>
+        <div><dt>Worker compute</dt><dd id="dp-compute">—</dd></div><div><dt>Guest send to reply</dt><dd id="dp-roundtrip">—</dd></div>
+        <div><dt>Complex samples</dt><dd id="dp-samples">—</dd></div></dl>
+    </section>
+    <footer class="dp-foot">Single-component simulated Doppler signal · 100% reference afterload · spectrum uses complete 32 ms Hann windows</footer>
+  </main>
+</body></html>

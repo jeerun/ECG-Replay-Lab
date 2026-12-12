@@ -1,0 +1,35 @@
+{
+  "result": "PASS",
+  "trials": 1,
+  "platform": "QNX",
+  "release": "8.0.0",
+  "arch": "x86pc",
+  "monitor_pid": 1937433,
+  "idle_timer_events": 58,
+  "receiver_diagnostics": {
+    "packet_count": 3,
+    "timer_count": 58,
+    "timer_period_ms": 10,
+    "last_tick_ns": 1285997625530,
+    "max_tick_gap_ns": 52875536
+  },
+  "local_binary_sha256": "90ed9e65a3da17fa90195df4aca8a8489c855d95b14c0d42cae1177af83bfdbb",
+  "clock_resolution_ns": 1000000,
+  "timeout_ms": 500,
+  "receiver_last_arrival_ns": 1285198791881,
+  "receiver_loss_transition_ns": 1285737882012,
+  "receiver_next_query_ns": 1285997687429,
+  "arrival_to_loss_ms": 539.09,
+  "loss_before_poll_ms": 259.805,
+  "observations": [
+    "WAITING",
+    "LIVE",
+    "LIVE",
+    "STALE DATA",
+    "SIGNAL LOST",
+    "LIVE",
+    "WAITING",
+    "LIVE"
+  ],
+  "guest_binary_sha256": "90ed9e65a3da17fa90195df4aca8a8489c855d95b14c0d42cae1177af83bfdbb"
+}

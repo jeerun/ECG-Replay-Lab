@@ -1,0 +1,4 @@
+run,beat,policy,cost_us,native_gap_ms,slot,payload_ms,status,present_ns,replace_ns,replaced_by_slot,presented_in_beat,replaced_in_beat
+reference,4,latest,18750,484,30,484,visible,513209089,,,44,7
+reference,4,latest,19000,484,30,484,replaced,,500629695,31,43,8
+reference,4,latest,19250,484,30,484,visible,507459089,,,43,8

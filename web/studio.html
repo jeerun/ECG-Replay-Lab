@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1a20">
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/circulation-section.css">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/studio-trace.css">
+  <link rel="stylesheet" href="/studio-pair.css">
+  <link rel="stylesheet" href="/studio-breakpoint.css">
+  <link rel="stylesheet" href="/studio-native-breakpoint.css">
+  <link rel="stylesheet" href="/studio-trigger-scope.css">
+  <script type="module" src="/studio.js"></script>
+  <title>Simulation studio · ECG Replay Lab</title>
+</head>
+<body>
+  <a class="skip" href="#studio-play">Skip to replay controls</a>
+  <main id="studio" data-ready="false">
+    <header class="mast">
+      <div class="brand-line"><a class="brand" href="/" aria-label="ECG Replay Lab dashboard"><img src="/app-icon.png" width="24" height="24" alt="">ECG Replay Lab</a><span class="mast-divider" aria-hidden="true"></span><span>Simulation studio</span></div>
+      <nav aria-label="Workstations"><a id="studio-return" href="/">← Dashboard</a><!--echo-station--><a id="studio-load-map" href="/load-map">Load map</a><a href="/circulation" id="studio-workbench"><span class="workbench-long">Engineering </span>workbench ↗</a></nav>
+    </header>
+    <div class="shell">
+      <header class="study-head">
+        <div><h1>Heart–brain replay</h1><p>Synthetic circulation study <span>·</span> 13-beat afterload protocol</p></div>
+        <div class="source-actions"><div class="source-record"><i aria-hidden="true"></i><span id="studio-source">Opening QNX study</span></div>
+          <label class="profile-pick">Acquisition <select id="studio-profile" aria-label="QNX acquisition"></select></label>
+          <button id="studio-run" type="button">Run on QNX</button><button type="button" id="studio-full" class="screen-button" aria-label="Full screen" aria-pressed="false" title="Full screen"><span class="expand-icon" aria-hidden="true">⛶</span><span class="screen-word">Full screen</span></button>
+        </div>
+      </header>
+      <p id="studio-status" role="status" aria-live="polite"></p>
+      <div class="console">
+        <div class="working-field">
+          <section class="anatomy" aria-labelledby="anatomy-title">
+            <header class="pane-head anatomy-head"><h2 id="anatomy-title">Anatomical view</h2>
+              <div class="camera-controls" role="group" aria-label="Camera preset">
+                <button type="button" id="studio-view-both" data-view="both" aria-pressed="true">Overview</button>
+                <button type="button" id="studio-view-heart" data-view="heart" aria-pressed="false">Heart</button>
+                <button type="button" id="studio-view-brain" data-view="brain" aria-pressed="false">Brain</button>
+                <button type="button" id="studio-view-section" data-view="section" aria-pressed="false" aria-controls="studio-slice-wrap">Coronal section</button>
+              </div>
+            </header>
+            <div class="stage">
+              <div id="studio-scene" aria-label="Interactive heart and brain atlas"></div>
+              <section id="studio-slice-wrap" class="slice-wrap" aria-label="Brain section inset" hidden>
+                <header><h3>Coronal section</h3><output id="studio-slice-mm" for="studio-slice-offset">0 mm</output></header>
+                <div id="studio-slice"></div>
+                <label>Plane <input type="range" id="studio-slice-offset" min="-30" max="30" value="0" step="1" aria-label="Coronal plane offset in millimetres"></label>
+              </section>
+            </div>
+            <div class="atlas-caption"><span>Reference anatomy <span class="cap-sep">/</span> Illustrative carotid junctions and heart alignment</span><span id="studio-model-arm" role="group" aria-label="Cerebral compliance shown in 3D" hidden>3D · mL/mmHg <button type="button" data-arm="low">0.08</button><button type="button" data-arm="high">0.32</button></span><span class="atlas-links"><a href="/heart-credits">Heart atlas</a> <span>·</span> <a href="/brain-credits">Brain atlas</a></span></div>
+          </section>
+          <aside class="rail" aria-label="Measurements and guest execution">
+            <section class="wave-pane" aria-labelledby="waves-title">
+              <header class="pane-head"><h2 id="waves-title">Signal review</h2><div class="signal-tabs" role="tablist" aria-label="Signal source">
+                <button id="studio-signals-tab" type="button" role="tab" aria-selected="true" aria-controls="studio-signals-panel">Circulation</button>
+                <button id="studio-pair-tab" type="button" role="tab" aria-selected="false" aria-controls="studio-pair-panel">Compare</button>
+                <button id="studio-scope-tab" type="button" role="tab" aria-selected="false" aria-controls="studio-scope-panel">Trigger scope</button>
+                <button id="studio-eeg-tab" type="button" role="tab" aria-selected="false" aria-controls="studio-eeg-panel">EEG</button>
+              </div></header>
+              <div id="studio-signals-panel" role="tabpanel" aria-labelledby="studio-signals-tab">
+              <div class="readings" aria-label="Current native sample">
+                <div class="out"><span>Aortic outflow</span><p><output id="studio-outflow">—</output> <small>mL/s</small></p></div>
+                <div class="ao"><span>Aortic root</span><p><output id="studio-ao">—</output> <small>mmHg</small></p></div>
+                <div class="bed"><span>Cerebral bed</span><p><output id="studio-bed">—</output> <small>mmHg</small></p></div>
+                <div class="runoff"><span>Distal runoff</span><p><output id="studio-runoff">—</output> <small>mL/s</small></p></div>
+              </div>
+              <div class="trace-frame"><canvas id="studio-waves" role="img" aria-label="Ventricular outflow, aortic and cerebral pressure, and distal runoff over one beat"></canvas></div>
+              <div class="compliance"><span>Cerebral compliance <small>mL/mmHg</small></span><div class="switch" role="group" aria-label="Cerebral compliance in millilitres per millimetre of mercury">
+                <button id="studio-low" type="button" aria-pressed="true">0.08</button><button id="studio-high" type="button" aria-pressed="false">0.32</button>
+              </div></div>
+              </div>
+              <div id="studio-pair-panel" role="tabpanel" aria-labelledby="studio-pair-tab" hidden></div>
+              <div id="studio-scope-panel" role="tabpanel" aria-labelledby="studio-scope-tab" hidden></div>
+              <input type="file" accept="application/json,.json" id="studio-point-file" hidden>
+              <input type="file" accept="application/json,.json" id="studio-breakpoint-file" hidden>
+              <input type="file" accept="application/json,.json" id="studio-native-file" hidden>
+              <div id="studio-eeg-panel" role="tabpanel" aria-labelledby="studio-eeg-tab" aria-description="Independently recorded EEG" hidden></div>
+            </section>
+            <section class="native-pane" aria-labelledby="guest-title">
+              <header class="pane-head"><h2 id="guest-title">QNX execution</h2><span class="sample-unit">Guest IPC</span></header>
+              <div id="studio-receipts" aria-label="Native transactions for this study"></div>
+            </section>
+          </aside>
+        </div>
+        <section class="transport" aria-label="Beat transport">
+          <button id="studio-play" type="button" aria-pressed="false">Play</button>
+          <div class="beat-nav"><button type="button" id="studio-prev" aria-label="Previous beat">‹</button><label>Beat <select id="studio-beat" aria-label="Beat"></select></label><button type="button" id="studio-next" aria-label="Next beat">›</button></div>
+          <div class="scrub"><input type="range" id="studio-time" aria-label="Sample within beat in milliseconds" min="0" max="840" step="4" value="320"></div>
+          <output id="studio-clock" for="studio-time">320 ms</output>
+          <select id="studio-speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+        </section>
+        <section class="chapters" aria-labelledby="chapters-title">
+          <div class="chapters-heading"><h2 id="chapters-title">Guided replay</h2><button type="button" id="studio-tour" aria-pressed="false">Play tour</button></div>
+          <div id="studio-chapters" aria-label="Replay chapters">
+            <button type="button" data-chapter="0" aria-pressed="false"><span class="chapter-number">01</span><span class="chapter-label">Overview</span></button>
+            <button type="button" data-chapter="1" aria-pressed="false"><span class="chapter-number">02</span><span class="chapter-label">Aortic ejection</span></button>
+            <button type="button" data-chapter="2" aria-pressed="false"><span class="chapter-number">03</span><span class="chapter-label">Cerebral response</span></button>
+            <button type="button" data-chapter="3" aria-pressed="false"><span class="chapter-number">04</span><span class="chapter-label">Coronal section</span></button>
+          </div>
+        </section>
+      </div>
+      <footer class="studio-footer"><div><strong id="studio-chapter-title"></strong><span id="studio-chapter-note"></span></div><span class="clock-footnote">Model time in ms <span>·</span> Native IPC measured on QNX</span></footer>
+    </div>
+  </main>
+</body>
+</html>
+

@@ -1,0 +1,66 @@
+.caliper-host{display:flex;align-items:center;gap:.7rem;padding:0 14px 12px;flex-wrap:wrap}
+#measure-slice{display:inline-flex;align-items:center;gap:7px;font:600 12px/1.3 "Segoe UI",sans-serif;padding:6px 10px}
+#measure-slice span{font:18px/13px Arial,sans-serif;color:#b0ded2}
+.cal-saved{color:#c3dad1;font:11px/1.4 var(--mono)}
+#caliper-worksheet{font:600 12px "Segoe UI",sans-serif;color:#c6e7df;text-decoration:underline;text-underline-offset:3px}
+#caliper-enlarge{display:none}
+.caliper-host dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;max-height:94dvh;overflow-y:auto;width:min(1050px,95vw);max-width:100%;padding:0;color:#e9f1eb;background:#132126;border:1px solid #607774;border-radius:7px;box-shadow:0 22px 75px #0009;overscroll-behavior:contain}
+.caliper-host dialog::backdrop{background:#071318cf}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #405556;background:#1a2b30;padding:17px 23px 15px}
+.cal-head h2{font:normal clamp(26px,3vw,34px)/1.13 Georgia,"Times New Roman",serif;letter-spacing:-.035em}
+.cal-head p{font:11px/1.4 var(--mono);color:#acc5bd;margin-bottom:4px}
+.caliper-host #caliper-dialog button,.caliper-host #caliper-dialog select{font:600 12px/1.4 "Segoe UI",sans-serif;min-height:31px;padding:5px 10px;color:#d7e8e2;background:#23383d;border:1px solid #4c6466;border-radius:3px}
+.caliper-host #caliper-dialog button:hover:enabled,.caliper-host #caliper-dialog select:hover{border-color:#9bb7af;background:#2b4447}
+.cal-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px 13px;padding:10px 22px;background:#15272b}
+.cal-tools label{display:flex;align-items:center;gap:9px;font-size:12px;color:#b8cdc7}
+.cal-tools select{max-width:230px}
+.cal-line-tools,.cal-endpoints{display:flex;align-items:center;gap:6px}
+.cal-panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0 20px}
+.cal-pane{min-width:0;overflow:hidden;border:1px solid #455b60;background:#122428;border-radius:3px}
+.cal-pane header,.cal-pane-read{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 11px}
+.cal-pane header{border-bottom:1px solid #385154;background:#1b3033}
+.cal-pane header h3{display:inline-flex;align-items:center;gap:7px;margin:0;font:600 13px/1.4 "Segoe UI",sans-serif}
+.cal-pane header h3::before{content:"";width:8px;height:8px;background:#8dd8d4;border-radius:50%}
+.cal-pane.cal-contraction header h3::before{background:#efa18e;border-radius:1px;transform:rotate(45deg)}
+.cal-pane header span{font:11px var(--mono);color:#bbd0c9}
+.cal-pane canvas{display:block;width:100%;height:clamp(180px,min(31vw,34vh),340px);touch-action:none;cursor:crosshair;background:#14272c}
+.cal-pane canvas:focus-visible{outline-offset:-3px}
+.cal-pane-read{background:#1a2e31;border-top:1px solid #355052;min-height:39px}
+.cal-pane-read span,.cal-metrics span{font:12px/1.4 "Segoe UI",sans-serif;color:#c3d1ca}
+.cal-pane-read strong{font:600 clamp(14px,1.7vw,19px)/1.3 var(--mono);color:#e6efdf;white-space:nowrap}
+.cal-metrics{display:grid;grid-template-columns:minmax(115px,.7fr) minmax(145px,.85fr) minmax(160px,1.5fr);align-items:center;gap:12px;margin:13px 22px;padding:12px 0;border-top:1px solid #425759;border-bottom:1px solid #425759}
+.cal-metrics>div{display:flex;flex-direction:column;gap:1px}.cal-metrics strong{font:500 21px/1.35 var(--mono);color:#f1ebd6}
+.cal-metrics strong#caliper-delta{color:#d8e9df}
+.cal-legend{font-size:12px;line-height:1.45;color:#adbfbc}
+.cal-legend i{display:inline-block;vertical-align:middle;width:21px;height:3px;background:#f5cf80;margin-right:6px}
+.caliper-host #caliper-qnx:not(:empty){margin:4px 22px 10px}
+.cal-adjust{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:0 22px}
+.cal-endpoints span,.cal-keyhint,.cal-status{font:12px/1.45 "Segoe UI",sans-serif;color:#b3c5bf}
+.cal-keyhint{font-size:11px}.cal-endpoints span{margin-right:3px}
+.caliper-host #caliper-dialog .cal-endpoints button{font:600 12px var(--mono);min-height:24px;padding:3px 8px}
+.caliper-host #caliper-dialog .cal-endpoints button[aria-pressed=true]{color:#142928;background:#bed7ca;border-color:#bed7ca}
+.cal-status{min-height:18px;margin:6px 22px 12px;color:#c4d3c8}
+.cal-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:11px 22px;background:#1d3033;border-top:1px solid #435b5b}
+.cal-foot #caliper-clear{margin-right:auto}
+.caliper-host #caliper-dialog #caliper-apply{color:#173430;background:#c2dfcf;border-color:#a7cdb9}
+.caliper-host #caliper-dialog #caliper-apply:hover:enabled{background:#e1edda}
+@media(max-width:610px){
+  .caliper-host dialog{inset:2dvh 0 auto;margin:0 auto;width:calc(100vw - 12px);max-height:96dvh;border-radius:4px}
+  .cal-head,.cal-tools,.cal-adjust,.cal-foot{padding-inline:11px}.cal-head{padding-block:9px}
+  .cal-metrics,.cal-status,.caliper-host #caliper-qnx:not(:empty){margin-inline:11px}
+  .cal-tools label{width:100%;justify-content:space-between}.cal-tools select{flex:1;max-width:none;min-width:0}
+  .cal-tools{padding-block:7px}.cal-panes{gap:5px;margin-inline:6px}
+  #caliper-enlarge{display:inline-block}.cal-large-images .cal-panes{grid-template-columns:1fr}
+  .cal-large-images .cal-pane canvas{height:clamp(200px,61vw,360px)}
+  .cal-pane header,.cal-pane-read{padding:5px 6px}.cal-pane header h3{font-size:12px}
+  .cal-pane canvas{height:clamp(145px,39vw,220px)}
+  .cal-pane-read{align-items:flex-start;flex-direction:column;gap:1px}
+  .cal-pane-read span{font-size:10px}.cal-pane-read strong{font-size:15px}
+  .cal-metrics{grid-template-columns:1fr 1.3fr;margin-block:8px;gap:5px 8px;padding:7px 0}
+  .cal-metrics strong{font-size:17px}.cal-legend{grid-column:1/-1;font-size:11px}
+  .cal-adjust{gap:5px 11px}.cal-status{min-height:2.9em;margin-block:5px 8px}.cal-foot{padding-block:8px}
+}
+@media(max-height:600px) and (min-width:611px){.cal-head{padding-block:8px}.cal-pane canvas{height:27vh}.cal-tools{padding-block:5px}.cal-metrics{margin-block:8px;padding-block:5px}}
+
+
+#caliper-qnx{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}#caliper-qnx :is(button,a){font-size:12px}#caliper-qnx a{color:#c1d9d6;text-decoration:underline;text-underline-offset:3px}#caliper-qnx output:empty,#caliper-qnx button[hidden]{display:none}#caliper-qnx output{color:#a9ddcc}#caliper-qnx output[data-match=false]{color:#f3c5a1}

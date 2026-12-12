@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b20">
+  <title>Rule sensitivity · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/rule-sweep.css">
+  <link rel="stylesheet" href="/rule-sweep-control.css">
+  <script type="module" src="/rule-sweep.js"></script>
+</head>
+<body>
+<a class="skip" href="#sw-matrix">Skip to sensitivity matrix</a>
+<header class="mast"><div class="mast-inner"><div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24"> ECG Replay Lab</a><span class="product">Simulation studio</span></div><nav aria-label="Workstations"><a href="/">← Dashboard</a><a href="/load-map">Afterload map ↗</a></nav></div></header>
+<main id="rule-sweep" data-ready="false">
+  <header class="page-head"><div><h1>Rule sensitivity</h1><p>Pressure threshold and minimum hold across two resistance challenges</p></div>
+    <button id="sw-csv" type="button" disabled>Export matrix CSV ↓</button>
+  </header>
+  <p id="sw-link-note" role="status" hidden></p>
+  <div class="surface">
+    <section aria-labelledby="sw-title" class="matrix-pane">
+      <header class="section-head"><h2 id="sw-title">Sensitivity matrix</h2><label class="metric">Show <select id="sw-metric" disabled><option value="unequal">Unequal samples</option><option value="stops75">75% load stops</option><option value="stops145">145% load stops</option></select></label></header>
+      <div class="matrix-field">
+        <div class="axes"><span>Threshold <b>mmHg</b></span><span>Minimum hold <b>ms</b> →</span></div>
+        <table id="sw-matrix" role="grid" aria-label="Rule sensitivity by pressure threshold and hold" aria-describedby="sw-help"><thead></thead><tbody></tbody></table>
+        <div id="sw-pending" role="status">Waiting for a verified sweep. <a href="#sweep-proof">QNX acquisition ↓</a></div>
+        <div class="scale" aria-label="Matrix color scale"><strong id="sw-scale-name">Unequal samples</strong><span id="sw-scale-low">0</span><span class="ramp" aria-hidden="true"></span><span id="sw-scale-high">—</span></div>
+        <p id="sw-help">Choose a cell or move with the arrow keys. Each cell applies one rule to all 13 beats.</p>
+      </div>
+    </section>
+    <section class="inspect" aria-labelledby="sw-select-title">
+      <header class="section-head"><h2 id="sw-select-title">Selected rule</h2><span id="sw-selected-direction">—</span></header>
+      <div class="rule-top"><div><span>Pressure threshold</span><p><strong id="sw-threshold">—</strong> <small>mmHg</small></p></div><div><span>Minimum hold</span><p><strong id="sw-hold">—</strong> <small>ms</small></p></div></div>
+      <div class="values"><div><span>75% load stops</span><strong id="sw-stops75">—</strong></div><div><span>145% load stops</span><strong id="sw-stops145">—</strong></div><div><span>Unequal samples</span><strong id="sw-unequal">—</strong></div></div>
+      <div class="slice"><div class="slice-heading"><h3>Stops across hold times</h3><span id="sw-slice-label"></span></div>
+        <canvas id="sw-slice" role="img" aria-label="Stop counts by minimum hold for the selected pressure threshold"></canvas>
+        <div class="trace-key"><span class="key75">75% load</span><span class="key145">145% load</span></div>
+      </div>
+      <div class="drill"><div><span>First unequal sample</span><strong id="sw-first">—</strong></div><a id="sw-map" hidden>Open beat map ↗</a></div>
+    </section>
+  </div>
+  <section class="source" aria-labelledby="sw-origins"><div class="source-copy"><h2 id="sw-origins">Native window evidence</h2><p>QNX scans each threshold at zero hold. The host reconstructs 99 rules from the 18 native interval lists and checks them against the published pressure samples.</p></div>
+    <details id="sw-receipts"><summary>Selected threshold receipts <span aria-hidden="true">⌄</span></summary><div id="sw-native-list"></div></details>
+  </section>
+  <section id="sweep-budget" aria-label="Neighboring rule budget"></section>
+  <section id="sweep-witness" aria-label="Direct native cell check"></section>
+  <section id="sweep-proof" aria-label="QNX sweep acquisition and evidence"></section>
+</main>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b21">
+  <title>Regression case · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/rule-sweep.css">
+  <link rel="stylesheet" href="/regression-case.css">
+  <!--case-analysis-->
+  <script type="module" src="/regression-case.js"></script>
+</head>
+<body>
+<a class="skip" href="#case-status">Skip to case review</a>
+<header class="mast"><div class="mast-inner">
+  <div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24"> ECG Replay Lab</a><span class="product">Simulation studio</span></div>
+  <nav aria-label="Workstations"><a href="/">Dashboard</a><a id="case-sweep" href="/rule-sweep">Rule sensitivity ↗</a></nav>
+</div></header>
+<main id="regression-case" data-ready="false" data-state="loading">
+  <header class="case-head">
+    <div><h1>Regression case</h1><p id="case-origin">Afterload comparison · Synthetic cerebral pressure</p></div>
+    <div class="actions"><button type="button" id="case-open">Open case…</button><input id="case-file" type="file" accept=".json,application/json" hidden>
+      <button type="button" id="case-export" class="primary" disabled>Export case ↓</button></div>
+  </header>
+  <div id="case-recovery"><p id="case-error" role="alert" hidden></p><button id="case-example" type="button" hidden>Open bundled example</button></div>
+  <section class="verdict" aria-label="Case finding">
+    <div><h2 id="case-status" role="status" tabindex="-1">Verifying case…</h2><p id="case-summary">Checking the archived source samples and QNX replies.</p></div>
+    <div class="case-verdict-tools"><span id="case-provenance"></span>
+      <nav id="case-analysis-links" aria-label="Investigate this case" hidden><a href="#case-delta">Explain changed samples ↓</a><a href="#case-twin">Two-load replay ↓</a></nav></div>
+  </section>
+  <div id="case-review" hidden>
+    <div class="top-grid">
+      <section class="pane" aria-labelledby="budget-title">
+        <header class="pane-head"><h2 id="budget-title">Unequal samples</h2><span id="case-budget"></span></header>
+        <div class="pair-readouts">
+          <div class="readout"><h3>Nominal rule</h3><div class="reading"><strong id="case-nominal">—</strong><span id="case-nominal-state"></span></div><p id="case-nominal-rule"></p></div>
+          <div class="readout"><h3>Worst neighboring setting</h3><div class="reading"><strong id="case-worst">—</strong><span id="case-worst-state"></span></div><p id="case-worst-rule"></p></div>
+        </div>
+        <p class="panel-note" id="case-budget-note"></p>
+        <div class="panel-note" id="case-alternates" hidden><a id="case-other-example" href="/regression-case?example=mixed#case-delta">Open threshold + hold example ↗</a></div>
+      </section>
+      <section class="pane" aria-labelledby="hood-title">
+        <header class="pane-head"><h2 id="hood-title">Local rule grid</h2><span id="case-settings"></span></header>
+        <div class="grid-wrap"><table id="case-grid" aria-label="Unequal sample counts by pressure threshold and minimum hold"><thead></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+    <section id="case-acquisition" class="pane" hidden aria-label="Direct QNX acquisition">
+      <div><h2>Direct QNX check</h2><p id="case-acquire-detail"></p></div>
+      <div class="actions"><button type="button" id="case-witness-open">Open paired proof…</button><input id="case-witness-file" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="case-live" disabled>Run two QNX scans</button></div>
+      <p id="case-run-status" role="status"></p>
+    </section>
+    <div class="trace-grid" id="case-evidence" hidden>
+      <section class="pane" aria-labelledby="trace-title">
+        <header class="pane-head"><h2 id="trace-title">First unequal sample</h2><span id="case-cursor"></span></header>
+        <div id="case-trace-body">
+          <div class="scope-head"><span>Cerebral ΔP <b>mmHg</b><small>High minus low compliance</small></span><div class="trace-key"><span class="key75">75% load</span><span class="key145">145% load</span></div></div>
+          <canvas id="case-trace" role="img" aria-label="Pressure differences across the selected beat"></canvas>
+          <div class="sample-pair">
+            <div><span>75% load · ΔP</span><strong id="case-delta75"></strong><small id="case-mask75"></small></div>
+            <div><span>145% load · ΔP</span><strong id="case-delta145"></strong><small id="case-mask145"></small></div>
+          </div>
+          <div id="case-window" class="window-readout"><span id="case-window-load"></span><div><span id="case-onset"></span><i aria-hidden="true">→</i><a id="case-trigger"></a><i aria-hidden="true">→</i><span id="case-end"></span></div></div>
+          <nav class="source-links" aria-label="Open the original sample"><a id="case-map">Beat map ↗</a><a id="case-studio75">75% in 3D studio ↗</a><a id="case-studio145">145% in 3D studio ↗</a></nav>
+        </div>
+      </section>
+      <section class="pane" aria-labelledby="workers-title">
+        <header class="pane-head"><h2 id="workers-title">QNX worker receipts</h2><span>Direct check</span></header>
+        <div class="worker-list" id="case-workers"></div>
+        <p class="panel-note" id="case-proof-note"></p>
+        <details id="case-identifiers"><summary>View transcript fingerprints</summary><dl id="case-digests"></dl></details>
+      </section>
+    </div>
+    <section id="case-delta" aria-label="Rule change debugger" hidden></section>
+    <section id="case-twin" aria-label="Two-load anatomy replay" hidden></section>
+    <section id="case-pair" aria-label="Direct QNX comparison" hidden></section>
+    <section id="case-ci" class="ci" aria-label="Command-line replay" hidden><div><h2>Reproduce in CI</h2><p>The gate exits 1 when the verified case reproduces the budget exceedance.</p></div><code id="case-command"></code></section>
+  </div>
+  <noscript>This review requires JavaScript to check the QNX receipts.</noscript>
+</main>
+</body>
+</html>

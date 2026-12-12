@@ -1,0 +1,17 @@
+Anatomical reference
+
+Kristen Browne and Heidi Schlehlein, 3D Reference Organ for Lung, Female v1.2 (2022).
+HuBMAP Human Reference Atlas, based on the Visible Human Female dataset of the National Library of Medicine.
+https://doi.org/10.48539/HBM733.JCZJ.647
+https://lod.humanatlas.io/ref-organ/lung-female/v1.2/metadata.json
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Source GLB
+https://cdn.humanatlas.io/digital-objects/ref-organ/lung-female/v1.2/assets/VH_F_Lung.glb
+SHA-256 a6a81718f4d0974bcbab47c6dc38efc941ad5c7f5f256bf7ff112c710a7fd932
+
+ECG Replay Lab adapted the atlas into seven aligned anterior projection layers covering the full lobes, translucent cutaway surfaces and airway tree and centerlines. The projected anatomy includes five lobes assembled from the atlas segments, visible interlobar fissures, the trachea, main bronchi, lobar and tertiary bronchi, and their cartilage. The thin peripheral twigs beyond the tertiary surfaces, lighting, colors, tissue texture, site marker and inflation mapping are illustrative additions. The project maps simulated compartment volume and signed flow from QNX onto the reference anatomy. The source contains a single static anatomy.
+
+Rebuild the projected assets from the checkout with Python, NumPy and Pillow
+python tools/prepare_lung_atlas.py build/hra-lung.glb

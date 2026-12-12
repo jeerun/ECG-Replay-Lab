@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14272b"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/doppler.css"><link rel="stylesheet" href="/doppler-pulse.css">
+  <link rel="stylesheet" href="/doppler-pulse-source.css">
+  <script type="module" src="/doppler-pulse.js"></script><script type="module" src="/doppler-pulse-source.js"></script>
+  <title>Pulse microscope · ECG Replay Lab</title>
+</head>
+<body>
+  <a class="dp-skip" href="#pulse-study">Skip to pulse inspection</a>
+  <header class="dp-mast"><div class="dp-wrap">
+    <a class="dp-brand" href="/"><img alt="" src="/app-icon.png" width="25" height="25">ECG Replay Lab</a>
+    <nav aria-label="Application"><a href="/">Dashboard</a><a href="/doppler">Virtual Doppler</a><a href="/doppler/blind">Blind comparison</a><a href="/doppler/pulses" aria-current="page">Pulse microscope</a></nav>
+  </div></header>
+  <main class="dp-wrap" id="pulse-study" data-state="empty">
+    <header class="dp-title"><div><h1>Pulse microscope</h1><p>Compare four 8 kHz phase steps with one 2 kHz observation over the same half millisecond.</p></div></header>
+    <div id="pulse-source"></div>
+    <p id="pulse-view-error" role="alert" hidden></p>
+    <section id="pulse-inspection" aria-label="Pulse inspection" hidden>
+      <div class="pulse-reading-bar">
+        <div class="pulse-window"><span>Beat interval</span><strong id="pulse-time">—</strong></div>
+        <div class="pulse-high"><span>8 kHz mean shift</span><strong id="pulse-high-hz">—</strong><small id="pulse-high-velocity"></small></div>
+        <div class="pulse-low"><span>2 kHz apparent shift</span><strong id="pulse-low-hz">—</strong><small id="pulse-low-velocity"></small></div>
+        <div class="pulse-diff"><span>Whole turns missed at 2 kHz</span><strong id="pulse-turns">—</strong></div>
+      </div>
+      <div class="pulse-plots">
+        <section class="pulse-scope"><header><h2>Quadrature phase</h2><span>○ Start · arcs separated by radius</span></header>
+          <canvas id="pulse-phasors" role="img" aria-label="Complex sample vectors and signed phase-step arcs"></canvas>
+          <div class="pulse-steps"><span>Inspect sample</span><div role="group" aria-label="8 kHz sample within the current interval">
+            <button type="button" data-tap="0" aria-pressed="false">0</button><button type="button" data-tap="1" aria-pressed="false">1</button><button type="button" data-tap="2" aria-pressed="false">2</button><button type="button" data-tap="3" aria-pressed="false">3</button><button type="button" data-tap="4" aria-pressed="true">4</button>
+          </div><output id="pulse-tap-time"></output></div>
+        </section>
+        <section class="pulse-scope"><header><h2>Accumulated phase</h2><span>Window · 500 µs</span></header>
+          <canvas id="pulse-phase" role="img" aria-label="Accumulated phase from four fast pulse intervals and the two slow endpoints"></canvas>
+          <div class="pulse-phase-legend"><span><i></i>8 kHz · four steps</span><span><i></i>2 kHz · endpoint estimate</span></div>
+        </section>
+      </div>
+      <section class="pulse-overview dp-panel" aria-labelledby="pulse-overview-title">
+        <header><h2 id="pulse-overview-title">Missed turns across the beat</h2><span id="pulse-counts"></span></header>
+        <canvas id="pulse-beat" role="slider" aria-label="Pulse interval in the beat" aria-valuemin="0" aria-valuemax="1679" aria-valuenow="0" tabindex="0"></canvas>
+        <div class="pulse-transport"><button type="button" id="pulse-prev" aria-label="Previous pulse interval" disabled>‹</button><button type="button" id="pulse-next" aria-label="Next pulse interval" disabled>›</button>
+          <label for="pulse-index" id="pulse-number">Interval</label><input id="pulse-index" aria-label="Interval index, starting at zero" type="range" min="0" max="1679" step="1" disabled>
+          <div class="pulse-jumps"><button type="button" id="pulse-rest" disabled>Rest</button><button type="button" id="pulse-first" disabled>First fold</button><button type="button" id="pulse-peak" disabled>Peak shift</button></div>
+        </div>
+      </section>
+      <section class="pulse-evidence dp-panel" aria-label="Numerical evidence">
+        <details id="pulse-raw"><summary>Raw I/Q samples <small>Signed 16-bit counts</small></summary>
+          <div class="pulse-table-scroll"><table id="pulse-samples"><thead><tr><th scope="col">Offset</th><th scope="col">8 kHz I</th><th scope="col">8 kHz Q</th><th scope="col">2 kHz I</th><th scope="col">2 kHz Q</th></tr></thead><tbody></tbody></table></div>
+        </details>
+        <details id="pulse-proof"><summary>QNX execution receipts <small id="pulse-source-type"></small></summary>
+          <div class="pulse-table-scroll"><table id="pulse-receipts"><thead><tr><th scope="col">PRF</th><th scope="col">Caller PID</th><th scope="col">Worker PID</th><th scope="col">Send to reply</th><th scope="col">I/Q pairs</th></tr></thead><tbody></tbody></table></div>
+          <dl id="pulse-digests"></dl>
+        </details>
+      </section>
+    </section>
+    <footer class="dp-foot">Two separate QNX runs of the same modeled beat. The higher-rate acquisition stays within its modeled Nyquist limit.</footer>
+  </main>
+</body></html>

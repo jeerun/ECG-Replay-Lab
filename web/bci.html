@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#162c31"><link rel="icon" href="/app-icon.png">
+  <title>EEG switch replay · ECG Replay Lab</title>
+  <link rel="stylesheet" href="/bci.css"><script type="module" src="/bci.js"></script>
+</head>
+<body>
+<a class="skip" href="#bci-study">Skip to study</a>
+<header class="mast"><div class="width"><a class="brand" href="/"><img src="/app-icon.png" width="25" height="25" alt="">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a href="/circulation">Heart–brain</a><a href="/bci" aria-current="page">EEG switch</a></nav></div></header>
+<main class="width" id="bci-study" data-ready="false">
+  <header class="title"><h1>EEG switch replay</h1><p>Inspect a QNX decoder against a held-out EEG recording, then check its virtual switch output against the task cue.</p></header>
+  <div id="bci-loading" role="status">Opening recorded EEG and QNX decisions…</div>
+  <div id="bci-workspace" hidden>
+    <div class="trial-bar"><label for="bci-trial">Test trial <select id="bci-trial"></select></label><span id="bci-recording"></span>
+      <div class="aggregate"><span>Held-out accuracy</span><b id="bci-hits"></b></div></div>
+    <div class="bench">
+      <section class="traces" aria-labelledby="bci-traces-title">
+        <header class="dark-head"><h2 id="bci-traces-title">Scalp EEG</h2><span id="bci-sampling"></span></header>
+        <article class="channel"><header><h3>C3 <small>Left central</small></h3><output id="bci-c3-value">—</output></header><canvas id="bci-c3" role="img" aria-label="C3 scalp voltage versus time"></canvas></article>
+        <article class="channel"><header><h3>C4 <small>Right central</small></h3><output id="bci-c4-value">—</output></header><canvas id="bci-c4" role="img" aria-label="C4 scalp voltage versus time"></canvas></article>
+        <div class="transport"><button id="bci-play" type="button">Replay trial</button><button id="bci-reset" type="button">Reset</button>
+          <progress id="bci-progress" max="3" value="0" aria-label="Replay time"></progress><output id="bci-clock">0.00 s</output></div>
+      </section>
+      <section class="board" aria-labelledby="bci-board-title">
+        <header><h2 id="bci-board-title">Virtual communication board</h2></header>
+        <div class="choices" role="group" aria-label="Recorded classifier output">
+          <div id="bci-yes" class="choice"><strong>Yes</strong><span>Left-hand imagery</span><small>—</small></div>
+          <div id="bci-no" class="choice"><strong>No</strong><span>Right-hand imagery</span><small>—</small></div>
+        </div>
+        <p class="mapping">This demonstration assigns left-hand imagery to Yes and right-hand imagery to No.</p>
+        <div class="decision"><div><span>QNX prediction</span><b id="bci-prediction">Awaiting replay</b></div><div><span>Decision score</span><b id="bci-score">—</b></div></div>
+        <div class="reveal"><button id="bci-reveal" type="button" disabled>Reveal task cue</button><div id="bci-outcome"></div></div>
+      </section>
+    </div>
+    <p id="bci-status" role="status" aria-live="polite"></p>
+    <section class="proof"><header><h2>QNX execution</h2><span>Archived guest run</span></header>
+      <dl><div><dt>Caller → worker PID</dt><dd id="bci-pids"></dd></div><div><dt>Worker computation</dt><dd id="bci-compute"></dd></div><div><dt>IPC round trip</dt><dd id="bci-roundtrip"></dd></div></dl>
+      <details><summary>Recording, evaluation and executable</summary><p id="bci-method"></p>
+        <p>This evaluation replays one participant with a fixed switch mapping. Its recorded EEG clock is independent of the synthetic circulation study.</p>
+        <p class="hash"><b>Guest executable SHA-256</b><code id="bci-elf"></code></p><a href="/bci-credits">EEG source and credits</a></details>
+    </section>
+  </div>
+</main>
+</body>
+</html>

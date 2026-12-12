@@ -1,0 +1,190 @@
+"""Build the two recorded replay studies for Cloudflare static assets, entirely offline."""
+
+import base64
+import hashlib
+from html import escape
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app import public_asset
+
+PUBLIC = ROOT / "build" / "judge-site" / "public"
+ASSETS = (
+    "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
+    "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
+    "brain-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "brain-anatomy.json",
+    "OrbitControls.js", "three.module.js", "THREE-LICENSE.txt", "app-icon.png",
+)
+
+
+def replace_once(text, old, new):
+    """Fail the build if the desktop report contract changes."""
+    if text.count(old) != 1:
+        raise ValueError(f"Expected one report fragment beginning with {old[:64]!r}")
+    return text.replace(old, new, 1)
+
+
+def cut(text, start, end, replacement=""):
+    left = text.index(start)
+    return text[:left] + replacement + text[text.index(end, left + len(start)):]
+
+
+def script_hash(script):
+    digest = hashlib.sha256(script.encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode("ascii") + "'"
+
+
+def judge_chat(script):
+    """Specialize the existing replay client for explicit demo or personal billing."""
+    script = cut(script, "  // The inspector uses an opaque", "    if (signal?.aborted)",
+                 "  async function replayAIRequest(action, payload, apiKey, signal, mode) {\n")
+    script = cut(script, "    const study = studyInput ?", '    if (action === "ask") {', """
+    const study = document.documentElement.dataset.replayStudy;
+    if (!["regression","control"].includes(study) || !["demo","personal"].includes(mode)) {
+      throw failure("Choose a study and an AI mode first.");
+    }
+    const demo = mode === "demo";
+    if (Boolean(apiKey) !== (action === "ask" && !demo)) {
+      throw failure("Check your AI mode and try again.");
+    }
+    const headers = {"X-Replay-Mode":mode};
+    const options = {mode:"same-origin", redirect:"error", cache:"no-store", headers, signal};
+""")
+    script = replace_once(script, 'options.headers = {"Content-Type":"application/json"};',
+                          'headers["Content-Type"] = "application/json";')
+    script = replace_once(script, "history, ...studyInput", "history")
+    script = replace_once(script, '    if (!response.ok) {', """    if (!response.ok) {
+      if (demo && (response.status === 401 || response.status === 403 || response.status === 429 || response.status >= 500)) {
+        throw failure("Demo AI is unavailable. Choose Local AI or My API key.", response.status);
+      }""")
+    script = replace_once(script, 'typeof result?.configured !== "boolean"', 'result?.configured !== demo')
+
+    script = replace_once(script, '  const api = byId("ask-api");', """  const api = byId("ask-api");
+  const personal = byId("ask-personal");
+  let mode = "local";""")
+    script = replace_once(script, '"status",null,null,request.controller.signal)',
+                          '"status",null,null,request.controller.signal,mode)')
+    script = replace_once(script, '},secret,request.controller.signal)', '},secret,request.controller.signal,mode)')
+    script = cut(script, '      message(result.configured ?', '    } finally {', """      message(result.configured ? "Demo AI is ready." : "Enter your OpenAI API key to start.");
+    } catch (error) {
+      if (!request.controller.signal.aborted) message(mode === "demo"
+        ? "Demo AI is unavailable. Choose Local AI or My API key."
+        : "Personal API access is unavailable. Retry or choose Local AI.","error");
+""")
+    script = cut(script, "  function selectApi(enabled)", "  function addTurn(", """  function selectApi(next) {
+    if (next === mode) return;
+    cancel();
+    clearHistory();
+    mode = next;
+    active = mode !== "local";
+    connection = null;
+    key.value = "";
+    local.setAttribute("aria-pressed",String(!active));
+    api.setAttribute("aria-pressed",String(mode === "demo"));
+    personal.setAttribute("aria-pressed",String(mode === "personal"));
+    engine.textContent = active ? "OpenAI · GPT-5.4 mini" : offlineLabel;
+    byId("ask-api-panel").hidden = !active;
+    byId("ask-api-disclosure").textContent = mode === "personal"
+      ? "Use only on a trusted site. Ask sends your key, question, replay data and up to four prior exchanges through this Cloudflare Worker to OpenAI. Your API account is billed. Switching modes clears your key and chat."
+      : "Demo AI uses the site operator’s OpenAI credits. Ask sends your question, up to four prior exchanges and replay measurements to OpenAI. The app never switches to your key automatically.";
+    localOutput.hidden = active || !byId("ask-answer").textContent;
+    input.placeholder = active ? "Ask about the replay or follow up…" : "Why did this sample fail?";
+    if (active) return connect();
+    refresh();
+  }
+
+""")
+    script = replace_once(script, 'byline.textContent = "API AI · GPT-5.4 mini · "',
+                          'byline.textContent = (mode === "demo" ? "Demo AI" : "My API key") + " · GPT-5.4 mini · "')
+    script = cut(script, '  local.addEventListener("click"', '  retry.addEventListener("click"', """  local.addEventListener("click", () => selectApi("local"));
+  api.addEventListener("click", () => selectApi("demo"));
+  personal.addEventListener("click", () => selectApi("personal"));
+""")
+    return replace_once(script, '    selectApi(false);', '    selectApi("local");')
+
+
+def studio(route, files):
+    page = public_asset(route)[0].decode("utf-8").replace("\r\n", "\n")
+    page = replace_once(page, '<a id="ci-job-dashboard" href="/">Dashboard</a>',
+                        '<a id="ci-job-dashboard" href="#native-heading">QNX source rows</a>')
+    page = replace_once(page, '<span class="brand-context">Developer tools</span>',
+                        '<span class="brand-context">Recorded QNX study</span>')
+    page = replace_once(page, "</head>", '<link rel="icon" href="/app-icon.png"></head>')
+
+    suffix = "control" if route.endswith("/control") else "example"
+    for kind in ("job", "bundle"):
+        source = f"/api/origin-window/ci-{kind}-{suffix}"
+        body, _, filename = public_asset(source)
+        files["downloads/" + filename] = body
+        page = replace_once(page, f'href="{source}"', f'href="/downloads/{filename}"')
+        if kind == "job":
+            page = replace_once(page, ' download>Save offline report', f' download="{filename}">Save offline report')
+        else:
+            page = replace_once(page, 'download="selected.replay.zip"', f'download="{filename}"')
+
+    page = replace_once(page, 'id="ask-api" aria-pressed="false">API AI</button>',
+                        'id="ask-api" aria-pressed="false">Demo AI</button>\n'
+                        '        <button type="button" id="ask-personal" aria-pressed="false">My API key</button>')
+    page = replace_once(page, '<label for="ask-api-key">OpenAI API key</label>',
+                        '<div class="key-heading"><label for="ask-api-key">OpenAI API key</label>'
+                        '<a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer noopener">Get a key ↗</a></div>')
+    page = replace_once(page, 'id="ask-api-key" maxlength=', 'id="ask-api-key" aria-describedby="ask-api-disclosure" maxlength=')
+    page = replace_once(page, "</head>", """<style>
+#theatre-dock .ask-modes button {flex:1 0 auto;padding-inline:6px;min-height:39px}
+#theatre-dock #ask-replay:has(#ask-personal[aria-pressed=true]) :is(.dock-gap,.dock-brief) {display:none}
+#theatre-dock #ask-api-disclosure {line-height:1.5}
+#theatre-dock .key-heading {display:flex;align-items:center;justify-content:space-between;width:100%;gap:4px}
+#theatre-dock .key-heading label {flex-basis:auto}
+#theatre-dock .key-heading a {color:var(--mint);font-size:12px;text-underline-offset:3px;white-space:nowrap}
+#theatre-dock #ask-api-access input {min-height:36px}
+@media (max-width:380px) {
+  #theatre-dock .ask-modes button {font-size:12px;padding-inline:3px;min-height:42px}
+}
+</style></head>""")
+    (original,) = re.findall(r"<script>(.*?)</script>", page, flags=re.DOTALL)
+    hosted = judge_chat(original)
+    page = replace_once(page, original, hosted)
+    page = replace_once(page, script_hash(original), script_hash(hosted))
+    return page.encode("utf-8")
+
+
+def credits(files):
+    sections = []
+    for name in ("BRAIN-CREDITS.txt", "THREE-LICENSE.txt"):
+        text = escape(files[name].decode("utf-8"))
+        sections.append(f'<section><h2><a href="/{name}">{name}</a></h2><pre>{text}</pre></section>')
+    return ("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Atlas credits and licenses · ECG Replay Lab</title>
+<style>
+body{background:#101e26;color:#e5eef0;font:16px/1.6 system-ui;margin:auto;max-width:860px;padding:3vw 5vw}
+a{color:#93dece}nav{display:flex;flex-wrap:wrap;gap:1.5rem}
+section{border-top:1px solid #304953}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+</style></head><body><nav><a href="/replay-studio">Regression study</a>
+<a href="/replay-studio/control">Passing control</a></nav>
+<main><h1>Atlas credits and licenses</h1>""" + "".join(sections) + "</main></body></html>").encode("utf-8")
+
+
+def build_site():
+    files = {name: public_asset("/" + name)[0] for name in ASSETS}
+    files["BRAIN-CREDITS.txt"] = public_asset("/brain-credits")[0]
+    files["brain-credits.html"] = credits(files)
+    files["index.html"] = files["replay-studio.html"] = studio("/replay-studio", files)
+    files["replay-studio/control.html"] = studio("/replay-studio/control", files)
+    for relative, data in files.items():
+        path = PUBLIC / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return PUBLIC
+
+
+def main():
+    print(f"Judge site ready in {build_site()}")
+
+
+if __name__ == "__main__":
+    main()

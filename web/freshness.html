@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132326"><link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/freshness.css"><link rel="stylesheet" href="/pump-heart.css"><link rel="stylesheet" href="/freshness-inspect.css"><link rel="stylesheet" href="/freshness-files.css">
+  <script type="module" src="/freshness.js"></script>
+  <title>Pressure telemetry · ECG Replay Lab</title>
+</head>
+<body>
+<a href="#review" class="fr-skip">Skip to incident review</a>
+<header class="fr-mast"><div class="fr-wrap">
+  <a class="fr-brand" href="/"><img src="/app-icon.png" alt="" width="26" height="26">ECG Replay Lab</a>
+  <nav aria-label="Application"><a href="/">Dashboard</a><a id="fr-pump-nav" href="/pump">Cardiac pump</a><a id="fr-rounds-back" href="/rounds" hidden>Bench rounds</a><a href="/freshness" aria-current="page">Incident review</a></nav>
+</div></header>
+<main class="fr-wrap" id="review">
+  <header class="fr-title"><div><h1>Pressure telemetry</h1><p>Review a replayed ventricular pressure signal and the native receiver’s response.</p></div>
+    <div class="fr-actions"><span class="fr-origin" id="fr-origin" aria-live="polite">Opening recording…</span>
+      <button type="button" id="fr-run" class="fr-primary" disabled>Run on QNX</button></div>
+  </header>
+  <p class="fr-notice" id="fr-notice" role="status" hidden></p>
+  <section class="fr-status" aria-label="Receiver state at selected packet">
+    <div class="fr-alert"><span class="fr-lamp" aria-hidden="true"></span><div><span class="fr-label">QNX receiver verdict</span><strong id="fr-state">Waiting for receipt</strong></div></div>
+    <div><span class="fr-label">Transmission</span><b id="fr-trans">—</b></div>
+    <div><span class="fr-label">Delivered identity</span><b id="fr-identity">—</b></div>
+    <div><span class="fr-label">Last accepted</span><b id="fr-accepted">—</b></div>
+    <div><span class="fr-label">Receiver PID</span><b id="fr-pid">—</b></div>
+  </section>
+  <div class="fr-work">
+    <section class="fr-signal fr-panel" aria-labelledby="fr-trace-title">
+      <header class="fr-panelhead"><div><h2 id="fr-trace-title">LV pressure signals</h2><span>mmHg · 4 ms per sample</span></div><span class="fr-tag" id="fr-source-load">—</span></header>
+      <div class="fr-scope"><canvas tabindex="0" id="fr-chart" role="slider" aria-label="Source timeline. Choose a packet" aria-valuemin="0" aria-valuemax="104" aria-valuenow="0"></canvas></div>
+      <div class="fr-wave-legend"><span>Generated time (s)</span><span id="fr-cut">—</span></div>
+    </section>
+    <section class="fr-model fr-panel" aria-labelledby="fr-heart-title"><header class="fr-panelhead"><div><h2 id="fr-heart-title">Model at packet</h2><span>Reference anatomy</span></div><label class="fr-sr" for="fr-mode">Frame source</label><select id="fr-mode"><option value="accepted">Last accepted</option><option value="received">Delivered</option></select></header>
+      <div class="fr-heart-wrap"><div id="fr-heart" aria-label="Anatomical left-heart model"></div><div id="fr-empty" hidden>No delivered frame</div><span class="fr-heart-label" id="fr-heart-label">Opening model…</span></div>
+      <div class="fr-heart-info"><span id="fr-heart-caption">Waiting for a packet</span><a href="/heart-credits">Atlas credits ↗</a></div>
+    </section>
+  </div>
+  <section class="fr-panel fr-transport" aria-label="Recording playback"><div class="fr-controls">
+    <button type="button" id="fr-play" class="fr-primary" disabled>Play</button><button type="button" id="fr-start" disabled>Play from start</button>
+    <div class="fr-steps"><button type="button" id="fr-prev" aria-label="Previous packet slot" disabled>‹</button><button type="button" id="fr-next" aria-label="Next packet slot" disabled>›</button></div>
+    <label class="fr-clock" for="fr-scrub"><b id="fr-time">—</b> <span>source time</span></label><input type="range" id="fr-scrub" aria-label="Select source packet slot" min="0" max="104" step="1" value="0" disabled>
+    <select id="fr-speed" aria-label="Playback rate"><option value=".25">¼ speed</option><option value=".5" selected>½ speed</option><option value="1">1× speed</option></select>
+  </div><div class="fr-events"><span>Jump to event</span><div id="fr-jumps" role="group" aria-label="Jump to observed event"></div></div></section>
+  <section id="packet-inspect" aria-label="Packet inspection"></section>
+  <section class="fr-proof fr-panel" id="fr-proof"><header><div><h2>Native receiver record</h2><p id="fr-platform">Waiting for the guest record.</p></div>
+    <div class="fr-proof-actions"><button type="button" id="fr-archive" disabled>Open recording</button><button type="button" id="fr-export" disabled>Save JSON</button></div></header>
+    <dl class="fr-proof-grid"><div><dt>Timer period</dt><dd id="fr-period">—</dd></div><div><dt>Timer pulses</dt><dd id="fr-pulses">—</dd></div><div><dt>Packets received</dt><dd id="fr-count">—</dd></div><div><dt>Stale decision¹</dt><dd id="fr-detect">—</dd></div><div><dt>Loss decision²</dt><dd id="fr-loss">—</dd></div></dl>
+    <p class="fr-footnote">¹ First repeated packet arrival to verdict. ² Last arrival to the timer’s loss verdict. Both intervals use the guest monotonic clock. <span id="fr-resolution"></span></p>
+    <details id="fr-clock-details" class="fr-clock-details">
+      <summary><span>Inspect silent interval</span><small id="fr-clock-summary">Waiting for the native record</small></summary>
+      <div id="fr-clock-body" hidden>
+        <div class="fr-clock-instruments">
+          <figure><figcaption><strong>Counter change since last delivery</strong><span class="fr-clock-legend"><i></i> Pulses <i></i> Packets</span></figcaption>
+            <canvas id="fr-clock-chart" tabindex="0" role="slider" aria-label="Inspect native counter observation" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+            <p>Guest time since last arrival (ms) · Each mark is a diagnostic readout.</p>
+          </figure>
+          <dl><div><dt>Received data packets</dt><dd id="fr-clock-packets">—</dd></div><div><dt>Timer pulses</dt><dd id="fr-clock-pulses">—</dd></div>
+            <div><dt><i class="fr-due-mark"></i> Silence deadline</dt><dd id="fr-clock-deadline">—</dd></div><div><dt><i class="fr-loss-mark"></i> QNX loss transition</dt><dd id="fr-clock-loss">—</dd></div><div><dt>Time past deadline</dt><dd id="fr-clock-margin">—</dd></div></dl>
+        </div>
+        <div class="fr-clock-nav" role="group" aria-label="Inspect a native observation">
+          <button type="button" data-clock-jump="delivery">Last delivery</button><button type="button" data-clock-jump="loss">First poll reporting loss</button><button type="button" data-clock-jump="last">Final silent poll</button>
+          <output id="fr-clock-picked"></output></div>
+      </div>
+    </details>
+  </section>
+  <section id="fr-files" class="fr-panel" aria-label="Saved capture comparison"></section>
+  <footer class="fr-footer">Synthetic LV pressure from the QNX pump model. Source time indexes the generated samples. Receiver times come from the QNX capture.</footer>
+</main></body></html>

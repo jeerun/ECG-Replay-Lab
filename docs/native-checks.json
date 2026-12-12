@@ -1,0 +1,59 @@
+{
+  "test": "An idle monitor detects silence before a client polls. Flat samples advance, replay, and recover.",
+  "timeout_ms": 500,
+  "checks": [
+    {
+      "result": "PASS",
+      "trials": 1,
+      "platform": "host",
+      "release": "",
+      "arch": "",
+      "monitor_pid": 36784,
+      "local_binary_sha256": "19f5dbfa32226eb715fe8344a4ce8566711487bb87f39c5af2186f5619fe3a8b",
+      "clock_resolution_ns": 100,
+      "timeout_ms": 500,
+      "receiver_last_arrival_ns": 2054068601500,
+      "receiver_loss_transition_ns": 2054573708200,
+      "receiver_next_query_ns": 2054868901400,
+      "arrival_to_loss_ms": 505.107,
+      "loss_before_poll_ms": 295.193,
+      "observations": [
+        "WAITING",
+        "LIVE",
+        "LIVE",
+        "STALE DATA",
+        "SIGNAL LOST",
+        "LIVE",
+        "WAITING",
+        "LIVE"
+      ]
+    },
+    {
+      "result": "PASS",
+      "trials": 1,
+      "platform": "QNX",
+      "release": "8.0.0",
+      "arch": "x86pc",
+      "monitor_pid": 991257,
+      "local_binary_sha256": "fb140b4d2a35bbe2706bcd2460079b5a24e2b834d94c8b9843ae744f1da03e7c",
+      "clock_resolution_ns": 1000000,
+      "timeout_ms": 500,
+      "receiver_last_arrival_ns": 204404618192,
+      "receiver_loss_transition_ns": 204912249685,
+      "receiver_next_query_ns": 205203207432,
+      "arrival_to_loss_ms": 507.631,
+      "loss_before_poll_ms": 290.958,
+      "observations": [
+        "WAITING",
+        "LIVE",
+        "LIVE",
+        "STALE DATA",
+        "SIGNAL LOST",
+        "LIVE",
+        "WAITING",
+        "LIVE"
+      ],
+      "guest_binary_sha256": "fb140b4d2a35bbe2706bcd2460079b5a24e2b834d94c8b9843ae744f1da03e7c"
+    }
+  ]
+}

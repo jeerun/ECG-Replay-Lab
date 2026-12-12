@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b20">
+  <title>Afterload map · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png">
+  <link rel="stylesheet" href="/load-map.css">
+  <link rel="stylesheet" href="/load-map-proof.css">
+  <script type="module" src="/load-map.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lm-raster">Skip to beat map</a>
+  <header class="mast"><div class="mast-inner">
+    <div class="brand-wrap"><a class="brand" href="/" aria-label="ECG Replay Lab dashboard"><img src="/app-icon.png" alt="" width="24" height="24">ECG Replay Lab</a><span class="product">Simulation studio</span></div>
+    <nav aria-label="Workstations"><a id="lm-return" href="/">← Dashboard</a><a href="/rule-sweep" id="lm-sweep">Rule sensitivity ↗</a><a href="/studio#trigger-scope" id="lm-studio">Trigger scope ↗</a></nav>
+  </div></header>
+  <main id="load-map" data-ready="false">
+    <div class="study-title">
+      <div><h1>Afterload map</h1><p>Synthetic heart–brain circulation <span>·</span> Two resistance challenges on a shared beat clock</p></div>
+      <div class="sources"><span class="source-mode"><i aria-hidden="true"></i>Recorded QNX studies</span><span>13 beats <span aria-hidden="true">/</span> 4 ms sampling</span></div>
+    </div>
+    <form id="lm-rule" aria-label="Breakpoint rule">
+      <h2>Breakpoint rule</h2>
+      <div class="fields">
+        <label>Pressure difference<select id="lm-direction"><option value="absolute">Absolute |ΔP|</option><option value="above">Positive ΔP</option><option value="below">Negative ΔP</option></select></label>
+        <label>Threshold <span>mmHg</span><input id="lm-threshold" required type="number" max="300" step="any" value="6"></label>
+        <label>Minimum hold <span>ms</span><input id="lm-hold" required type="number" min="0" max="840" step="1" value="20"></label>
+        <button type="submit" id="lm-apply" disabled>Apply rule</button>
+      </div>
+      <div class="export"><button id="lm-csv" type="button" disabled>Export CSV ↓</button></div>
+    </form>
+    <p id="lm-status" role="status">Opening recorded waveforms…</p>
+    <div class="comparison">
+      <section class="map-pane" aria-labelledby="lm-map-title">
+        <header class="pane-head"><h2 id="lm-map-title">Confirmed intervals</h2><button id="lm-first" type="button" disabled>First difference ↗</button></header>
+        <div class="metrics">
+          <div class="lo"><span>75% load · stops</span><strong id="lm-stops75">—</strong></div>
+          <div class="hi"><span>145% load · stops</span><strong id="lm-stops145">—</strong></div>
+          <div><span>Unequal samples</span><strong id="lm-unequal">—</strong><small id="lm-total"></small></div>
+        </div>
+        <div class="raster-stage"><canvas id="lm-raster" tabindex="0" role="slider" aria-label="Beat map sample time" aria-valuemin="0" aria-valuemax="840" aria-valuenow="0" aria-describedby="lm-keys"></canvas></div>
+        <div class="legend mask-key">
+          <span data-mask="1">75% only</span><span data-mask="2">145% only</span><span data-mask="3">Both loads</span><span data-mask="0">Neither</span>
+        </div>
+        <p class="map-caption">Colored intervals include every sample from onset through the last sample of a confirmed stop.</p>
+      </section>
+      <section class="trace-pane" aria-labelledby="lm-wave-title">
+        <header class="pane-head"><h2 id="lm-wave-title">Pressure difference</h2><small>High − low compliance</small></header>
+        <div class="cursor-head"><div><span class="read-label">Replay cursor</span><h3>Beat <span id="lm-beat">—</span> <small id="lm-phase"></small></h3></div><div class="cursor-clock"><output id="lm-time">—</output> <small>ms</small></div></div>
+        <div class="trace-stage"><canvas id="lm-traces" tabindex="0" role="slider" aria-label="Signed pressure difference at selected time" aria-valuemin="0" aria-valuemax="840" aria-valuenow="0" aria-describedby="lm-keys"></canvas></div>
+        <div class="samples"><div class="lo"><span class="trace-key">75% challenge</span><div><output id="lm-delta75">—</output> <small>mmHg</small></div><a id="lm-compare75" href="/studio#compare">Open 75% source ↗</a></div>
+          <div class="hi"><span class="trace-key">145% challenge</span><div><output id="lm-delta145">—</output> <small>mmHg</small></div><a id="lm-compare145" href="/studio#compare">Open 145% source ↗</a></div></div>
+        <div class="sample-state"><span>Interval at cursor</span><strong id="lm-mask">—</strong></div>
+        <div class="sample-tools"><span id="lm-keys">← → sample <span>·</span> ↑ ↓ beat</span><div><button type="button" id="lm-prev" aria-label="Previous sample" disabled>−4 ms</button><button type="button" id="lm-next" aria-label="Next sample" disabled>+4 ms</button></div></div>
+      </section>
+    </div>
+    <section id="load-proof" aria-label="QNX verification"></section>
+  </main>
+</body>
+</html>

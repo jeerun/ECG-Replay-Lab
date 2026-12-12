@@ -1,0 +1,12 @@
+#circulation-diff{margin:12px 0;padding:13px 16px;border:1px solid var(--line,#a8bab5);border-radius:4px;background:#f8faf7;color:#21393a}
+#circulation-diff header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#circulation-diff h2{font:650 16px/1.2 "Segoe UI",sans-serif;margin:0}
+#circulation-diff p,#diff-summary{font-size:12px;line-height:1.45;color:#45605c;margin:4px 0 8px}
+#diff-verdict{color:#145842;font:700 15px Consolas,monospace}
+#circulation-diff[data-verdict=FAIL] #diff-verdict,#diff-error{color:#973e28}
+.diff-actions,#diff-detail{display:flex;gap:6px;flex-wrap:wrap}
+#diff-detail{padding:7px 0 9px;border-top:1px solid #c8d2ca;gap:8px 22px}
+#diff-detail[hidden]{display:none}
+#diff-detail small,#diff-detail b{display:block}#diff-detail small{font-size:10px;color:#526563}#diff-detail b{font:600 12px/1.5 Consolas,monospace}
+#circulation-diff details{margin-top:9px;font-size:12px}#circulation-diff details>summary{cursor:pointer;color:#2f5954}
+

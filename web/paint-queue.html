@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142329"><title>Renderer queue · ECG Replay Lab</title>
+  <link rel="icon" href="/app-icon.png"><link rel="stylesheet" href="/rule-sweep.css">
+  <link rel="stylesheet" href="/paint-queue.css"><link rel="stylesheet" href="/receiver-anatomy.css">
+  <script type="module" src="/paint-queue.js"></script>
+</head>
+<body>
+<a class="skip" href="#pq-time">Skip to replay cursor</a>
+<header class="mast"><div class="mast-inner">
+  <div class="brand-wrap"><a class="brand" href="/"><img src="/app-icon.png" alt="" width="24" height="24">ECG Replay Lab</a><span class="product">Simulation studio</span></div>
+  <nav aria-label="Workstations"><a href="/">← Dashboard</a><a href="/receiver-clock" id="pq-receiver">Receiver clock ↗</a><!--frame-budget--></nav>
+</div></header>
+<main id="paint-queue" data-ready="false">
+  <header class="pq-head"><div><h1>Renderer queue</h1><p>Replay two paint policies against one measured QNX pulse train.</p></div>
+    <div class="pq-acquire"><span id="pq-origin" role="status">Opening acquisition…</span><button type="button" id="pq-live" disabled>Capture &amp; audit on QNX</button></div>
+  </header>
+  <p id="pq-message" role="status" hidden></p>
+  <div class="pq-controls"><label>Acquisition <select id="pq-run" disabled><option value="stall">Receiver stall</option><option value="reference">Reference</option></select></label>
+    <label>Paint time <select id="pq-cost" disabled><option value="4">4 ms</option><option value="8" selected>8 ms</option><option value="12">12 ms</option><option value="16">16 ms</option></select></label>
+    <label>Beat <select id="pq-beat" disabled></select></label>
+    <label>Inspect <select id="pq-policy" disabled><option value="fifo">FIFO</option><option value="latest">Keep latest</option></select></label>
+    <a href="#pq-anatomy">Paired anatomy ↓</a></div>
+  <div class="pq-workspace">
+    <section class="pq-panel" aria-labelledby="pq-scope-title">
+      <header class="pq-bar"><div><h2 id="pq-scope-title">Paint timeline</h2><small>Aligned beat time · ms</small></div>
+        <label>Window <select id="pq-window" disabled><option value="detail">Cursor detail</option><option value="beat">Full beat</option></select></label></header>
+      <div class="pq-legend"><span class="pq-key due">Tagged deadline</span><span class="pq-key read">QNX read</span><span class="pq-key paint">Model paint</span><span class="pq-key dropped">Replaced</span></div>
+      <canvas id="pq-trace" height="310" role="slider" tabindex="0" aria-label="Renderer timeline cursor" aria-valuemin="0" aria-valuemax="840" aria-valuenow="520"></canvas>
+      <div class="pq-transport"><button type="button" id="pq-play" aria-pressed="false" disabled>▶ Play</button>
+        <input id="pq-time" type="range" min="0" max="840" step="1" value="520" aria-label="Replay cursor in milliseconds" disabled>
+        <output id="pq-ms" for="pq-time">—</output></div>
+      <div class="pq-jumps"><button type="button" id="pq-gap" disabled>Follow closing sample</button>
+        <button type="button" id="pq-match" disabled>Valve match</button>
+        <button type="button" id="pq-prev" disabled>← Previous paint</button><button type="button" id="pq-next" disabled>Next paint →</button></div>
+    </section>
+    <section class="pq-panel pq-inspector" aria-labelledby="pq-display-title">
+      <header class="pq-bar"><div><h2 id="pq-display-title">Display at cursor</h2><small>Source frame · valve state</small></div></header>
+      <div class="pq-field" id="pq-source-card"><div class="pq-field-head"><strong>Native source</strong><output id="pq-native-ms">—</output></div><div class="pq-valves" id="pq-native-valves"></div></div>
+      <div id="pq-display-policies"></div>
+      <p class="pq-observation" id="pq-observation"></p>
+    </section>
+  </div>
+  <section class="pq-panel pq-frame" aria-labelledby="pq-job-title">
+    <header class="pq-bar"><div><h2 id="pq-job-title">Tagged frame</h2><small id="pq-identity">QNX receipt and simulated disposition</small></div>
+      <label>Slot <select id="pq-slot" aria-label="Inspect tagged frame" disabled></select></label></header>
+    <div class="pq-frame-body"><dl class="pq-register"><div><dt>Payload time</dt><dd id="pq-payload">—</dd></div>
+      <div><dt>QNX read</dt><dd id="pq-arrival">—</dd></div><div><dt>Read latency</dt><dd id="pq-lag">—</dd></div></dl>
+      <div class="pq-job-result" data-policy="fifo"><strong>FIFO</strong><output id="pq-fifo-fate">—</output><button id="pq-fifo-jump" type="button" disabled>Go to result ↗</button></div>
+      <div class="pq-job-result" data-policy="latest"><strong>Keep latest</strong><output id="pq-latest-fate">—</output><button id="pq-latest-jump" type="button" disabled>Go to result ↗</button></div>
+    </div>
+  </section>
+  <section id="pq-anatomy" aria-label="Anatomical replay"></section>
+  <details class="pq-panel pq-proof" id="pq-proof"><summary>Acquisition evidence &amp; export</summary><div class="pq-proof-grid">
+    <div><h3>Paint model</h3><p>Each timer tag names a frame sampled at its deadline. A received frame takes the selected paint time to present. FIFO retains waiting frames. Keep latest replaces the waiting frame while the active paint finishes.</p><p id="pq-counts"></p></div>
+    <div><h3>QNX audit</h3><p id="pq-proof-status"></p><dl id="pq-digests"></dl></div>
+    </div><div class="pq-file-actions"><button id="pq-save" type="button" disabled>Save audited capture</button>
+      <button type="button" id="pq-open" disabled>Open capture…</button><input type="file" accept=".json,application/json" id="pq-file" hidden>
+      <button type="button" id="pq-audit-file-button" disabled>Audit saved clock on QNX…</button><input type="file" accept=".json,application/json" id="pq-clock-file" hidden>
+      <button type="button" id="pq-export-trace" disabled>Export Perfetto trace</button>
+      <button type="button" id="pq-csv" disabled>Export policy ledger CSV</button></div>
+  </details>
+  <noscript>Enable JavaScript to compare renderer schedules.</noscript>
+</main></body></html>

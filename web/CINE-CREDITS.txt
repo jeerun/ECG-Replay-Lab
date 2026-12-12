@@ -1,0 +1,23 @@
+Cardiac MRI reference recordings distributed with ECG Replay Lab
+
+Four-chamber cine
+Title: 4-CH cine normal
+Creator: Doregan, 2018. Published on Wikimedia Commons.
+Source: https://commons.wikimedia.org/wiki/File:4-CH_cine_normal.gif
+Original SHA-1: 9b7840e6d384f8ade2280b8b67a1db9a76f07537
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+ECG Replay Lab transcoded the GIF to H.264 MP4, preserving its pixel dimensions and frame order and the published timing. The adapted media file cine-four.mp4 is distributed under the same CC BY-SA 4.0 license.
+
+Short-axis cine
+Title: Real-time MRI of a human heart (short-axis view)
+Shuo Zhang, Martin Uecker, Dirk Voit, Klaus-Dietmar Merboldt and Jens Frahm.
+Copyright BiomedNMR, 2010. Published on Wikimedia Commons.
+Source: https://commons.wikimedia.org/wiki/File:Real-time_MRI_of_a_human_heart_(short-axis_view).ogv
+Original SHA-1: 3b0418e41cf225e59564169df747b3801296441c
+Study: https://doi.org/10.1186/1532-429X-12-39
+License: Creative Commons Attribution 2.0 Generic
+https://creativecommons.org/licenses/by/2.0/
+ECG Replay Lab transcoded the Ogg Theora file to H.264 MP4 using its published presentation timestamps. One pixel of padding on the right and bottom makes the 463 by 463 image compatible with conventional video decoders. The adapted media file cine-short.mp4 is distributed under CC BY 2.0.
+
+The reference clips have their own source clocks and subjects. The local atlas model and synthetic ECG use a separate illustrative timebase.

@@ -2,9 +2,11 @@
 
 **Category** · Developer Tooling & Host Tools
 
-[Source on GitHub](https://github.com/jeerun/ECG-Replay-Lab) · [Open the regression](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Open the passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control) · [Reproduce both checks locally](../README.md#try-it-in-a-minute)
+[Source on GitHub](https://github.com/jeerun/ECG-Replay-Lab) · [Open the regression](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Open the passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control) · [Reproduce both checks locally](../README.md#reproduce-both-examples)
 
-Select **Quick tour** to follow the evidence. Both examples use recorded QNX 8.0.0 output and synthetic inputs. Local AI needs no account or key.
+Select **Quick tour** to follow the evidence. Both examples use recorded QNX 8.0.0 output and synthetic inputs. Local AI needs no account or key. The hosted site opens directly in Replay Studio. The [full local app](../README.md#run-it) also includes the ECG Dashboard and signal bench.
+
+[Open the linked arterial views](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=vessels&orbit=1) and select a vessel to check the same location in both views. **Orbit** controls the camera independently of **Play**. The atlas illustrates anatomy. The QNX measurements describe aggregate tracer amounts.
 
 A biomedical developer gets a failed test named `no_worse@5840ms`. Opening the CI artifact checks the recorded QNX experiments, rebuilds the JUnit report and pauses both 3D brains at the failing sample. The engineer can read the four original worker rows, rerun the experiment on QNX or send the same artifact to a colleague working offline. [Watch the award demo](developer-tooling-demo.mp4) · [Download the actual CI artifact](../evidence/no-worse-5840.replay.zip) · [Verify it in a terminal](TOLERANCE-SWEEP.md#reopen-a-ci-artifact)
 

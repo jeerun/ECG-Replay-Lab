@@ -134,12 +134,17 @@ function setupTheatre() {
   render(Number(document.getElementById("review-track").getAttribute("aria-valuenow")));
 
   const surface = id("surface"), cut = id("section"), depth = id("depth"), reset = id("reset");
-  surface.disabled = cut.disabled = depth.disabled = reset.disabled = true;
-  function sectionMode(sliced) {
-    brains.setSection(sliced);
-    surface.setAttribute("aria-pressed",String(!sliced));
-    cut.setAttribute("aria-pressed",String(sliced));
-    depth.disabled = !sliced;
+  const modes = {surface, section:cut, vessels:id("vessels")};
+  const orbit = id("orbit");
+  const tools = [...Object.values(modes), orbit, depth, reset];
+  for (const tool of tools) tool.disabled = true;
+  function setView(view) {
+    brains.setView(view);
+    for (const [name, button] of Object.entries(modes)) button.setAttribute("aria-pressed",String(view===name));
+    depth.disabled = view !== "section";
+    id("probe-help").textContent = view === "vessels"
+      ? "Copper shows atlas arteries · Click to identify · Colour does not encode flow"
+      : "Click tissue to identify · Enter probes the centre · Esc clears";
   }
   async function loadAtlas() {
     try {
@@ -147,6 +152,11 @@ function setupTheatre() {
       let rendererStatus = "";
       brains = await mountTheatreBrains({
         previous:id("previous"), next:id("next"),
+        onOrbit(active) {
+          orbit.setAttribute("aria-pressed",String(active));
+          orbit.querySelector("span").textContent = active ? "Pause orbit" : "Orbit";
+          orbit.title = active ? "Pause camera rotation" : "Rotate both views independently of replay time";
+        },
         onProbe(selection) {
           id("probe").hidden = !selection;
           if (!selection) { id("probe-output").textContent = ""; return; }
@@ -164,9 +174,11 @@ function setupTheatre() {
         brains.clearProbe();
         id("previous").querySelector("canvas")?.focus({preventScroll:true});
       });
-      surface.disabled = cut.disabled = depth.disabled = reset.disabled = false;
-      surface.addEventListener("click",() => sectionMode(false));
-      cut.addEventListener("click",() => sectionMode(true));
+      for (const tool of tools) tool.disabled = false;
+      for (const [name, button] of Object.entries(modes)) button.addEventListener("click",() => setView(name));
+      orbit.addEventListener("click",() => brains.setOrbit(orbit.getAttribute("aria-pressed") !== "true"));
+      document.addEventListener("visibilitychange",() => { if (document.hidden) brains.setOrbit(false); });
+      window.addEventListener("pagehide",() => brains.setOrbit(false));
       reset.addEventListener("click",() => brains.reset());
       depth.addEventListener("input",() => {
         const mm = Number(depth.value);
@@ -174,6 +186,13 @@ function setupTheatre() {
         id("depth-value").textContent = `${mm > 0 ? "+" : ""}${mm} mm`;
         depth.setAttribute("aria-valuetext",`${mm} millimetres`);
       });
+      // Only the camera can be preset. The recorded case determines the initial sample.
+      const options = new URLSearchParams(location.search);
+      const view = options.get("view");
+      if (Object.hasOwn(modes, view)) setView(view);
+      if (options.get("orbit") === "1" && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        brains.setOrbit(true);
+      }
       render(points[selected].ms);
     } catch (error) {
       id("status").textContent = "Anatomy could not be loaded. The recorded QNX readouts are available below each view.";

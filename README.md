@@ -14,6 +14,8 @@
 2. Under **Ask this replay**, choose **Local AI** and ask “Which QNX workers produced this sample?” Follow the citation to the four source rows. No key or account is required.
 3. Open the [passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control). Its 22 checks pass. This is a separate study with a different input window and budget.
 
+[**Explore the arteries in 3D**](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=vessels&orbit=1) · **Orbit** turns both cameras together while the sample clock stays fixed. Click a copper branch to compare its atlas coordinates, then select **Coronal section** to move the plane through both brains. Copper identifies anatomy only. The recording contains no local blood flow measurements.
+
 **Demo AI** can answer follow-up questions online. Ask “Where was the largest regression?” then “Which workers produced that sample?” The host inserts exact values and line numbers from the recording. [Model and billing details](cloudflare/README.md#how-the-assistant-uses-evidence)
 
 The browser replays recorded QNX output. Anatomical models provide spatial context. The tracer values are aggregate measurements from a synthetic experiment. This project is for software testing and has no clinical use.
@@ -39,7 +41,7 @@ The shaded region covers the 24 failed comparisons. [Inspect the JUnit evidence]
 
 ## Reproduce both examples
 
-From the repository root, run one command with Python 3. On Windows, substitute `py` for `python3`. The checks use the standard library and the bundled recordings.
+From the repository root, run one command with Python 3 (3.12 recommended). Use a fresh output directory for each saved run. On Windows, substitute `py` for `python3`. The checks use the standard library and the bundled recordings.
 
 ```sh
 python3 tools/check_replay_examples.py --out-dir build/replay-examples
@@ -86,7 +88,7 @@ python3 native/build.py host
 python3 app.py
 ```
 
-For live capture, the recorded configuration used an x86_64 QNX 8.0.0 guest on VirtualBox and QNX SDP 8.0 with `qcc -Vgcc_ntox86_64`. [Cross-build the native code](docs/NATIVE.md) and [install the guest programs](docs/QNX-TARGET.md) before connecting the host.
+For live capture, the recorded configuration used an x86_64 QNX 8.0.0 guest on VirtualBox and QNX SDP 8.0 with `qcc -Vgcc_ntox86_64`. [Cross-build the native code](docs/NATIVE.md) and [install the guest programs](docs/QNX-TARGET.md) before connecting the host. The tracer comparison also uses AWK on the guest to run the [input window experiment](native/origin_window.awk).
 
 | [Heart and brain](docs/STUDIO.md) | [Lung mechanics](docs/LUNG-MECHANICS.md) |
 | --- | --- |

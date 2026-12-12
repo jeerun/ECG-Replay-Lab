@@ -10,6 +10,124 @@ const partLabels = {left:"Left cerebral hemisphere", right:"Right cerebral hemis
 const target = new THREE.Vector3(0, -3, 0);
 const clamp = THREE.MathUtils.clamp;
 
+// Registered anatomy only. Both layers retain their own depth testing, with
+// arteries in the nearer half of the depth buffer so tissue cannot hide them.
+// Camera-space lighting is fixed across the pair, independent of tracer values.
+function atlasMaterial(vessel) {
+  return new THREE.ShaderMaterial({
+    vertexColors:true,
+    defines:{ARTERY:vessel ? 1 : 0},
+    vertexShader:`
+      varying vec3 vNormal;
+      varying float vShade;
+      varying float vDistance;
+      void main() {
+        vNormal = normalMatrix * normal;
+        vShade = color.r;
+        vec4 eye = modelViewMatrix * vec4(position,1.);
+        vDistance = eye.z;
+        gl_Position = projectionMatrix * eye;
+        gl_Position.z = .5 * (gl_Position.z + (ARTERY == 1 ? -1. : 1.) * gl_Position.w);
+      }`,
+    fragmentShader:`
+      varying vec3 vNormal;
+      varying float vShade;
+      varying float vDistance;
+      void main() {
+        vec3 n = normalize(vNormal);
+        float key = max(0.,dot(n,normalize(vec3(-.54,.75,.54))));
+        float rim = pow(1.-clamp(n.z,0.,1.),2.);
+        float nearSide = smoothstep(-365.,-190.,vDistance);
+        // Display-referred sRGB palette. The transparent WebGL canvas is
+        // premultiplied when copied into the two registered 2D viewports.
+        #if ARTERY
+          float glint = pow(max(0.,dot(n,normalize(vec3(-.32,.4,1.)))),13.);
+          vec3 rgb = mix(vec3(.76,.13,.06),vec3(1.,.59,.28),key);
+          rgb *= (.65+.43*nearSide)*(.78+.22*vShade);
+          rgb += vec3(.45,.42,.33)*glint + vec3(.29,.13,.035)*rim;
+          gl_FragColor = vec4(rgb,1.);
+        #else
+          float detail = (.58+.42*key)*vShade;
+          vec3 rgb = mix(vec3(.043,.11,.19),vec3(.24,.54,.65),detail);
+          rgb += vec3(.36,.53,.55)*rim;
+          float alpha = clamp(.42 + .24*detail + .27*rim,0.,1.);
+          gl_FragColor = vec4(alpha*rgb,alpha);
+        #endif
+      }`
+  });
+}
+
+// Orthographic software pass. An offset of two NDC units places all arteries
+// in front of the cortex while preserving depth within each group.
+const vesselFrames = new WeakMap();
+function paintVessels(ctx,parts,camera,w,h) {
+  let frame=vesselFrames.get(ctx);
+  if (!frame || frame.image.width!==w || frame.image.height!==h) {
+    const count=Math.max(...parts.map(part=>part.positions.length));
+    frame={image:ctx.createImageData(w,h),depth:new Float32Array(w*h),
+      screen:new Float32Array(count),normal:new Float32Array(count)};
+    vesselFrames.set(ctx,frame);
+  }
+  const {image,depth,screen:s,normal:n}=frame;
+  const pixels=image.data;
+  pixels.fill(0);depth.fill(Infinity);
+  const view=camera.matrixWorldInverse;
+  const m=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,view).elements;
+  const r=view.elements;
+  for (const {geometry,positions:p,indices,kind,shades} of parts) {
+    const artery=kind==="artery";
+    const normals=geometry.attributes.normal.array;
+    for (let i=0;i<p.length;i+=3) {
+      const x=p[i],y=p[i+1],z=p[i+2];
+      s[i]=(1+m[0]*x+m[4]*y+m[8]*z+m[12])*w/2-.5;
+      s[i+1]=(1-m[1]*x-m[5]*y-m[9]*z-m[13])*h/2-.5;
+      s[i+2]=m[2]*x+m[6]*y+m[10]*z+m[14]-(artery?2:0);
+      const a=normals[i],b=normals[i+1],c=normals[i+2];
+      n[i]=r[0]*a+r[4]*b+r[8]*c;
+      n[i+1]=r[1]*a+r[5]*b+r[9]*c;
+      n[i+2]=r[2]*a+r[6]*b+r[10]*c;
+    }
+    for (let k=0;k<indices.length;k+=3) {
+      const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3;
+      const ax=s[a],ay=s[a+1],bx=s[b],by=s[b+1],cx=s[c],cy=s[c+1];
+      const area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+      if (area>=0) continue;
+      const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),right=Math.min(w-1,Math.max(ax,bx,cx));
+      const top=Math.max(0,Math.ceil(Math.min(ay,by,cy))),bottom=Math.min(h-1,Math.max(ay,by,cy));
+      for (let y=top;y<=bottom;y++) for (let x=left;x<=right;x++) {
+        const u=((x-ax)*(cy-ay)-(y-ay)*(cx-ax))/area;
+        const v=((y-ay)*(bx-ax)-(x-ax)*(by-ay))/area;
+        const t=1-u-v;
+        if (u<0 || v<0 || t<0) continue;
+        const j=y*w+x,z=t*s[a+2]+u*s[b+2]+v*s[c+2];
+        if (z>=depth[j]) continue;
+        depth[j]=z;
+        const nx=t*n[a]+u*n[b]+v*n[c],ny=t*n[a+1]+u*n[b+1]+v*n[c+1];
+        const nz=t*n[a+2]+u*n[b+2]+v*n[c+2];
+        const inv=1/Math.sqrt(nx*nx+ny*ny+nz*nz+1e-8);
+        const light=Math.max(0,(-.43*nx+.66*ny+.615*nz)*inv);
+        const rim=(1-Math.abs(nz)*inv)**2;
+        const i=4*j;
+        if (artery) {
+          const shine=Math.max(0,(-.24*nx+.37*ny+.898*nz)*inv)**22;
+          pixels[i]=169+105*light+95*shine;
+          pixels[i+1]=40+94*light+114*shine+30*rim;
+          pixels[i+2]=31+43*light+131*shine+9*rim;
+          pixels[i+3]=255;
+        } else {
+          const ao=(t*shades[a/3]+u*shades[b/3]+v*shades[c/3])/255;
+          const glow=(.27*light+rim)*ao;
+          pixels[i]=18+97*glow;
+          pixels[i+1]=52+185*glow;
+          pixels[i+2]=79+180*glow;
+          pixels[i+3]=121+112*glow;
+        }
+      }
+    }
+  }
+  ctx.putImageData(image,0,0);
+}
+
 // The shared software projector accepts registered triangles. Keep the posterior
 // half-space and split only the triangles which cross the chosen coronal plane.
 function posteriorParts(parts, depth) {
@@ -109,7 +227,7 @@ function drawProbe(ctx, hit, box, camera) {
 
 // Both panels describe total retained tracer on the same anatomy. Render one
 // registered field per camera pose and composite it at the same scale in both.
-export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
+export async function mountTheatreBrains({previous, next, onStatus, onProbe, onOrbit}) {
   const parts = await readBrainAtlas();
   const slicer = createBrainSlicer(parts);
   const leftSign = Math.sign(parts.find(part=>part.kind==="left").geometry.boundingBox.max.x) || 1;
@@ -154,6 +272,9 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     const light = new THREE.DirectionalLight(color,power);
     light.position.set(x,y,z);scene.add(light);
   }
+  const originalMaterials = meshes.map(mesh=>mesh.material);
+  const cortex = atlasMaterial(false), arteries = atlasMaterial(true);
+  let vessels = false, orbiting = false, lastFrame = null;
   let useGL = Boolean(renderer), section = true, depth = 15, pending = 0, closed = false;
   let slice = null, cutParts = null, selected = null;
   const raycaster = new THREE.Raycaster();
@@ -170,6 +291,14 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
   function schedule() {
     if (!closed && !pending) pending=requestAnimationFrame(draw);
   }
+  function setOrbit(active) {
+    if (orbiting===active) return;
+    orbiting=active;
+    lastFrame=null;
+    if (active) clearProbe();
+    schedule();
+    onOrbit?.(active);
+  }
   function clearProbe() {
     if (!selected) return;
     selected=null;
@@ -184,7 +313,8 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     const cursor=new THREE.Vector2((x-box.left)*2/box.width-1,1-y*2/box.height);
     raycaster.setFromCamera(cursor,camera);
     const hits=raycaster.intersectObjects(meshes,false);
-    const visible=hits.find(hit=>!section || hit.point.z<=depth+0.00001);
+    const visible=(vessels && hits.find(hit=>hit.object.name==="artery")) ||
+      hits.find(hit=>!section || hit.point.z<=depth+0.00001);
     let found=visible ? {kind:visible.object.name,point:visible.point,surface:"Atlas surface"} : null;
     if (section && slice) {
       const point=raycaster.ray.intersectPlane(clip,new THREE.Vector3());
@@ -203,7 +333,7 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     schedule();
   }
   function reset() {
-    clearProbe();
+    setOrbit(false);clearProbe();
     camera.position.set(-leftSign*(section?177:220), section?74:62, section?220:151);
     camera.zoom=1;
     camera.lookAt(target);camera.updateProjectionMatrix();
@@ -211,6 +341,7 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     schedule();
   }
   function keyboard(event) {
+    if (["Enter","Escape","0","+","=","-","ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) setOrbit(false);
     if (event.key==="Enter") {
       const surface=surfaces.find(s=>s.canvas===event.currentTarget);
       pick(surface,surface.host.clientWidth/2,surface.host.clientHeight/2);
@@ -237,6 +368,7 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     const control = new OrbitControls(camera,canvas);
     control.target.copy(target);control.enablePan=false;control.minZoom=0.75;control.maxZoom=2.6;
     control.rotateSpeed=0.72;control.zoomSpeed=0.8;
+    control.addEventListener("start",()=>setOrbit(false));
     control.addEventListener("change",()=>{clearProbe();schedule();});
     canvas.addEventListener("keydown",keyboard);
     let tap=null;
@@ -269,13 +401,24 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     capMap.needsUpdate=true;
     cutParts=null;
   }
-  function draw() {
+  function draw(now=performance.now()) {
     pending=0;
     if (closed) return;
     const sizes=surfaces.map(({host})=>({w:host.clientWidth,h:host.clientHeight}));
     const width=Math.max(...sizes.map(s=>s.w)), height=Math.max(...sizes.map(s=>s.h));
     if(!width || !height) return;
-    const dpi=Math.min(window.devicePixelRatio||1,useGL?1.65:1.25);
+    if (orbiting) {
+      if (lastFrame!==null) {
+        const seconds=Math.min(0.15,(now-lastFrame)/1000);
+        camera.position.sub(target).applyAxisAngle(camera.up,seconds*0.33).add(target);
+        camera.lookAt(target);
+      }
+      lastFrame=now;
+      schedule();
+    }
+    const dpi=vessels
+      ? clamp(window.devicePixelRatio||1,orbiting?1:1.55,useGL?2:1.65)
+      : Math.min(window.devicePixelRatio||1,useGL?1.65:1.25);
     const w=Math.max(1,Math.round(width*dpi)), h=Math.max(1,Math.round(height*dpi));
     const aspect=w/h, field=Math.max(205,194/aspect);
     camera.top=field/2;camera.bottom=-field/2;camera.right=field*aspect/2;camera.left=-camera.right;
@@ -288,7 +431,8 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     } else {
       if (cpuCanvas.width!==w || cpuCanvas.height!==h) {cpuCanvas.width=w;cpuCanvas.height=h;}
       if (section && !cutParts) cutParts=posteriorParts(parts,depth);
-      paintFallback(cpu,section?cutParts:parts,camera,w,h,null,false);
+      if (vessels) paintVessels(cpu,parts,camera,w,h);
+      else paintFallback(cpu,section?cutParts:parts,camera,w,h,null,false);
       if (section) {
         // In orthographic projection every retained vertex lies behind the cut
         // face when viewed from the anterior side, and in front from posterior.
@@ -315,11 +459,16 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
     }
   }
   function sectionState() {
-    for (const mesh of meshes) {
-      mesh.material.clippingPlanes=section?[clip]:null;
-      mesh.material.needsUpdate=true;
+    for (const [index,mesh] of meshes.entries()) {
+      if (vessels) mesh.material=mesh.name==="artery" ? arteries : cortex;
+      else {
+        mesh.material=originalMaterials[index];
+        mesh.material.clippingPlanes=section?[clip]:null;
+        mesh.material.needsUpdate=true;
+      }
     }
     for (const {host} of surfaces) {
+      host.dataset.view=vessels?"vessels":section?"section":"surface";
       host.dataset.section=String(section);
       host.dataset.depthMm=String(depth);
     }
@@ -335,11 +484,12 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
         host.dataset.readoutMs=String(ms);host.dataset.retainedU=String(i?newValue:oldValue);
       }
     },
-    reset,clearProbe,
-    setSection(value) {
-      const enabled=Boolean(value);
-      if (enabled===section) return;
-      clearProbe();section=enabled;sectionState();schedule();
+    reset,clearProbe,setOrbit,
+    setView(view) {
+      clearProbe();
+      section=view==="section";
+      vessels=view==="vessels";
+      sectionState();schedule();
     },
     setPlane(mm) {
       if (!Number.isFinite(Number(mm))) return;
@@ -351,7 +501,7 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe}) {
       closed=true;cancelAnimationFrame(pending);observer.disconnect();
       for (const control of controls) control.dispose();
       for (const {canvas} of surfaces) {canvas.removeEventListener("keydown",keyboard);canvas.remove();}
-      for (const mesh of meshes) mesh.material.dispose();
+      for (const material of [...originalMaterials,cortex,arteries]) material.dispose();
       cap.geometry.dispose();cap.material.dispose();capMap.dispose();renderer?.dispose();
     }
   };

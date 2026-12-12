@@ -37,6 +37,8 @@ The first number measures milliseconds from the **last received packet** to the 
 
 ## 3. Observe a loss before the next poll
 
+For this step, build with `py native/build.py qnx` and install that same `build/ecg-qnx` binary on the guest as `/tmp/ecg-qnx`. Keep the local copy so the probe can compare its digest with the target. Follow the [QNX build and transfer instructions](NATIVE.md). If you only have the recording, use the saved probe below.
+
 ```powershell
 py native/check_transport.py --qnx-ssh ecg-bench --ssh-config build/target/ssh_config
 ```

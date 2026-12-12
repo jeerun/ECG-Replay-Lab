@@ -45,12 +45,22 @@
       <div class="theatre-view-group" role="group" aria-label="Anatomical view">
         <button id="theatre-surface" type="button" aria-pressed="false">Surface</button>
         <button id="theatre-section" type="button" aria-pressed="true">Coronal section</button>
+        <button id="theatre-vessels" type="button" aria-pressed="false" title="Cerebral arteries in the registered atlas">Vessels</button>
       </div>
       <label class="theatre-depth-control" for="theatre-depth">Plane
         <input id="theatre-depth" type="range" min="-45" max="50" step="1" value="15">
         <output for="theatre-depth" id="theatre-depth-value">+15 mm</output>
       </label>
-      <button id="theatre-reset" type="button">Reset camera</button>
+      <div class="theatre-camera">
+        <button id="theatre-orbit" type="button" aria-pressed="false" title="Rotate both views independently of replay time">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 14C.5 12.8 0 8.7 5 6.8S17.8 6 18 10c.1 2.6-3.4 4.6-8.1 4.6M12.3 12l-2.6 2.6 2.6 2.6"/>
+            <circle cx="10" cy="9.8" r="1.5" fill="currentColor"/>
+          </svg>
+          <span>Orbit</span>
+        </button>
+        <button id="theatre-reset" type="button">Reset camera</button>
+      </div>
     </div>
     <div class="theatre-pair">
       <article class="theatre-study theatre-ref" aria-labelledby="theatre-previous-heading">

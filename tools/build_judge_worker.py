@@ -41,7 +41,8 @@ def main():
     (public / "_headers").write_text("/*\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n"
                                      "  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n", encoding="utf-8")
     from tools.build_judge_site import ASSETS
-    expected = set(ASSETS) | {"index.html", "replay-studio.html", "replay-studio/control.html",
+    expected = set(ASSETS) | {"organ-lab.html", "HEART-CREDITS.txt", "LUNG-CREDITS.txt",
+                              "index.html", "replay-studio.html", "replay-studio/control.html",
                               "brain-credits.html", "BRAIN-CREDITS.txt", "_headers",
                               "downloads/replay-ci-job.html", "downloads/replay-ci-control.html",
                               "downloads/no-worse-5840.replay.zip", "downloads/budget-2480.replay.zip"}

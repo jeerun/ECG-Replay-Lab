@@ -13,6 +13,12 @@ from app import public_asset
 
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
+    "organ-circuit.js", "organ-scan.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
+    "circulation-scene.js", "circulation-raster.js", "circulation-contours.js", "circulation-caps.js",
+    "organ-lab.css", "organ-lab.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
+    "heart-anatomy.json", "lung-surfaces.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
+    "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
+    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json",
     "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
     "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
     "brain-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "brain-anatomy.json",
@@ -151,7 +157,7 @@ def studio(route, files):
 
 def credits(files):
     sections = []
-    for name in ("BRAIN-CREDITS.txt", "THREE-LICENSE.txt"):
+    for name in ("BRAIN-CREDITS.txt", "HEART-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt"):
         text = escape(files[name].decode("utf-8"))
         sections.append(f'<section><h2><a href="/{name}">{name}</a></h2><pre>{text}</pre></section>')
     return ("""<!doctype html>
@@ -169,7 +175,13 @@ section{border-top:1px solid #304953}pre{white-space:pre-wrap;overflow-wrap:anyw
 
 def build_site():
     files = {name: public_asset("/" + name)[0] for name in ASSETS}
-    files["BRAIN-CREDITS.txt"] = public_asset("/brain-credits")[0]
+    organ = public_asset("/organ-lab")[0].decode("utf-8")
+    organ = replace_once(organ, '<a href="/">Dashboard</a>', "")
+    for name in ("heart", "brain", "lung"):
+        filename = name.upper() + "-CREDITS.txt"
+        files[filename] = public_asset("/" + name + "-credits")[0]
+        organ = replace_once(organ, 'href="/' + name + '-credits"', 'href="/' + filename + '"')
+    files["organ-lab.html"] = organ.encode("utf-8")
     files["brain-credits.html"] = credits(files)
     files["index.html"] = files["replay-studio.html"] = studio("/replay-studio", files)
     files["replay-studio/control.html"] = studio("/replay-studio/control", files)

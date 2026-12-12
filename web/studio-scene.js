@@ -220,10 +220,10 @@ function colorFlow({cranial,arteries,aorta,aorticLeaf,mitralLeaf},{heart,brain})
 
 // Only the camera transition uses wall time. update() takes the exact selected
 // QNX cardiac and cerebral sample; the renderer starts no independent beat timer.
-export function createStudioScene(host,{onManualCamera,onPose,valveCloseup=false}={}) {
+export function createStudioScene(host,{onManualCamera,onPose,valveCloseup=false,loadOverview}={}) {
   const presets=valveCloseup ? {...views,valve:{direction:[-.52,.79,.38],field:35,width:34}} : views;
   const scene=createCirculationScene(host,{
-    views:presets,cameraRig,onManualCamera,onPose,illuminate,valveWindow,valveCollar:valveCloseup?valveCollar:null,colorFlow,localLabels:true,
+    views:presets,cameraRig,onManualCamera,onPose,loadOverview,illuminate,valveWindow,valveCollar:valveCloseup?valveCollar:null,colorFlow,localLabels:true,
     background:"radial-gradient(ellipse at 48% 40%,#30434a 0%,#1c313a 38%,#11232e 71%,#0d1a24 100%)",
     shortening(frame){
       const edv=frame.heartBeat?.summary?.edv_ml;
@@ -234,7 +234,7 @@ export function createStudioScene(host,{onManualCamera,onPose,valveCloseup=false
   });
   let section=false;
   return {
-    update:scene.update,applyPose:scene.applyPose,
+    update:scene.update,applyPose:scene.applyPose,setOverview:scene.setOverview,
     setView(key,options) {
       if (!Object.hasOwn(presets,key)) return;
       if (section) {scene.setSection(null,{restore:false});section=false;}

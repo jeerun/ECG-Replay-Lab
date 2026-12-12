@@ -1,6 +1,8 @@
 # ECG Replay Lab on Cloudflare
 
-The judge site hosts two **recorded** QNX studies. Both include a paired 3D atlas, a timeline, a four-step Quick tour, native measurement rows and downloadable evidence. It needs no connection to the developer's computer. Live QNX acquisition, the full Dashboard and importing other cases are available in the desktop app.
+[Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) plays five recorded QNX runs. It checks the bundled circulation and ventilation files in the browser. Users can scan for stale samples, reopen their exported tests locally, inspect guest timing and download CSV without sending questions or test files to a server. [Reproduce the scan](../docs/ORGAN-REPLAY.md)
+
+The judge site also hosts two **recorded** QNX tracer studies. Both include a paired 3D atlas, a timeline, a four-step Quick tour, native measurement rows and downloadable evidence. It needs no connection to the developer's computer. Live QNX acquisition, the full Dashboard and importing other cases are available in the desktop app.
 
 ## Reviewing a run
 

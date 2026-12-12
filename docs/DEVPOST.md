@@ -4,7 +4,15 @@
 
 [Source on GitHub](https://github.com/jeerun/ECG-Replay-Lab) · [Open the regression](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Open the passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control) · [Reproduce both checks locally](../README.md#reproduce-both-examples)
 
-Select **Quick tour** to follow the evidence. Both examples use recorded QNX 8.0.0 output and synthetic inputs. Local AI needs no account or key. The hosted site opens directly in Replay Studio. The [full local app](../README.md#run-it) also includes the ECG Dashboard and signal bench.
+## Can a stale frame look correct?
+
+Open [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) and choose **Inject stale frame**. Both aortic samples read 130.5 mmHg. The host caught the four-millisecond discrepancy using the original QNX worker, time and source row. Select **Scan all frames** to see why this matters. A rounded-value comparison misses 272 of 1,130 injected holds across five recorded windows. The identity check catches every hold and accepts all 1,130 clean controls. [Run the check in your own build](ORGAN-REPLAY.md)
+
+[Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) to compare two cerebral response curves driven by the same aortic input. The **QNX evidence** view distinguishes the model clock from the measured IPC intervals. The lung experiment uses an independent breath cycle. All experiments use synthetic inputs for engineering tests.
+
+## From a CI failure to the QNX rows
+
+In the [regression study](https://ecg-replay-judges.ember-hosted-preview.workers.dev/), select **Quick tour** to follow the evidence. Both examples use recorded QNX 8.0.0 output and synthetic inputs. Local AI needs no account or key. The hosted site opens directly in Replay Studio. The [full local app](../README.md#run-it) also includes the ECG Dashboard and signal bench.
 
 [Open the linked arterial views](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=vessels&orbit=1) and select a vessel to check the same location in both views. **Orbit** controls the camera independently of **Play**. The atlas illustrates anatomy. The QNX measurements describe aggregate tracer amounts.
 

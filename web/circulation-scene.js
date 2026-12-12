@@ -137,8 +137,11 @@ function orientationGuide(host,expanded=false){
 export function createCirculationScene(host,presentation={}){
   const presets=presentation.views??views;
   let canvas=document.createElement("canvas"),gpu=null;
-  try{gpu=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});}
-  catch{canvas=document.createElement("canvas");}
+  try{
+    const opts={alpha:true,antialias:true,powerPreference:"high-performance"};
+    const context=canvas.getContext("webgl2",opts);
+    if(context)gpu=new THREE.WebGLRenderer({canvas,context,...opts});
+  }catch{canvas=document.createElement("canvas");}
   canvas.tabIndex=0;canvas.setAttribute("role","img");
   canvas.setAttribute("aria-label","Heart, cranial arteries and brain in one anatomical field. Drag or press arrow keys to orbit. Plus and minus zoom. Zero restores the full view.");
   Object.assign(canvas.style,{position:"absolute",inset:"0",width:"100%",height:"100%",display:"block",touchAction:"none"});
@@ -264,6 +267,7 @@ export function createCirculationScene(host,presentation={}){
     lastRaster=stamp;
     rig?.tick(stamp);
     const closeup=view==="valve" && !cut;
+    for (const mesh of overview) mesh.visible=overviewVisible && view==="both" && !cut;
     camera.updateMatrixWorld();guide.update(camera,width,closeup);
     if(cut && cutData && capKey!==cut.axis+"/"+cut.offset){
       clearCaps();caps=cutData.makeCaps(cutData.parts,cut.axis,cut.offset);for(const m of caps)scene.add(m);
@@ -320,6 +324,15 @@ export function createCirculationScene(host,presentation={}){
   }
   function add(mesh,owner=scene){
     owner.add(mesh);meshes.push(mesh);geometries.add(mesh.geometry);materials.add(mesh.material);return mesh;
+  }
+  let overviewVisible=true;
+  const overview=[];
+  if(gpu && presentation.loadOverview){
+    presentation.loadOverview().then(parts=>{
+      if(dead){for(const m of parts){m.geometry.dispose();m.material.dispose();}return;}
+      for(const m of parts)overview.push(add(m));
+      host.dataset.overview="ready";schedule();
+    }).catch(()=>{host.dataset.overview="unavailable";});
   }
   Promise.all([readBrainAtlas(),jsonAsset("./heart-anatomy.json"),jsonAsset("./circulation-context.json")]).then(([brain,cardiac,context])=>{
     if(dead)return;
@@ -414,7 +427,7 @@ export function createCirculationScene(host,presentation={}){
   if(presentation.onPose)orbit.addEventListener("change",notifyPose);
   canvas.addEventListener("keydown",keyboard);
   const observer=new ResizeObserver(size);observer.observe(host);setView("both",{animate:false});
-  return {update,setView,setSection,applyPose,cancelCamera(){rig?.cancel();},setReveal(value){reveal=Boolean(value);schedule();},reset(){setView("both");},dispose(){
+  return {update,setView,setSection,applyPose,setOverview(value){overviewVisible=Boolean(value);schedule();},cancelCamera(){rig?.cancel();},setReveal(value){reveal=Boolean(value);schedule();},reset(){setView("both");},dispose(){
     dead=true;cancelAnimationFrame(frame);observer.disconnect();rig?.dispose();orbit.dispose();canvas.removeEventListener("keydown",keyboard);
     clearCaps();guide.remove();for(const label of labels)label.remove();
     for(const g of geometries)if(!shared.has(g))g.dispose();

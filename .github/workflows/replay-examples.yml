@@ -18,8 +18,12 @@ jobs:
           persist-credentials: false
       - name: Check offline answers, replay warnings and verified evidence selection
         run: |
-          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs cloudflare/policy.test.mjs
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs cloudflare/policy.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
+      - name: Scan the five recorded QNX workers for stale and clean frames
+        run: |
+          mkdir -p build
+          node tools/check_organ_replay.mjs --scan --junit build/organ-scan.xml
       - name: Reproduce the regression, independent repeat and control
         shell: bash
         run: python3 tools/check_replay_examples.py --out-dir build/replay-examples | tee -a "$GITHUB_STEP_SUMMARY"
@@ -29,7 +33,7 @@ jobs:
           git diff --exit-code -- evidence/replay-comparison.svg
       - name: Include the offline guide, walkthrough and license
         run: |
-          cp docs/START-HERE.txt LICENSE build/replay-examples/
+          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Upload both offline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

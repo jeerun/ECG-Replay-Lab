@@ -2,9 +2,26 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
-**Find the sample that broke a build.** Open a failed JUnit check, compare two inputs on synchronized 3D anatomy and inspect the exact output from four QNX workers. The same evidence travels with the report, so another developer can reproduce the failure offline.
+**Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
 
-**[Open the 3D replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)** · [58-second video (MP4)](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v2/walkthrough.mp4) · [Download the offline kit](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v2/ECG-Replay-Lab-offline.zip) · [Build locally](#run-it)
+**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+
+[![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
+
+## Test the host display
+
+1. Choose **Inject stale frame**. The host requests the aortic peak at 404 ms and displays the preceding sample. **QNX evidence** links the discrepancy to the archived worker output.
+2. Select **Restore & retest**, then **Scan all frames**. One-decimal comparison misses **272 of 1,130** one-sample holds in five recorded windows. Select an orange bar and choose **Replay this frame**.
+3. Try [Circulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) and choose **Follow pulse**. The same aortic waveform drives two QNX workers. Their simulated pressure peaks follow the aortic peak by 92 and 232 ms.
+
+Run the same fault campaign from the checkout with Node.js 22 or newer. The second command deliberately exits 1 on the old heart sample in the browser capture.
+
+```sh
+node tools/check_organ_replay.mjs --scan --junit scan.xml
+node tools/check_organ_replay.mjs --observed evidence/organ-readouts.json
+```
+
+[Connect your renderer and inspect the recordings](docs/ORGAN-REPLAY.md) · [Try the offline regression kit](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v2/ECG-Replay-Lab-offline.zip) · [Watch the 58-second regression walkthrough](https://github.com/jeerun/ECG-Replay-Lab/releases/download/replay-kit-v2/walkthrough.mp4)
 
 [![Two synchronized brain sections at 5,840 ms with the previous and new tracer measurements, QNX worker rows and a local explanation](evidence/replay-workbench.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)
 

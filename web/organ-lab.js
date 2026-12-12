@@ -1,0 +1,283 @@
+import {channels,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
+import {button,mountPanel,pressed} from "./organ-panel.js";
+import {frameScanner} from "./organ-scan.js";
+import {evidencePanel} from "./organ-proof.js";
+
+const $=id=>document.getElementById(id);
+const narrow=matchMedia("(max-width:980px)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const query=new URLSearchParams(location.search),panels={},tabs={};
+const circuitMode=query.get("view")==="circulation";
+const start=parsePosition(query);
+if(circuitMode)start.fault=null;
+let circuit;
+let data,state=start,playing=false,raf=0,active=start.fault||"heart",focus=null,wasTested=!!start.fault;
+let pulseStart,breathStart,anchor,speed=Number($("speed").value),revision=0;
+const inspect=evidencePanel(save,circuitMode);
+const selected=()=>$("channel").value;
+const ensureTab=()=>{
+  const one=narrow.matches?active:focus;
+  if(one && !narrow.matches)$("models").dataset.focus=one;
+  else delete $("models").dataset.focus;
+  for(const key of Object.keys(panels)){
+    panels[key].show(!one||one===key,!!focus);
+    pressed(tabs[key],key===active);
+  }
+  paint();
+};
+function choose(key){
+  active=key;
+  if(focus)focus=key;
+  $("channel").value=key;
+  ensureTab();
+}
+function paint(){
+  if(!data)return;
+  if(circuitMode){circuit?.update(state);return;}
+  const frame=readFrame(data,state);
+  for(const [key,panel] of Object.entries(panels))panel.update(frame[key]);
+}
+function displayTest(){
+  if(circuitMode)return;
+  const key=state.fault||selected(),fault=!!state.fault;
+  const spec=channels[key];
+  $("test").classList.toggle("fail",fault);
+  $("inject").textContent=fault?"Restore & retest":"Inject stale frame";
+  $("comparison").hidden=!wasTested;
+  $("channel").value=key;
+  $("test-title").textContent="Can a stale frame look correct?";
+  $("test-note").textContent="Show the previous sample for one update. Check what the rounded display hides.";
+  if(!wasTested)return;
+  const test=makeCase(data,state).checks[key];
+  const describe=row=>row.time_ms+" ms  ·  "+row.value;
+  $("expected").textContent=describe(test.expected);
+  $("shown").textContent=describe(test.shown);
+  $("rounded").textContent=test.shown.value.toFixed(1)+" "+spec.units+(test.sameDisplay?" · Match":" · Changed");
+  $("verdict").textContent=test.passed?"PASS · Same sample":"FAIL · "+test.age_ms+" ms stale";
+  $("test-title").textContent=fault?spec.name+" · Stale frame detected":"All three signals match";
+  $("test-note").textContent=fault?
+    "Simulated hold on the previous "+spec.metric.toLowerCase()+" sample. "+(test.sameDisplay?"Both round to "+test.shown.value.toFixed(1)+" "+spec.units+".":"The visible value also changed.") :
+    "Each readout matches its recorded worker, timestamp and original value.";
+}
+function currentURL(){
+  const url=new URL("/organ-lab",location.origin);
+  for(const [key,value] of Object.entries(state))if(value!==null)url.searchParams.set(key,value);
+  if(circuitMode)url.searchParams.set("view","circulation");
+  return url;
+}
+function stamp(){
+  if(!data || playing)return;
+  const url=currentURL();
+  history.replaceState(null,"",url);
+  url.searchParams.delete("fault");
+  if(circuitMode)url.searchParams.delete("view");else url.searchParams.set("view","circulation");
+  $(circuitMode?"to-organs":"to-circuit").href=url;
+  $("switch-view").href=url;
+}
+function setPlay(on){
+  playing=on;
+  $("toggle").querySelector("span").textContent=on?"Pause":"Play";
+  $("toggle").querySelector("use").setAttribute("href",on?"#pause":"#play");
+}
+function pause(){
+  revision++;
+  circuit?.stopTour();
+  cancelAnimationFrame(raf);
+  if(!playing)return;
+  setPlay(false);stamp();
+}
+function clearMessage(){
+  $("share").hidden=true;$("notice").hidden=true;
+}
+function notify(text,bad=false){
+  $("notice").classList.toggle("alert",bad);
+  $("notice").textContent=text;$("notice").hidden=false;
+}
+function put(next,review=false){
+  pause();
+  clearMessage();state=next;wasTested=review;
+  paint();displayTest();stamp();
+}
+function animate(now){
+  if(!playing)return;
+  const dt=Math.max(0,now-anchor)*speed;
+  // Playback rate is shared, phase is independent. The last row is the closed endpoint.
+  state.beat=Math.floor(((pulseStart+dt)%840)/4)*4;
+  if(!circuitMode)state.breath=Math.floor(((breathStart+dt)%5000)/20)*20;
+  paint();raf=requestAnimationFrame(animate);
+}
+function play(){
+  put({...state,fault:null});
+  pulseStart=state.beat;breathStart=state.breath;anchor=performance.now();
+  setPlay(true);raf=requestAnimationFrame(animate);
+}
+function seek(key,ms){
+  if(!data)return;
+  const {clock}=channels[key];
+  if(ms<0 || ms>(clock==="beat"?840:5000))return;
+  active=key;
+  $("channel").value=key;
+  put({...state,[clock]:ms,fault:null});
+}
+function demonstrate(key){
+  put(example(data,state,key),true);
+  choose(key);
+  $("test").scrollIntoView({block:"nearest"});
+}
+function adjust(key,value){
+  const updated={...state,[key==="brain"?"arm":"preset"]:value,fault:null};
+  put(updated);
+  choose(key);
+}
+function save(){
+  pause();
+  const report=circuitMode?circuit.csv():JSON.stringify(makeCase(data,state),null,2)+"\n";
+  download(report,circuitMode?"qnx-pressure-beat-8.csv":"organ-replay-"+(state.fault||"matched")+".json",circuitMode?"text/csv":"application/json");
+}
+function download(report,name,type){
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([report],{type}));
+  link.download=name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+}
+function setupPanels(){
+  const actions={seek,pause,setting:adjust,
+    valve(){seek("heart",data.marks[state.arm].openSampleMs);},
+    jump(key){
+      const m=data.marks[state.arm];
+      seek(key,key==="heart"?m.aoPeakMs:key==="brain"?m.bedPeakMs:data.marks.volumeGap);
+    },
+    focus(key){
+      focus=focus===key?null:key;
+      active=key;
+      if(!state.fault)$("channel").value=key;
+      ensureTab();
+    }};
+  for(const [key,spec] of Object.entries(channels)){
+    const tab=button(spec.name,()=>{
+      active=key;if(!state.fault)$("channel").value=key;
+      ensureTab();
+    });
+    tabs[key]=tab;$("organ-tabs").append(tab);
+    panels[key]=mountPanel(key,actions);
+  }
+  narrow.addEventListener("change",ensureTab);
+  ensureTab();
+}
+function wire(){
+  // A direct switch during playback should preserve the sample that is on screen.
+  for(const id of ["switch-view",circuitMode?"to-organs":"to-circuit"]){
+    $(id).addEventListener("click",()=>{pause();stamp();});
+  }
+  $("toggle").onclick=()=>playing?pause():play();
+  $("speed").onchange=()=>{speed=Number($("speed").value);if(playing)play();};
+  $("reset-views").onclick=()=>{
+    if(circuitMode){circuit.reset();return;}
+    for(const panel of Object.values(panels))panel.reset();
+    focus=null;ensureTab();
+  };
+  $("records").onclick=()=>{
+    pause();panels.brain?.stopOrbit();
+    if(!circuitMode){
+      const trace={schema:"ecg-organ-observations/v1",observations:Object.values(panels).flatMap(p=>p.observe(state))};
+      const {results}=checkObservations(data,trace);
+      const matched=results.filter(r=>r.passed).length;
+      $("observation-status").textContent=matched+" of "+results.length+" visible readouts match their requested samples.";
+      $("observations").onclick=()=>download(JSON.stringify(trace,null,2)+"\n","readouts.json","application/json");
+    }
+    inspect(data,{...state},circuitMode?circuit.target():state.fault||focus||active);
+  };
+  if(!circuitMode){
+    const scan=frameScanner(download,(options,channel)=>{
+      put({...state,...options,fault:channel},true);
+      choose(channel);$("inject").focus({preventScroll:true});
+      $("test").scrollIntoView({block:"nearest"});
+    });
+    $("scan").onclick=()=>{pause();panels.brain.stopOrbit();scan(data,state,selected());};
+  }
+  $("inject").onclick=()=>{
+    if(state.fault)put({...state,fault:null},true);
+    else demonstrate(selected());
+  };
+  $("channel").onchange=()=>{
+    if(state.fault)demonstrate(selected());
+    else {choose(selected());displayTest();}
+  };
+  $("copy").onclick=async()=>{
+    pause();clearMessage();
+    const url=currentURL().href;
+    try{await navigator.clipboard.writeText(url);notify("Copied the paused replay with both sample times and test settings.");}
+    catch{$("share").hidden=false;$("address").value=url;$("address").select();}
+  };
+  $("save").onclick=save;
+  $("open").onclick=()=>{pause();$("case-file").click();};
+  $("case-file").onchange=async e=>{
+    const file=e.target.files[0];e.target.value="";
+    if(!file)return;
+    clearMessage();
+    const id=++revision;
+    try{
+      if(file.size>64000)throw Error("Use an exported Organ replay JSON file.");
+      const report=verifyCase(data,JSON.parse(await file.text()));
+      if(id!==revision)return;
+      put(report.position,true);choose(report.position.fault||"heart");
+      notify("Verified the saved case against the recorded QNX waveforms.");
+    }catch{
+      if(id===revision)notify("Could not verify this test. Choose an unmodified Organ replay JSON export.",true);
+    }
+  };
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();panels.brain?.stopOrbit();}});
+  window.addEventListener("pagehide",pause);
+  reduced.addEventListener("change",()=>{if(reduced.matches){pause();panels.brain?.stopOrbit();}});
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape" && !document.querySelector("dialog[open]") && focus){focus=null;ensureTab();}
+  });
+}
+async function boot(){
+  const startRead=decodeRecordings(async name=>{
+    const r=await fetch("/"+name);
+    if(!r.ok)throw Error("Could not load "+name);
+    return r.text();
+  });
+  if(circuitMode){
+    $("models").hidden=true;$("organ-tabs").hidden=true;
+    document.querySelector(".clock-note").hidden=true;
+    document.querySelector("h1").textContent="Heart to brain";
+    document.title="Circulation · ECG Replay Lab";
+    $("test").hidden=true;$("open").hidden=true;
+    $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
+    $("save").lastChild.nodeValue="Export curves";
+    $("switch-view").textContent="Open three organs →";
+    $("switch-view").href="/organ-lab";
+    $("vascular").hidden=false;$("tour-band").hidden=false;
+  }
+  const pending=document.querySelectorAll("main :is(button,select,input)");
+  for(const node of pending)node.disabled=true;
+  data=await startRead;
+  if(circuitMode){
+    const {mountCircuit}=await import("./organ-circuit.js");
+    circuit=mountCircuit(data,state,{
+      pause,seek:(ms,arm)=>put({...state,beat:ms,arm}),
+      frame(ms){state.beat=ms;paint();},stop:stamp
+    });
+  }else setupPanels();
+  wire();
+  for(const node of pending)node.disabled=false;
+  if(circuitMode){circuit.update(state);stamp();}
+  $("status").textContent="Recorded on QNX 8.0.0 · 5 worker records verified";
+  $("status").className="status ok";
+  $("models").setAttribute("aria-busy","false");
+  for(const id of ["toggle","save","open","copy","inject","records"])$(id).disabled=false;
+  paint();displayTest();
+  await Promise.all(Object.values(panels).map(async panel=>{
+    try{await panel.mount(data);paint();}catch{panel.failed();}
+  }));
+  if(!circuitMode && !revision && !query.size && !reduced.matches && !document.hidden && !$("proof").open)play();
+}
+boot().catch(()=>{
+  $("status").textContent="Could not verify the QNX recordings.";
+  $("status").className="status bad";
+  $("error").textContent="Playback is unavailable. Reload the original recording over HTTPS or localhost.";
+  $("error").hidden=false;
+  document.querySelectorAll("main :is(button,select,input)").forEach(el=>el.disabled=true);
+});

@@ -63,3 +63,7 @@ $null -eq $result.metrics.loss_ms
 ```
 
 The target exercise produced `PASS`, `LIVE -> STALE DATA -> LIVE` and `True`. At nominal cadence the gap from the last replay packet to the next fresh packet is 280 ms, below the timeout. The missing loss measurement appears as JSON `null`. Compare both runs to explain which fault is visible immediately on delivery and which requires the clock to advance.
+
+## Optional exercise — test a display without a connected guest
+
+Open [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab). Choose **Inject stale frame** for the heart. Write down the one-decimal readout before and after **Restore & retest**. Use **Scan all frames** to find how often a comparison of rounded values misses a one-row hold across all five windows. Follow the [instrumentation exercise](ORGAN-REPLAY.md#instrument-a-different-host) to run the same check in your build. Explain how a software presentation error differs from the replayed source packets in the first experiment.

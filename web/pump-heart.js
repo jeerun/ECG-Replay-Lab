@@ -417,7 +417,10 @@ export function createPumpHeart(host,instrument=null,options={}) {
   const observer=new ResizeObserver(size);observer.observe(host);
   async function mount(){
     try{
-      renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,stencil:true,powerPreference:"high-performance"});
+      const opts={alpha:true,antialias:true,stencil:true,powerPreference:"high-performance"};
+      const context=canvas.getContext("webgl2",opts);
+      if(!context){fallback();return;}
+      renderer=new THREE.WebGLRenderer({canvas,context,...opts});
       renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
       renderer.setClearColor(0x102328,0);renderer.localClippingEnabled=true;
       const response=await fetch("/heart-anatomy.json");

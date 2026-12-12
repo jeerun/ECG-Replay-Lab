@@ -25,7 +25,11 @@ ASSETS = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/
           "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript"),
           "/simulation": ("simulation.html", "text/html"), "/simulation.css": ("simulation.css", "text/css"),
           "/simulation.js": ("simulation.js", "text/javascript")}
-for asset in ("replay-api-transport.js", "replay-question-dialog.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
+ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
+               "/organ-lab.css": ("organ-lab.css", "text/css"),
+               "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
+for asset in ("organ-circuit.js", "organ-scan.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
+              "replay-api-transport.js", "replay-question-dialog.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
               "refresh-data.js", "refresh-lab.js", "display-refresh.js",
               "receiver-clock.js", "receiver-clock-data.js", "receiver-anatomy.js",
               "origins.js", "brain-section-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "paired-gate-inspector.js", "paired-brain.js", "comparison-workspace.js", "comparison-view.js", "replay-comparison.js", "sweep-study.js", "window-workspace.js", "window-view.js", "origin-window.js", "origin-view.js", "origin-model.js", "origin-proof.js",
@@ -233,6 +237,7 @@ def hosted_ci_report(route):
     nav = (b'<a id="ci-job-dashboard" href="/">Dashboard</a>'
            b'<a id="ci-job-offline" href="' + offline + b'" download>Save offline report</a>')
     if studio:
+        nav = b'<a id="open-organ-lab" href="/organ-lab">Organ replay</a>' + nav
         nav += (b'<a id="theatre-case-switch" href="/replay-studio">Open regression case</a>' if control else
                 b'<a id="theatre-case-switch" href="/replay-studio/control">Open passing control</a>')
         # Only this hosted view loads atlas geometry, shaders and UI modules from this host.
@@ -270,6 +275,8 @@ def public_asset(route):
         audit = json.loads((directory / f"{station}-target.json").read_bytes())
         name = "renderer-queue" if station == "paint-queue" else station
         return renderer_study(station, clock, audit), "application/json", f"{name}-study.json"
+    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json"):
+        return (ROOT / "evidence" / route[1:]).read_bytes(), "application/json", None
     if route in POLICY_FILES:
         name = POLICY_FILES[route]
         mime = "application/gzip" if name.endswith(".gz") else "application/json"
@@ -278,6 +285,8 @@ def public_asset(route):
         name, mime = ASSETS[route]
         body = (ROOT / "web" / name).read_bytes()
         if mime == "text/html":
+            if name == "organ-lab.html":
+                body = body.replace(b"<!--local-nav-->", b'<a href="/">Dashboard</a>')
             body = body.replace(b"<!--policy-nav-->", b'<a href="/physiology">Physiology</a><a href="/policy">Policy Lab</a>')
             if name == "origins.html":
                 body = body.replace(b"<!--window-capability-->", b'<meta name="minimum-window" content="1"><meta name="robust-window" content="1"><meta name="tolerance-sweep" content="1"><meta name="paired-replay" content="1"><meta name="anatomical-section" content="1"><meta name="paired-ci" content="1"><meta name="paired-ci-bundle" content="1"><meta name="paired-repeat" content="1"><meta name="replay-ci-job" content="1"><meta name="replay-questions" content="1"><link rel="stylesheet" href="/comparison-view.css"><link rel="stylesheet" href="/origin-window.css">')
@@ -314,7 +323,8 @@ def public_asset(route):
             if name == "display-refresh.html":
                 body = body.replace(b"<!--receiver-clock-->", b'<a href="/receiver-clock">Receiver clock</a>')
             if name == "index.html":
-                body = body.replace(b"<!--replay-studio-->", b'<a id="replay-studio-link" href="/replay-studio">'
+                body = body.replace(b"<!--replay-studio-->", b'<a href="/organ-lab"><span><strong>Organ replay</strong><small>Heart, lungs and brain</small></span><b aria-hidden="true">&#8599;</b></a>'
+                                    b'<a id="replay-studio-link" href="/replay-studio">'
                                     b'<span><strong>Cerebral replay studio</strong><small>3D &middot; QNX evidence &middot; Quick tour</small></span>'
                                     b'<b aria-hidden="true">&#8599;</b></a>')
                 body = body.replace(b"<!--pressure-residual-->", b'<a class="text-button" href="/frame-budget?raceCost=19000&amp;raceAt=500959089#fb-pressure-residual">Pressure residuals</a>')

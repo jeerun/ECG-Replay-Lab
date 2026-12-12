@@ -231,7 +231,7 @@ export async function mountTheatreBrains({previous, next, onStatus, onProbe, onO
   const parts = await readBrainAtlas();
   const slicer = createBrainSlicer(parts);
   const leftSign = Math.sign(parts.find(part=>part.kind==="left").geometry.boundingBox.max.x) || 1;
-  const surfaces = [previous,next].map((host, i) => {
+  const surfaces = [previous,next].filter(Boolean).map((host, i) => {
     const canvas = document.createElement("canvas");
     canvas.dataset.theatreBrain = i ? "next" : "previous";
     canvas.tabIndex = 0;

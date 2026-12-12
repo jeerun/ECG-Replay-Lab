@@ -15,12 +15,13 @@ from tools.build_organ_offline import render as offline_lab
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
-              "organ-recovery.js", "organ-recovery-data.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
+              "organ-recovery.js", "organ-recovery-data.js",
+              "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
     "circulation-scene.js", "circulation-raster.js", "circulation-contours.js", "circulation-caps.js",
-    "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-lab.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
+    "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-lab.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
     "heart-anatomy.json", "lung-surfaces.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
     "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
-    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json",
+    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json",
     "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
     "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
     "brain-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "brain-anatomy.json",

@@ -6,3 +6,5 @@ evidence/replay-comparison.svg text eol=lf
 web/lung-surfaces.bin binary
 evidence/qnx-one-bit.json text eol=lf
 evidence/qnx-recovery.json text eol=lf
+evidence/qnx-priority.json text eol=lf
+evidence/qnx-priority-repeat.json text eol=lf

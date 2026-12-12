@@ -56,6 +56,7 @@ class PortableReplay(unittest.TestCase):
                          "organ-trace.js", "organ-inspector.js", "three.module.js",
                          "organ-bit.js", "organ-bit-data.js", "organ-experiment.js",
                          "organ-recovery.js", "organ-recovery-data.js",
+                         "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js",
                          "lung-scene.js"}.issubset(loaded))
         self.assertNotIn("replay-api-transport.js", loaded)
 

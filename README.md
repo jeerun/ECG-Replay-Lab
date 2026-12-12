@@ -12,10 +12,13 @@
 
 | Experiment | What to change | What the build catches |
 |---|---|---|
+| [Priority lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority) | Select **Inherit**, then **Zoom to first reply**. Compare **8 ms load** with **No load**. | Under load the fixed server missed a 4 ms budget in 32 of 32 calls. With message priority inheritance the same reply arrived in time in all 32. Both policies passed without the competing thread. |
 | [QNX recovery](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=recovery) | Choose **Mark missing**, then **Retry request**. Compare **Worker exit** with **Timeout**. | A stale reading survives all 60 missing replies when the display holds its last sample. The guard hides all 60 and every retry returns the requested row. |
 | [One-bit test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=bit) | Compare the changed constant with **Edit comment** and **Restore source**. | All 251 left volume readings change. A right-only check still passes. Both controls match every sample. |
 
-The browser replays recorded QNX 8.0.0 runs with synthetic inputs. Export JUnit, inspect the original worker output or open a recovery trace in Perfetto. [Run the checks, inspect the evidence or record new data on a QNX guest](docs/QNX-EXPERIMENTS.md).
+**[Will the threshold hold up on a second capture?](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority&record=pair&budget=8145&focus=edge)** A budget of 8,145 µs separates every case in the first recording. One new call breaks the pattern. Choose **Inspect run 11** to see why, then **Budget sweep → Try shared edge** to test a margin of just 3 ns. [Reproduce the comparison in CI](docs/QNX-EXPERIMENTS.md#will-an-experiment-that-works-once-repeat).
+
+The browser replays recorded QNX 8.0.0 runs with synthetic inputs. Export JUnit, inspect the original worker output or open the priority and recovery traces in Perfetto. [Run the checks, inspect the evidence or record new data on a QNX guest](docs/QNX-EXPERIMENTS.md).
 
 ## Test the host display
 

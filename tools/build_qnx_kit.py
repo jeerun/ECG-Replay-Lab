@@ -53,7 +53,7 @@ def pinned_worker(kind, fingerprint, explicit, build, temp):
     raise ValueError(f"Supply --verified-{kind} with the executable matching {fingerprint}.")
 
 
-def build_kit(verified_section=None, verified_caliper=None, verified_pump=None, verified_doppler=None, verified_loadstep=None, verified_cerebral=None, verified_bci=None, verified_breakpoint=None, verified_display_clock=None, verified_queue_probe=None, verified_recovery=None):
+def build_kit(verified_section=None, verified_caliper=None, verified_pump=None, verified_doppler=None, verified_loadstep=None, verified_cerebral=None, verified_bci=None, verified_breakpoint=None, verified_display_clock=None, verified_queue_probe=None, verified_recovery=None, verified_priority=None):
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
     receipt = json.loads((ROOT / "evidence/qnx-heart-sections.json").read_bytes())
@@ -65,7 +65,7 @@ def build_kit(verified_section=None, verified_caliper=None, verified_pump=None, 
         raise ValueError("The recorded QNX path differs from the pinned fingerprint")
     with tempfile.TemporaryDirectory(dir=build, prefix="qnx-kit-") as directory:
         temp = Path(directory)
-        for mode in ("qnx", "section-qnx", "caliper-qnx", "pump-qnx", "doppler-qnx", "loadstep-qnx", "cerebral-qnx", "bci-qnx", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx"):
+        for mode in ("qnx", "section-qnx", "caliper-qnx", "pump-qnx", "doppler-qnx", "loadstep-qnx", "cerebral-qnx", "bci-qnx", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx"):
             subprocess.run([sys.executable, "native/build.py", mode, "--variant", "gcc_ntox86_64",
                             "--output-dir", str(temp)], cwd=ROOT, check=True)
         monitor = (temp / "ecg-qnx").read_bytes()
@@ -80,7 +80,8 @@ def build_kit(verified_section=None, verified_caliper=None, verified_pump=None, 
                                          ("breakpoint","qnx-breakpoint-worker.json",verified_breakpoint),
                                          ("display-clock","display-clock.json",verified_display_clock),
                                          ("queue-probe","queue-probe-target.json",verified_queue_probe),
-                                         ("recovery","qnx-recovery.json",verified_recovery)):
+                                         ("recovery","qnx-recovery.json",verified_recovery),
+                                         ("priority","qnx-priority.json",verified_priority)):
             archive = json.loads((ROOT / "evidence" / filename).read_bytes())
             name, body = pinned_worker(kind,archive["guest_elf_sha256"],explicit,build,temp)
             if "guest_executable" in archive and archive["guest_executable"] != "/tmp/" + name:
@@ -132,10 +133,11 @@ if __name__ == "__main__":
     parser.add_argument("--verified-breakpoint", type=Path, help="Breakpoint ELF matching the native replay capture")
     parser.add_argument("--verified-display-clock", type=Path, help="Display-clock ELF matching the recorded timer receipts")
     parser.add_argument("--verified-queue-probe", type=Path, help="Queue worker ELF matching the recorded IPC proof")
+    parser.add_argument("--verified-priority", type=Path, help="Priority ELF matching the captured guest trials")
     parser.add_argument("--verified-recovery", type=Path, help="Recovery ELF matching the captured IPC trials")
     args = parser.parse_args()
     try:
-        build_kit(args.verified_section, args.verified_caliper, args.verified_pump, args.verified_doppler, args.verified_loadstep, args.verified_cerebral, args.verified_bci, args.verified_breakpoint, args.verified_display_clock, args.verified_queue_probe, args.verified_recovery)
+        build_kit(args.verified_section, args.verified_caliper, args.verified_pump, args.verified_doppler, args.verified_loadstep, args.verified_cerebral, args.verified_bci, args.verified_breakpoint, args.verified_display_clock, args.verified_queue_probe, args.verified_recovery, args.verified_priority)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"QNX kit build failed: {error}\n")
 

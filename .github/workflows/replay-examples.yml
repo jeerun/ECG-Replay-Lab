@@ -41,6 +41,13 @@ jobs:
           python3 -m unittest discover -s tests -p test_capture_recovery.py
           python3 -m unittest discover -s tests -p test_qnx_recovery_sql.py
           node tools/check_recovery.mjs --policy guard
+      - name: Check QNX message priority inheritance and guest clocks
+        run: |
+          node --test tests/test_priority.mjs
+          python3 -m unittest discover -s tests -p test_capture_priority.py
+          python3 -m unittest discover -s tests -p test_qnx_priority_sql.py
+          node tools/check_priority.mjs --policy inherit --budget-us 4000
+          node tools/check_priority.mjs --record pair --budget-us 4000
       - name: Reproduce the regression, independent repeat and control
         shell: bash
         run: python3 tools/check_replay_examples.py --out-dir build/replay-examples | tee -a "$GITHUB_STEP_SUMMARY"

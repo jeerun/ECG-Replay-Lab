@@ -43,7 +43,7 @@ def main():
     parser.add_argument("mode", choices=["host", "test", "qnx", "qnx-trace", "policy-replay", "qnx-policy-replay",
                                         "section-host", "section-qnx", "caliper-host", "caliper-qnx", "pump-host", "pump-qnx",
                                         "doppler-host", "doppler-qnx", "loadstep-host", "loadstep-qnx", "cerebral-host", "cerebral-qnx", "bci-host", "bci-qnx",
-                                        "breakpoint-host", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx"])
+                                        "breakpoint-host", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx"])
     parser.add_argument("--variant", default="gcc_ntox86_64", choices=["gcc_ntox86_64", "gcc_ntoaarch64le"])
     parser.add_argument("--output-dir", type=Path, default=BUILD, help="Directory for compiled executables")
     args = parser.parse_args()
@@ -54,13 +54,15 @@ def main():
     policy = ["native/monitor.c", "native/landmarks.c"]
     adapter = [*policy, "native/protocol.c"]
     section = ["native/section_core.c", "native/section_target.c"]
-    if args.mode in ("qnx", "qnx-trace", "qnx-policy-replay", "section-qnx", "caliper-qnx", "pump-qnx", "doppler-qnx", "loadstep-qnx", "cerebral-qnx", "bci-qnx", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx"):
+    if args.mode in ("qnx", "qnx-trace", "qnx-policy-replay", "section-qnx", "caliper-qnx", "pump-qnx", "doppler-qnx", "loadstep-qnx", "cerebral-qnx", "bci-qnx", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx"):
         env = qnx_environment()
         qcc = Path(env["QNX_HOST"]) / "usr/bin" / ("qcc.exe" if WINDOWS else "qcc")
         command = [str(qcc), "-V" + args.variant, "-D_QNX_SOURCE"]
         if args.mode == "qnx-trace":
             command.append("-DECG_POLICY_TRACE=1")
-        if args.mode == "recovery-qnx":
+        if args.mode == "priority-qnx":
+            builds = [(["native/loadstep_model.c", "native/priority_target.c"], "ecg-priority-qnx")]
+        elif args.mode == "recovery-qnx":
             builds = [(["native/loadstep_model.c", "native/recovery_target.c"], "ecg-recovery-qnx")]
         elif args.mode == "queue-probe-qnx":
             builds = [(["native/queue_probe.c"], "ecg-queue-probe-qnx")]

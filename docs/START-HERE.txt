@@ -34,7 +34,22 @@ https://github.com/jeerun/ECG-Replay-Lab
 All studies use synthetic inputs for software testing. This project is
 not a medical device. See LICENSE and the repository for credits.
 
-Two experiments in the current Actions artifact
+Three experiments in the current Actions artifact
+
+Open trace/priority/Priority-report.html. At 4 ms the fixed server has
+missed its budget. Select Inherit and Zoom to first reply. Compare No load
+and 8 ms load, then change the budget to 9 ms and check the Late column.
+The folder includes both JUnit results, all four conditions in times.csv
+and the first run in priority.trace.json. In that folder, run
+
+trace_processor_shell query -f qnx_priority.sql priority.trace.json
+
+In trace/priority/Budget-sweep-report.html, choose Try original edge.
+One later call beats the budget unexpectedly. Choose Inspect run 11
+and then Budget sweep and Try shared edge. Compare the 3 ns margin with
+the original result. Pattern JUnit checks the prediction for every call.
+The fixed.xml deadline test and pattern-8145.xml prediction test fail
+for different reasons.
 
 Open trace/recovery/Recovery-report.html. Compare Hold last value and
 Mark missing, then choose Retry request. Select Timeout and Slowest to
@@ -47,7 +62,8 @@ trace_processor_shell query -f qnx_recovery.sql QNX.trace.json
 Open ECG-Organ-Replay.html and select One-bit test. Compare Change 32 → 12
 with Edit comment and Restore source. Check the left and right waveforms.
 The trace/one-bit folder contains the four runs and three JUnit comparisons.
-The two deliberate failures are hold.xml and changed.xml.
+The intentional failures in these three experiments are fixed.xml,
+pattern-8145.xml, hold.xml and changed.xml.
 
 Trace inspector
 

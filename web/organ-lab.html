@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/organ-lab.css">
 <link rel="stylesheet" href="/organ-bit.css">
 <link rel="stylesheet" href="/organ-recovery.css">
+<link rel="stylesheet" href="/organ-priority.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -28,7 +29,7 @@
 </svg>
 <header>
   <a class="brand" href="/organ-lab"><img src="/app-icon.png" width="31" height="31" alt="">ECG Replay <b>Lab</b></a>
-  <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
+  <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><button id="prio-launch" disabled>Priority lab</button><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
   <button id="bit-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 2 12l6 7m8-14 6 7-6 7M14 3l-4 18"/></svg>One-bit test</button>
   <button id="trace-launch" disabled><svg><use href="#inspect"/></svg><span>Trace inspector</span></button>
   <a class="repo" href="https://github.com/jeerun/ECG-Replay-Lab" rel="noopener noreferrer" target="_blank">Source ↗</a>
@@ -161,6 +162,179 @@
     <span><a href="/heart-credits">Heart</a><a href="/lung-credits">Lungs</a><a href="/brain-credits">Brain</a><a href="/THREE-LICENSE.txt">Three.js</a></span>
   </footer>
 </main>
+<dialog id="priority" aria-labelledby="prio-title">
+  <div class="proof-title">
+    <h2 id="prio-title" tabindex="-1" autofocus>Priority lab</h2>
+    <span id="prio-origin"></span>
+    <button id="prio-sweep" hidden>Budget sweep</button>
+    <button id="prio-alt" hidden>View repeat</button>
+    <button id="prio-example" hidden>Use example</button>
+    <button id="prio-open">Open capture</button>
+    <input type="file" id="prio-file" accept=".json,application/json" hidden>
+    <button id="prio-close" class="icon" aria-label="Close priority lab"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <p id="prio-status" role="status">Checking QNX guest clocks…</p>
+    <div id="sweep-content" hidden>
+      <div class="sweep-head">
+        <div>
+          <h3>Does the result repeat?</h3>
+          <p>Only the fixed channel under load should miss the budget. All other calls should finish in time.</p>
+        </div>
+        <div id="sweep-verdict" role="status"></div>
+      </div>
+      <section id="sweep-experiment" aria-label="Budget sensitivity">
+        <div class="sweep-toolbar">
+          <label>Budget <input id="sweep-input" type="number" min="1" max="20000" step="1" inputmode="numeric" required> µs</label>
+          <button id="sweep-reset">4 ms</button>
+          <button id="sweep-edge">Try original edge</button>
+          <button id="sweep-shared">Try shared edge</button>
+          <button id="sweep-zoom" hidden>All budgets</button>
+        </div>
+        <div class="sweep-plot-title"><b>Calls matching the prediction</b><span>Original</span><span>Repeat</span></div>
+        <div class="sweep-wrap">
+          <div class="sweep-y" aria-hidden="true"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
+          <div class="sweep-graph">
+            <svg id="sweep-chart" viewBox="0 0 1000 176" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="sweep-cross" aria-hidden="true"><span></span><i></i><i></i></div>
+            <input id="sweep-range" type="range" min="1" max="20000" step="1" value="4000" aria-label="Test a budget in microseconds">
+          </div>
+          <div id="sweep-x" aria-hidden="true"></div>
+        </div>
+        <div class="sweep-legend">
+          <span id="sweep-overlap"></span>
+          <span id="sweep-span"></span>
+        </div>
+      </section>
+      <div id="sweep-comparison">
+        <section id="sweep-original" aria-label="Original outcome">
+          <div><b>Original</b><strong></strong><span></span></div>
+          <div class="sweep-marks" aria-hidden="true"></div>
+          <p></p>
+        </section>
+        <section id="sweep-repeat" aria-label="Repeat outcome">
+          <div><b>Repeat</b><strong></strong><span></span></div>
+          <div class="sweep-marks" aria-hidden="true"></div>
+          <p></p>
+        </section>
+      </div>
+      <div id="sweep-witness">
+        <div><b id="sweep-finding"></b><p id="sweep-why"></p></div>
+        <div class="sweep-inspect">
+          <button class="icon" id="sweep-prev" aria-label="Previous exception">‹</button>
+          <button class="icon" id="sweep-next" aria-label="Next exception">›</button>
+          <button id="sweep-inspect" class="primary">Inspect run</button>
+        </div>
+      </div>
+      <div class="prio-export">
+        <button id="sweep-link">Copy link</button>
+        <button id="sweep-report" hidden>Offline report</button>
+        <button id="sweep-csv">All budgets CSV</button>
+        <button id="sweep-xml">Pattern JUnit</button>
+      </div>
+      <input id="sweep-address" readonly hidden aria-label="Budget comparison link">
+      <p id="sweep-notice" role="status" hidden></p>
+      <details id="sweep-proof">
+        <summary>How the sweep works and how to run it in CI</summary>
+        <p>Each group of four calls tests two channel policies with and without competing work. We evaluate every whole microsecond from 1 to 20,000. A reply exactly on the limit is in time. A pattern match requires every loaded fixed call to be late and all three controls to be on time.</p>
+        <p>For each recording the lower edge is the slowest control rounded up to a whole microsecond. The upper edge is the fastest loaded fixed call rounded up, minus one microsecond. Try original edge uses only the first capture. The archived repeat ran later on the same guest. These observed ranges apply only to the recorded calls.</p>
+        <pre id="sweep-cli"></pre>
+        <dl id="sweep-source"></dl>
+        <p>Pattern JUnit checks the prediction for each call. Timing view checks the deadline itself. The CSV lists every interval between changes in the recorded results.</p>
+      </details>
+    </div>
+    <div id="prio-content" hidden>
+      <div class="prio-setup">
+        <div><h3>Can the heart worker reply in time?</h3>
+          <p>One CPU. A P20 client waits for a P12 server. Change the channel policy.</p></div>
+        <div id="prio-load" role="group" aria-label="Background CPU work">
+          <button data-load="idle">No load</button><button data-load="busy">8 ms load</button>
+        </div>
+        <label>Budget
+          <select id="prio-budget" aria-label="Reply time budget">
+            <option value="10">10 µs</option><option value="100">100 µs</option>
+            <option value="1000">1 ms</option><option value="4000" selected>4 ms</option>
+            <option value="8000">8 ms</option><option value="9000">9 ms</option>
+            <option value="10000">10 ms</option><option value="12000">12 ms</option>
+            <option value="20000">20 ms</option>
+          </select>
+        </label>
+      </div>
+      <div class="prio-stage">
+        <section id="prio-monitor" aria-label="Synthetic aortic pressure at playhead">
+          <div class="prio-sample"><b>Heart · 404 ms</b><span id="prio-selected"></span></div>
+          <div id="prio-heart" class="stage"></div>
+          <div id="prio-pressure"><span>Aortic pressure</span><b id="prio-value">—</b> mmHg</div>
+          <div id="prio-alert" role="status"></div>
+        </section>
+        <section id="prio-timing" aria-label="Separate QNX calls aligned at MsgSend">
+          <div class="prio-key"><b>MsgSend round trip</b><button id="prio-zoom" aria-pressed="false" title="Magnify the first reply on both lanes">Zoom to first reply</button><span id="prio-peer">P16 background</span><span id="prio-limit"></span></div>
+          <div id="prio-grid" role="group" aria-label="Select the channel policy to inspect">
+            <div id="prio-scale" aria-hidden="true"></div>
+            <button id="prio-fixed" class="prio-lane" data-policy="fixed">
+              <span class="prio-line"><b>Fixed</b><span class="prio-level"></span><span class="prio-phase"></span><strong></strong><em></em></span>
+              <span class="prio-rails" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <button id="prio-inherit" class="prio-lane" data-policy="inherit">
+              <span class="prio-line"><b>Inherit</b><span class="prio-level"></span><span class="prio-phase"></span><strong></strong><em></em></span>
+              <span class="prio-rails" aria-hidden="true"><i></i><i></i></span>
+            </button>
+            <input id="prio-cursor" type="range" min="0" max="1" step="1" value="0" aria-label="Elapsed time from MsgSend">
+          </div>
+          <div class="prio-transport">
+            <button id="prio-play" class="primary"><svg><use href="#play"/></svg><span>Play both</span></button>
+            <button id="prio-cut">At budget</button>
+            <button id="prio-reply">At reply</button>
+            <output id="prio-time" for="prio-cursor" aria-live="off"></output>
+          </div>
+          <p id="prio-insight"></p>
+        </section>
+      </div>
+      <section class="prio-summary" aria-label="Paired runs">
+        <div class="prio-results">
+          <div class="prio-picker">
+            <button id="prio-prev" class="icon" aria-label="Previous run">‹</button>
+            <b id="prio-number"></b>
+            <button id="prio-next" class="icon" aria-label="Next run">›</button>
+            <button id="prio-slowest">Slowest</button>
+          </div>
+          <div class="prio-plot">
+            <svg id="prio-pairs" viewBox="0 0 600 68" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <input id="prio-run" type="range" min="1" max="32" step="1" value="1" aria-label="Select a paired run">
+          </div>
+        </div>
+        <table id="prio-stats">
+          <caption>Round trips across all paired runs</caption>
+          <thead><tr><th>Policy</th><th>Median</th><th>P95</th><th>Late</th></tr></thead>
+          <tbody>
+            <tr id="prio-fixed-row"><th scope="row">Fixed</th><td></td><td></td><td></td></tr>
+            <tr id="prio-inherit-row"><th scope="row">Inherit</th><td></td><td></td><td></td></tr>
+          </tbody>
+        </table>
+      </section>
+      <div class="prio-note"><p>Recorded calls aligned at send. Slow playback uses elapsed time, including waits. The budget is a software test.</p></div>
+      <div class="prio-export">
+        <button id="prio-link"><svg><use href="#link"/></svg>Copy link</button>
+        <button id="prio-report" hidden>Offline report</button>
+        <button id="prio-trace" title="Four calls in original order for this run">Perfetto trace</button>
+        <button id="prio-csv" title="All runs and both loads">CSV</button>
+        <button id="prio-xml" title="Selected policy, load and budget">JUnit</button>
+        <button id="prio-json">Capture JSON</button>
+      </div>
+      <input id="prio-address" readonly hidden aria-label="Link to selected priority test">
+      <p id="prio-notice" role="status" hidden></p>
+      <details id="prio-proof">
+        <summary>QNX scheduling, guest evidence and CI command</summary>
+        <p>All three threads use SCHED_FIFO on CPU 0. With a fixed channel the server stays at P12. Default message priority inheritance lets it answer at the P20 sender’s priority. The optional P16 thread targets 8 ms of thread CPU time. The four calls rotate order across runs.</p>
+        <dl id="prio-details"></dl>
+        <p>Each call returns the same precomputed, synthetic heart sample. The heart shape illustrates that target. The pressure appears only after the client receives a reply. Markers come from CLOCK_MONOTONIC in guest user space. They include scheduling delays and cannot identify every context switch.</p>
+        <h3>Selected guest record</h3><pre id="prio-raw"></pre>
+        <h3>Reproduce the selected gate</h3><pre id="prio-cli"></pre>
+        <p>JUnit checks all runs for this selection. CSV includes both loads and policies. Perfetto keeps the original sequence and gaps in the selected run.</p>
+      </details>
+    </div>
+  </div>
+</dialog>
 <dialog id="ipc" aria-labelledby="ipc-title">
   <div class="proof-title">
     <h2 id="ipc-title" tabindex="-1" autofocus>QNX recovery</h2>

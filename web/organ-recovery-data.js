@@ -1,49 +1,30 @@
 // The model's 400 and 404 ms samples have a separate clock from QNX IPC.
 // All durations below use differences of integer CLOCK_MONOTONIC timestamps.
 import {sha256} from "./organ-data.js";
-import {requireEvidence as check,matchesValue,sameKeys} from "./native-pair.js";
+import {requireEvidence as check} from "./native-pair.js";
+import {modelSources,maxProbeBytes,openProbe,probeLines,pidOK,clockOK} from "./organ-guest.js";
 
-export const recoveryFile="qnx-recovery.json", maxRecoveryBytes=256*1024;
+export const recoveryFile="qnx-recovery.json", maxRecoveryBytes=maxProbeBytes;
 export const scenarios=["clean","exit","timeout"];
 export const sourceHashes={
   "recovery_target.c":"bc06377033fed56a908a76bbf407ce13230c5bbb76001e868529f793a4f9005c",
-  "loadstep_model.c":"b4a6c4d2188fa95342c725ff9f0cb38198a8039e69d2b5e64fbadbd08482bf86",
-  "loadstep.h":"d042d156bafe23247505297a11fa71b4dd76490dfd00b3c3953e131ce5547afe",
-  "pump_model.h":"d9239310d6c273820742d9c4e6298bae98259de26a8c71f94a3827a317735ec0",
-  "pump_model.c":"e37263514706234ec7b3edb08cf8eb397dbd751efb03a63d1d0e0e12ca4f13b0"
+  ...modelSources
 };
 const archiveHash="e653d3e246945fa615761a91a57433b2139f3b87dd4a78316333dc82fa636639";
 const timeoutNs=40000000n;
-const pidOK=s=>/^[1-9]\d{0,9}$/.test(s) && Number(s)<2**31;
-const clockOK=s=>/^[1-9]\d{0,18}$/.test(s) && BigInt(s)<2n**63n;
 export const elapsed=(later,earlier)=>Number(later-earlier)/1e6;
 
 export async function verifyRecovery(raw,heart,bundled=true,digest=sha256){
-  check(typeof raw==="string" && raw.length<=maxRecoveryBytes,"Choose a recovery recording up to 256 KiB.");
-  const text=raw.replace(/\r\n/g,"\n");
-  if(bundled)check(await digest(text)===archiveHash,"The bundled QNX recovery recording changed.");
-  const input=JSON.parse(text);
-  check(sameKeys(input,{schema:0,source_sha256:0,cross_built_elf_sha256:0,guest_elf_sha256:0,runs:0}) &&
-    input.schema==="ecg-qnx-recovery/v1" && matchesValue(input.source_sha256,sourceHashes) &&
-    typeof input.guest_elf_sha256==="string" && /^[0-9a-f]{64}$/.test(input.guest_elf_sha256) &&
-    input.guest_elf_sha256===input.cross_built_elf_sha256 && Array.isArray(input.runs) &&
-    input.runs.length>=1 && input.runs.length<=60 && text===JSON.stringify(input,null,2)+"\n",
-    "Use the original recovery JSON from the QNX probe.");
-  const samples=heart.beats[7].samples;
-  check(heart.step_pct===145 && samples[100].time_ms===400 && samples[101].time_ms===404,
-    "The reference heartbeat changed.");
-  const elf=input.guest_elf_sha256,ids=new Set(),runs=[];
+  const {text,samples,records,elf}=await openProbe(raw,heart,bundled,digest,
+    {kind:"recovery",archiveHash,sources:sourceHashes});
+  const ids=new Set(),runs=[];
   let last=0n;
   function unique(value){
     check(pidOK(value) && !ids.has(value),"Missing or repeated QNX process ID.");
     ids.add(value);return Number(value);
   }
-  for(const record of input.runs){
-    check(sameKeys(record,{stdout:0,stdout_sha256:0}) && typeof record.stdout==="string" &&
-      record.stdout.length<=4096 && await digest(record.stdout)===record.stdout_sha256,"Recovery stdout digest differs.");
-    const lines=record.stdout.split("\n");
-    check(lines.length===16 && lines[15]==="" && lines[0]==="SYSTEM QNX 8.0.0 x86pc" && lines[1]==="ELF "+elf,
-      "Incomplete recovery run, guest or binary mismatch.");
+  for(const record of records){
+    const lines=await probeLines(record,elf,15,digest);
     const header=/^RECOVERY1 qnx ([1-9]\d*) 145 8 40000000$/.exec(lines[2]);
     check(header,"Unexpected request protocol or timeout.");
     const caller=unique(header[1]),run={caller,record,cases:{}};

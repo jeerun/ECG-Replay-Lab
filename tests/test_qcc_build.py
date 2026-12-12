@@ -12,7 +12,7 @@ from native import build
 
 
 class CompilerTempDirs(unittest.TestCase):
-    def exercise(self, windows, fail=False):
+    def exercise(self, windows, fail=False, mode="recovery-qnx"):
         with tempfile.TemporaryDirectory(prefix="QNX test project ") as folder:
             root = Path(folder).resolve()
             output = root / "build outputs"
@@ -44,7 +44,7 @@ class CompilerTempDirs(unittest.TestCase):
                     raise subprocess.CalledProcessError(1, cmd)
                 (cwd / destination).write_bytes(b"test executable")
 
-            argv = ["build.py", "recovery-qnx", "--output-dir", str(output)]
+            argv = ["build.py", mode, "--output-dir", str(output)]
             with patch.object(build, "WINDOWS", windows), patch.object(build, "PROJECT", root), \
                     patch.object(build, "qnx_environment", side_effect=env.copy), \
                     patch.object(build.subprocess, "run", side_effect=compile_probe), \
@@ -52,10 +52,10 @@ class CompilerTempDirs(unittest.TestCase):
                 if fail:
                     with self.assertRaises(subprocess.CalledProcessError):
                         build.main()
-                    self.assertFalse((output / "ecg-recovery-qnx").exists())
+                    self.assertFalse((output / ("ecg-" + mode)).exists())
                 else:
                     build.main()
-                    self.assertEqual((output / "ecg-recovery-qnx").read_bytes(), b"test executable")
+                    self.assertEqual((output / ("ecg-" + mode)).read_bytes(), b"test executable")
             self.assertEqual(len(stages), 1)
             self.assertFalse(stages[0].exists())
             self.assertFalse(Path(user_temp).exists())
@@ -65,6 +65,9 @@ class CompilerTempDirs(unittest.TestCase):
 
     def test_failed_qcc_cleans_intermediate_files(self):
         self.exercise(True, fail=True)
+
+    def test_priority_worker_with_spaces_in_build_path(self):
+        self.exercise(True, mode="priority-qnx")
 
     def test_posix_preserves_the_configured_temp_directory(self):
         self.exercise(False)

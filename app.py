@@ -29,9 +29,11 @@ ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
                "/organ-lab.css": ("organ-lab.css", "text/css"),
                "/organ-bit.css": ("organ-bit.css", "text/css"),
                "/organ-recovery.css": ("organ-recovery.css", "text/css"),
+               "/organ-priority.css": ("organ-priority.css", "text/css"),
                "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
 for asset in ("organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
-              "organ-recovery.js", "organ-recovery-data.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
+              "organ-recovery.js", "organ-recovery-data.js",
+              "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
               "replay-api-transport.js", "replay-question-dialog.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
               "refresh-data.js", "refresh-lab.js", "display-refresh.js",
               "receiver-clock.js", "receiver-clock-data.js", "receiver-anatomy.js",
@@ -278,7 +280,7 @@ def public_asset(route):
         audit = json.loads((directory / f"{station}-target.json").read_bytes())
         name = "renderer-queue" if station == "paint-queue" else station
         return renderer_study(station, clock, audit), "application/json", f"{name}-study.json"
-    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json"):
+    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json"):
         return (ROOT / "evidence" / route[1:]).read_bytes(), "application/json", None
     if route in POLICY_FILES:
         name = POLICY_FILES[route]

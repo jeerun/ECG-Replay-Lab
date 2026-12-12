@@ -77,3 +77,17 @@ Open [Swap workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/o
 [Open the 48-request cache example](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace). Watch the three orange marks. Predict how many will remain if the widget includes sample time in its cache key. Select **Text + time** and open **QNX source rows & CLI**. Which field would distinguish the two rows if the PID were reused on a later run?
 
 Switch to **Sample identity** and confirm all 48 matches. [Run the Python widget and Node checker](ORGAN-REPLAY.md#from-a-failed-job-to-a-portable-report) to share an offline failure with a teammate. As a final check, explain how the same visible text can coexist with three different failures and why a single report cannot establish a physical monitor's refresh time.
+
+## Extra exercise · A correct reply that arrives late
+
+Open [Priority lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority). At the 4 ms mark the fixed server has yet to deliver a value. Select **Inherit**. Why can the second call return the same pressure earlier? Try **No load** before inspecting the thread priorities. Select **8 ms load** again, then **Zoom to first reply** and **Play both**. Open the guest record and compare the sender, server and background thread priorities.
+
+From the checkout, use Node.js 22 or later. The first command should exit 1. The next two should exit 0 on the bundled capture.
+
+```powershell
+node tools/check_priority.mjs --policy fixed --load busy --budget-us 4000
+node tools/check_priority.mjs --policy inherit --load busy --budget-us 4000
+node tools/check_priority.mjs --policy fixed --load idle --budget-us 4000
+```
+
+[Check the timing markers and reproduce the four conditions on a guest](QNX-EXPERIMENTS.md#can-the-same-reply-arrive-too-late).

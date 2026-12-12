@@ -134,6 +134,100 @@ def recovery_check(page, out, node):
     require(page.locator("#ipc").evaluate("el => el.scrollWidth <= el.clientWidth"), "Recovery view overflows")
 
 
+def priority_check(page, out, node):
+    """Reopen a failing budget in a standalone report and switch to the passing policy."""
+    folder = out / "priority"
+    folder.mkdir()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.locator("#ipc-close").click()
+    page.locator("#prio-launch").click()
+    expect(page.locator("#prio-heart canvas:visible").first).to_be_visible()
+    expect(page.locator("#prio-alert")).to_have_text("Deadline missed")
+    expect(page.locator("#prio-value")).to_have_text("—")
+    trace, csv = folder / "priority.trace.json", folder / "times.csv"
+    report = folder / "Priority-report.html"
+    print("\n### QNX message priority inheritance · CPU 0\n")
+    print("| Policy, 8 ms load | Replies over 4 ms | CLI exit | Browser vs Node JUnit |")
+    print("| --- | ---: | ---: | --- |")
+    for policy, failures in (("fixed", 32), ("inherit", 0)):
+        xml = folder / (policy + ".xml")
+        command = [node, str(ROOT / "tools/check_priority.mjs"), "--policy", policy, "--junit", str(xml)]
+        if policy == "fixed":
+            command.extend(["--csv", str(csv), "--trace", str(trace), "--html", str(report), "--template", str(LAB)])
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8")
+        require(result.returncode == int(bool(failures)), result.stdout or result.stderr)
+        page.locator("#prio-" + policy).click()
+        require(download(page, "#prio-xml") == xml.read_bytes(), "Priority gate differs for " + policy)
+        suite = ElementTree.parse(xml).getroot()
+        require(len(suite.findall("testcase")) == 32 and len(suite.findall("testcase/failure")) == failures,
+                "Unexpected priority results")
+        print(f"| {policy} | {failures} / 32 | {result.returncode} | Match |")
+    expect(page.locator("#prio-value")).to_have_text("130.5")
+    expect(page.locator("#prio-alert")).to_have_text("Reply in time")
+    require(download(page, "#prio-trace") == trace.read_bytes(), "Priority trace export differs")
+    require(download(page, "#prio-csv") == csv.read_bytes(), "Priority table differs")
+    shutil.copyfile(ROOT / "tools/qnx_priority.sql", folder / "qnx_priority.sql")
+    page.locator("#prio-zoom").click()
+    expect(page.locator("#prio-time")).to_have_text("53.95 µs")
+    expect(page.locator("#prio-fixed .prio-phase")).to_have_text("Waiting for server")
+    expect(page.locator("#prio-inherit .prio-phase")).to_have_text("Reply received")
+    page.locator("#prio-slowest").click()
+    expect(page.locator("#prio-number")).to_have_text("Run 13 / 32")
+    page.locator("#prio-budget").select_option("9000")
+    expect(page.locator("#prio-fixed-row td").last).to_have_text("16 / 32")
+    page.locator('#prio-load [data-load="idle"]').click()
+    expect(page.locator("#prio-fixed-row td").last).to_have_text("0 / 32")
+    page.goto(report.as_uri())
+    expect(page.locator("#prio-alert")).to_have_text("Deadline missed")
+    require(download(page, "#prio-xml") == (folder / "fixed.xml").read_bytes(), "Priority report lost a check")
+    page.locator("#prio-inherit").click()
+    expect(page.locator("#prio-value")).to_have_text("130.5")
+    page.set_viewport_size({"width": 320, "height": 640})
+    require(page.locator("#priority").evaluate("el => el.scrollWidth <= el.clientWidth"), "Priority view overflows")
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.locator("#prio-sweep").click()
+    expect(page.locator("#sweep-verdict")).to_have_text("256 / 256 match")
+    bands = folder / "bands.csv"
+    sweep = folder / "Budget-sweep-report.html"
+    print("\n### Repeat the four conditions on a later capture\n")
+    print("| Budget | Pattern exceptions | CLI exit | Browser vs Node JUnit |")
+    print("| --- | ---: | ---: | --- |")
+    for budget, failures in ((4000, 0), (8145, 1)):
+        xml = folder / f"pattern-{budget}.xml"
+        command = [node, str(ROOT / "tools/check_priority.mjs"), "--record", "pair",
+                   "--budget-us", str(budget), "--junit", str(xml)]
+        if failures:
+            page.locator("#sweep-edge").click()
+            command.extend(["--csv", str(bands), "--html", str(sweep), "--template", str(LAB)])
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, encoding="utf-8")
+        require(result.returncode == failures, result.stdout or result.stderr)
+        require(download(page, "#sweep-xml") == xml.read_bytes(), "Priority pattern JUnit differs")
+        suite = ElementTree.parse(xml).getroot()
+        require(len(suite.findall("testcase")) == 256 and len(suite.findall("testcase/failure")) == failures,
+                "Unexpected pattern results")
+        print(f"| {budget} µs | {failures} / 256 | {result.returncode} | Match |")
+    require(download(page, "#sweep-csv") == bands.read_bytes(), "Budget sweep CSV differs")
+    page.goto(sweep.as_uri())
+    expect(page.locator("#sweep-finding")).to_contain_text("Repeat run 11")
+    page.locator("#sweep-shared").click()
+    expect(page.locator("#sweep-why")).to_contain_text("3 ns late")
+    page.locator("#sweep-edge").click()
+    page.locator("#sweep-inspect").click()
+    expect(page.locator("#prio-origin")).to_contain_text("Repeat")
+    expect(page.locator("#prio-number")).to_have_text("Run 11 / 32")
+    expect(page.locator("#prio-alert")).to_have_text("Reply in time")
+    page.locator("#prio-sweep").click()
+    expect(page.locator("#sweep-verdict")).to_have_text("1 exception")
+    page.set_viewport_size({"width": 320, "height": 640})
+    require(page.locator("#priority").evaluate("el => el.scrollWidth <= el.clientWidth"), "Sweep overflows")
+    page.locator("#prio-file").set_input_files(csv)
+    expect(page.locator("#prio-status")).to_contain_text("Could not verify")
+    page.locator("#prio-example").click()
+    expect(page.locator("#prio-origin")).to_contain_text("32 paired runs")
+    page.locator("#prio-close").click()
+    expect(page.locator("#priority")).not_to_be_visible()
+
+
 def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -203,6 +297,7 @@ def browser_check(browser, out, node):
     page.set_viewport_size({"width": 1366, "height": 768})
     bit_check(page, out)
     recovery_check(page, out, node)
+    priority_check(page, out, node)
     page.close()
     require(not errors, str(errors))
 
@@ -229,6 +324,8 @@ def main():
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")
     print("Open `trace/recovery/Recovery-report.html` to replay the QNX worker exit.")
+    print("Open `trace/priority/Priority-report.html` to compare QNX priority inheritance under load.")
+    print("Open `trace/priority/Budget-sweep-report.html` to inspect the exception in repeat run 11.")
     print("All expected failures and controls reproduced without HTTP requests from the page.")
 
 

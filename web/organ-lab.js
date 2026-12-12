@@ -1,11 +1,15 @@
-import {channels,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
+import {channels,sha256,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
 import {button,mountPanel,pressed} from "./organ-panel.js";
 import {frameScanner} from "./organ-scan.js";
 import {evidencePanel} from "./organ-proof.js";
 
 const $=id=>document.getElementById(id);
 const narrow=matchMedia("(max-width:980px)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
-const query=new URLSearchParams(location.search),panels={},tabs={};
+const offline=document.documentElement.hasAttribute("data-offline-start");
+const query=new URLSearchParams(offline?
+  (location.hash.slice(1)||decodeURIComponent(document.documentElement.dataset.offlineStart)):location.search);
+const panels={},tabs={};
+if(offline)window.addEventListener("hashchange",()=>location.reload());
 const circuitMode=query.get("view")==="circulation";
 const start=parsePosition(query);
 if(circuitMode)start.fault=null;
@@ -59,7 +63,7 @@ function displayTest(){
     "Each readout matches its recorded worker, timestamp and original value.";
 }
 function currentURL(){
-  const url=new URL("/organ-lab",location.origin);
+  const url=new URL("/organ-lab",offline?"https://ecg-replay-judges.ember-hosted-preview.workers.dev":location.origin);
   for(const [key,value] of Object.entries(state))if(value!==null)url.searchParams.set(key,value);
   if(circuitMode)url.searchParams.set("view","circulation");
   return url;
@@ -67,11 +71,12 @@ function currentURL(){
 function stamp(){
   if(!data || playing)return;
   const url=currentURL();
-  history.replaceState(null,"",url);
+  history.replaceState(null,"",offline?"#"+url.searchParams:url);
   url.searchParams.delete("fault");
   if(circuitMode)url.searchParams.delete("view");else url.searchParams.set("view","circulation");
-  $(circuitMode?"to-organs":"to-circuit").href=url;
-  $("switch-view").href=url;
+  const destination=offline?"#"+url.searchParams:url;
+  $(circuitMode?"to-organs":"to-circuit").href=destination;
+  $("switch-view").href=destination;
 }
 function setPlay(on){
   playing=on;
@@ -210,6 +215,24 @@ function wire(){
     catch{$("share").hidden=false;$("address").value=url;$("address").select();}
   };
   $("save").onclick=save;
+  const portable=$("portable");
+  if(portable)portable.onclick=async()=>{
+    pause();clearMessage();portable.disabled=true;
+    const position=currentURL().searchParams.toString();
+    const request=revision;
+    notify("Preparing the offline lab with the selected samples…");
+    try{
+      const response=await fetch("/downloads/organ-replay",{redirect:"error",cache:"no-store"});
+      if(!response.ok)throw Error("Download failed");
+      const template=await response.text(),slot='data-offline-start=""';
+      if(await sha256(template)!==portable.dataset.sha256 || !template.includes(slot))throw Error("Unexpected offline lab");
+      const file=template.replace(slot,'data-offline-start="'+encodeURIComponent(position)+'"');
+      download(file,"ECG-Organ-Replay.html","text/html;charset=utf-8");
+      if(request===revision)notify("Open ECG-Organ-Replay.html offline to replay the saved samples and settings.");
+    }catch{
+      if(request===revision)notify("Could not verify the offline copy. Reload this page and retry.",true);
+    }finally{portable.disabled=false;}
+  };
   $("open").onclick=()=>{pause();$("case-file").click();};
   $("case-file").onchange=async e=>{
     const file=e.target.files[0];e.target.value="";
@@ -248,7 +271,7 @@ async function boot(){
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";
-    $("switch-view").href="/organ-lab";
+    $("switch-view").href=offline?"#beat=404":"/organ-lab";
     $("vascular").hidden=false;$("tour-band").hidden=false;
   }
   const pending=document.querySelectorAll("main :is(button,select,input)");
@@ -263,8 +286,9 @@ async function boot(){
   }else setupPanels();
   wire();
   for(const node of pending)node.disabled=false;
-  if(circuitMode){circuit.update(state);stamp();}
-  $("status").textContent="Recorded on QNX 8.0.0 · 5 worker records verified";
+  if(circuitMode)circuit.update(state);
+  if(circuitMode||offline||query.size)stamp();
+  $("status").textContent=(offline?"Offline · ":"")+"Recorded on QNX 8.0.0 · 5 worker records verified";
   $("status").className="status ok";
   $("models").setAttribute("aria-busy","false");
   for(const id of ["toggle","save","open","copy","inject","records"])$(id).disabled=false;
@@ -272,12 +296,13 @@ async function boot(){
   await Promise.all(Object.values(panels).map(async panel=>{
     try{await panel.mount(data);paint();}catch{panel.failed();}
   }));
-  if(!circuitMode && !revision && !query.size && !reduced.matches && !document.hidden && !$("proof").open)play();
+  if(!offline && !circuitMode && !revision && !query.size && !reduced.matches && !document.hidden && !$("proof").open)play();
 }
 boot().catch(()=>{
   $("status").textContent="Could not verify the QNX recordings.";
   $("status").className="status bad";
-  $("error").textContent="Playback is unavailable. Reload the original recording over HTTPS or localhost.";
+  $("error").textContent=offline?"Playback is unavailable. Open a fresh offline export in a modern browser.":
+    "Playback is unavailable. Reload the original recording over HTTPS or localhost.";
   $("error").hidden=false;
   document.querySelectorAll("main :is(button,select,input)").forEach(el=>el.disabled=true);
 });

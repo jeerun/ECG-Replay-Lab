@@ -19,6 +19,12 @@ Each folder includes the JUnit XML, a short summary and a selected replay
 bundle you can load in Replay CI inspector. The regression also contains
 repeat.json, which compares 32,032 values from an independent QNX capture.
 
+In the current CI artifact, open ECG-Organ-Replay.html for the offline
+3D heart, lung and brain viewer. Choose Scan all frames, then Replay this
+frame and Restore & retest. To save your own copy from the hosted site,
+choose Save offline lab at the sample you want to share.
+https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab
+
 Hosted 3D replay
 https://ecg-replay-judges.ember-hosted-preview.workers.dev/
 

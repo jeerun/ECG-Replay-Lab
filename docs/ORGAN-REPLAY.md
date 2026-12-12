@@ -13,6 +13,12 @@ A new renderer can pass a screenshot test while drawing the wrong sample. At 404
 
 [![The scanner marks pairs with the same rounded display in orange.](../evidence/organ-scan.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
+## Take the lab offline
+
+On the hosted site, choose **Save offline lab**. The host pauses playback, verifies the portable bundle and saves the selected window, signal settings and fault in a single HTML file. Reopen it in a recent desktop browser, even with the network disconnected. The 3D views, recorded evidence, scan, JSON imports, CSV and CLI handoff remain available. The copy button creates a link to the public web version. Regression studio and source links go online only when opened.
+
+For a generic copy from the checkout, use `python3 tools/build_organ_offline.py` and open `build/ECG-Organ-Replay.html`. The builder uses only the Python standard library. Its output contains the required JavaScript modules, 3D assets, license notices and two QNX recordings. A SHA-256 check binds the archive to its loader. An entirely replaced file still requires an independent trust check. The browser needs JavaScript, Web Crypto and gzip streams.
+
 ## Find every hidden case in these windows
 
 Choose **Scan all frames**. Each strip covers one recorded window. Select a row, drag its cursor or use the arrow buttons to jump between equal readouts. **Replay this frame** opens that pair in the viewer. **Export scan CSV** includes unrounded values, worker IDs, times and waveform hashes.

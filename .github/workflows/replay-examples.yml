@@ -20,6 +20,7 @@ jobs:
         run: |
           node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs cloudflare/policy.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
+          python3 -m unittest discover -s tests -p test_organ_portable.py
       - name: Scan the five recorded QNX workers for stale and clean frames
         run: |
           mkdir -p build
@@ -31,9 +32,10 @@ jobs:
         run: |
           python3 tools/plot_replay_checks.py
           git diff --exit-code -- evidence/replay-comparison.svg
-      - name: Include the offline guide, walkthrough and license
+      - name: Package the standalone 3D lab, guide, walkthrough and license
         run: |
-          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/replay-examples/
+          python3 tools/build_organ_offline.py
+          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Upload both offline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

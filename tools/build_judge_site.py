@@ -10,6 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import public_asset
+from tools.build_organ_offline import render as offline_lab
 
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
@@ -181,6 +182,12 @@ def build_site():
         filename = name.upper() + "-CREDITS.txt"
         files[filename] = public_asset("/" + name + "-credits")[0]
         organ = replace_once(organ, 'href="/' + name + '-credits"', 'href="/' + filename + '"')
+    portable = offline_lab()
+    files["downloads/organ-replay.html"] = portable
+    digest = hashlib.sha256(portable).hexdigest()
+    organ = replace_once(organ, '<button id="copy"',
+                         f'<button id="portable" data-sha256="{digest}" disabled>Save offline lab</button>'
+                         '<button id="copy"')
     files["organ-lab.html"] = organ.encode("utf-8")
     files["brain-credits.html"] = credits(files)
     files["index.html"] = files["replay-studio.html"] = studio("/replay-studio", files)

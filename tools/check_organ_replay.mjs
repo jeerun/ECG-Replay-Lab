@@ -44,7 +44,7 @@ function observedSuite(report){
       (passed?"":`<failure type="ReadoutMismatch" message="${fields}">${desc}</failure>`)+
       `<system-out>${desc}. Expected ${expected.value}, displayed ${shown.value}.</system-out></testcase>`;
   });
-  console.log(`${list.length-failures}/${list.length} host readouts match. ${failures} mismatches.`);
+  console.log(`${list.length-failures}/${list.length} host readouts match. ${failures} ${failures===1?"mismatch":"mismatches"}.`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="Host readouts" tests="${list.length}" failures="${failures}" errors="0">\n${list.join("\n")}\n</testsuite>\n`;
 }
 async function main(args) {

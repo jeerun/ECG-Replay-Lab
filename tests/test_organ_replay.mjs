@@ -200,6 +200,15 @@ test("the observation contract checks all five settings, including equal volumes
   assert.deepEqual(results[3].mismatches,["pid","waveform"]);
 });
 
+test("the README capture is a real three-panel observation with one hidden heart mismatch",async()=>{
+  const trace=JSON.parse(await read("organ-readouts.json"));
+  const report=checkObservations(data,trace);
+  assert.equal(report.passed,false);
+  assert.equal(report.results.length,3);
+  assert.deepEqual(report.results.map(r=>r.mismatches),[["index","time_ms","value"],[],[]]);
+  assert.equal(report.results[0].text,"130.5");
+});
+
 test("the CLI produces JUnit from independent readouts and from the full scan",async t=>{
   const dir=await mkdtemp(join(tmpdir(),"ecg-organ-"));
   t.after(()=>rm(dir,{recursive:true,force:true}));
@@ -209,7 +218,9 @@ test("the CLI produces JUnit from independent readouts and from the full scan",a
   await writeFile(file,JSON.stringify(trace(observed())));
   assert.equal(run("--observed",file).status,0);
   await writeFile(file,JSON.stringify(trace(observed(),observed(400))));
-  assert.equal(run("--observed",file,"--junit",xml).status,1);
+  const result=run("--observed",file,"--junit",xml);
+  assert.equal(result.status,1);
+  assert.match(result.stdout,/1 mismatch\./);
   assert.match(await readFile(xml,"utf8"),/tests="2" failures="1"/);
   assert.equal(run("--observed",file,"--junit",xml).status,2);
   assert.equal(run("--scan","--junit",scan).status,0);

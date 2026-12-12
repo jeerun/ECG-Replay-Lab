@@ -1,0 +1,58 @@
+"""Release tests for the portable Organ replay document."""
+from base64 import b64decode, b64encode
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+import unittest
+
+from tools import build_organ_offline as pack
+
+
+class PortableReplay(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.page = pack.render().decode()
+        envelope = re.search(r'<script id="offline-pack" type="application/octet-stream">([^<]+)</script>', cls.page)
+        cls.archive = b64decode(envelope[1], validate=True)
+        cls.bundle = json.loads(gzip.decompress(cls.archive))
+
+    def test_load_script_and_payload_are_bound_to_their_digests(self):
+        loader, = re.findall("<script>(.*?)</script>", self.page, re.S)
+        digest = b64encode(hashlib.sha256(loader.encode()).digest()).decode()
+        self.assertIn(f"script-src 'sha256-{digest}' blob:; connect-src blob:;", self.page)
+        self.assertIn(hashlib.sha256(self.archive).hexdigest(), loader)
+        self.assertEqual(self.page.count('data-offline-start=""'), 1)
+        self.assertNotIn('src="http', self.page)
+        self.assertNotIn('src="/', self.page)
+        self.assertNotIn('href="/', self.page)
+
+    def test_recordings_match_the_checkout_and_all_credit_files_travel(self):
+        files = self.bundle["files"]
+        self.assertEqual(set(files), set(pack.DATA))
+        for name, (mime, encoded) in files.items():
+            self.assertTrue(mime)
+            origin = (pack.ROOT / "evidence" if name.startswith("qnx-") else pack.WEB) / name
+            original = origin.read_bytes()
+            if Path(name).suffix in {".json", ".txt"}:
+                original = original.replace(b"\r\n", b"\n")
+            self.assertEqual(b64decode(encoded, validate=True), original, name)
+        for part in ("BRAIN", "HEART", "LUNG"):
+            self.assertIn(f'data-credit="{part}-CREDITS.txt"', self.page)
+
+    def test_modules_resolve_locally_and_in_dependency_order(self):
+        loaded = set()
+        for name, code in self.bundle["modules"].items():
+            for child in re.findall(r'"@replay/([\w.-]+\.js)"', code):
+                self.assertIn(child, loaded)
+            self.assertNotIn("import.meta.url", code)
+            self.assertIsNone(pack.MODULE.search(code))
+            loaded.add(name)
+        self.assertTrue({"organ-lab.js", "organ-circuit.js", "organ-scan.js",
+                         "three.module.js", "lung-scene.js"}.issubset(loaded))
+        self.assertNotIn("replay-api-transport.js", loaded)
+
+
+if __name__ == "__main__":
+    unittest.main()

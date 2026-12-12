@@ -1,0 +1,156 @@
+"""Pack the reviewed organ views and their QNX recordings into one offline HTML file.
+
+No Node installation, external service or deployed secret is needed to build it.
+The module graph is acyclic. Resolve dependencies before their parents so each
+import can use a local blob URL without an HTTP server or a dynamic evaluator.
+"""
+import base64
+import gzip
+import hashlib
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
+SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
+DATA = (
+    "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
+    "circulation-deep.json", "lung-surfaces.bin", "lung-atlas.webp",
+    "qnx-circulation-live.json", "qnx-ventilation.json",
+    "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
+)
+MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
+        ".webp": "image/webp", ".bin": "application/octet-stream"}
+MODULE = re.compile(r"""["']\./([A-Za-z0-9_-][\w.-]*\.js)["']""")
+ASSET = re.compile(r"new URL\(([^,\n]+),\s*import\.meta\.url\)")
+
+
+def b64(payload):
+    return base64.b64encode(payload).decode("ascii")
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError(f"Check the portable export hook for {old[:68]}")
+    return text.replace(old, new)
+
+
+def module_graph():
+    modules = {}
+
+    def visit(name, seen):
+        if name in seen:
+            raise ValueError("Portable module import cycle")
+        if name in modules:
+            return
+        text = (WEB / name).read_text(encoding="utf-8")
+        for child in sorted(set(MODULE.findall(text))):
+            visit(child, (*seen, name))
+        text = MODULE.sub(lambda m: '"@replay/' + m[1] + '"', text)
+        text = ASSET.sub(r"globalThis.ecgAsset(\1)", text)
+        if name == "pump-heart.js":
+            text = replace_once(text, 'fetch("/heart-anatomy.json")', 'fetch(globalThis.ecgAsset("heart-anatomy.json"))')
+        if name == "organ-lab.js":
+            text = replace_once(text, 'fetch("/"+name)', 'fetch(globalThis.ecgAsset(name))')
+        if name == "organ-proof.js":
+            text = replace_once(text, 'byId("raw").href="/"+filename', 'byId("raw").href=globalThis.ecgAsset(filename).href')
+        if 'import.meta.url' in text:
+            raise ValueError(f"Unresolved offline resource in {name}")
+        modules[name] = text
+
+    visit("organ-lab.js", ())
+    return modules
+
+
+BOOTSTRAP = r"""(async()=>{
+  const byId=id=>document.getElementById(id);
+  function bytes(text){
+    const raw=atob(text),out=new Uint8Array(raw.length);
+    for(let i=0;i<out.length;i++)out[i]=raw.charCodeAt(i);
+    return out;
+  }
+  const pack=byId("offline-pack");
+  const encoded=bytes(pack.textContent);
+  pack.remove();
+  const hash=await crypto.subtle.digest("SHA-256",encoded);
+  const digest=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("");
+  if(digest!=="__ARCHIVE_DIGEST__")throw Error("Damaged archive");
+  const unpacked=new Blob([encoded]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const {files,modules}=await new Response(unpacked).json();
+  const filesByName=new Map(),scripts=new Map();
+  for(const [name,[mime,b64]] of Object.entries(files)){
+    filesByName.set(name,URL.createObjectURL(new Blob([bytes(b64)],{type:mime})));
+  }
+  globalThis.ecgAsset=name=>{
+    const key=name.replace(/^\.\//,""),url=filesByName.get(key);
+    if(!url)throw Error("Unknown offline asset");
+    return new URL(url);
+  };
+  for(const link of document.querySelectorAll("[data-credit]")){
+    link.href=ecgAsset(link.dataset.credit).href;
+  }
+  for(const [name,source] of Object.entries(modules)){
+    const code=source.replace(/"@replay\/([\w.-]+\.js)"/g,(_,child)=>{
+      if(!scripts.has(child))throw Error("Unresolved module");
+      return JSON.stringify(scripts.get(child));
+    });
+    scripts.set(name,URL.createObjectURL(new Blob([code],{type:"text/javascript"})));
+  }
+  await import(scripts.get("organ-lab.js"));
+})().catch(()=>{
+  const label=document.getElementById("status");
+  label.className="status bad";label.textContent="Could not load the offline lab.";
+  const error=document.getElementById("error");
+  error.hidden=false;error.textContent="Open the original export in a recent browser with JavaScript enabled.";
+});"""
+
+
+def render():
+    files = {}
+    for name in DATA:
+        path = ROOT / "evidence" / name if name.startswith("qnx-") else WEB / name
+        data = path.read_bytes()
+        if path.suffix in (".json", ".txt"):
+            data = data.replace(b"\r\n", b"\n")
+        files[name] = [MIME[path.suffix], b64(data)]
+    bundle = json.dumps({"files": files, "modules": module_graph()},
+                        ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    compressed = gzip.compress(bundle, compresslevel=5, mtime=0)
+    envelope = b64(compressed)
+    loader = replace_once(BOOTSTRAP, "__ARCHIVE_DIGEST__", hashlib.sha256(compressed).hexdigest())
+    page = (WEB / "organ-lab.html").read_text(encoding="utf-8")
+    page = replace_once(page, '<html lang="en">', '<html lang="en" data-offline-start="">')
+    icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
+    for attr in ("href", "src"):
+        page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
+    for name in ("pump-heart.css", "organ-lab.css"):
+        sheet = (WEB / name).read_text(encoding="utf-8")
+        page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
+    page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
+    sha = b64(hashlib.sha256(loader.encode("utf-8")).digest())
+    page = replace_once(page, "script-src 'self'; connect-src 'self';",
+                        f"script-src 'sha256-{sha}' blob:; connect-src blob:;")
+    page = replace_once(page, "Copy replay link", "Copy web link")
+    page = page.replace('href="/organ-lab?view=circulation"', 'href="#view=circulation"')
+    page = page.replace('href="/organ-lab"', 'href="#beat=404"')
+    page = page.replace('href="/replay-studio', 'target="_blank" rel="noopener noreferrer" href="' + SITE + '/replay-studio')
+    page = replace_once(page, "Regression studio</a>", "Regression studio ↗</a>")
+    for name in ("heart", "lung", "brain", "three"):
+        path = "THREE-LICENSE.txt" if name == "three" else name+"-credits"
+        credit = "THREE-LICENSE.txt" if name == "three" else name.upper()+"-CREDITS.txt"
+        page = replace_once(page, f'href="/{path}"',
+                            f'data-credit="{credit}" target="_blank" rel="noopener"')
+    if 'href="/' in page or 'src="/' in page:
+        raise ValueError("An offline link still depends on the host")
+    page = replace_once(page, "</body>",
+                        '<script id="offline-pack" type="application/octet-stream">' + envelope +
+                        "</script>\n<script>" + loader + "</script>\n</body>")
+    return page.encode("utf-8")
+
+
+if __name__ == "__main__":
+    output = ROOT / "build" / "ECG-Organ-Replay.html"
+    output.parent.mkdir(exist_ok=True)
+    output.write_bytes(render())
+    print(f"Built {output.name} ({output.stat().st_size:,} bytes)")

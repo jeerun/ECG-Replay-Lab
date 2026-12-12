@@ -131,6 +131,7 @@
       <div class="summary"><h2 id="test-title">Can a stale frame look correct?</h2><p id="test-note">Show the previous sample for one update. Check what the rounded display hides.</p></div>
       <div class="trial">
         <button id="scan" disabled>Scan all frames</button>
+        <button id="test-worker" disabled>Swap workers</button>
         <select id="channel" aria-label="Channel to test"><option value="heart">Heart</option><option value="lungs">Lungs</option><option value="brain">Brain</option></select>
         <button id="inject" disabled>Inject stale frame</button>
       </div>
@@ -155,6 +156,59 @@
     <span><a href="/heart-credits">Heart</a><a href="/lung-credits">Lungs</a><a href="/brain-credits">Brain</a><a href="/THREE-LICENSE.txt">Three.js</a></span>
   </footer>
 </main>
+<dialog id="routing" aria-labelledby="routing-label">
+  <div class="proof-title">
+    <h2 id="routing-label">Lung routing simulation</h2>
+    <button id="close-routing" class="icon" aria-label="Close worker test"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <div class="binding-result">
+      <div role="status"><strong id="binding-status"></strong><p id="binding-why"></p></div>
+      <button id="swap-worker" class="primary">Restore routing</button>
+    </div>
+    <div class="binding-grid">
+      <section class="bound-sample" aria-labelledby="bound-label">
+        <div id="bound-label">Right volume · displayed</div>
+        <div><strong id="bound-readout"></strong> mL</div>
+        <div class="binding-exact">Full value <span id="bound-value"></span> mL</div>
+        <div id="bound-model" role="img" aria-label="Lungs from the displayed QNX run"></div>
+        <div class="bound-caption"><span id="bound-origin"></span><button id="bound-reset" class="icon" title="Reset lung view" aria-label="Reset lung view"><svg><use href="#reset"/></svg></button></div>
+      </section>
+      <section class="binding-signals" aria-labelledby="binding-title">
+        <h3 id="binding-title">Same right volume in both runs</h3>
+        <p id="binding-agree"></p>
+        <div class="binding-key"><span>Left volume · mL</span><span id="binding-time"></span></div>
+        <div id="binding-chart">
+          <svg id="binding-grid" viewBox="0 0 500 120" preserveAspectRatio="none" role="img" aria-label="Left volume across both five-second breaths"></svg>
+          <input id="binding-scrub" class="scrub" aria-label="Breath sample time" type="range" min="0" max="250" step="1" value="27">
+        </div>
+        <div class="binding-legend"><span>0 s</span><button id="binding-play"><svg><use href="#play"/></svg><span>Play breath</span></button><button id="binding-peak">Largest gap</button><span>5 s</span></div>
+        <div class="binding-runs">
+          <div><span>1× resistance</span><b id="left-one"></b></div>
+          <div><span>4× resistance</span><b id="left-four"></b></div>
+        </div>
+      </section>
+    </div>
+    <div class="binding-receipts">
+      <div><span>Requested · 4× left resistance</span><b id="binding-needed"></b></div>
+      <div><span id="binding-delivery"></span><b id="binding-got"></b></div>
+    </div>
+    <div class="binding-summary">
+      <div><strong id="routing-result"></strong><p id="routing-clean"></p></div>
+      <div class="binding-buttons"><button id="copy-routing">Copy link</button><button id="save-routing"><svg><use href="#down"/></svg>Save readout</button></div>
+    </div>
+    <div id="routing-link" hidden><label for="routing-address">Test link</label><input id="routing-address" readonly></div>
+    <details>
+      <summary>Verify the worker IDs and rerun in CI</summary>
+      <p>The host requests a sample from the 4× left resistance experiment. Swap the source to the 1× experiment at the same time. The verifier checks the right volume. The left trace shows how the underlying experiments differ.</p>
+      <dl><dt>Requested waveform SHA-256</dt><dd id="routing-expected"></dd><dt>Displayed waveform SHA-256</dt><dd id="routing-shown"></dd></dl>
+      <p>Save the selected right readout as <code>routing.json</code>. The first command exits 1 for a wrong worker and 0 after recovery. The second expects every swap to be detected and all controls to pass.</p>
+      <pre>node tools/check_organ_replay.mjs --observed routing.json
+node tools/check_organ_replay.mjs --routing --junit routing.xml</pre>
+      <p>These are controlled host substitutions using two QNX recordings. The worker processes ran separately. The results describe this five-second breath.</p>
+    </details>
+  </div>
+</dialog>
 <dialog id="scanner" aria-labelledby="scan-label">
   <div class="proof-title">
     <h2 id="scan-label">Stale frame scan</h2>

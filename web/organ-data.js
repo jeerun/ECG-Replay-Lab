@@ -207,3 +207,31 @@ export function checkObservations(data,trace) {
   });
   return {results,passed:results.every(r=>r.passed)};
 }
+
+// A misrouted readout can have the correct timestamp AND exact numeric value.
+// Request the 4× run and present a row with its real receipt from either run.
+// The existing observation verifier only sees the requested signal and binding.
+export function lungRouting(data) {
+  const {obstructed,symmetric}=data.ventilation;
+  const bind=(run,index)=>{
+    const row=run.samples[index],receipt=run.receipt;
+    return {signal:"lungs/obstructed",requested_ms:obstructed.samples[index].time_ms,
+      text:row.right_ml.toFixed(1),shown:{pid:receipt.worker_pid,waveform:receipt.waveform_sha256,
+        index,time_ms:row.time_ms,value:row.right_ml}};
+  };
+  const measure=run=>{
+    const trace={schema:"ecg-organ-observations/v1",observations:run.samples.map((_,i)=>bind(run,i))};
+    return {trace,...checkObservations(data,trace)};
+  };
+  const swapped=measure(symmetric),matched=measure(obstructed);
+  const count=obstructed.samples.length;
+  const identical=swapped.results.filter(({expected,shown})=>
+    expected.time_ms===shown.time_ms && expected.index===shown.index && expected.value===shown.value).length;
+  const different=obstructed.samples.filter((r,i)=>r.left_ml!==symmetric.samples[i].left_ml).length;
+  // Count only errors explained entirely by both provenance fields.
+  const detected=swapped.results.filter(r=>!r.passed && r.mismatches.length===2 &&
+    r.mismatches.includes("pid") && r.mismatches.includes("waveform")).length;
+  const clean=matched.results.filter(r=>r.passed).length;
+  return {swapped,matched,count,identical,different,detected,clean,
+    passed:count>0 && [identical,different,detected,clean].every(n=>n===count)};
+}

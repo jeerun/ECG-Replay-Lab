@@ -67,3 +67,7 @@ The target exercise produced `PASS`, `LIVE -> STALE DATA -> LIVE` and `True`. At
 ## Optional exercise — test a display without a connected guest
 
 Open [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab). Choose **Inject stale frame** for the heart. Write down the one-decimal readout before and after **Restore & retest**. Use **Scan all frames** to find how often a comparison of rounded values misses a one-row hold across all five windows. Follow the [instrumentation exercise](ORGAN-REPLAY.md#instrument-a-different-host) to run the same check in your build. Explain how a software presentation error differs from the replayed source packets in the first experiment.
+
+## Challenge — detect the wrong process when time and value agree
+
+Open [Swap workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing). Save the readout, restore routing and save again under a different name. Predict which two fields differ. Run the commands in the [worker exercise](ORGAN-REPLAY.md#swap-the-worker-at-the-same-time) with Node.js 22 or newer. Verify that the first observation fails even when its timestamp, index, number and text all agree. Explain why checking the left volume alone would test a different display binding.

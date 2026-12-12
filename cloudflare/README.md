@@ -2,6 +2,8 @@
 
 [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) plays five recorded QNX runs. It checks the bundled circulation and ventilation files in the browser. Users can scan for stale samples, reopen their exported tests locally, inspect guest timing and download CSV without sending questions or test files to a server. [Reproduce the scan](../docs/ORGAN-REPLAY.md)
 
+[Swap lung workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing) to try a different host failure. A sample from another QNX run has the expected time and exactly the same right volume. Choose **Restore routing** to see which identifiers change. The verifier tests 251 substitutions and 251 correct bindings separately from the stale-frame scan.
+
 **Save offline lab** downloads the standalone viewer and saves the paused position locally. The static bundle includes only the organ viewer, atlas files, attributions and recorded studies. Rebuild it with `python3 tools/build_organ_offline.py`. The portable lab makes no API requests.
 
 The judge site also hosts two **recorded** QNX tracer studies. Both include a paired 3D atlas, a timeline, a four-step Quick tour, native measurement rows and downloadable evidence. It needs no connection to the developer's computer. Live QNX acquisition, the full Dashboard and importing other cases are available in the desktop app.

@@ -14,7 +14,7 @@ from tools.build_organ_offline import render as offline_lab
 
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
-    "organ-circuit.js", "organ-scan.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
+    "organ-circuit.js", "organ-scan.js", "organ-routing.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
     "circulation-scene.js", "circulation-raster.js", "circulation-contours.js", "circulation-caps.js",
     "organ-lab.css", "organ-lab.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
     "heart-anatomy.json", "lung-surfaces.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",

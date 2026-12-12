@@ -1,5 +1,6 @@
 import {channels,sha256,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
 import {button,mountPanel,pressed} from "./organ-panel.js";
+import {workerTest} from "./organ-routing.js";
 import {frameScanner} from "./organ-scan.js";
 import {evidencePanel} from "./organ-proof.js";
 
@@ -69,7 +70,7 @@ function currentURL(){
   return url;
 }
 function stamp(){
-  if(!data || playing)return;
+  if(!data || playing || $("routing").open)return;
   const url=currentURL();
   history.replaceState(null,"",offline?"#"+url.searchParams:url);
   url.searchParams.delete("fault");
@@ -199,6 +200,12 @@ function wire(){
       $("test").scrollIntoView({block:"nearest"});
     });
     $("scan").onclick=()=>{pause();panels.brain.stopOrbit();scan(data,state,selected());};
+    const routing=workerTest(data,download,currentURL(),url=>{
+      if(url)history.replaceState(null,"",offline?"#"+url.searchParams:url);
+      else stamp();
+    });
+    $("test-worker").onclick=()=>{pause();panels.brain.stopOrbit();routing();};
+    if(query.get("test")==="routing")routing(query);
   }
   $("inject").onclick=()=>{
     if(state.fault)put({...state,fault:null},true);

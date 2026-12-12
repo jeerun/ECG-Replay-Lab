@@ -33,6 +33,33 @@ Choose **Scan all frames**. Each strip covers one recorded window. Select a row,
 
 The scanner tests every adjacent pair once and repeats each request with the correct sample. The first row in each window has no predecessor. **272 of 1,130** injected holds share the requested one-decimal value. Even two decimals leave 86 ties. Identity checks catch all 1,130 holds and accept all 1,130 clean controls. These counts describe a controlled fault campaign over the five windows. They do not estimate a real-world failure rate or device reliability.
 
+## Swap the worker at the same time
+
+[Open the lung routing simulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing) or choose **Swap workers**. The host expects a right-side sample from the run with four times the left airway resistance. It deliberately binds the corresponding sample from the symmetric run. The recordings come from separate QNX worker executions. The error is injected on the host.
+
+[![Lung routing simulation with a wrong process ID at 540 ms and overlapping right volume](../evidence/organ-routing.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing)
+
+| At 540 ms, row 27 | Requested | Initially displayed |
+| --- | ---: | ---: |
+| Left airway resistance | 4× | 1× |
+| QNX worker PID | 42717288 | 42598504 |
+| Right volume | 299.126057 mL | 299.126057 mL |
+| Left volume for context | 143.928720 mL | 299.126057 mL |
+| Waveform SHA-256 prefix | `a8a9ddc9d445` | `d042710440e7` |
+
+1. Choose **Save readout** to export `routing.json`. Check the failure with the first command below. The file contains the requested signal and time, displayed text and selected source row. It carries no injected-fault flag or verdict.
+2. Choose **Restore routing** and **Save readout** again. Save the second file as `restored.json`. The time, row, raw right volume and displayed text still match. Only `pid` and `waveform` change. The second command passes.
+3. Choose **Play breath** or scrub the graph. It compares the two left-volume curves for context. The verifier tests the right readout independently. **Copy link** preserves the selected sample and routing state.
+4. Run the entire recorded breath with the last command. The checker looks for exactly those two source mismatches on every injected case and a clean result on each correct binding. Use a fresh path for each JUnit report.
+
+```sh
+node tools/check_organ_replay.mjs --observed routing.json
+node tools/check_organ_replay.mjs --observed restored.json
+node tools/check_organ_replay.mjs --routing --junit routing.xml
+```
+
+All 251 recorded right volumes agree at full precision across the two settings, including the first row. The left volumes differ at every step. The host detected all 251 substitutions and accepted 251 correct controls. This is a separate campaign from the 1,130 adjacent pairs. A PID identifies a process within a trial. A full waveform hash binds the measurement to the recorded run. Neither establishes the authenticity of a sender.
+
 ## Use the verifier in a build
 
 Run from the checkout with Node.js 22 or newer. The CLI uses the bundled recordings and the same [comparison code](../web/organ-data.js) as the browser. It needs no install, device or API key.

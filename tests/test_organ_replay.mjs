@@ -8,7 +8,7 @@ import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {
   checkPresentation,decodeRecordings,defaults,example,makeCase,parsePosition,readFrame,
-  checkObservations,scanCSV,scanFrames,validState,verifyCase
+  checkObservations,lungRouting,scanCSV,scanFrames,validState,verifyCase
 } from "../web/organ-data.js";
 
 const read=name=>readFile(new URL("../evidence/"+name,import.meta.url),"utf8");
@@ -227,4 +227,55 @@ test("the CLI produces JUnit from independent readouts and from the full scan",a
   assert.match(await readFile(scan,"utf8"),/tests="5" failures="0"/);
   assert.equal(run("--scan","--junit",scan).status,2);
   assert.equal(run("--observed").status,2);
+});
+
+test("wrong lung worker holds time, index and exact value constant across a full breath",()=>{
+  const audit=lungRouting(data);
+  assert.equal(audit.passed,true);
+  for(const key of ["count","identical","different","detected","clean"])assert.equal(audit[key],251);
+  for(const [i,readout] of audit.swapped.results.entries()){
+    const clean=audit.matched.results[i];
+    assert.equal(clean.passed,true);
+    assert.deepEqual(readout.mismatches,["pid","waveform"]);
+    assert.equal(readout.shown.pid,42598504);
+    assert.equal(readout.expected.pid,42717288);
+    assert.equal(readout.shown.time_ms,20*i);
+    assert.equal(readout.shown.value,clean.shown.value);
+    assert.equal(readout.text,clean.text);
+  }
+  assert.equal(audit.matched.results[27].shown.value,299.126057);
+  assert.equal(data.ventilation.obstructed.samples[27].left_ml,143.92872);
+  assert.equal(data.ventilation.symmetric.samples[27].left_ml,299.126057);
+});
+
+test("a changed value, missing identity distinction or absent left response invalidates the routing experiment",()=>{
+  for(const field of ["right_ml","left_ml","worker_pid","waveform_sha256"]){
+    const clones=structuredClone(data.ventilation),{obstructed,symmetric}=clones;
+    if(field==="right_ml")symmetric.samples[17].right_ml+=.000001;
+    else if(field==="left_ml")symmetric.samples[1].left_ml=obstructed.samples[1].left_ml;
+    else symmetric.receipt[field]=obstructed.receipt[field];
+    const test=lungRouting({...data,ventilation:clones});
+    assert.equal(test.passed,false,field);
+  }
+});
+
+test("routing campaign and single readout have distinct JUnit verdicts",async t=>{
+  const dir=await mkdtemp(join(tmpdir(),"routing-lab-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const tool=fileURLToPath(new URL("../tools/check_organ_replay.mjs",import.meta.url));
+  const run=(...args)=>spawnSync(process.execPath,[tool,...args],{cwd:dir,encoding:"utf8"});
+  const xml=join(dir,"routing.xml"),file=join(dir,"routing.json");
+  const job=run("--routing","--junit",xml);
+  assert.equal(job.status,0);
+  assert.match(job.stdout,/251\/251 wrong workers detected/);
+  assert.match(await readFile(xml,"utf8"),/name="Lung routing" tests="2" failures="0"/);
+  assert.equal(run("--routing","--junit",xml).status,2);
+  assert.equal(run("--routing","--demo","matched").status,2);
+  const audit=lungRouting(data);
+  await writeFile(file,JSON.stringify(trace(audit.swapped.trace.observations[27])));
+  const bad=run("--observed",file);
+  assert.equal(bad.status,1);
+  assert.match(bad.stdout,/mismatch in pid, waveform/);
+  await writeFile(file,JSON.stringify(audit.matched.trace));
+  assert.equal(run("--observed",file).status,0);
 });

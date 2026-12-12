@@ -25,6 +25,10 @@ jobs:
         run: |
           mkdir -p build
           node tools/check_organ_replay.mjs --scan --junit build/organ-scan.xml
+      - name: Test lung worker swaps with matching times and values
+        shell: bash
+        run: |
+          node tools/check_organ_replay.mjs --routing --junit build/organ-routing.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Reproduce the regression, independent repeat and control
         shell: bash
         run: python3 tools/check_replay_examples.py --out-dir build/replay-examples | tee -a "$GITHUB_STEP_SUMMARY"
@@ -35,7 +39,7 @@ jobs:
       - name: Package the standalone 3D lab, guide, walkthrough and license
         run: |
           python3 tools/build_organ_offline.py
-          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/ECG-Organ-Replay.html build/replay-examples/
+          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/organ-routing.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Upload both offline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

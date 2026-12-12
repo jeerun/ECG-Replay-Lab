@@ -10,6 +10,10 @@ Open [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/o
 
 [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) to compare two cerebral response curves driven by the same aortic input. The **QNX evidence** view distinguishes the model clock from the measured IPC intervals. The lung experiment uses an independent breath cycle. All experiments use synthetic inputs for engineering tests.
 
+## What if the value and timestamp both match?
+
+[Swap the lung workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing) and restore routing. Both runs return 299.126057 mL at 540 ms for the right side. Their left responses differ. The checker detects all 251 substitutions from the worker ID and waveform identity, even with the same timestamp, index, and full right volume. The 251 correct bindings pass. Download an observation and [rerun the test with Node.js](ORGAN-REPLAY.md#swap-the-worker-at-the-same-time).
+
 ## From a CI failure to the QNX rows
 
 In the [regression study](https://ecg-replay-judges.ember-hosted-preview.workers.dev/), select **Quick tour** to follow the evidence. Both examples use recorded QNX 8.0.0 output and synthetic inputs. Local AI needs no account or key. The hosted site opens directly in Replay Studio. The [full local app](../README.md#run-it) also includes the ECG Dashboard and signal bench.

@@ -14,12 +14,15 @@
 2. Select **Restore & retest**, then **Scan all frames**. One-decimal comparison misses **272 of 1,130** one-sample holds in five recorded windows. Select an orange bar and choose **Replay this frame**.
 3. Try [Circulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) and choose **Follow pulse**. The same aortic waveform drives two QNX workers. Their simulated pressure peaks follow the aortic peak by 92 and 232 ms.
 
+**[What if the time and exact value both match?](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing)** Choose **Restore routing**. The right lung still reads 299.126057 mL at 540 ms. The source is now the requested QNX worker. **Play breath** compares both runs and **Save readout** exports a single binding for independent verification. [Reproduce all 251 swaps](docs/ORGAN-REPLAY.md#swap-the-worker-at-the-same-time)
+
 **Take the 3D lab offline.** Select **Save offline lab** on the [judge site](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) and open the downloaded HTML in a recent desktop browser. It reopens the selected sample, test settings and fault. [Build the same file locally](docs/ORGAN-REPLAY.md#take-the-lab-offline)
 
-Run the same fault campaign from the checkout with Node.js 22 or newer. The second command deliberately exits 1 on the old heart sample in the browser capture.
+Run the same fault campaign from the checkout with Node.js 22 or newer. The last command deliberately exits 1 on the old heart sample in the browser capture.
 
 ```sh
 node tools/check_organ_replay.mjs --scan --junit scan.xml
+node tools/check_organ_replay.mjs --routing --junit routing.xml
 node tools/check_organ_replay.mjs --observed evidence/organ-readouts.json
 ```
 

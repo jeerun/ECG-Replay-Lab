@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Check offline answers, replay warnings and verified evidence selection
         run: |
-          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs cloudflare/policy.test.mjs
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs cloudflare/policy.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
           python3 -m unittest discover -s tests -p test_organ_portable.py
       - name: Scan the five recorded QNX workers for stale and clean frames
@@ -60,7 +60,7 @@ jobs:
           python3 tools/build_organ_offline.py
           cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
-      - name: Replay a failed host capture in a disconnected browser
+      - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash
         run: |
           python3 -m venv build/trace-venv

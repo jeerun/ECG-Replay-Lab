@@ -124,7 +124,7 @@ def render():
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
@@ -145,6 +145,7 @@ def render():
         raise ValueError("An offline link still depends on the host")
     page = replace_once(page, "</body>",
                         '<script id="experiment" type="application/octet-stream" data-digest=""></script>'
+                        '<script id="build-pair" type="application/octet-stream" data-digest=""></script>'
                         '<script id="host-trace" type="application/octet-stream" data-digest=""></script>'
                         '<script id="offline-pack" type="application/octet-stream">' + envelope +
                         "</script>\n<script>" + loader + "</script>\n</body>")

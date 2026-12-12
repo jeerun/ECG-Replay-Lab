@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/organ-bit.css">
 <link rel="stylesheet" href="/organ-recovery.css">
 <link rel="stylesheet" href="/organ-priority.css">
+<link rel="stylesheet" href="/organ-compare.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -36,7 +37,8 @@
 </header>
 <main>
   <div class="title">
-    <div><h1>Signal integrity</h1><div class="status" id="status" role="status">Checking the recorded QNX waveforms…</div></div>
+    <div class="lab-heading"><div class="lab-top"><h1>Signal integrity</h1>
+      <button id="diff-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></svg>Compare builds</button></div><div class="status" id="status" role="status">Checking the recorded QNX waveforms…</div></div>
     <div class="tools">
       <button id="toggle" class="primary" disabled><svg><use href="#play"/></svg><span>Play</span></button>
       <select id="speed" aria-label="Playback speed" title="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select>
@@ -162,6 +164,105 @@
     <span><a href="/heart-credits">Heart</a><a href="/lung-credits">Lungs</a><a href="/brain-credits">Brain</a><a href="/THREE-LICENSE.txt">Three.js</a></span>
   </footer>
 </main>
+<dialog id="build-diff" aria-labelledby="diff-title">
+  <div class="proof-title">
+    <h2 id="diff-title" tabindex="-1" autofocus>Compare builds</h2>
+    <span id="diff-origin"></span>
+    <div id="diff-example" role="group" aria-label="Example host build">
+      <button id="diff-a">Patch A</button><button id="diff-b">Patch B</button>
+    </div>
+    <button id="diff-recall" hidden></button>
+    <button id="diff-open" aria-expanded="false" aria-controls="diff-import">Open files</button>
+    <button id="diff-close" aria-label="Close build comparison"><svg><use href="#close"/></svg></button>
+  </div>
+  <section id="diff-import" hidden aria-label="Select host readouts">
+    <p>Choose two readouts JSON files with the same requests in the same order. Files stay on this device. Up to 8 MiB per file.</p>
+    <div>
+      <label>Before<input id="diff-before-file" type="file" accept=".json,application/json"></label>
+      <label>After<input id="diff-after-file" type="file" accept=".json,application/json"></label>
+      <button id="diff-read" class="primary">Compare</button>
+    </div>
+    <p class="diff-or">Or <button id="diff-open-one">Open one request</button> saved from a comparison.</p>
+    <input id="diff-one-file" type="file" accept=".json,application/json" hidden>
+    <p id="diff-error" role="alert" hidden></p>
+  </section>
+  <div id="diff-body">
+    <div id="diff-summary" role="status">
+      <div>
+        <h3 id="diff-headline"></h3>
+        <p id="diff-tally"></p>
+      </div>
+      <div class="diff-counts">
+        <span>Before<strong id="diff-count-old"></strong></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+        <span>After<strong id="diff-count-new"></strong></span>
+      </div>
+    </div>
+    <div id="diff-cases" role="group" aria-label="Request outcomes"></div>
+    <div id="diff-list" hidden>
+      <div class="diff-bar">
+        <label>Request <input id="diff-number" type="number" min="1" step="1" inputmode="numeric"></label>
+        <span id="diff-total"></span>
+        <button id="diff-prev" aria-label="Previous issue">←</button>
+        <button id="diff-next">Next issue →</button>
+      </div>
+      <div id="diff-strip">
+        <canvas id="diff-map" aria-hidden="true"></canvas>
+        <input id="diff-seek" type="range" min="1" step="1" aria-label="Select request by file order">
+      </div>
+    </div>
+    <div id="diff-focus">
+      <section class="diff-scene">
+        <div id="diff-choose" role="group" aria-label="Inspect the recorded source of either build">
+          <button id="diff-before">Before</button><button id="diff-after">After</button>
+        </div>
+        <div id="diff-slot">
+          <div id="diff-stage"></div>
+          <p id="diff-na" hidden>No matching source row</p>
+        </div>
+        <div id="diff-readout"><span id="diff-signal"></span><strong id="diff-value"></strong></div>
+      </section>
+      <section id="diff-detail" aria-labelledby="diff-finding">
+        <div class="diff-caption">
+          <h3 id="diff-finding"></h3>
+          <span id="diff-measure"></span>
+        </div>
+        <svg id="diff-wave" role="img"></svg>
+        <p id="diff-reason"></p>
+        <table aria-label="Requested QNX row and both host observations">
+          <thead><tr><th scope="col">Source</th><th scope="col">Time</th><th scope="col">Row</th><th scope="col" id="diff-raw-label">Full value</th><th scope="col">Text</th><th scope="col">PID</th></tr></thead>
+          <tbody id="diff-rows"></tbody>
+        </table>
+      </section>
+    </div>
+    <div id="diff-path">
+      <span id="diff-step"></span>
+      <button id="diff-save-one" title="Save only the selected Before and After readouts"><svg><use href="#down"/></svg>Save one request</button>
+      <button id="diff-advance" class="primary"></button>
+    </div>
+    <div id="diff-tools">
+      <details id="diff-more">
+        <summary>QNX rows &amp; CLI</summary>
+        <p id="diff-method"></p>
+        <pre id="diff-proof"></pre>
+        <p>Save one request to reproduce only this row. In the checkout, use Node.js 22 or later.</p>
+        <pre>node tools/check_organ_replay.mjs --repro request.json</pre>
+        <p>Save Before and After to check every row, then run the following command using a new output path.</p>
+        <pre>node tools/check_organ_replay.mjs --compare before.json after.json --junit comparison.xml</pre>
+        <p>Exit 0 means every candidate readout passed. Exit 1 means at least one fails. Exit 2 means the check could not run. Repeated requests are paired by position.</p>
+      </details>
+      <div class="diff-actions">
+        <button id="diff-copy">Copy link</button>
+        <button id="diff-save-before" aria-label="Download Before readouts"><svg><use href="#down"/></svg>Before</button>
+        <button id="diff-save-after" aria-label="Download After readouts"><svg><use href="#down"/></svg>After</button>
+        <button id="diff-junit"><svg><use href="#down"/></svg>JUnit</button>
+        <button id="diff-html" hidden>Offline report</button>
+      </div>
+    </div>
+    <p id="diff-notice" role="status" hidden></p>
+    <label id="diff-link" hidden>Replay link<input readonly type="text"></label>
+  </div>
+</dialog>
 <dialog id="priority" aria-labelledby="prio-title">
   <div class="proof-title">
     <h2 id="prio-title" tabindex="-1" autofocus>Priority lab</h2>

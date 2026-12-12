@@ -1,5 +1,7 @@
 import {channels,sha256,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
 import {button,mountPanel,pressed} from "./organ-panel.js";
+import {requestSchema} from "./organ-compare-data.js";
+import {buildComparison} from "./organ-compare.js";
 import {traceInspector} from "./organ-inspector.js";
 import {maxTraceBytes} from "./organ-trace.js";
 import {workerTest} from "./organ-routing.js";
@@ -20,7 +22,7 @@ if(offline)window.addEventListener("hashchange",()=>location.reload());
 const circuitMode=query.get("view")==="circulation";
 const start=parsePosition(query);
 if(circuitMode)start.fault=null;
-let circuit,traces,bits,recovery,priority;
+let circuit,traces,bits,recovery,priority,pairs;
 let data,state=start,playing=false,raf=0,active=start.fault||"heart",focus=null,wasTested=!!start.fault;
 let pulseStart,breathStart,anchor,speed=Number($("speed").value),revision=0;
 const inspect=evidencePanel(save,circuitMode);
@@ -84,7 +86,7 @@ function replaceURL(url){
   if(offline)ownHash=location.hash;
 }
 function stamp(){
-  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open)return;
+  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open || $("build-diff").open)return;
   const url=currentURL();
   replaceURL(url);
   url.searchParams.delete("fault");
@@ -262,6 +264,7 @@ async function loadFile(file,readoutsOnly=false){
       traces.load(payload);
       return;
     }
+    if(payload?.schema===requestSchema)return pairs.load(payload);
     if(payload?.schema==="ecg-qnx-priority/v1")return priority(undefined,file);
     if(payload?.schema==="ecg-qnx-recovery/v1")return recovery(undefined,file);
     if(payload?.schema==="ecg-qnx-one-bit/v1")return bits(undefined,file);
@@ -340,6 +343,13 @@ async function wire(){
     $("ipc-launch").onclick=()=>recovery();
     $("bit-launch").onclick=()=>bits();
     $("bit-launch").disabled=false;
+    pairs=buildComparison(data,panels,{
+      ...experiment,template:$("portable")?offlineTemplate:null,
+      stamp(url){
+        if(url===undefined){paint();stamp();return;}
+        replaceURL(url||new URL("/organ-lab",currentURL()));
+      }
+    });
     launchTrace(routing);
     $("trace-visible").onclick=()=>viewCapture(visibleReadouts());
     const traceNode=$("host-trace");
@@ -364,6 +374,17 @@ async function wire(){
         $("error").hidden=false;
       }
     }
+    const pairNode=$("build-pair");
+    if(offline && pairNode && (pairNode.dataset.digest || pairNode.textContent)){
+      try{
+        await pairs.restore(pairNode,!query.size || query.has("local"));
+        document.title="Build comparison · ECG Replay Lab";
+      }catch{
+        $("error").textContent="Could not verify both captures. Rebuild the comparison from the original readouts.";
+        $("error").hidden=false;
+      }
+    }
+    if(query.get("test")==="compare")pairs.start(query);
     if(query.get("test")==="recovery")recovery(query);
     if(query.get("test")==="priority")priority(query);
     if(query.get("test")==="bit")bits(query);
@@ -447,7 +468,7 @@ async function boot(){
     document.querySelector(".clock-note").hidden=true;
     document.querySelector("h1").textContent="Heart to brain";
     document.title="Circulation · ECG Replay Lab";
-    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;
+    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";

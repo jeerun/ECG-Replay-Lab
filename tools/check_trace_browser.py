@@ -228,6 +228,84 @@ def priority_check(page, out, node):
     expect(page.locator("#priority")).not_to_be_visible()
 
 
+def comparison_check(page, out, node):
+    """Construct the examples from observed DOM values, independently of the diff UI."""
+    folder = out / "comparison"
+    folder.mkdir()
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.goto(LAB.as_uri())
+    expect(page.locator("#status.ok")).to_be_visible()
+
+    def capture():
+        page.locator("#records").click()
+        details = page.locator("#proof details").filter(has=page.locator("#observations"))
+        details.locator("summary").click()
+        result = json.loads(download(page, "#observations"))
+        details.locator("summary").click()
+        page.locator("#dismiss").click()
+        return result
+
+    page.locator("#inject").click()
+    before = capture()
+    page.locator("#inject").click()
+    fixed = capture()
+    page.locator("#test-worker").click()
+    swapped = json.loads(download(page, "#save-routing"))["observations"][0]
+    page.locator("#close-routing").click()
+    # Patch A restores the heart but binds the swapped right-lung widget.
+    partial = {**fixed, "observations": [fixed["observations"][0], swapped, fixed["observations"][2]]}
+    for name, blob in [("readouts", before), ("patch-a", partial), ("patch-b", fixed)]:
+        fixture = ROOT / "evidence" / f"organ-{name}.json"
+        require(blob == json.loads(fixture.read_bytes()), f"Changed {name} browser capture")
+        (folder / f"{name}.json").write_bytes(fixture.read_bytes().replace(b"\r\n", b"\n"))
+
+    page.locator("#diff-launch").click()
+    report = folder / "Build-comparison.html"
+    request = folder / "request.json"
+    for key, candidate, code in [("a", partial, 1), ("b", fixed, 0)]:
+        page.locator("#diff-" + key).click()
+        require(json.loads(download(page, "#diff-save-before")) == before, "Wrong baseline")
+        require(json.loads(download(page, "#diff-save-after")) == candidate, "Wrong candidate")
+        result = folder / f"patch-{key}.xml"
+        args = [node, str(CHECK), "--compare", str(folder / "readouts.json"),
+                str(folder / f"patch-{key}.json"), "--junit", str(result)]
+        if code:
+            args += ["--html", str(report), "--first-failure", str(request)]
+        job = subprocess.run(args, cwd=ROOT, capture_output=True, encoding="utf-8")
+        require(job.returncode == code, job.stderr or job.stdout)
+        require(download(page, "#diff-junit") == result.read_bytes(), "Different comparison XML")
+        suite = ElementTree.parse(result).getroot()
+        failed = [(t.get("name"), t.find("failure").get("type")) for t in suite.findall("testcase")
+                  if t.find("failure") is not None]
+        require(failed == ([("lungs.obstructed.2", "NewFailure")] if code else []), "Wrong pairing")
+
+    page.goto(report.as_uri())
+    expect(page.locator("#diff-finding")).to_contain_text("4 ms behind")
+    expect(page.locator("#diff-stage #heart-scene canvas:visible").first).to_be_visible()
+    page.locator("#diff-next").click()
+    expect(page.locator("#diff-finding")).to_contain_text("Different worker")
+    expect(page.locator("#diff-rows .diff-changed")).to_have_text("42598504")
+    expect(page.locator("#diff-stage #lungs-scene canvas:visible").first).to_be_visible()
+    require(download(page, "#diff-save-one") == request.read_bytes(), "Wrong isolated input")
+    single = json.loads(request.read_bytes())
+    require(single == {"schema": "ecg-readout-pair/v1", "before": before["observations"][1],
+                       "after": swapped}, "Extra context or different readout in isolated test")
+    result = folder / "request.xml"
+    job = subprocess.run([node, str(CHECK), "--repro", str(request), "--junit", str(result)],
+                         cwd=ROOT, capture_output=True, encoding="utf-8")
+    require(job.returncode == 1 and "New failure" in job.stdout, job.stderr or job.stdout)
+    page.locator("#diff-open").click()
+    page.locator("#diff-one-file").set_input_files(request)
+    expect(page.locator("#diff-headline")).to_contain_text("One request")
+    require(download(page, "#diff-junit") == result.read_bytes(), "Isolated XML differs")
+    page.set_viewport_size({"width": 320, "height": 690})
+    require(page.locator("#build-diff").evaluate("el => el.scrollWidth <= el.clientWidth"), "Comparison overflows")
+    print("\n### Compare two fixes with unchanged labels\n")
+    print("The browser and CLI matched. Patch A fixes the heart but breaks lung routing (2/3 to 2/3). "
+          "Patch B passes all three checks. The saved comparison reopened offline. "
+          f"The isolated {request.stat().st_size}-byte lung request reproduced the new failure.")
+
+
 def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -298,6 +376,7 @@ def browser_check(browser, out, node):
     bit_check(page, out)
     recovery_check(page, out, node)
     priority_check(page, out, node)
+    comparison_check(page, out, node)
     page.close()
     require(not errors, str(errors))
 
@@ -326,6 +405,7 @@ def main():
     print("Open `trace/recovery/Recovery-report.html` to replay the QNX worker exit.")
     print("Open `trace/priority/Priority-report.html` to compare QNX priority inheritance under load.")
     print("Open `trace/priority/Budget-sweep-report.html` to inspect the exception in repeat run 11.")
+    print("Open `trace/comparison/Build-comparison.html` to inspect the regression behind identical scores.")
     print("All expected failures and controls reproduced without HTTP requests from the page.")
 
 

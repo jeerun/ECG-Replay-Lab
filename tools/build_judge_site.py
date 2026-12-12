@@ -16,9 +16,9 @@ PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
-              "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
+              "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
     "circulation-scene.js", "circulation-raster.js", "circulation-contours.js", "circulation-caps.js",
-    "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-lab.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
+    "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-lab.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
     "heart-anatomy.json", "lung-surfaces.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
     "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
     "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json",

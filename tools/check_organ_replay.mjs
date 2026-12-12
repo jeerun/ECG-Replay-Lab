@@ -6,9 +6,10 @@ import {lstat,readFile,writeFile} from "node:fs/promises";
 import {channels,decodeRecordings,defaults,example,lungRouting,makeCase,scanFrames,verifyCase} from "../web/organ-data.js";
 
 import {attachTrace,inspectTrace,maxTraceBytes,observedXML} from "../web/organ-trace.js";
+import {attachComparison,compareBuilds,comparisonXML,oneRequest,outcomes,replayRequest} from "../web/organ-compare-data.js";
 import {resolve} from "node:path";
 
-const usage="Usage: node tools/check_organ_replay.mjs (case.json | --observed readouts.json | --scan | --routing | --demo heart|lungs|brain|matched) [--junit new-file.xml] [--html report.html [--template lab.html]] (HTML for --observed only)";
+const usage="Usage: node tools/check_organ_replay.mjs (case.json | --observed readouts.json | --compare before.json after.json [--first-failure request.json] | --repro request.json | --scan | --routing | --demo heart|lungs|brain|matched) [--junit new-file.xml] [--html report.html [--template lab.html]] (HTML for --observed, --compare or --repro)";
 function junit(report){
   const rows=Object.entries(report.checks).map(([key,r])=>{
     const desc=`Expected ${r.expected.time_ms} ms, displayed ${r.shown.time_ms} ms (PID ${r.shown.pid}).`;
@@ -63,23 +64,29 @@ function logObserved(report){
   console.log(`${n-failures}/${n} host readouts match. ${failures} ${failures===1?"mismatch":"mismatches"}.`);
 }
 
-async function outputs(args,observed){
+async function outputs(args,allowHtml,pair){
   const files=new Map();
+  const allowed=new Set(["--junit"]);
+  if(allowHtml){allowed.add("--html");allowed.add("--template");}
+  if(pair)allowed.add("--first-failure");
   for(let i=0;i<args.length;i+=2){
     const option=args[i],value=args[i+1];
-    if((option!=="--junit" && !(observed && ["--html","--template"].includes(option))) ||
+    if(!allowed.has(option) ||
        files.has(option) || !value || value.startsWith("--"))throw Error(usage);
     files.set(option,value);
   }
   const junit=files.get("--junit"),html=files.get("--html"),template=files.get("--template");
   if(template && !html)throw Error(usage);
-  if(html && junit && resolve(html)===resolve(junit))throw Error("Choose separate HTML and JUnit paths.");
-  for(const file of [html,junit].filter(Boolean)){
+  const first=files.get("--first-failure");
+  const paths=[html,junit,first].filter(Boolean);
+  if(new Set(paths.map(file=>process.platform==="win32"?resolve(file).toLowerCase():resolve(file))).size!==paths.length)
+    throw Error("Choose separate HTML, JUnit and request paths.");
+  for(const file of paths){
     try{await lstat(file);}
     catch(error){if(error.code==="ENOENT")continue;throw error;}
     throw Error("Choose a new output file. Already exists: "+file);
   }
-  return {junit,html,template};
+  return {junit,html,template,first};
 }
 
 async function loadLab(template){
@@ -87,21 +94,56 @@ async function loadLab(template){
   try{return await readFile(new URL("../build/ECG-Organ-Replay.html",import.meta.url),"utf8");}
   catch{throw Error("Build the offline lab first with python tools/build_organ_offline.py or use --template lab.html.");}
 }
+async function readCapture(path){
+  const raw=await readFile(path);
+  if(raw.length>maxTraceBytes)throw Error("Choose a readouts file up to 8 MiB.");
+  try{return JSON.parse(raw.toString("utf8").replace(/^\uFEFF/,""));}
+  catch{throw Error("Could not parse host readouts. Choose a JSON export.");}
+}
+
+function logComparison(report){
+  const {totals,rows,before,after,sameText,passed}=report,n=rows.length;
+  console.log(`${passed?"PASS":"FAIL"}  ${n-before.failures.length}/${n} before -> ${n-after.failures.length}/${n} after. ${sameText}/${n} labels unchanged.`);
+  console.log(`${totals.fixed} fixed, ${totals.regressed} new failure${totals.regressed===1?"":"s"}, ${totals.failing} still failing, ${totals.passing} passing.`);
+  const describe=r=>r.shown.time_ms+" ms PID "+r.shown.pid+(r.passed?" PASS":" FAIL "+r.mismatches.join(", "));
+  for(const i of report.issues.slice(0,20)){
+    const {before:a,after:b,change}=rows[i];
+    console.log(`#${i+1} ${a.signal} · ${outcomes[change]} · requested ${a.expected.time_ms} ms PID ${a.expected.pid} · ${describe(a)} -> ${describe(b)}`);
+  }
+}
+
 async function main(args) {
-  const observed=args[0]==="--observed";
+  const observed=args[0]==="--observed",pair=args[0]==="--compare",repro=args[0]==="--repro";
   const scanning=args[0]==="--scan" || args[0]==="--routing";
   const demo=args[0]==="--demo";
-  const input=demo||observed?args[1]:args[0];
-  const rest=args.slice(demo||observed?2:1);
+  const named=demo||observed||pair||repro;
+  const input=named?args[1]:args[0];
+  if(pair && (!args[2] || args[2].startsWith("--")))throw Error(usage);
+  const rest=args.slice(pair?3:named?2:1);
   if(!input || (!scanning && input.startsWith("--")) ||
     (demo && input!=="matched" && !Object.hasOwn(channels,input)))throw Error(usage);
-  const out=await outputs(rest,observed);
+  const out=await outputs(rest,observed||pair||repro,pair);
   const data=await decodeRecordings(file=>readFile(new URL("../evidence/"+file,import.meta.url),"utf8"),
     text=>createHash("sha256").update(text).digest("hex"));
+  if(pair||repro){
+    const before=await readCapture(input);
+    const report=repro?replayRequest(data,before):compareBuilds(data,before,await readCapture(args[2]));
+    if(out.html){
+      const html=await attachComparison(await loadLab(out.template),report);
+      await writeFile(out.html,html,{flag:"wx"});
+    }
+    if(out.junit)await writeFile(out.junit,comparisonXML(report),{flag:"wx"});
+    if(out.first && !report.passed){
+      const index=report.after.failures[0];
+      await writeFile(out.first,oneRequest(report,index),{flag:"wx"});
+      console.log("Saved request "+(index+1)+" to "+out.first);
+    }
+    if(repro)console.log("One request only. Other build results are unknown.");
+    logComparison(report);
+    return report.passed?0:1;
+  }
   if(observed){
-    const raw=await readFile(input);
-    if(raw.length>maxTraceBytes)throw Error("Choose a readouts file up to 8 MiB.");
-    const report=inspectTrace(data,JSON.parse(raw.toString("utf8").replace(/^\uFEFF/,"")));
+    const report=inspectTrace(data,await readCapture(input));
     if(out.html){
       const html=await attachTrace(await loadLab(out.template),report,report.failures[0]??0);
       await writeFile(out.html,html,{flag:"wx"});

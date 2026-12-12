@@ -4,9 +4,21 @@
 
 **Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
 
-**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Debug a host cache](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
+
+## Did the fix work?
+
+[Compare builds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) shows three identical numbers and the same score of **2/3** before and after a simulated patch. Switch the heart from **Before** to **After**. Row 101 replaces row 100. Select **Inspect lungs**. The display now uses the wrong worker at 540 ms. Only the left volume reveals the difference in the plotted waveforms.
+
+Choose **Save one request** on the lung failure. In a checkout with Node.js 22+, run the following command on the downloaded file. It exits 1 and names both worker PIDs. [Patch B](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare&patch=b&row=2&side=after) passes all three checks.
+
+```sh
+node tools/check_organ_replay.mjs --repro request.json
+```
+
+[Compare your own captures and produce JUnit or a portable report](docs/ORGAN-REPLAY.md#compare-builds) · [Inspect the browser checks](tools/check_trace_browser.py)
 
 ## Reproduce a failure on your laptop
 

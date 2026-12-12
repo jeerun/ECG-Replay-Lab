@@ -18,6 +18,11 @@ class PortableReplay(unittest.TestCase):
         cls.archive = b64decode(envelope[1], validate=True)
         cls.bundle = json.loads(gzip.decompress(cls.archive))
 
+    def test_dialogs_and_playback_controls_have_unique_ids(self):
+        ids = re.findall(r'\bid="([^"]+)"', self.page)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue({"pair-next", "diff-next", "build-diff", "build-pair"}.issubset(ids))
+
     def test_load_script_and_payload_are_bound_to_their_digests(self):
         loader, = re.findall("<script>(.*?)</script>", self.page, re.S)
         digest = b64encode(hashlib.sha256(loader.encode()).digest()).decode()
@@ -54,6 +59,7 @@ class PortableReplay(unittest.TestCase):
             loaded.add(name)
         self.assertTrue({"organ-lab.js", "organ-circuit.js", "organ-scan.js",
                          "organ-trace.js", "organ-inspector.js", "three.module.js",
+                         "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
                          "organ-bit.js", "organ-bit-data.js", "organ-experiment.js",
                          "organ-recovery.js", "organ-recovery-data.js",
                          "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js",

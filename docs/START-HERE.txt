@@ -65,6 +65,17 @@ The trace/one-bit folder contains the four runs and three JUnit comparisons.
 The intentional failures in these three experiments are fixed.xml,
 pattern-8145.xml, hold.xml and changed.xml.
 
+Compare builds
+
+Open ECG-Organ-Replay.html and select Compare builds. Toggle Before and
+After to see the four-millisecond error. Choose Inspect lungs. The worker
+changed even though both builds passed two checks. Choose Try Patch B
+to see all three pass. Open trace/comparison/Build-comparison.html.
+Next issue shows the new failure. The isolated request.json reproduces
+that one failure with Node.js 22+ from a checkout.
+
+node tools/check_organ_replay.mjs --repro request.json
+
 Trace inspector
 
 Open trace/Trace-report.html offline.

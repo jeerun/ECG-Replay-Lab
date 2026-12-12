@@ -105,6 +105,40 @@ Choose **Open JSON** in the inspector or drop a readouts file on the Organ repla
 
 A local capture is never silently replaced by a corrected trace. **Try cache example** starts a separate run and **Back to file** returns to the capture. Only exact matches, one-step holds and a verified 1× → 4× lung routing substitution have a corresponding lab action. A text-only change, unknown source, future sample or larger time shift stays inspectable without inventing a cause or offering an approximate replay.
 
+## Compare builds
+
+[Open the comparison](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare). Two simulated changes replay the same three requests against the same five-worker dataset. The primary readouts stay at 130.5 mmHg, 299.1 mL and 86.2 mmHg across all three captures. A score alone hides a new error.
+
+| Request | [Before](../evidence/organ-readouts.json) | [Patch A](../evidence/organ-patch-a.json) | [Patch B](../evidence/organ-patch-b.json) |
+|---|---|---|---|
+| Heart at 404 ms | Row 100 at 400 ms | Row 101 at 404 ms | Row 101 at 404 ms |
+| Right volume at 540 ms | PID 42717288 | PID 42598504 | PID 42717288 |
+| Brain at 404 ms | Pass | Pass | Pass |
+| Passed | 2 / 3 | 2 / 3 | 3 / 3 |
+
+[![The two builds both pass two checks. The right volume and time agree, but the after column points to another lung worker.](../evidence/build-comparison.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare&patch=a&row=2&side=after)
+
+1. Toggle **Before** and **After** on the heart. The white ring moves between two adjacent source rows. **Inspect lungs** opens the new failure. The right volume agrees to all recorded digits. The plot uses the two workers’ left volumes to show which recording the readout came from.
+2. With the lungs selected, choose **Save one request**. The 629-byte `request.json` includes just the two bindings. Drop it on Organ replay, choose **Open test**, or run `node tools/check_organ_replay.mjs --repro request.json`. The command reproduces the lung failure and exits 1. A single request cannot establish that a whole build passed.
+3. Choose **Try Patch B**. The right volume now comes from the requested worker. The three primary labels still look identical.
+
+For your own builds choose **Open files**. Provide a [readouts JSON](#instrument-a-different-host) from each run. Captures need the same signal and requested model time at each position. Repeated requests are paired by file order. A change of displayed time, worker or waveform is a test result. A change of *requested* signal, time or count makes the inputs incomparable.
+
+Run each command independently from the checkout. Use fresh output paths. The two Patch A commands should return 1. The Patch B command should return 0.
+
+```sh
+python tools/build_organ_offline.py
+node tools/check_organ_replay.mjs --compare evidence/organ-readouts.json evidence/organ-patch-a.json --first-failure first.json --junit a.xml --html compare.html
+node tools/check_organ_replay.mjs --repro first.json --junit one.xml
+node tools/check_organ_replay.mjs --compare evidence/organ-readouts.json evidence/organ-patch-b.json --junit b.xml
+```
+
+The checker independently validates both sides. JUnit counts every failure in the candidate, including existing failures. `--first-failure` writes just the first failing candidate request and its baseline binding. A passing build creates no failure file. Invalid inputs or output errors exit 2.
+
+The hosted page processes the captures locally. **Offline report** includes both captures and the selected row. On open the viewer checks the report and recomputes the JUnit digest against the bundled QNX data. The digest checks consistency and cannot authenticate a device. Share the single request if you want to omit other observations.
+
+[CI](../tools/check_trace_browser.py) captures the stale and restored panels in an offline browser. To reconstruct Patch A it substitutes the single readout exported by **Swap workers** into the restored set. CI checks all three inputs against the fixtures, compares the browser and Node XML byte for byte and reopens the saved comparison. The files are in `trace/comparison/` inside the [workflow artifact](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml).
+
 ## Use the verifier in a build
 
 Run from the checkout with Node.js 22 or newer. The CLI uses the bundled recordings and the same [comparison code](../web/organ-data.js) as the browser. It needs no install, device or API key.

@@ -63,6 +63,14 @@ def build_backend():
         "--add-data", str(ROOT / "native/ventilation.awk") + ":native",
         "--add-data", str(ROOT / "evidence/qnx-ventilation.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-one-bit.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-cache-map.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-cache-brain.json") + ":evidence",
+        "--add-data", str(ROOT / "tools/check_cache_map.mjs") + ":tools",
+        "--add-data", str(ROOT / "evidence/qnx-cache.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-cache-10k.json") + ":evidence",
+        "--add-data", str(ROOT / "tools/probe_files.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/check_organ_replay.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/replay_cache.mjs") + ":tools",
         "--add-data", str(ROOT / "evidence/qnx-priority-repeat.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-priority.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-recovery.json") + ":evidence",
@@ -128,18 +136,18 @@ def bundle():
              "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
              "WebView2-SDK-LICENSE.txt", "WebView2-SDK-NOTICE.txt")]
     files += sorted(p for folder in ("backend","notices") for p in (APP/folder).rglob("*") if p.is_file())
-    for script in ("verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
+    for script in ("check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
         launcher = APP / "tools" / script
         launcher.parent.mkdir(exist_ok=True)
         launcher.write_text(f'import "../backend/_internal/tools/{script}";\n', encoding="utf-8")
         files.append(launcher)
-    for name in ("valve_timeline.sql", "qnx_recovery.sql", "qnx_priority.sql"):
+    for name in ("valve_timeline.sql", "qnx_recovery.sql", "qnx_priority.sql", "qnx_cache.sql"):
         query = APP / "tools" / name
         shutil.copyfile(ROOT / "tools" / name, query)
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
         files.append(example)
@@ -154,7 +162,21 @@ Trace JSON exports a single run. In Perfetto, open the exported trace and run to
 One-bit test compares four QNX lung models. Select Restore source to replay the control.
 Priority lab compares Fixed with Inherit on CPU 0. Select Zoom to first reply to see which server answered first.
 Export a Perfetto trace and run tools/qnx_priority.sql. Change the budget and export JUnit for each policy.
-All three experiments open their own JSON files from examples and can save JUnit for a build.
+Reduce 10k requests isolates the two inputs behind a wrong lung binding. Compare First only,
+Second only and Both, then choose Try sample identity. Save the two requests to requests.json.
+Use Open test for a QNX run from examples. Use Perfetto with tools/qnx_cache.sql for the IPC intervals.
+
+Choose Pair map to explore 474,609 ordered transitions. The four orange points in Brain with Text + time
+show two clock positions in both directions. Select a point and choose Replay pair to test it in isolation.
+
+Optional commands for Node.js 22+ in this extracted directory
+node tools/check_cache_map.mjs --key time --widget brain --first-failure brain.json
+node tools/check_cache_map.mjs --key identity --junit map.xml
+node tools/replay_cache.mjs --verify examples/qnx-cache-10k.json --key text --readouts original.json
+node tools/replay_cache.mjs --suite original.json --key text --out cases
+node tools/replay_cache.mjs --replay cases/02-lungs.json --key time --junit failing.xml
+node tools/replay_cache.mjs --replay cases/02-lungs.json --key identity --junit fixed.xml
+Both time-key tests should exit 1. Both identity checks should exit 0. Choose new output paths for each run.
 
 Open Replay CI inspector on the Dashboard. The host verifies the bundled QNX transcripts and opens the failed no_worse@5840ms check. Select Budget at the same instant to inspect the passing assertion. Use Save replay bundle to hand the selected check, case and JUnit report to another developer. Use Open case to reopen the ZIP offline. From the extracted folder, enforce both gates with:
 .\\backend\\ecg-backend.exe --verify-origin-window .\\examples\\no-worse-5840.replay.zip --comparison-junit result.xml --require-native-pass --require-no-worse-in-band

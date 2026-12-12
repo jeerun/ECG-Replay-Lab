@@ -69,5 +69,8 @@ class CompilerTempDirs(unittest.TestCase):
     def test_priority_worker_with_spaces_in_build_path(self):
         self.exercise(True, mode="priority-qnx")
 
+    def test_cache_worker_with_spaces_in_build_path(self):
+        self.exercise(True, mode="cache-qnx")
+
     def test_posix_preserves_the_configured_temp_directory(self):
         self.exercise(False)

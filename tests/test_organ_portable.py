@@ -60,6 +60,8 @@ class PortableReplay(unittest.TestCase):
         self.assertTrue({"organ-lab.js", "organ-circuit.js", "organ-scan.js",
                          "organ-trace.js", "organ-inspector.js", "three.module.js",
                          "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
+                         "organ-cache-guest.js", "organ-reducer.js", "organ-reducer-data.js",
+                         "organ-cache-view.js", "organ-cache-map.js",
                          "organ-bit.js", "organ-bit-data.js", "organ-experiment.js",
                          "organ-recovery.js", "organ-recovery-data.js",
                          "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js",

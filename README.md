@@ -4,9 +4,32 @@
 
 **Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
 
-**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Reduce 10,000 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
+
+## Which inputs does the cache confuse?
+
+[Open the pair map](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map). Every point is a pair of requests tested on QNX. Start on the highlighted orange point in **Brain**. At 344 ms two different workers both display **84.4 mmHg**. Choose **Replay pair** to see a separate QNX process reproduce the failure, then **Try sample identity**.
+
+[![A QNX pair map highlights four brain transitions with identical rounded readings and times. The selected reply came from the wrong worker.](evidence/cache-map.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map)
+
+The probe reset the cache between **474,609 ordered pairs** and tested three keys. Text alone gave 9,260 wrong bindings. Adding the timestamp left 506. Sample identity passed every pair in these five synthetic windows. [Check the map and export any pair as a regression test](docs/ORGAN-REPLAY.md#pair-map).
+
+## Can two requests explain 10,000?
+
+[Inspect the last call](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000). The host asks for the 4× lung run at 540 ms. It gets the right number, **299.1 mL**, from the **1×** run. Request 1 wrote that cache entry. The next 9,998 requests left it in place.
+
+[![A QNX run reduced to the first and last requests. The same 299.1 mL label hides a different worker PID and waveform.](evidence/cache-reduction.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000)
+
+Try **First only**, **Second only** and **Both**. The two requests pass on their own. Together they fail. **Try sample identity** fixes the binding. **Save 209 bytes** gives you the two inputs without a recorded answer. Replay them from a checkout with Node.js 22+.
+
+```sh
+node tools/replay_cache.mjs --replay requests.json --key time --junit failing.xml
+node tools/replay_cache.mjs --replay requests.json --key identity --junit fixed.xml
+```
+
+The first command exits 1 and the second exits 0. [Text only](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&case=stress&key=text&inspect=13&row=13&original=text) produces 909 incorrect bindings. Two distinct pairs reproduce all of them. [Verify the 30,000 QNX calls, export the cases and inspect the timing in Perfetto](docs/ORGAN-REPLAY.md#reduce-failure).
 
 ## Did the fix work?
 

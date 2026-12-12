@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="/organ-recovery.css">
 <link rel="stylesheet" href="/organ-priority.css">
 <link rel="stylesheet" href="/organ-compare.css">
+<link rel="stylesheet" href="/organ-reducer.css">
+<link rel="stylesheet" href="/organ-cache-view.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -154,7 +156,9 @@
   <div class="handoff">
     <div><button id="copy" disabled><svg><use href="#link"/></svg>Copy replay link</button>
     <button id="save" disabled><svg><use href="#down"/></svg>Export test</button>
-    <button id="open" title="Open a replay test or a host readouts JSON file" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
+    <button id="rd-launch" disabled>Reduce 10k requests</button>
+    <button id="cm-launch" disabled>Pair map</button>
+    <button id="open" title="Open a test, readouts, cache sequence, pair map or QNX capture" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
     <a id="switch-view" href="/organ-lab?view=circulation">Follow a pulse in 3D <span aria-hidden="true">→</span></a><a href="/replay-studio?view=vessels">Trace a failed CI check <span aria-hidden="true">→</span></a>
   </div>
   <p id="notice" role="status" hidden></p>
@@ -252,6 +256,7 @@
         <p>Exit 0 means every candidate readout passed. Exit 1 means at least one fails. Exit 2 means the check could not run. Repeated requests are paired by position.</p>
       </details>
       <div class="diff-actions">
+        <button id="diff-cache" hidden>Test cache</button>
         <button id="diff-copy">Copy link</button>
         <button id="diff-save-before" aria-label="Download Before readouts"><svg><use href="#down"/></svg>Before</button>
         <button id="diff-save-after" aria-label="Download After readouts"><svg><use href="#down"/></svg>After</button>
@@ -639,6 +644,194 @@
     </div>
   </div>
 </dialog>
+<dialog id="cache-map" aria-labelledby="cm-title">
+  <div class="proof-title">
+    <h2 id="cm-title" autofocus tabindex="-1">Pair map</h2>
+    <span id="cm-origin">QNX 8.0.0</span>
+    <div id="cm-widgets" role="group" aria-label="Choose a widget">
+      <button data-widget="heart">Heart</button>
+      <button data-widget="lungs">Lungs</button>
+      <button data-widget="brain">Brain</button>
+    </div>
+    <button class="icon" id="cm-close" aria-label="Close pair map"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <p id="cm-status" role="status"></p>
+    <div id="cm-body" hidden>
+      <div class="cm-lede">
+        <div>
+          <h3 id="cm-heading"></h3>
+          <p id="cm-note"></p>
+        </div>
+        <div id="cm-keys" role="group" aria-label="Wrong bindings by cache key">
+          <button data-key="text">Text only<b></b></button>
+          <button data-key="time">Text + time<b></b></button>
+          <button data-key="identity">Sample identity<b></b></button>
+        </div>
+      </div>
+      <div class="cm-grid">
+        <div class="cm-board">
+          <div class="cm-axes"><span>Second ↓</span><strong>First request →</strong></div>
+          <canvas id="cm-plot" tabindex="0" aria-label="Select an ordered pair" aria-describedby="cm-hint"></canvas>
+          <div id="cm-position"></div>
+          <div class="cm-legend"><span>Same label</span><span>Same sample</span><span>Wrong binding</span></div>
+        </div>
+        <div class="cm-detail">
+          <div class="cm-nav">
+            <strong id="cm-count"></strong>
+            <button id="cm-prev" aria-label="Previous mismatch">Previous</button>
+            <button id="cm-next">Next mismatch</button>
+          </div>
+          <div class="cm-demo">
+            <div id="cm-stage" class="stage"></div>
+            <div class="cm-result" role="status">
+              <p id="cm-metric"></p>
+              <strong id="cm-value"></strong>
+              <h4 id="cm-finding"></h4>
+              <p id="cm-why"></p>
+            </div>
+          </div>
+          <table id="cm-table">
+            <thead><tr><th>Binding</th><th>Signal</th><th>Time</th><th>Full value</th><th>Worker PID</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="cm-provenance"><span id="cm-batch"></span><span id="cm-mode"></span></div>
+          <div class="cm-actions">
+            <button id="cm-swap">Swap order</button>
+            <button id="cm-save"><svg><use href="#down"/></svg>Save inputs</button>
+            <button class="primary" id="cm-open">Replay pair →</button>
+          </div>
+        </div>
+      </div>
+      <p id="cm-hint">Pick a cell or use the arrow keys. Each pair starts with an empty cache. The profiles show the recorded signals in sample order.</p>
+      <div class="cm-tools">
+        <details id="cm-evidence">
+          <summary>QNX evidence &amp; CLI</summary>
+          <p id="cm-summary"></p>
+          <pre id="cm-raw"></pre>
+          <p>Each digit records reuse of the first row. The low bit is Text only, the next is Text + time and the high bit is Sample identity. The compact file carries the original output hashes. Timing verification requires the full transcripts.</p>
+          <pre id="cm-command"></pre>
+        </details>
+        <div>
+          <button id="cm-xml">JUnit</button>
+          <button id="cm-file">QNX map</button>
+        </div>
+      </div>
+      <p id="cm-message" role="status" hidden></p>
+    </div>
+  </div>
+</dialog>
+<dialog id="reduce" aria-labelledby="rd-title">
+  <div class="proof-title">
+    <h2 id="rd-title" autofocus tabindex="-1">Reduce failure</h2>
+    <span id="rd-origin"></span>
+    <div id="rd-cases" role="group" aria-label="Reduction examples">
+      <button data-case="stress">10k run</button>
+      <button data-case="heart">Heart</button>
+      <button data-case="lungs">Lungs</button>
+      <button data-case="brain">Brain</button>
+      <button data-case="local" hidden>My test</button>
+    </div>
+    <button class="icon" id="rd-close" aria-label="Close reduction"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="proof-body">
+    <div id="rd-status" role="status"></div>
+    <div id="rd-body" hidden>
+      <div class="rd-lede">
+        <div>
+          <h3 id="rd-heading"></h3>
+          <p id="rd-note"></p>
+        </div>
+        <div id="rd-counts" aria-label="Cache key comparison"></div>
+      </div>
+      <div id="rd-chart" hidden>
+        <div class="rd-legend rd-plot-heading">
+          <span id="rd-axis"></span>
+          <span id="rd-scale"></span>
+          <button id="rd-log" hidden aria-pressed="true" aria-label="Logarithmic total duration" aria-controls="rd-plot">Log</button>
+          <button id="rd-explore" aria-expanded="false" aria-controls="rd-lens">Inspect calls</button>
+        </div>
+        <canvas id="rd-plot" role="img"></canvas>
+        <div id="rd-lens" hidden>
+          <div id="rd-split" class="rd-legend" hidden><span></span><span></span><span></span></div>
+          <input id="rd-seek" type="range" min="1" max="10000" step="1" aria-label="QNX request number">
+          <div class="rd-inspect">
+            <div id="rd-inspected" role="status"><strong id="rd-selected"></strong><span id="rd-binding"></span></div>
+            <div class="rd-navigation">
+              <button id="rd-zoom" aria-pressed="false" aria-controls="rd-plot">Zoom in</button>
+              <button id="rd-slowest">Slowest</button>
+              <button id="rd-next">Next failure</button>
+              <button id="rd-shrink">Reduce this</button>
+            </div>
+          </div>
+        </div>
+        <div class="rd-legend"><b id="rd-from"></b><span id="rd-removed"></span><b id="rd-to"></b></div>
+      </div>
+      <div id="rd-groups" hidden>
+        <span id="rd-clusters"></span>
+        <div id="rd-pairs" role="group" aria-label="Distinct failing request pairs"></div>
+      </div>
+      <div class="rd-main">
+        <div class="rd-model">
+          <div id="rd-organ"></div>
+          <div class="stage" id="rd-stage"></div>
+          <div id="rd-label"><span id="rd-metric"></span><strong id="rd-value"></strong></div>
+        </div>
+        <div class="rd-run">
+          <div class="rd-picker">
+            <strong>Cold start</strong>
+            <div id="rd-tests" role="group" aria-label="Which requests to replay">
+              <button data-trial="0">First only <b></b></button>
+              <button data-trial="1">Second only <b></b></button>
+              <button data-trial="2">Both <b></b></button>
+            </div>
+          </div>
+          <div id="rd-verdict" role="status">
+            <h4 id="rd-finding"></h4>
+            <p id="rd-reason"></p>
+          </div>
+          <table id="rd-table">
+            <thead><tr><th>Binding</th><th>Signal</th><th>Time</th><th>Row</th><th>Worker PID</th><th>SHA-256</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="rd-ipc">
+            <div class="rd-legend"><span id="rd-clock"></span><b id="rd-total"></b></div>
+            <div class="rd-track"><i></i><i></i><i></i></div>
+            <div class="rd-legend" id="rd-parts"><span></span><span></span><span></span></div>
+          </div>
+          <p id="rd-host" hidden></p>
+        </div>
+      </div>
+      <div id="rd-actions">
+        <div id="rd-keys" role="group" aria-label="Replay key">
+          <button data-key="text">Text only</button>
+          <button data-key="time">Text + time</button>
+          <button data-key="identity">Sample identity</button>
+        </div>
+        <button id="rd-run"><svg><use href="#play"/></svg>Replay</button>
+        <button class="primary" id="rd-fix"></button>
+      </div>
+      <div class="rd-tools">
+        <button id="rd-map">Pair map</button>
+        <details id="rd-details">
+          <summary>QNX evidence &amp; CLI</summary>
+          <p id="rd-method"></p>
+          <pre id="rd-lines"></pre>
+          <p id="rd-foot"></p>
+          <pre id="rd-command"></pre>
+          <p>Replay locally with Node.js 22+ or Python 3.11+ in the checkout. Use a new output path each time. Each run starts with an empty cache. The model times belong to the recorded signals. IPC intervals use the guest monotonic clock.</p>
+        </details>
+        <div class="rd-exports">
+          <button id="rd-save"><svg><use href="#down"/></svg><span></span></button>
+          <button id="rd-xml">JUnit</button>
+          <button id="rd-trace">Perfetto</button>
+          <button id="rd-receipt">QNX run</button>
+        </div>
+      </div>
+      <p id="rd-message" role="status" hidden></p>
+    </div>
+  </div>
+</dialog>
 <dialog id="trace" aria-labelledby="trace-title">
   <div class="proof-title">
     <h2 id="trace-title" tabindex="-1" autofocus>Trace inspector</h2>
@@ -713,6 +906,7 @@
         <p>Each readout is checked against the bundled QNX recordings. Heart and brain use beat 8. Lung times use an independent breath. Anatomy is illustrative.</p>
       </details>
       <div class="trace-export">
+        <button id="trace-reduce" hidden>Reduce failure</button>
         <button id="trace-example" hidden>Try cache example</button>
         <button id="trace-json"><svg><use href="#down"/></svg>Readouts</button>
         <button id="trace-xml"><svg><use href="#down"/></svg>JUnit</button>

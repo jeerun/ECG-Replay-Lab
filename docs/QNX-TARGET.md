@@ -1,6 +1,6 @@
 # Install the QNX 8 x86_64 target kit
 
-Install the thirteen guest programs on an x86_64 QNX 8 target with the QNX runtime, an SSH login, SCP and the `openssl` utility. Run the Windows app or the Python web service on the laptop. These instructions use the OpenSSH alias `ecg-bench` for your guest and a login with permission to create the program paths under `/tmp`. Keep using the same account when connecting the app.
+Install the fourteen guest programs on an x86_64 QNX 8 target with the QNX runtime, an SSH login, SCP and the `openssl` utility. Run the Windows app or the Python web service on the laptop. These instructions use the OpenSSH alias `ecg-bench` for your guest and a login with permission to create the program paths under `/tmp`. Keep using the same account when connecting the app.
 
 The **ECG monitor** receives synthetic sample packets and independently checks arrival silence using a monotonic QNX timer and pulses. The **section worker** receives each posed surface in a separate QNX process and returns its triangle-plane measurements through synchronous kernel messages. The **caliper worker** independently remeasures a chosen line against the original posed triangles and reports monotonic timestamps for both poses. The **pump worker** receives the selected resistance over QNX message passing, integrates the pressure and volume model, and replies with a complete beat and valve-event times. The **Doppler worker** samples the modeled aortic outflow into a complex pulse train and returns the measured phase and acquisition timing. The **load-step worker** advances the same compartment model through 13 consecutive beats in one QNX request. Ventricular and arterial state carry across the resistance switch and through recovery. The **cerebral worker** computes a passive vascular bed driven by the aortic root in one further native experiment. Its receiver returns 13 beats of aortic pressure, storage pressure, inflow and distal runoff, plus per-beat means and pulse amplitudes. The **breakpoint worker** solves both cerebral responses, fingerprints the 2,743 published pressure pairs and scans each beat for a user-defined pressure difference and hold. A single native message returns every qualifying window and its original four QNX clock readings. The **EEG classifier** receives a masked two-channel dataset over QNX IPC, fits four spectral features on 30 calibration epochs, and returns signed decisions on 15 held-out cues. The **display-clock probe** delivers 64 tagged timer pulses to a private QNX channel and records receive times before and after a controlled pause. The **queue probe** passes those recorded timings over a QNX channel to a separate worker process. One native request per selected paint cost returns the modeled queue decisions. The client also records the real IPC timing. Each fingerprinted worker filename includes the first 16 hex digits of the ELF fingerprint in the app's archived results. The live app checks the full guest fingerprint before requesting a live computation.
 
@@ -23,11 +23,11 @@ Connect to your QNX target. If your alias uses a separate SSH config, add `-F <p
 ssh ecg-bench 'uname -srm && uname -p'
 ```
 
-Copy the thirteen binaries into a new staging directory under `/tmp`. Verify their bytes on the guest before installing them. The final move updates the programs at the paths used by ECG Replay Lab. The kit leaves execution of each program to the app.
+Copy the fourteen binaries into a new staging directory under `/tmp`. Verify their bytes on the guest before installing them. The final move updates the programs at the paths used by ECG Replay Lab. The kit leaves execution of each program to the app.
 
 ```powershell
 $programs = @((Get-Item -LiteralPath 'bin/ecg-qnx'))
-foreach ($kind in @('section', 'caliper', 'pump', 'doppler', 'loadstep', 'cerebral', 'bci', 'breakpoint', 'display-clock', 'queue-probe', 'recovery', 'priority')) {
+foreach ($kind in @('section', 'caliper', 'pump', 'doppler', 'loadstep', 'cerebral', 'bci', 'breakpoint', 'display-clock', 'queue-probe', 'recovery', 'priority', 'cache')) {
     $matchesForKind = @(Get-ChildItem -Path "bin/ecg-$kind-*" -File)
     if ($matchesForKind.Count -ne 1 -or $matchesForKind[0].Name -cnotmatch "^ecg-${kind}-[0-9a-f]{16}$") {
         throw "Expected one fingerprinted $kind program"
@@ -102,7 +102,7 @@ From the source checkout, obtain the three fingerprinted EEG Motor Movement/Imag
 
 ## Rebuild the kit
 
-From the BMEG source checkout with an installed QNX SDP 8.0, run `py tools/build_qnx_kit.py`. The builder cross-compiles all thirteen programs with the x86_64 target, checks their ELF format and loader, and checks the section, caliper, pump, Doppler, load-step, cerebral, EEG, breakpoint, display-clock, queue-probe, recovery and priority workers against the SHA-256 fingerprints in their archived QNX receipts. It writes `build/ECG-Replay-Lab-QNX8-x86_64.zip`. If your toolchain produces a different section ELF, pass `--verified-section` with a local copy of the fingerprint-matched worker from the recorded target. Use `--verified-caliper` for a caliper ELF matching `evidence/qnx-caliper-checks.json`. Use `--verified-pump` for a pump ELF matching `evidence/qnx-pump.json`. Use `--verified-doppler` for a Doppler ELF matching `evidence/qnx-doppler.json`. Use `--verified-loadstep` for the ELF matching `evidence/qnx-loadstep.json`. Use `--verified-cerebral` for the ELF matching `evidence/qnx-cerebral.json`. Use `--verified-bci` for the ELF matching `evidence/qnx-bci-study.json`. Use `--verified-breakpoint` for the ELF matching `evidence/qnx-breakpoint-worker.json`. Use `--verified-display-clock` for the probe matching `evidence/display-clock.json`. Use `--verified-queue-probe` for the ELF matching `evidence/queue-probe-target.json`. Use `--verified-recovery` for the ELF matching `evidence/qnx-recovery.json`. Use `--verified-priority` for the ELF matching `evidence/qnx-priority.json`. The kit includes the project's MIT license and a SHA-256 inventory.
+From the BMEG source checkout with an installed QNX SDP 8.0, run `py tools/build_qnx_kit.py`. The builder cross-compiles all fourteen programs with the x86_64 target, checks their ELF format and loader, and checks the section, caliper, pump, Doppler, load-step, cerebral, EEG, breakpoint, display-clock, queue-probe, recovery, priority and cache workers against the SHA-256 fingerprints in their archived QNX receipts. It writes `build/ECG-Replay-Lab-QNX8-x86_64.zip`. If your toolchain produces a different section ELF, pass `--verified-section` with a local copy of the fingerprint-matched worker from the recorded target. Use `--verified-caliper` for a caliper ELF matching `evidence/qnx-caliper-checks.json`. Use `--verified-pump` for a pump ELF matching `evidence/qnx-pump.json`. Use `--verified-doppler` for a Doppler ELF matching `evidence/qnx-doppler.json`. Use `--verified-loadstep` for the ELF matching `evidence/qnx-loadstep.json`. Use `--verified-cerebral` for the ELF matching `evidence/qnx-cerebral.json`. Use `--verified-bci` for the ELF matching `evidence/qnx-bci-study.json`. Use `--verified-breakpoint` for the ELF matching `evidence/qnx-breakpoint-worker.json`. Use `--verified-display-clock` for the probe matching `evidence/display-clock.json`. Use `--verified-queue-probe` for the ELF matching `evidence/queue-probe-target.json`. Use `--verified-recovery` for the ELF matching `evidence/qnx-recovery.json`. Use `--verified-priority` for the ELF matching `evidence/qnx-priority.json`. Use `--verified-cache` for the ELF matching all four archived QNX cache records. The kit includes the project's MIT license and a SHA-256 inventory.
 
 
 ## Replay a missed heart sample
@@ -134,3 +134,40 @@ node tools/check_priority.mjs --verify trial.json --policy inherit --budget-us 4
 ```
 
 In **Organ replay → Priority lab → Open capture**, choose `trial.json`. Compare Fixed and Inherit, then choose No load. The results describe a synthetic workload on this guest. All timing markers are in user space.
+
+## Replay a cache failure on QNX
+
+From the repository root, use an SSH alias with a known host key and public key authentication. Use the same QNX 8 x86_64 environment and QNX SDP 8.0 as above. The script builds `native/cache_target.c` with `qcc`, copies the ELF and input to a new guest temporary directory, checks both digests on the guest, runs the test and removes its temporary files. It does not replace an installed worker. Supply `--ssh-config path` if the alias is outside the default OpenSSH config. Each command that writes output needs a new file name.
+
+```sh
+python tools/capture_qnx_cache.py --qnx-ssh ecg-bench --out control.json
+node tools/replay_cache.mjs --verify control.json --trace control.trace.json
+python tools/capture_qnx_cache.py --qnx-ssh ecg-bench --requests requests.json --out pair.json
+python tools/capture_qnx_cache.py --verify pair.json
+node tools/replay_cache.mjs --verify pair.json --key time --readouts observed.json
+node tools/check_organ_replay.mjs --observed observed.json --junit result.xml
+```
+
+Use **Save 209 bytes** in the 10k run of **Reduce failure** to obtain `requests.json`. The default control runs 192 message round trips. The two-request example runs six. With the lung input, the last command exits 1 because the second reply reused a row from the other worker. Repeat the last two commands with `--key identity` and new output paths for a passing check. To replay the entire stress workload, extract the input sequence alone and pass it to the same script.
+
+```sh
+python -c "import json,pathlib as p; r=json.loads(p.Path('evidence/qnx-cache-10k.json').read_bytes()); json.dump(r['sequence'], open('stress-input.json','x',encoding='utf8'))"
+python tools/capture_qnx_cache.py --qnx-ssh ecg-bench --requests stress-input.json --out stress.json
+node tools/replay_cache.mjs --verify stress.json --trace stress.trace.json
+```
+
+The client and server are two threads of one process on a private channel. Each call uses [MsgSend](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsend.html), MsgReceive and MsgReply. Python resolves each request against the original synthetic organ recordings. It supplies the requested source row, reset flag and widget. The QNX server decides whether to reuse its previous row and returns the row and its writer. The archived signal PID in a reply is separate from the PID of this cache process.
+
+The probe samples `CLOCK_MONOTONIC` before MsgSend, just after MsgReceive, before MsgReply and just after MsgSend returns. These are user-space intervals including scheduling and instrumentation. The host subtracts the first timestamp before conversion to trace time. Use `trace_processor_shell query --format csv -f tools/qnx_cache.sql stress.trace.json` with Perfetto. The query expects one send and one worker slice with consistent times and operation per result. Compare its row count to the verified calls. A fresh run should reproduce the bindings. Its PIDs and timings can change.
+
+## Exercise every ordered pair
+
+Use the same guest alias as the single cache replay. Choose a new output path and a new raw directory. Allow space on the host for 95 compressed stdout files. The recorded run used about 63 MB. Each invocation checks the guest binary and input before replaying up to 5,000 pairs.
+
+```sh
+python tools/capture_cache_map.py --qnx-ssh ecg-bench --raw-dir transcripts --out my-map.json
+python tools/capture_cache_map.py --verify my-map.json --raw-dir transcripts
+node tools/check_cache_map.mjs --verify my-map.json --key identity --junit all.xml
+```
+
+Each pair resets the cache and sends two requests with each of three keys. The 474,609 ordered pairs require 2,847,654 message round trips. The compact map preserves the reuse decisions and a SHA-256 for each original guest output. Use `--raw-dir` with `--verify` for the full timing and reply check. Open `my-map.json` in Organ replay using **Open test** to inspect the choices. Use **Replay pair** to export just the two inputs for the independent cold replay above.

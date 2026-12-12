@@ -1,4 +1,4 @@
-"""Transport for the fixed QNX heart probes. Captures never provide code or SSH options."""
+"""Transport for the fixed QNX probes. Captures never provide code or SSH options."""
 import argparse
 from hashlib import sha256
 import json
@@ -33,7 +33,7 @@ def fingerprints(names):
 
 
 def build(kind):
-    if kind not in ("recovery", "priority"):
+    if kind not in ("recovery", "priority", "cache"):
         raise ValueError("Unknown guest probe.")
     work = ROOT / "build"
     work.mkdir(exist_ok=True)
@@ -69,6 +69,14 @@ def collect(ssh, count, *, kind, sources, compile_probe, validate):
                 cross_built_elf_sha256=digest, guest_elf_sha256=digest, runs=runs)
 
 
+def ssh_command(alias, config):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._@-]{0,199}", alias):
+        raise ValueError("Choose a known SSH host alias.")
+    flags = ["-F", str(config.resolve())] if config else []
+    return ["ssh", *flags, "-o", "StrictHostKeyChecking=yes", "-o", "BatchMode=yes",
+            "-o", "ConnectTimeout=8", "-T", alias]
+
+
 def main(argv, description, collect_probe, *, kind, default_runs, group=1):
     ap = argparse.ArgumentParser(description=description)
     ap.add_argument("--qnx-ssh", required=True, metavar="ALIAS")
@@ -77,17 +85,12 @@ def main(argv, description, collect_probe, *, kind, default_runs, group=1):
                     help=f"{group} to 60 independent invocations, in groups of {group}")
     ap.add_argument("--out", type=Path, required=True, metavar="NEW.json")
     args = ap.parse_args(argv)
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._@-]{0,199}", args.qnx_ssh):
-        ap.error("Choose a known SSH host alias.")
     if not group <= args.runs <= 60 or args.runs % group:
         ap.error(f"Choose {group} to 60 runs in groups of {group}.")
     if args.out.exists() or not args.out.parent.is_dir():
         ap.error("Choose a new output file in an existing directory.")
-    config = ["-F", str(args.ssh_config.resolve())] if args.ssh_config else []
-    ssh = ["ssh", *config, "-o", "StrictHostKeyChecking=yes", "-o", "BatchMode=yes",
-           "-o", "ConnectTimeout=8", "-T", args.qnx_ssh]
     try:
-        study = collect_probe(ssh, args.runs)
+        study = collect_probe(ssh_command(args.qnx_ssh, args.ssh_config), args.runs)
         with args.out.open("x", encoding="utf-8", newline="\n") as stream:
             json.dump(study, stream, indent=2)
             stream.write("\n")

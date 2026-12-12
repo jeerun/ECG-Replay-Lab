@@ -142,6 +142,8 @@ export function buildComparison(data,panels,actions){
     ++serial;notice();
     const row=report.rows[index],item=row[side];
     const detail=explainRow(data,item),{key,spec,source}=detail;
+    $("cache").hidden=item.passed;
+    $("cache").onclick=()=>actions.reduce({report:report[side],index},redraw);
     if(!patch)local={report,index,side};
     dialog.dataset.channel=key;
     if(patch){

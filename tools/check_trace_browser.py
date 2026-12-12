@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
@@ -306,6 +307,162 @@ def comparison_check(page, out, node):
           f"The isolated {request.stat().st_size}-byte lung request reproduced the new failure.")
 
 
+def reducer_check(page, out, node):
+    """Compare a QNX guest transcript, the Python reference and the offline browser."""
+    target = out / "reducer"
+    replay = ROOT / "tools/replay_cache.mjs"
+    receipt = ROOT / "evidence/qnx-cache-10k.json"
+    control = ROOT / "evidence/qnx-cache.json"
+
+    def run(code, *args):
+        command = [node, str(replay), *map(str, args)]
+        job = subprocess.run(command, capture_output=True, encoding="utf-8")
+        require(job.returncode == code, job.stderr or job.stdout)
+
+    def pick(key):
+        page.locator(f'#rd-keys [data-key="{key}"]').click()
+
+    with tempfile.TemporaryDirectory() as scratch:
+        temp = Path(scratch)
+        full = temp / "full.json"
+        run(0, "--verify", receipt, "--key", "text", "--readouts", full)
+        run(0, "--suite", full, "--key", "text", "--out", target)
+        require(sorted(p.name for p in target.iterdir()) == ["01-heart.json", "02-lungs.json"],
+                "Wrong number of reduced cases")
+        run(0, "--verify", control, "--trace", target / "cache.trace.json")
+        for path in (receipt, control, ROOT / "tools/qnx_cache.sql"):
+            shutil.copyfile(path, target / path.name)
+        for case, key, code in (("01-heart", "text", 1), ("01-heart", "time", 0),
+                                ("02-lungs", "time", 1), ("02-lungs", "identity", 0)):
+            name = f"{case[3:]}-{key}"
+            requests = target / (case + ".json")
+            host, expected = temp / (name + ".json"), temp / (name + "-guest.json")
+            run(code, "--replay", requests, "--key", key, "--junit", target / (name + ".xml"),
+                "--readouts", expected)
+            subprocess.run([sys.executable, str(EXAMPLE), "--requests", str(requests),
+                            "--key", key, "--out", str(host)], check=True)
+            require(json.loads(host.read_bytes()) == json.loads(expected.read_bytes()), name + " cache differs")
+            job = subprocess.run([node, str(CHECK), "--observed", str(host), "--junit", str(temp / (name + ".xml"))],
+                                 capture_output=True, encoding="utf-8")
+            require(job.returncode == code and (temp / (name + ".xml")).read_bytes() ==
+                    (target / (name + ".xml")).read_bytes(), name + " Python and Node JUnit differ")
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(LAB.as_uri()+"#test=reduce&inspect=10000")
+    loc = page.locator
+    expect(loc("#rd-heading")).to_have_text("10,000 → 2 requests", timeout=15000)
+    expect(loc("#rd-counts b")).to_have_text(["909", "1", "0"])
+    expect(loc("#rd-finding")).to_have_text("Fail · Wrong worker")
+    expect(loc("#rd-binding")).to_contain_text("Reused #1 · PID 42598504")
+    expect(loc("#rd-stage #lungs-scene canvas:visible").first).to_be_visible()
+    loc("#rd-zoom").click()
+    expect(loc("#rd-axis")).to_contain_text("#9,980 – #10,000")
+    expect(loc("#rd-split span")).to_have_text(["Delivery 696 ns", "Service 51 ns", "Return 893 ns"])
+    expect(loc("#rd-log")).to_have_text("Log")
+    loc("#rd-log").click()
+    expect(loc("#rd-log")).to_have_text("Linear")
+    loc("#rd-slowest").click()
+    expect(loc("#rd-binding")).to_contain_text("Pass")
+    expect(loc("#rd-selected")).to_contain_text("#9,818")
+    expect(loc("#rd-axis")).to_contain_text("#9,808 – #9,828")
+    loc("#rd-next").click()
+    expect(loc("#rd-seek")).to_have_value("10000")
+    loc("#rd-zoom").click()
+    expect(loc("#rd-split")).to_be_hidden()
+    for item in (0, 1):
+        loc(f'#rd-tests [data-trial="{item}"]').click()
+        expect(loc("#rd-finding")).to_contain_text("Pass")
+        single = ElementTree.fromstring(download(page, "#rd-xml"))
+        require(len(single.findall("testcase")) == 1 and not single.findall(".//failure"), "Cold control failed")
+    loc('#rd-tests [data-trial="2"]').click()
+    require(download(page, "#rd-save") == (target / "02-lungs.json").read_bytes(), "Lung input differs")
+    require(download(page, "#rd-receipt") == receipt.read_bytes().replace(b"\r\n", b"\n"), "Wrong stress receipt")
+    require(download(page, "#rd-xml") == (target / "lungs-time.xml").read_bytes(), "Lung failure differs")
+    loc("#rd-fix").click()
+    expect(loc("#rd-finding")).to_contain_text("Pass")
+    require(download(page, "#rd-xml") == (target / "lungs-identity.xml").read_bytes(), "Identity fix differs")
+    pick("text")
+    expect(loc("#rd-pairs button")).to_have_text(["Heart × 908", "Lungs × 1"])
+    loc("#rd-pairs button").first.click()
+    expect(loc("#rd-finding")).to_have_text("Fail · Wrong sample row")
+    require(download(page, "#rd-save") == (target / "01-heart.json").read_bytes(), "Heart input differs")
+    require(download(page, "#rd-xml") == (target / "heart-text.xml").read_bytes(), "Heart failure differs")
+    pick("time")
+    require(download(page, "#rd-xml") == (target / "heart-time.xml").read_bytes(), "Time fix differs")
+    loc('#rd-cases [data-case="brain"]').click()
+    expect(loc("#rd-heading")).to_have_text("48 → 2 requests")
+    expect(loc("#rd-stage #brain-scene canvas:visible").first).to_be_visible()
+    require(download(page, "#rd-trace") == (target / "cache.trace.json").read_bytes(), "QNX trace differs")
+    loc("#rd-close").click()
+    loc("#case-file").set_input_files(target / "02-lungs.json")
+    expect(loc("#rd-heading")).to_have_text("Two-request replay")
+    expect(loc("#rd-finding")).to_have_text("Fail · Wrong worker")
+    page.set_viewport_size({"width": 320, "height": 680})
+    require(loc("#reduce").evaluate("el => el.scrollWidth <= el.clientWidth"), "Reducer overflows")
+    print("\n### Reduce a QNX cache failure\n")
+    print("Matched 30,000 stress calls and 192 control calls. Two cold tests cover all 909 text collisions. "
+          "Each request passes on its own. The 209-byte lung example still fails with a timestamp and "
+          "passes with sample identity. Open the JSON files in trace/reducer from Organ replay.")
+
+
+def cache_map_check(page, out, node):
+    """The compact sweep and a new two-request QNX process share one failing input."""
+    folder = out / "map"
+    folder.mkdir()
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json"):
+        shutil.copyfile(ROOT / "evidence" / name, folder / name)
+    for widget, key, code in (("all", "text", 1), ("all", "time", 1), ("all", "identity", 0),
+                              ("brain", "time", 1), ("brain", "identity", 0)):
+        xml = folder / (widget + "-" + key + ".xml")
+        args = [node, str(ROOT / "tools/check_cache_map.mjs"), "--key", key, "--junit", str(xml)]
+        if widget == "brain":
+            args.extend(["--widget", widget])
+            if key == "time":
+                args.extend(["--first-failure", str(folder / "brain.json")])
+        job = subprocess.run(args, capture_output=True, encoding="utf-8")
+        require(job.returncode == code, job.stderr or job.stdout)
+        results = ElementTree.parse(xml).getroot()
+        require(len(results.findall("testcase")) == (3 if widget == "all" else 1)
+                and bool(results.findall(".//failure")) == bool(code), "Wrong pair map JUnit")
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.goto(LAB.as_uri() + "#test=map")
+    loc = page.locator
+    expect(loc("#cm-heading")).to_have_text("178,084 brain pairs", timeout=15000)
+    expect(loc("#cm-keys b")).to_have_text(["1,854", "4", "0"])
+    expect(loc("#cm-finding")).to_have_text("Fail · Wrong worker")
+    expect(loc("#cm-batch")).to_contain_text("Batch 67 · pair 3,115")
+    expect(loc("#cm-stage #brain-scene canvas:visible").first).to_be_visible()
+    require(download(page, "#cm-file") == (folder / "qnx-cache-map.json").read_bytes().replace(b"\r\n", b"\n"),
+            "Pair map export differs")
+    require(download(page, "#cm-xml") == (folder / "brain-time.xml").read_bytes(), "Map gate differs")
+    require(download(page, "#cm-save") == (folder / "brain.json").read_bytes(), "Brain requests differ")
+    loc("#cm-open").click()
+    expect(loc("#rd-finding")).to_have_text("Fail · Wrong worker")
+    require(download(page, "#rd-receipt") == (folder / "qnx-cache-brain.json").read_bytes().replace(b"\r\n", b"\n"),
+            "Independent QNX pair capture differs")
+    loc("#rd-close").click()
+    loc("#cm-next").click()
+    expect(loc("#cm-position")).to_contain_text("756 ms")
+    loc("#cm-swap").click()
+    expect(loc("#cm-position")).to_have_text("low 756 ms → high 756 ms")
+    loc('#cm-keys [data-key="identity"]').click()
+    expect(loc("#cm-finding")).to_contain_text("Pass")
+    require(download(page, "#cm-xml") == (folder / "brain-identity.xml").read_bytes(), "Fixed gate differs")
+    loc('#cm-widgets [data-widget="lungs"]').click()
+    expect(loc("#cm-keys b")).to_have_text(["7,342", "502", "0"])
+    loc('#cm-widgets [data-widget="heart"]').click()
+    expect(loc("#cm-keys b")).to_have_text(["64", "0", "0"])
+    loc("#cm-close").click()
+    page.set_viewport_size({"width": 320, "height": 690})
+    loc("#case-file").set_input_files(folder / "qnx-cache-map.json")
+    expect(loc("#cm-origin")).to_contain_text("Local · 474,609", timeout=15000)
+    require(loc("#cache-map").evaluate("el => el.scrollWidth <= el.clientWidth"), "Pair map overflows")
+    print("\n### All ordered pairs in the five QNX signal windows\n")
+    print("The browser and CLI matched 474,609 pair records. "
+          "Text gives 9,260 incorrect bindings. Adding time leaves 506. Sample identity passes all pairs. "
+          "A separate QNX process reproduced the first brain collision at 344 ms.")
+
+
 def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -377,6 +534,8 @@ def browser_check(browser, out, node):
     recovery_check(page, out, node)
     priority_check(page, out, node)
     comparison_check(page, out, node)
+    reducer_check(page, out, node)
+    cache_map_check(page, out, node)
     page.close()
     require(not errors, str(errors))
 

@@ -105,6 +105,108 @@ Choose **Open JSON** in the inspector or drop a readouts file on the Organ repla
 
 A local capture is never silently replaced by a corrected trace. **Try cache example** starts a separate run and **Back to file** returns to the capture. Only exact matches, one-step holds and a verified 1× → 4× lung routing substitution have a corresponding lab action. A text-only change, unknown source, future sample or larger time shift stays inspectable without inventing a cause or offering an approximate replay.
 
+## Pair map
+
+[Open the brain map](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map) or choose **Pair map** in the offline lab. The horizontal axis selects the first request, the vertical axis the second. The edge profiles use the original pressures or volumes in sample order. Blue marks equal one-decimal labels. The mint diagonal repeats the same source row. Orange marks a different row returned under the selected key.
+
+| Widget | Rows across its windows | Ordered pairs | Text only errors | Text + time errors | Sample identity errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Heart](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map&widget=heart&key=text) | 211 | 44,521 | 64 | 0 | 0 |
+| [Lungs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map&widget=lungs&key=time&x=28&y=279) | 502 | 252,004 | 7,342 | 502 | 0 |
+| [Brain](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map) | 422 | 178,084 | 1,854 | 4 | 0 |
+| **Total** | **1,135** | **474,609** | **9,260** | **506** | **0** |
+
+The sweep includes every ordered pair within each widget, including transitions between its two worker recordings and 1,135 self transitions. Each pair starts with an empty cache. Every key gets two requests. This is complete coverage of two-step inputs in these recorded windows, with one slot per widget. It gives no guarantee about longer histories, other recordings or a different host.
+
+**Why four brain mismatches?** At 344 ms both labels read 84.4 mmHg. The underlying rows hold 84.41937902 and 84.39748123 mmHg. At 756 ms the labels both read 88.5 mmHg. Either worker can populate the cache first. Select **Next mismatch** and **Swap order** to visit the four transitions. Press the arrow keys over the focused map to move one sample. Shift moves ten. Switch the key while keeping the selected pair. **Save inputs** exports the two actions. **JUnit** checks the entire selected widget.
+
+### Check a map in CI
+
+The [compact recording](../evidence/qnx-cache-map.json) covers 95 guest invocations. Both readers recompute the input fingerprints and compare every recorded reuse decision with the source rows. The Node command defaults to the pinned map. To check a new run, add `--verify my-map.json`. Use new output names.
+
+```sh
+python tools/capture_cache_map.py --verify evidence/qnx-cache-map.json
+node tools/check_cache_map.mjs --key time --widget brain --first-failure brain.json --junit brain-time.xml
+node tools/replay_cache.mjs --replay brain.json --key time
+node tools/check_cache_map.mjs --key identity --junit identity.xml
+node tools/replay_cache.mjs --verify evidence/qnx-cache-brain.json --trace brain.trace.json
+```
+
+The time check and the cold replay both exit 1. The first example is batch 67, pair 3,115. The 197-byte input file contains the high worker request and then the low worker request at 344 ms. A [fresh QNX process](../evidence/qnx-cache-brain.json) ran that input with the same ELF and recorded all six replies. The identity check exits 0. Its JUnit suite has one test per widget. The last command checks the separate guest recording and exports the actual timing of the six calls.
+
+### What the compact map preserves
+
+The [capture tool](../tools/capture_cache_map.py) runs the same [cache executable](../native/cache_target.c) on chunks of up to 5,000 pairs. For each chunk, all pairs run with one key before the next key begins. The first action of every pair resets the cache. The host checks the writer, source row and clock order of every call before creating the compact map.
+
+The map orders widgets as heart, lungs and brain. Within a widget, the first request varies fastest. Times increase within each signal, with symmetric before obstructed and low before high. Each ASCII digit is the second reply's writer mask. Bit 0 records a reuse with text, bit 1 with text and time, bit 2 with sample identity. A reuse is correct on the diagonal. Each batch stores its guest header and raw output SHA-256. Timestamps stay in the separate raw transcripts.
+
+The compact map can be checked offline for input and decision consistency. Rechecking all 2,847,654 message timestamps requires the matching raw transcripts. A new capture generates different timestamps and output hashes. Use its own map alongside those transcripts. [Capture the sweep on QNX](QNX-TARGET.md#exercise-every-ordered-pair).
+
+## Reduce failure
+
+[Inspect request 10,000](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) or open **Reduce 10k requests** in the offline lab. A small reference host keeps one cache entry per widget. Every request resolves a synthetic signal and a time against the five archived QNX organ workers. The reference host decides whether to reuse a sample. The verifier independently checks the PID, waveform fingerprint, sample index, time, value and formatted label.
+
+| Cache key | Wrong bindings in the 10,000-request run | What goes wrong |
+| --- | ---: | --- |
+| [Text only](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&case=stress&key=text&inspect=13&row=13&original=text) | 909 | 908 heart transitions from 840 to 0 ms, plus one switch between lung workers |
+| [Text + time](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) | 1 | The lung workers have exactly the same right volume at 540 ms |
+| [Sample identity](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000&key=identity) | 0 | PID, waveform SHA-256 and row identify the source for this workload |
+
+1. With **Text + time**, choose **Slowest**. Request 9,818 took 687.302 µs and returned the right sample. **Next failure** selects request 10,000. It took 1.640 µs and reused the binding written by request 1. The requested left volume is 143.9 mL. The returned row has 299.1 mL.
+2. Choose [**Zoom in**](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000&zoom=9980) to inspect 21 neighboring calls. The full chart shows the peak per column. In the detail view every bar is one call, with its duration on a log(1 + ns) or linear scale. The three colors divide the bar in proportion to delivery, service and return. Click the bar or move the slider with the arrow keys. Orange marks an incorrect binding.
+3. **First only** and **Second only** each pass from an empty cache. **Both** fails under Text + time. **Try sample identity** makes both pass. The smaller timing bar below the source table comes from a separate short QNX run, when available. The original timing remains on the upper chart.
+4. **Save 209 bytes** exports `requests.json`. This file holds only two requests. **Open test** accepts it on another machine. **JUnit** follows the currently selected key and trial. **QNX run** and **Perfetto** export the full measurement, including all three policies.
+
+Each of the two inputs is necessary under this cache model. The verifier replays every request for the affected widget up to the selected failure and checks its observed binding. It retains the request that actually populated the slot and the failing request. The pair must reproduce the same incorrect binding. Neither single request can fail on a cold cache. Other hosts can have more state or different invalidation policies.
+
+### Generate tests from the recorded run
+
+Run these commands from a checkout with Node.js 22+ and Python 3. Use new output names on each run.
+
+```sh
+python tools/capture_qnx_cache.py --verify evidence/qnx-cache-10k.json
+node tools/replay_cache.mjs --verify evidence/qnx-cache-10k.json --key text --readouts full.json --trace stress.trace.json
+node tools/replay_cache.mjs --suite full.json --key text --out cases
+node tools/replay_cache.mjs --reduce full.json --at 10000 --key text --out requests.json
+node tools/replay_cache.mjs --replay cases/02-lungs.json --key time --junit failing.xml
+node tools/replay_cache.mjs --replay cases/02-lungs.json --key identity --junit fixed.xml
+```
+
+`--verify` checks the integrity and replay of the guest record. A correct recording can include failed bindings. `--suite` requires a match for the entire selected policy and produces `01-heart.json` (186 bytes) and `02-lungs.json` (209 bytes). `--at` uses one-based request numbers. `--replay` exits 1 for the expected time-key failure, 0 after the identity fix and 2 for invalid input. To test the two requests in the independent Python implementation, run the following commands. The second command reports the wrong worker and exits 1.
+
+```sh
+python tools/host_cache_example.py --key time --requests requests.json --out observed.json
+node tools/check_organ_replay.mjs --observed observed.json
+```
+
+The `ecg-cache-sequence/v1` format accepts 1–10,000 ordered requests up to 8 MiB. It rejects readout fields or verdicts. Use `heart`, `brain/low` or `brain/high` at 0–840 ms in 4 ms steps, or `lungs/symmetric` or `lungs/obstructed` at 0–5,000 ms in 20 ms steps.
+
+```json
+{
+  "schema": "ecg-cache-sequence/v1",
+  "requests": [
+    {"signal": "lungs/symmetric", "requested_ms": 540},
+    {"signal": "lungs/obstructed", "requested_ms": 540}
+  ]
+}
+```
+
+For a capture from a different host, use **Reduce failure** in Trace inspector or **Test cache** in Compare builds. A single observed mismatch can lack the earlier write. In that case the browser labels a possible explanation **Generated two-step test**. The CLI requires `--generate` instead of `--reduce` to export that hypothesis. It refuses an unverified source or a failure that none of the keys reproduces. Replaying a matching pair establishes that the reference cache can produce the observation. Instrument the original host to identify its cause.
+
+### Read the QNX cache evidence
+
+The [C probe](../native/cache_target.c) runs three policies on the same requests in a QNX 8.0.0 x86pc guest. The [large run](../evidence/qnx-cache-10k.json) has 30,000 synchronous calls. A [separate control run](../evidence/qnx-cache.json) has 192 calls across three policies. Each policy covers the original 48 requests plus four pairs and their eight single-request controls. The two recordings have the same ELF digest. Their times are observations on this guest and workload. They do not specify a deadline or predict device latency.
+
+The [Python reader](../tools/capture_qnx_cache.py) and [JavaScript reader](../web/organ-cache-guest.js) check the encoded input digest, executable identity, output digest, reply bindings, original cache writers and guest clock order. The first four stdout lines identify the system, ELF, input table and guest threads. Each later line has nine fields. The policy, absolute request and writer are zero-based. The source PID and row identify the archived signal. The last four integers are guest monotonic timestamps in nanoseconds. Hashes detect inconsistencies. They cannot authenticate an untrusted recorder.
+
+Open `stress.trace.json` in Perfetto or query it using the [SQL file](../tools/qnx_cache.sql). The table uses one-based request and writer numbers within each batch. Every verified call should produce one row.
+
+```sh
+trace_processor_shell query --format csv -f tools/qnx_cache.sql stress.trace.json
+```
+
+[Run the probe on your QNX guest](QNX-TARGET.md#replay-a-cache-failure-on-qnx) · [Inspect the offline browser and CLI checks](../tools/check_trace_browser.py)
+
 ## Compare builds
 
 [Open the comparison](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare). Two simulated changes replay the same three requests against the same five-worker dataset. The primary readouts stay at 130.5 mmHg, 299.1 mL and 86.2 mmHg across all three captures. A score alone hides a new error.

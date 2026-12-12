@@ -171,6 +171,8 @@ export function traceInspector(data,panels,actions){
     set("reason",detail.title);set("note",detail.note);
     lens(item,detail);fields(item);
     receipts(data,item,detail,index);
+    $("reduce").hidden=item.passed;
+    $("reduce").onclick=()=>actions.reduce({report,index,mode},display);
     $("replay").hidden=!action;$("no-replay").hidden=!!action;
     $("replay").onclick=()=>{
       if(!action)return;

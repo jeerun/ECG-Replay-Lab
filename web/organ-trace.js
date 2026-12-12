@@ -1,5 +1,6 @@
 // A small host with one cached binding per widget. The grid visits the peaks
 // and a preset change at constant lung volume. These are actions, not verdicts.
+import {sameKeys} from "./native-pair.js";
 import {channels,checkObservations,defaults,samples,selectRuns,sha256} from "./organ-data.js";
 
 export const maxTraceBytes=8*1024*1024;
@@ -16,26 +17,59 @@ function target(signal,time) {
   return {key,position:{...defaults,...settings,[channels[key].clock]:time}};
 }
 
-export function hostCache(data,mode) {
-  if(!keys.includes(mode))throw Error("Unknown cache key.");
-  const observations=[];
+export const sequenceSchema="ecg-cache-sequence/v1";
+export function exampleSequence(){
+  const requests=[];
   for(const [channel,times] of Object.entries(visits)){
-    const spec=channels[channel];
-    let lastKey,binding;
     times.forEach((requested_ms,i)=>{
       const signal=channel==="heart"?"heart":channel==="brain"?"brain/high":
         i<6?"lungs/symmetric":"lungs/obstructed";
-      const run=selectRuns(data,target(signal,requested_ms).position)[channel];
-      const index=requested_ms/spec.step,receipt=run.receipt,row=samples(run)[index];
-      const value=row[spec.field],text=value.toFixed(1);
-      const next={pid:receipt.worker_pid,waveform:receipt.waveform_sha256,index,time_ms:row.time_ms,value};
-      const key=mode==="text"?text:mode==="time"?text+"@"+requested_ms:
-        [next.pid,next.waveform,index].join("/");
-      if(key!==lastKey){lastKey=key;binding=next;}
-      observations.push({signal,requested_ms,text,shown:{...binding}});
+      requests.push({signal,requested_ms});
     });
   }
-  return {schema:"ecg-organ-observations/v1",observations};
+  return {schema:sequenceSchema,requests};
+}
+
+// A sequence carries only the caller's actions. Resolve the requested samples
+// anew on each cold start. In particular no saved "shown" binding is reused.
+export function resolveSequence(data,sequence){
+  if(!sameKeys(sequence,{schema:0,requests:0}) || sequence.schema!==sequenceSchema ||
+     !Array.isArray(sequence.requests) || !sequence.requests.length || sequence.requests.length>10000)
+    throw Error("Expected 1 to 10000 requests in "+sequenceSchema+".");
+  const known=new Set(["heart","lungs/symmetric","lungs/obstructed","brain/low","brain/high"]);
+  return sequence.requests.map((action,i)=>{
+    const error="Invalid cache request "+(i+1)+".";
+    if(!sameKeys(action,{signal:0,requested_ms:0}) || !known.has(action.signal) ||
+        !Number.isInteger(action.requested_ms))throw Error(error);
+    const {signal,requested_ms}=action;
+    const {key,position}=target(signal,requested_ms),spec=channels[key];
+    const run=selectRuns(data,position)[key],index=requested_ms/spec.step;
+    const row=samples(run)[index];
+    if(!row || row.time_ms!==requested_ms)throw Error(error);
+    const value=row[spec.field],{worker_pid:pid,waveform_sha256:waveform}=run.receipt;
+    return {signal,requested_ms,text:value.toFixed(1),shown:{pid,waveform,index,time_ms:requested_ms,value}};
+  });
+}
+
+// One slot per widget, including interleaved captures. Keep the original
+// writer across an arbitrary number of hits on the same cache entry.
+export function replaySlots(inputs,mode){
+  if(!keys.includes(mode))throw Error("Unknown cache key.");
+  const slots=new Map(),writers=[];
+  const observations=inputs.map(({signal,requested_ms,text,shown},i)=>{
+    const widget=signal.split("/")[0];
+    const tag=mode==="text"?text:mode==="time"?text+"@"+requested_ms:
+      [shown.pid,shown.waveform,shown.index].join("/");
+    if(slots.get(widget)?.tag!==tag)slots.set(widget,{tag,index:i});
+    const writer=slots.get(widget).index;
+    writers.push(writer);
+    return {signal,requested_ms,text,shown:{...inputs[writer].shown}};
+  });
+  return {trace:{schema:"ecg-organ-observations/v1",observations},writers};
+}
+
+export function hostCache(data,mode,sequence=exampleSequence()) {
+  return replaySlots(resolveSequence(data,sequence),mode).trace;
 }
 
 export function inspectTrace(data,trace) {

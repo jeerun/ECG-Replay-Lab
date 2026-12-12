@@ -34,7 +34,25 @@ https://github.com/jeerun/ECG-Replay-Lab
 All studies use synthetic inputs for software testing. This project is
 not a medical device. See LICENSE and the repository for credits.
 
-Three experiments in the current Actions artifact
+QNX experiments in the current Actions artifact
+
+In ECG-Organ-Replay.html open Pair map. Start with Brain and Text + time.
+The map covers 178,084 brain pairs. The four orange points are collisions
+at 344 and 756 ms in both directions. Choose Replay pair, then Try sample
+identity. Close the replay to return to the same map cell. The trace/map
+folder contains the full compact map, the 197-byte brain.json test, a
+separate recording of this pair and JUnit results.
+
+In ECG-Organ-Replay.html choose Reduce 10k requests and Inspect calls.
+Compare Slowest with Next failure. Zoom in to see the three phases of
+one message round trip. The 10,000th request reused the first worker's
+sample. Try First only, Second only and Both, then Try sample identity.
+
+Open test accepts trace/reducer/01-heart.json and 02-lungs.json. Each
+contains just two requests. The four XML files preserve the failing
+and passing checks. qnx-cache-10k.json holds the 30,000 stress calls.
+cache.trace.json contains the 192 calls of the separate control run.
+Use the supplied qnx_cache.sql with Perfetto for a timing table.
 
 Open trace/priority/Priority-report.html. At 4 ms the fixed server has
 missed its budget. Select Inherit and Zoom to first reply. Compare No load

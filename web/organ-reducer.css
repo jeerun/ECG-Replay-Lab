@@ -131,7 +131,7 @@
  #rd-counts{min-width:242px;font-size:11px;gap:2px}
  #reduce #rd-counts>button{padding:2px 4px;font-size:11px}
  #rd-counts b{font-size:17px}
- .rd-main{grid-template-columns:1fr}
+ .rd-main{grid-template-columns:minmax(0,1fr)}
  .rd-model{display:flex;align-items:center;justify-content:space-between;min-height:117px;border:0;border-bottom:1px solid #223947}
  #rd-organ,#rd-label{position:static;width:33%;padding:12px;font-size:12px;line-height:1.45}
  #rd-label{text-align:right}
@@ -144,19 +144,20 @@
  #rd-actions :is(#rd-run,#rd-fix){min-height:36px}
 }
 @media(max-width:610px){
- #reduce{width:98%;max-height:98dvh}
+ #reduce{width:98%;max-width:calc(100% - 12px);max-height:98dvh}
  #reduce .proof-title{flex-wrap:wrap;gap:5px 9px}
  #rd-origin{display:inline;border:0;margin-left:auto;max-width:43%;font-size:11px;line-height:1.15;padding:0}
- #rd-cases{order:2;flex:1 0 100%}
+ #rd-cases{order:2;flex:1 0 100%;min-width:0}
+ #reduce :is(#rd-cases,#rd-keys,#rd-tests,.rd-navigation,.rd-exports) button{white-space:normal;min-width:0;overflow-wrap:anywhere}
  #rd-cases button{flex:1}
  #rd-close{margin-left:auto}
- #rd-tests{width:100%}
+ #rd-tests{width:100%;min-width:0}
  #rd-tests button{flex:auto}
  .rd-picker>strong{display:none}
  .rd-lede{display:block}
  #rd-counts{margin-top:8px}
  #reduce #rd-counts>button{display:flex;align-items:center;justify-content:center;gap:6px}
- .rd-inspect{display:grid}
+ .rd-inspect{display:grid;grid-template-columns:minmax(0,1fr)}
  .rd-navigation button{flex:auto}
  #reduce .rd-navigation button{font-size:11px;min-height:33px;padding:0 4px}
  #rd-scale{margin-left:0}
@@ -181,7 +182,7 @@
  #rd-table td,#rd-table th{padding:5px 2px;font-size:11px}
  #rd-table tr>*:nth-child(2){font-size:11px}
  #rd-actions{position:sticky;bottom:0;z-index:2;margin:0;background:#0e202a;padding-block:7px}
- #rd-keys{flex:1 0 100%}
+ #rd-keys{flex:1 0 100%;min-width:0}
  #rd-actions button{flex:1}
  .rd-legend{font-size:11px;gap:4px}
  #rd-parts{flex-wrap:wrap}
@@ -193,6 +194,15 @@
 }
 @media(max-width:410px){
  #reduce .proof-body{padding:8px}
+ #reduce #rd-tests button{flex:1 1 auto;flex-direction:column;min-height:41px;gap:2px;padding-inline:2px}
+ #reduce #rd-keys button{flex:1 1 auto;padding-inline:5px}
+ #rd-table tr>*:first-child{width:18%}
+ #rd-table tr>*:nth-child(2){width:30%}
+ #rd-table tr>*:nth-child(3){width:20%}
+ #rd-origin{flex:1;min-width:0}
+ #rd-counts{min-width:0}
+ #reduce #rd-fix{flex:1.4;white-space:normal}
+ .rd-exports{grid-template-columns:repeat(2,minmax(0,1fr))}
  #reduce .proof-title{padding:6px 8px}
  #reduce h2{font-size:16px}
  #reduce button{gap:4px;padding-inline:4px;font-size:11px}
@@ -207,9 +217,14 @@
  #reduce .rd-navigation button{font-size:10.5px;padding-inline:3px}
  #rd-split{gap:2px}
  #reduce #rd-log{font-size:10px;padding-inline:4px}
- #rd-table tr>*:nth-child(5){width:26%}
+ #rd-table tr>*:nth-child(5){width:32%}
  .rd-legend{font-size:10px}
  .rd-run{padding:6px}
+}
+@media(max-width:370px){
+ .rd-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #reduce .rd-navigation button{font-size:11px}
+ #rd-label strong{white-space:normal}
 }
 @media(max-height:520px){
  #reduce .proof-title,#rd-actions{position:static}

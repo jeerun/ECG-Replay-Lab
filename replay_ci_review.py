@@ -147,6 +147,7 @@ def render_review(saved, comparison, junit_bytes, selected_check, bundle_bytes, 
     integrity = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode()
     meta = saved["view"]
     html = DOCUMENT.substitute(
+        logo=(web / "replay-mark.svg").read_text(encoding="utf-8").strip(),
         css=STYLE, script=script, integrity=integrity, data=safe_json,
         job=_result(not failures and (repeat is None or repeat["passed"]), "job-verdict"),
         gate_desc="Policy checks and independent repeat" if repeat is not None else "Policy checks",
@@ -180,7 +181,7 @@ DOCUMENT = Template("""<!doctype html>
 </head>
 <body>
 <header class="brand-bar"><div class="wrap brand">
-  <span class="brand-name"><i aria-hidden="true"></i>ECG Replay Lab</span>
+  <span class="brand-name"><span class="brand-logo" aria-hidden="true">$logo</span><span>ECG Replay <b>Lab</b></span></span>
   <span class="brand-context">Developer tools</span><!--ci-job-workbench-->
 </div></header>
 <main class="wrap">
@@ -275,8 +276,11 @@ body{margin:0;color:var(--text);background:var(--bg)}
 .wrap{width:100%;max-width:1512px;margin:0 auto;padding-inline:clamp(12px,3vw,48px)}
 .brand-bar{background:#14242d;border-bottom:1px solid var(--rule)}
 .brand{min-height:49px;display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding-block:8px}
-.brand-name{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;letter-spacing:-.3px}
-.brand-name i{width:12px;height:12px;border:3px solid var(--mint);border-radius:2px}
+.brand-name{display:inline-flex;align-items:center;gap:9px;font-size:17px;line-height:1.1;font-weight:700;letter-spacing:-.5px;white-space:nowrap}
+.brand-name b{font-weight:inherit;color:#64f0d6}
+.brand-logo svg{display:block;width:34px;height:34px}
+.brand-logo rect{display:none}
+@media(max-width:540px){.brand-name{gap:6px;font-size:15px}.brand-logo svg{width:27px;height:27px}}
 .brand-context{color:#b3c6cc;font-size:12px;border-left:1px solid #4c616a;padding-left:17px}
 .brand-bar a{margin-left:auto;color:var(--mint);font-size:13px;text-underline-offset:3px}
 .title{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:27px 21px}

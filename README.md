@@ -1,4 +1,4 @@
-# ECG Replay Lab
+# <img alt="" width="44" height="44" align="left" src="web/app-icon.png"> ECG Replay Lab
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 

@@ -20,9 +20,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible
 .mast-inner,main {max-width:1460px;width:calc(100% - clamp(32px,8vw,132px));margin:auto}
 .mast-inner {min-height:62px;display:flex;align-items:center;gap:clamp(24px,4vw,68px)}
 .brand {font-weight:730;font-size:1.14rem;letter-spacing:-.045em;display:inline-flex;align-items:center;gap:.65rem;white-space:nowrap}
-.brand-mark {width:29px;height:29px;border-radius:7px;background:var(--dark);display:flex;align-items:center;justify-content:center;gap:2px}
-.brand-mark i {width:2px;height:7px;background:var(--aqua);border-radius:2px}
-.brand-mark i:nth-child(2) {height:12px}.brand-mark i:nth-child(3) {height:19px}.brand-mark i:nth-child(4) {height:10px}
+.brand img i:nth-child(2) {height:12px}.brand img i:nth-child(3) {height:19px}.brand img i:nth-child(4) {height:10px}
 nav {display:flex;align-self:stretch;gap:1.65rem}
 nav a {display:grid;align-items:center;font-size:.86rem;color:var(--muted);position:relative;font-weight:550}
 nav a[aria-current] {color:var(--ink)}
@@ -137,7 +135,7 @@ footer {font-size:.76rem;color:var(--muted);padding-top:24px}
 }
 @media (max-width:650px) {
   html {scroll-padding-top:64px}.mast-inner,main {width:calc(100% - 24px)}.mast-inner {min-height:52px;gap:12px}
-  nav {display:none}.system {font-size:.67rem}.brand {font-size:1rem}.brand-mark {width:25px;height:25px}
+  nav {display:none}.system {font-size:.67rem}.brand {font-size:1rem}.brand img {width:25px;height:25px}
   main {padding-top:20px}.heading {align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px}.heading p {font-size:.86rem;line-height:1.35}
   .source-bar {flex-wrap:wrap;padding:6px}.source-hint {order:3;width:100%;padding:0 6px}.source-hint:empty {display:none}
   .control-group {gap:0}.control-group button,.reset {padding:7px;font-size:.76rem}

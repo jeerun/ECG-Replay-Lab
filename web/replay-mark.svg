@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" fill="none" role="img" aria-label="ECG Replay Lab">
+  <defs>
+    <linearGradient id="ecg-replay-arc" x1="11" y1="12" x2="51" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4bf8c7"/><stop offset=".54" stop-color="#16e4cd"/><stop offset="1" stop-color="#429fff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#081b26"/>
+  <path d="M55 22A25.2 25.2 0 0 0 10 19.8M9 42A25.2 25.2 0 0 0 55 42" stroke="url(#ecg-replay-arc)" stroke-width="6.2" stroke-linecap="round"/>
+  <path d="M5.4 9.5Q5.6 7.8 7 9L19.6 20.5Q21 22 18.9 22.2L6.5 23.2Q4.5 23.4 4.7 21.4Z" fill="#4bf8c7"/>
+  <path d="M6.4 32.5H18.3L22.4 27.8L27.3 38.5L33 17L39 45L44.3 32.5H57.6" stroke="#f0ffff" stroke-width="4.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

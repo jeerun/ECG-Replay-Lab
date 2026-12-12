@@ -12,8 +12,11 @@ body{margin:0;color:var(--text);background:var(--bg)}
 .wrap{width:100%;max-width:1512px;margin:0 auto;padding-inline:clamp(12px,3vw,48px)}
 .brand-bar{background:#14242d;border-bottom:1px solid var(--rule)}
 .brand{min-height:49px;display:flex;align-items:center;gap:17px;flex-wrap:wrap;padding-block:8px}
-.brand-name{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;letter-spacing:-.3px}
-.brand-name i{width:12px;height:12px;border:3px solid var(--mint);border-radius:2px}
+.brand-name{display:inline-flex;align-items:center;gap:9px;font-size:17px;line-height:1.1;font-weight:700;letter-spacing:-.5px;white-space:nowrap}
+.brand-name b{font-weight:inherit;color:#64f0d6}
+.brand-logo svg{display:block;width:34px;height:34px}
+.brand-logo rect{display:none}
+@media(max-width:540px){.brand-name{gap:6px;font-size:15px}.brand-logo svg{width:27px;height:27px}}
 .brand-context{color:#b3c6cc;font-size:12px;border-left:1px solid #4c616a;padding-left:17px}
 .brand-bar a{margin-left:auto;color:var(--mint);font-size:13px;text-underline-offset:3px}
 .title{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:27px 21px}
@@ -139,7 +142,17 @@ mark{background:#294b43;color:#b9f3d9;border-radius:2px}
 </head>
 <body>
 <header class="brand-bar"><div class="wrap brand">
-  <span class="brand-name"><i aria-hidden="true"></i>ECG Replay Lab</span>
+  <span class="brand-name"><span class="brand-logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" fill="none" role="img" aria-label="ECG Replay Lab">
+  <defs>
+    <linearGradient id="ecg-replay-arc" x1="11" y1="12" x2="51" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4bf8c7"/><stop offset=".54" stop-color="#16e4cd"/><stop offset="1" stop-color="#429fff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#081b26"/>
+  <path d="M55 22A25.2 25.2 0 0 0 10 19.8M9 42A25.2 25.2 0 0 0 55 42" stroke="url(#ecg-replay-arc)" stroke-width="6.2" stroke-linecap="round"/>
+  <path d="M5.4 9.5Q5.6 7.8 7 9L19.6 20.5Q21 22 18.9 22.2L6.5 23.2Q4.5 23.4 4.7 21.4Z" fill="#4bf8c7"/>
+  <path d="M6.4 32.5H18.3L22.4 27.8L27.3 38.5L33 17L39 45L44.3 32.5H57.6" stroke="#f0ffff" stroke-width="4.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span><span>ECG Replay <b>Lab</b></span></span>
   <span class="brand-context">Developer tools</span><!--ci-job-workbench-->
 </div></header>
 <main class="wrap">

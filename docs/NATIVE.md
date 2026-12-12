@@ -14,6 +14,8 @@ The host adapter uses a periodic worker and a lock around the same state machine
 
 From the project directory on Windows, use Python 3 and a C11 GCC or Clang toolchain for the host build. Set `CC` to the compiler executable if necessary. Install an entitled QNX SDP 8.0 for the target build. The helper finds an activated SDP or the Windows installation at `%USERPROFILE%\qnx800`. Set `QNX_SDP` for a different Windows installation. On a POSIX host, source the SDP environment and use `python3` in place of `py`.
 
+On Windows the helper directs `qcc` temporary files to a unique project-relative folder for each build. It removes the folder after success or failure. This also works when the checkout and the user's temporary directory both contain spaces. The parent shell keeps its usual temporary directory.
+
 ```powershell
 py native/build.py host
 py native/build.py test

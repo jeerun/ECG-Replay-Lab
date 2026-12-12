@@ -127,8 +127,15 @@ def main():
         with tempfile.TemporaryDirectory(dir=PROJECT, prefix=".ecg-build-") as scratch:
             temporary = (Path(scratch) / name).relative_to(PROJECT)
             libraries = ["-lm"] if ("native/section_core.c" in sources or "native/caliper.c" in sources or "native/pump_model.c" in sources or "native/loadstep_model.c" in sources or "native/bci_model.c" in sources) else []
+            child_env = env
+            if WINDOWS and compiler.name.lower() == "qcc.exe":
+                # qcc can pass literal quotes to cc1 when the Windows temp path
+                # contains spaces. Keep its intermediates in this build only.
+                temp_keys = ("TMP", "TEMP", "TMPDIR")
+                child_env = {k: v for k, v in env.items() if k.upper() not in temp_keys}
+                child_env.update(dict.fromkeys(temp_keys, temporary.parent.as_posix()))
             subprocess.run([*command, *flags, *sources, *libraries, "-o", temporary.as_posix()],
-                           cwd=PROJECT, env=env, check=True)
+                           cwd=PROJECT, env=child_env, check=True)
             shutil.move(str(PROJECT / temporary), str(output))
         print(output)
         if args.mode == "test":

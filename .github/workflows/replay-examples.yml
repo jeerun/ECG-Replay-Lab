@@ -37,6 +37,7 @@ jobs:
       - name: Verify native QNX worker exit, timeout and recovery
         run: |
           node --test tests/test_recovery.mjs
+          python3 -m unittest discover -s tests -p test_qcc_build.py
           python3 -m unittest discover -s tests -p test_capture_recovery.py
           python3 -m unittest discover -s tests -p test_qnx_recovery_sql.py
           node tools/check_recovery.mjs --policy guard

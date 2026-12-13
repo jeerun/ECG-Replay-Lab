@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="/organ-reducer.css">
 <link rel="stylesheet" href="/organ-cache-view.css">
 <link rel="stylesheet" href="/organ-key-view.css">
+<link rel="stylesheet" href="/organ-order.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -160,8 +161,9 @@
     <button id="save" disabled><svg><use href="#down"/></svg>Export test</button>
     <button id="rd-launch" disabled>Reduce 10k requests</button>
     <button id="cm-launch" disabled>Pair map</button>
+    <button id="or-launch" title="Check all 720 reply orders recorded on QNX" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h4c6 0 6 14 12 14h4m-4-4 4 4-4 4M2 19h4c6 0 6-14 12-14h4m-4-4 4 4-4 4"/></svg>Reply order</button>
     <button id="kl-launch" disabled><svg aria-hidden="true"><use href="#kl-key"/></svg>Key lab</button>
-    <button id="open" title="Open a test, readouts, cache sequence, pair map or QNX capture" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
+    <button id="open" title="Open a test, readouts, frames.json, cache sequence, pair map or QNX capture" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
     <a id="switch-view" href="/organ-lab?view=circulation">Follow a pulse in 3D <span aria-hidden="true">→</span></a><a href="/replay-studio?view=vessels">Trace a failed CI check <span aria-hidden="true">→</span></a>
   </div>
   <p id="notice" role="status" hidden></p>
@@ -645,6 +647,125 @@
       <input id="bit-address" aria-label="One-bit test link" readonly hidden>
       <p class="bit-hint">Recorded synthetic breaths · 20 ms steps · Illustrative anatomy · Software tests only</p>
     </div>
+  </div>
+</dialog>
+<dialog id="reply-order" aria-labelledby="or-title">
+  <div class="or-top">
+    <h2 id="or-title" tabindex="-1" autofocus>Reply order</h2>
+    <span id="or-origin"></span>
+    <div id="or-tabs" role="group" aria-label="Reply order view">
+      <button data-tab="replay">Replay</button>
+      <button data-tab="map">720 orders</button>
+      <button data-tab="timing">QNX timing</button>
+      <button data-tab="host">Host test</button>
+    </div>
+    <button id="or-close" class="icon" aria-label="Close reply order"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="or-status" role="status">Verifying QNX replies…</p>
+  <div id="or-body" hidden>
+    <div id="or-policies" role="group" aria-label="How to publish a frame"></div>
+    <div class="or-controls">
+      <div id="or-picker">
+        <button id="or-prev" class="icon" aria-label="Previous order">‹</button>
+        <label>Order <input id="or-number" type="number" min="1" max="720" inputmode="numeric" value="36"></label>
+        <button id="or-next" class="icon" aria-label="Next order">›</button>
+      </div>
+      <span id="or-description"></span>
+      <button id="or-example" title="Return to the lung example"><svg><use href="#reset"/></svg>Order 36</button>
+    </div>
+
+    <div id="or-replay">
+      <div id="or-models"></div>
+      <div id="or-outcome">
+        <div><strong id="or-state"></strong><p id="or-why"></p></div>
+        <button id="or-fix">Try frame + revision</button>
+      </div>
+      <div class="or-player">
+        <button id="or-play"><svg><use href="#play"/></svg><span>Play</span></button>
+        <button id="or-back" class="icon" aria-label="Previous reply"><svg><use href="#step"/></svg></button>
+        <button id="or-forward" class="icon" aria-label="Next reply"><svg><use href="#step"/></svg></button>
+        <span id="or-progress"></span>
+        <input id="or-seek" type="range" min="0" max="6" value="6" aria-label="Completed replies">
+        <button id="or-swap">Swap last two</button>
+      </div>
+      <div id="or-events" role="group" aria-label="Select a reply to see the screen after it arrives"></div>
+      <div class="or-legend"><span id="or-after"></span><span>A is the starting frame. B is newer. Playback is slowed for inspection.</span></div>
+    </div>
+
+    <section id="or-map" hidden>
+      <div class="or-topline"><h3>Which orders fail?</h3><span>Counts overlap. Select a check to highlight its failures.</span></div>
+      <div id="or-rules" role="group" aria-label="Highlight orders failing one check"></div>
+      <div class="or-grid">
+        <div class="or-space">
+          <canvas id="or-chart" tabindex="0" role="slider" aria-label="Reply order. Use arrow keys or choose a square." aria-valuemin="1" aria-valuemax="720"></canvas>
+          <div class="or-legend"><span><i></i> Pass <i></i> Fail · One square per order</span><span id="or-range"></span></div>
+        </div>
+        <div class="or-box">
+          <div class="or-pair"><h3 id="or-summary"></h3><h3 id="or-other"></h3></div>
+          <div id="or-sequence"></div>
+          <p id="or-reason"></p>
+          <div id="or-jumps"><button id="or-witness">Next failure</button><button id="or-contrast">Select closest</button></div>
+          <button id="or-see" class="primary">Replay order</button>
+        </div>
+      </div>
+      <div id="or-focus"><span>Run just this check</span> <code id="or-command"></code><button id="or-command-copy">Copy command</button></div>
+    </section>
+
+    <section id="or-timing" hidden>
+      <div class="or-topline"><h3>Six requests in flight</h3><div id="or-runs" role="group" aria-label="QNX capture">
+        <button>Run 1</button><button>Run 2</button></div>
+        <span id="or-duration"></span>
+      </div>
+      <div class="or-grid">
+        <div class="or-graph">
+          <div class="or-key"><span>To server</span><span>Held for release</span><span>To client</span><span>Echo</span></div>
+          <div id="or-calls" role="group" aria-label="Select a QNX message"></div>
+          <div class="or-legend"><span>0 µs</span><span id="or-end"></span></div>
+          <p>The server holds all six requests. Each client confirms its sample before the server releases the next reply. Timings include these deliberate waits.</p>
+        </div>
+        <div class="or-box">
+          <h3 id="or-call"></h3><p id="or-rank"></p>
+          <div id="or-clocks"></div>
+          <button id="or-show">Show this step</button>
+        </div>
+      </div>
+      <div class="or-artifacts">
+        <button id="or-trace">Perfetto trace</button><button id="or-receipt">QNX capture</button>
+        <span id="or-server"></span>
+      </div>
+    </section>
+
+    <section id="or-host" hidden>
+      <div class="or-topline"><h3>Test your renderer</h3><span>Node.js 22+ · No packages or network required</span></div>
+      <div class="or-grid">
+        <div class="or-steps">
+          <h3>1. Save the test</h3>
+          <p id="or-export-info"></p>
+          <h3>2. Connect your display code</h3>
+          <p>Edit <code>createRenderer()</code>. Return the visible revision of the heart, lungs and brain after each reply. For example, <code>BAB</code> means only the lungs are still on A.</p>
+          <pre>node renderer.test.mjs --save frames.json</pre>
+          <p>Use a new filename. The file records six screens for each order, even when the test fails.</p>
+          <h3>3. Inspect the result</h3>
+          <p>Open <code>frames.json</code> below. The browser reads the visible revisions locally and checks them against the QNX capture.</p>
+        </div>
+        <div class="or-box">
+          <h3 id="or-grade"></h3><div id="or-checks"></div>
+          <p id="or-notes"></p>
+          <button id="or-first">First failure</button>
+          <button id="or-frames">Save frames.json</button>
+          <button id="or-csv">All replies CSV</button>
+        </div>
+      </div>
+    </section>
+    <div id="or-actions">
+      <button id="or-copy"><svg><use href="#link"/></svg>Copy link</button>
+      <button id="or-offline">Offline report</button>
+      <button id="or-open">Open JSON</button>
+      <input hidden type="file" id="or-file" accept=".json,application/json">
+      <button id="or-junit">JUnit</button>
+      <button id="or-test" class="primary"><svg><use href="#down"/></svg>Save Node test</button>
+    </div>
+    <div id="or-message" role="status"></div>
   </div>
 </dialog>
 <dialog id="keylab" aria-labelledby="kl-title">

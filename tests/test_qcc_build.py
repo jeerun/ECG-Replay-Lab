@@ -72,6 +72,9 @@ class CompilerTempDirs(unittest.TestCase):
     def test_cache_worker_with_spaces_in_build_path(self):
         self.exercise(True, mode="cache-qnx")
 
+    def test_order_worker_with_spaces_in_build_path(self):
+        self.exercise(True, mode="order-qnx")
+
     def test_keylab_worker_with_spaces_in_build_path(self):
         self.exercise(True, mode="keylab-qnx")
 

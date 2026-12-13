@@ -10,3 +10,5 @@ evidence/qnx-priority.json text eol=lf
 evidence/qnx-priority-repeat.json text eol=lf
 evidence/qnx-keylab.json text eol=lf
 evidence/qnx-keylab-repeat.json text eol=lf
+evidence/qnx-order.json text eol=lf
+evidence/qnx-order-repeat.json text eol=lf

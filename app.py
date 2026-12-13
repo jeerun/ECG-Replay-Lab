@@ -32,13 +32,14 @@ ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
                "/organ-priority.css": ("organ-priority.css", "text/css"),
                "/organ-compare.css": ("organ-compare.css", "text/css"),
                "/organ-cache-view.css": ("organ-cache-view.css", "text/css"),
+               "/organ-order.css": ("organ-order.css", "text/css"),
                "/organ-key-view.css": ("organ-key-view.css", "text/css"),
                "/organ-reducer.css": ("organ-reducer.css", "text/css"),
                "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
 for asset in ("organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
-              "organ-cache-guest.js", "organ-cache-view.js", "organ-cache-map.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js", "organ-reducer-data.js", "organ-reducer.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
+              "organ-cache-guest.js", "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js", "organ-reducer-data.js", "organ-reducer.js", "organ-lab.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
               "replay-api-transport.js", "replay-question-dialog.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
               "refresh-data.js", "refresh-lab.js", "display-refresh.js",
               "receiver-clock.js", "receiver-clock-data.js", "receiver-anatomy.js",
@@ -285,7 +286,7 @@ def public_asset(route):
         audit = json.loads((directory / f"{station}-target.json").read_bytes())
         name = "renderer-queue" if station == "paint-queue" else station
         return renderer_study(station, clock, audit), "application/json", f"{name}-study.json"
-    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json", "/qnx-cache.json", "/qnx-cache-10k.json", "/qnx-cache-map.json", "/qnx-cache-brain.json", "/qnx-keylab.json", "/qnx-keylab-repeat.json"):
+    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json", "/qnx-cache.json", "/qnx-cache-10k.json", "/qnx-cache-map.json", "/qnx-cache-brain.json", "/qnx-order.json", "/qnx-order-repeat.json", "/qnx-keylab.json", "/qnx-keylab-repeat.json"):
         return (ROOT / "evidence" / route[1:]).read_bytes(), "application/json", None
     if route in POLICY_FILES:
         name = POLICY_FILES[route]

@@ -43,7 +43,7 @@ def main():
     parser.add_argument("mode", choices=["host", "test", "qnx", "qnx-trace", "policy-replay", "qnx-policy-replay",
                                         "section-host", "section-qnx", "caliper-host", "caliper-qnx", "pump-host", "pump-qnx",
                                         "doppler-host", "doppler-qnx", "loadstep-host", "loadstep-qnx", "cerebral-host", "cerebral-qnx", "bci-host", "bci-qnx",
-                                        "breakpoint-host", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx", "cache-qnx", "keylab-qnx"])
+                                        "breakpoint-host", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx", "cache-qnx", "keylab-qnx", "order-qnx"])
     parser.add_argument("--variant", default="gcc_ntox86_64", choices=["gcc_ntox86_64", "gcc_ntoaarch64le"])
     parser.add_argument("--output-dir", type=Path, default=BUILD, help="Directory for compiled executables")
     args = parser.parse_args()
@@ -54,13 +54,15 @@ def main():
     policy = ["native/monitor.c", "native/landmarks.c"]
     adapter = [*policy, "native/protocol.c"]
     section = ["native/section_core.c", "native/section_target.c"]
-    if args.mode in ("qnx", "qnx-trace", "qnx-policy-replay", "section-qnx", "caliper-qnx", "pump-qnx", "doppler-qnx", "loadstep-qnx", "cerebral-qnx", "bci-qnx", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx", "cache-qnx", "keylab-qnx"):
+    if args.mode in ("qnx", "qnx-trace", "qnx-policy-replay", "section-qnx", "caliper-qnx", "pump-qnx", "doppler-qnx", "loadstep-qnx", "cerebral-qnx", "bci-qnx", "breakpoint-qnx", "display-clock-qnx", "queue-probe-qnx", "recovery-qnx", "priority-qnx", "cache-qnx", "keylab-qnx", "order-qnx"):
         env = qnx_environment()
         qcc = Path(env["QNX_HOST"]) / "usr/bin" / ("qcc.exe" if WINDOWS else "qcc")
         command = [str(qcc), "-V" + args.variant, "-D_QNX_SOURCE"]
         if args.mode == "qnx-trace":
             command.append("-DECG_POLICY_TRACE=1")
-        if args.mode == "keylab-qnx":
+        if args.mode == "order-qnx":
+            builds = [(["native/order_target.c"], "ecg-order-qnx")]
+        elif args.mode == "keylab-qnx":
             builds = [(["native/keylab_target.c"], "ecg-keylab-qnx")]
         elif args.mode == "cache-qnx":
             builds = [(["native/cache_target.c"], "ecg-cache-qnx")]

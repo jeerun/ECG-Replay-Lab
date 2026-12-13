@@ -8,6 +8,16 @@
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
+## Six correct replies can still leave the wrong screen
+
+[Replay order 36](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order). Go back one reply. The heart, lungs and brain all show frame B. Step forward once. A late reply puts the lungs back on A. Left volume changes from **143.9 to 299.1 mL** while all three primary readings stay the same.
+
+[![The last lung reply switches the middle panel to A. Heart and brain still show B.](evidence/reply-order.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order)
+
+Select **Try frame + revision**. The same six replies now leave all three panels on B. A QNX 8 server and six clients ran **all 720 controlled reply orders twice**. Publishing every complete frame passes 360 orders. Checking the revision before publishing passes 720. These are synthetic, deliberately sequenced cases.
+
+[Find the smallest change](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=map) · [Inspect the six IPC calls](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=timing) · [Test your renderer](docs/REPLY-ORDER.md#run-your-own-renderer) · [Record another run](docs/QNX-TARGET.md#control-the-order-of-six-replies)
+
 ## What changes when a QNX worker serves two signals?
 
 [Open Key lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab). A cache keyed by worker PID and time passes all 474,609 original pairs. When each replay worker serves all five signals, the same key returns **1,848 wrong samples**. At 540 ms the right lung still reads 299.1 mL. The wrong frame has 299.1 mL on the left where the requested signal has 143.9 mL.

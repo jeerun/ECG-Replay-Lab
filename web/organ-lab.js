@@ -6,6 +6,8 @@ import {traceInspector} from "./organ-inspector.js";
 import {maxTraceBytes,sequenceSchema} from "./organ-trace.js";
 import {pairExplorer} from "./organ-cache-view.js";
 import {mapSchema} from "./organ-cache-map.js";
+import {mountOrder} from "./organ-order-view.js";
+import {orderSchema,screenSchema} from "./organ-order.js";
 import {mountKeyLab} from "./organ-key-view.js";
 import {keySchema} from "./organ-keylab.js";
 import {cacheReducer} from "./organ-reducer.js";
@@ -28,7 +30,7 @@ if(offline)window.addEventListener("hashchange",()=>location.reload());
 const circuitMode=query.get("view")==="circulation";
 const start=parsePosition(query);
 if(circuitMode)start.fault=null;
-let circuit,traces,bits,recovery,priority,pairs,reducer,explorer,keylab;
+let circuit,traces,bits,recovery,priority,pairs,reducer,explorer,keylab,orders;
 let data,state=start,playing=false,raf=0,active=start.fault||"heart",focus=null,wasTested=!!start.fault;
 let pulseStart,breathStart,anchor,speed=Number($("speed").value),revision=0;
 const inspect=evidencePanel(save,circuitMode);
@@ -92,7 +94,7 @@ function replaceURL(url){
   if(offline)ownHash=location.hash;
 }
 function stamp(){
-  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open || $("build-diff").open || $("reduce").open || $("cache-map").open || $("keylab").open)return;
+  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open || $("build-diff").open || $("reduce").open || $("cache-map").open || $("keylab").open || $("reply-order").open)return;
   const url=currentURL();
   replaceURL(url);
   url.searchParams.delete("fault");
@@ -272,6 +274,7 @@ async function loadFile(file,readoutsOnly=false){
       traces.load(payload);
       return;
     }
+    if([orderSchema,screenSchema].includes(payload?.schema))return orders.open(new URLSearchParams(),raw);
     if(payload?.schema===keySchema)return keylab.open(new URLSearchParams(),raw);
     if(payload?.schema===mapSchema)return explorer.open(new URLSearchParams(),raw);
     if(payload?.schema===sequenceSchema)return reducer.local({input:payload});
@@ -355,6 +358,7 @@ async function wire(){
     $("ipc-launch").onclick=()=>recovery();
     $("bit-launch").onclick=()=>bits();
     $("bit-launch").disabled=false;
+    orders=mountOrder(data,panels,{...experiment,template:$("portable")?offlineTemplate:null});
     keylab=mountKeyLab(data,panels,{...experiment,template:$("portable")?offlineTemplate:null});
     experiment.design=keylab.design;
     reducer=cacheReducer(data,panels,{...experiment,explore:(...args)=>explorer.fromPair(...args)});
@@ -400,6 +404,10 @@ async function wire(){
         $("error").hidden=false;
       }
     }
+    const orderNode=$("order-report");
+    if(offline && orderNode && (orderNode.dataset.digest || orderNode.textContent) && (!query.size || query.has("local")))
+      orders.open(new URLSearchParams(),null,orderNode);
+    if(query.get("test")==="order")orders.open(query);
     if(query.get("test")==="keylab")keylab.open(query);
     if(query.get("test")==="map")explorer.open(query);
     if(query.get("test")==="reduce")reducer.start(query);
@@ -487,7 +495,7 @@ async function boot(){
     document.querySelector(".clock-note").hidden=true;
     document.querySelector("h1").textContent="Heart to brain";
     document.title="Circulation · ECG Replay Lab";
-    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;$("rd-launch").hidden=true;$("cm-launch").hidden=true;$("kl-launch").hidden=true;
+    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;$("rd-launch").hidden=true;$("cm-launch").hidden=true;$("kl-launch").hidden=true;$("or-launch").hidden=true;
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";

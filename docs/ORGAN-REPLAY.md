@@ -105,6 +105,12 @@ Choose **Open JSON** in the inspector or drop a readouts file on the Organ repla
 
 A local capture is never silently replaced by a corrected trace. **Try cache example** starts a separate run and **Back to file** returns to the capture. Only exact matches, one-step holds and a verified 1× → 4× lung routing substitution have a corresponding lab action. A text-only change, unknown source, future sample or larger time shift stays inspectable without inventing a cause or offering an approximate replay.
 
+## Reply order
+
+[Open order 36](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order). The screen starts on A. The fifth callback brings the last B sample. The sixth brings an older lung sample. Step between callbacks five and six to check the left volume and the visible revision of each panel. **Swap last two** opens a second recorded trial. **Try frame + revision** keeps the original order and changes the publication rule.
+
+Select **720 orders** for the smallest number of adjacent swaps that flips one check. **QNX timing** links the same step to the client PID, two 64-bit receive IDs and a trace for Perfetto. **Host test** exports a standalone renderer test. [Review the four checks and return your own results](REPLY-ORDER.md).
+
 ## Key lab
 
 [Open Key lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab). Each widget caches one sample. For each ordered pair, the first request fills the slot. The next one reuses it when every selected field matches. A wrong binding means the slot came from a different worker, waveform or row.

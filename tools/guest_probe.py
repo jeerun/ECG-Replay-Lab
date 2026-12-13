@@ -33,7 +33,7 @@ def fingerprints(names):
 
 
 def build(kind):
-    if kind not in ("recovery", "priority", "cache", "keylab"):
+    if kind not in ("recovery", "priority", "cache", "keylab", "order"):
         raise ValueError("Unknown guest probe.")
     work = ROOT / "build"
     work.mkdir(exist_ok=True)

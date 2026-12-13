@@ -646,6 +646,113 @@ def keylab_check(browser, out, node):
           "The trace/keylab directory includes the failing PID + time example and passing sample identity.")
 
 
+def order_check(browser, out, node):
+    """Round-trip a real generated renderer on the disconnected host."""
+    folder = out / "orders"
+    folder.mkdir()
+    for name in ("qnx-order.json", "qnx-order-repeat.json"):
+        shutil.copyfile(ROOT / "evidence" / name, folder / name)
+    shutil.copyfile(ROOT / "tools/qnx_order.sql", folder / "qnx_order.sql")
+    page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
+                            viewport={"width": 1366, "height": 768})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+    page.set_default_timeout(20000)
+    page.goto(LAB.as_uri() + "#test=order")
+    loc = page.locator
+
+    def tab(name):
+        loc(f'#or-tabs [data-tab="{name}"]').click()
+
+    def run(args, code=0):
+        job = subprocess.run([node, *map(str, args)], capture_output=True, encoding="utf-8")
+        require(job.returncode == code, job.stderr or job.stdout)
+        return job.stdout
+
+    expect(loc("#or-state")).to_have_text("The lungs went backwards", timeout=15000)
+    expect(loc('#or-models [data-frame="B"]')).to_have_count(2)
+    for key in ("heart", "lungs", "brain"):
+        expect(loc(f"#or-models #{key}-scene canvas:visible").first).to_be_visible()
+    expect(loc("#or-models .or-values b").nth(1)).to_have_text("299.1 mL")
+    loc("#or-back").click()
+    expect(loc("#or-models .or-values b").nth(1)).to_have_text("143.9 mL")
+    loc("#or-forward").click()
+    loc("#or-swap").click()
+    expect(loc("#or-number")).to_have_value("35")
+    expect(loc("#or-state")).to_have_text("Frame B is visible now")
+    loc("#or-swap").click()
+    tab("map")
+    expect(loc("#or-other")).to_have_text("#35 · Pass")
+    expect(loc("#or-command")).to_have_text("node renderer.test.mjs --focus stale 36 35")
+    loc("#or-chart").press("ArrowLeft")
+    expect(loc("#or-summary")).to_have_text("#35 · Pass")
+    loc("#or-example").click()
+
+    cli = ROOT / "tools/check_order.mjs"
+    trace = folder / "order.trace.json"
+    with tempfile.TemporaryDirectory() as tmp:
+        for policy, code, failures in (("arrival", 1, 720), ("versioned", 0, 0)):
+            if not code:
+                loc("#or-fix").click()
+                expect(loc("#or-state")).to_have_text("One complete frame")
+            test, xml = folder / (policy + ".test.mjs"), folder / (policy + ".xml")
+            frames = Path(tmp) / (policy + ".json")
+            cmd = [cli, "--policy", policy, "--test", test, "--junit", xml, "--save", frames]
+            if code:
+                cmd += ["--trace", trace, "--csv", folder / "arrival.csv"]
+            run(cmd, code)
+            require(ElementTree.parse(xml).getroot().get("failures") == str(failures), "Wrong order count")
+            require(download(page, "#or-test") == test.read_bytes(), "Different renderer test")
+            require(download(page, "#or-junit") == xml.read_bytes(), "Different JUnit")
+            tab("host")
+            require(download(page, "#or-frames") == frames.read_bytes(), "Different display histories")
+            observed = folder / "frames.json" if not code else Path(tmp) / "host.json"
+            run([test, "--save", observed], code)
+            require(observed.read_bytes() == frames.read_bytes(), "Generated renderer disagrees with QNX")
+            focus = run([test, "--focus", "stale", "36", "35"], code)
+            if code:
+                require("1/2 orders failed" in focus, "Expected a one-swap counterexample")
+                require(download(page, "#or-csv") == (folder / "arrival.csv").read_bytes(), "Different CSV")
+                tab("timing")
+                require(download(page, "#or-trace") == trace.read_bytes(), "Different Perfetto export")
+                loc("#or-runs button").last.click()
+                expect(loc("#or-origin")).to_contain_text("Run 2")
+                repeat = folder / "order-repeat.trace.json"
+                run([cli, "--policy", "versioned", "--receipt", folder / "qnx-order-repeat.json", "--trace", repeat])
+                require(download(page, "#or-trace") == repeat.read_bytes(), "Different repeat trace")
+                loc("#or-runs button").first.click()
+                expect(loc("#or-origin")).to_contain_text("Run 1")
+            tab("replay")
+
+        loc("#or-file").set_input_files(folder / "frames.json")
+        expect(loc('#or-policies [data-policy="observed"]')).to_contain_text("720 / 720 pass")
+        expect(loc("#or-copy")).to_be_hidden()
+        mutant = Path(tmp) / "mutant.test.mjs"
+        src = (folder / "versioned.test.mjs").read_text(encoding="utf-8")
+        mutant.write_text(src.replace(" && revision > screen[0]", ""), encoding="utf-8")
+        failed, xml = Path(tmp) / "mutant.json", Path(tmp) / "mutant.xml"
+        run([mutant, "--save", failed], 1)
+        run([cli, "--observed", failed, "--junit", xml], 1)
+        loc("#or-file").set_input_files(failed)
+        expect(loc("#or-state")).to_have_text("The whole screen went backwards")
+        expect(loc('#or-policies [data-policy="observed"]')).to_contain_text("360 / 720 pass")
+        require(download(page, "#or-junit") == xml.read_bytes(), "Different host failures")
+        page.set_viewport_size({"width": 320, "height": 640})
+        for name in ("replay", "map", "timing", "host"):
+            tab(name)
+            require(loc("#reply-order").evaluate("d => d.scrollWidth <= d.clientWidth"), "Order view overflows")
+        loc("#or-close").click()
+        loc("#case-file").set_input_files(folder / "frames.json")
+        expect(loc("#or-state")).to_have_text("One complete frame")
+    page.close()
+    require(not errors, str(errors))
+    print("\n### Concurrent QNX clients\n")
+    print("All 720 controlled orders verified twice. Each reply passes 0, complete frames pass 360, "
+          "and complete frames with a revision check pass 720. The disconnected browser reproduced the "
+          "360-order regression after removing the revision check. Tests and traces are in trace/orders.")
+
+
 def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -742,6 +849,7 @@ def main():
         try:
             browser_check(browser, out, node)
             keylab_check(browser, out, node)
+            order_check(browser, out, node)
         finally:
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")

@@ -16,9 +16,15 @@ const adapters={
         memset(r->visible.panel, s->revision, 3);`
 };
 
-function literal(row){
+export function adapterBody(policy){
+  if(!policies.includes(policy))throw Error("Choose a built-in starting policy.");
+  return adapters[policy];
+}
+
+export function sampleLiteral(row){
   const {panel,revision,signal,time_ms,index,sourcePid,waveform,value,text,clientPid}=row;
-  if(![time_ms,index,sourcePid,clientPid].every(x=>Number.isInteger(x)&&x>=0&&x<=2147483647)||
+  if(![0,1,2].includes(panel)||!["A","B"].includes(revision)||
+    ![time_ms,index,sourcePid,clientPid].every(x=>Number.isInteger(x)&&x>=0&&x<=2147483647)||
     !Number.isFinite(value)||typeof signal!=="string"||!/^[a-z/]{1,32}$/.test(signal)||
     typeof waveform!=="string"||!/^[a-f0-9]{64}$/.test(waveform)||
     typeof text!=="string"||!/^\d{1,4}\.\d$/.test(text))throw Error("Invalid sample for native export.");
@@ -88,7 +94,7 @@ static Renderer create_renderer(void) {
 }
 
 static Screen deliver(Renderer *r, const Sample *s) {
-${adapters[policy]}
+${adapterBody(policy)}
     return r->visible;
 }
 /* End adapter */
@@ -101,7 +107,7 @@ static const char *const tickets[] = {
 };
 static const char capture[] = "${study.hash}";
 static const Sample samples[] = {
-${orderSamples(study).map(literal).join(",\n")}
+${orderSamples(study).map(sampleLiteral).join(",\n")}
 };
 static const char orders[ORDERS][STEPS+1] = {
 ${lines.join(",\n")}

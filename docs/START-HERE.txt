@@ -98,9 +98,13 @@ A single delayed update
 
 Open ECG-Organ-Replay.html, then Reply order and Host test. Choose Delay
 one update. All four rules pass for 720 orders, yet the C program recorded
-on QNX differs on one screen. Select Replay #36 and Show QNX frame. The
-left lung changes while the three main numbers hold. Choose Show delay
-and step forward once. The two screens agree again.
+on QNX differs on one screen. Select Frame diff to see the two lungs
+side by side. Choose Next reply. The two screens agree again.
+
+In trace/orders, compile hold-repro.c with a C11 compiler. Run with
+--until 4 for a match, no arguments to catch the delayed fifth paint,
+and --reference for a control. See qnx-frame-diff.json for all six
+outputs from the two programs run on the QNX target.
 
 Compare trace/orders/hold-rules.xml and hold-comparison.xml. The second
 includes the reference check. In trace/orders, versioned.c and arrival.c

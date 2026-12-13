@@ -17,6 +17,20 @@ CLI = ROOT / "tools/check_order.mjs"
 
 
 class CollectNative(unittest.TestCase):
+    def test_prefix_checks_platform_hash_status_order_and_trailing_data(self):
+        program, source = b"prefix", b"source"
+        record = json.loads((ROOT / "evidence/qnx-frame-diff.json").read_bytes())["runs"][0]
+        header = b"SYSTEM QNX 8.0.0 x86pc\nELF " + capture_renderers.digest(program).encode() + b"\n"
+        raw = header + b"".join((r["stdout"] + f"EXIT {r['exit']}\n").encode() for r in record["checks"])
+        actual = capture_renderers.check_prefix(raw, program, source)
+        self.assertEqual(actual["checks"], record["checks"])
+        self.assertEqual(actual["source_sha256"], capture_renderers.digest(source))
+        for broken in (raw.replace(b"x86pc", b"other"), raw.replace(b"ELF ", b"ELF 0"),
+                       raw.replace(b"EXIT 1", b"EXIT 0"), raw.replace(b"Reply 5", b"\nReply 5"),
+                       raw[:-1], raw + b"\n", raw + raw):
+            with self.assertRaises(ValueError):
+                capture_renderers.check_prefix(broken, program, source)
+
     def test_guest_and_host_must_agree_on_the_executable_and_every_screen(self):
         program, source = b"test binary", b"sample"
         log = b"720/720 pass | 0 mixed | 0 backward | 0 stale | 0 early\n"
@@ -105,6 +119,58 @@ class NativeRenderer(unittest.TestCase):
 
     def test_cpp17(self):
         self.check_policies(True)
+
+    def check_prefix(self, cpp):
+        for run in ("1", "2"):
+            self.src.unlink(missing_ok=True)
+            self.ref.unlink(missing_ok=True)
+            out = self.cmd(1, NODE, CLI, "--scenario", "hold", "--run", run,
+                           "--repro", self.src, "--save", self.ref)
+            self.assertIn("order 36 | 5/6 replies", out)
+            receipts = json.loads((ROOT / "evidence/qnx-frame-diff.json").read_bytes())
+            row = receipts["runs"][int(run) - 1]
+            self.assertEqual(capture_renderers.digest(self.src.read_bytes()), row["source_sha256"])
+            src = self.dir / ("repro.cpp" if cpp else "repro.c")
+            src.write_bytes(self.src.read_bytes())
+            binary = self.compile(src, cpp)
+            for check in row["checks"]:
+                result = self.cmd(check["exit"], binary, *check["args"].split())
+                self.assertEqual(result.replace("\r\n", "\n"), check["stdout"])
+            self.assertIn("Reply 4", self.cmd(0, binary, "--reference", "--until", "4"))
+            for args in (("--until", "6"), ("--until", "0"), ("--until", "05"), ("--until", ""),
+                         ("--until", "1", "--until", "2"), ("--reference", "--reference"), ("--test",)):
+                self.cmd(2, binary, *args)
+            self.src.unlink()
+            self.cmd(1, NODE, CLI, "--observed", self.ref, "--repro", self.src)
+            self.assertIn(b"recorded snapshots only", self.src.read_bytes())
+            src.write_bytes(self.src.read_bytes())
+            binary = self.compile(src, cpp)
+            self.assertIn("AAA vs BBB | DIFF", self.cmd(1, binary))
+            self.assertIn("BBB vs BBB | match", self.cmd(0, binary, "--reference"))
+
+        for host, ref in zip(("arrival", "panel", "batch", "versioned"),
+                             ("versioned", "arrival", "panel", "batch")):
+            with self.subTest(host=host, reference=ref, cpp=cpp):
+                self.src.unlink()
+                summary = self.cmd(1, NODE, CLI, "--policy", host, "--against", ref,
+                                   "--repro", self.src)
+                src.write_bytes(self.src.read_bytes())
+                binary = self.compile(src, cpp)
+                output = self.cmd(1, binary)
+                self.assertIn("| DIFF", output)
+                self.assertIn(f"{output.count('Reply ')}/6 replies", summary)
+                self.assertNotIn("| DIFF", self.cmd(0, binary, "--reference"))
+        self.src.unlink()
+        self.cmd(0, NODE, CLI, "--policy", "versioned", "--repro", self.src)
+        src.write_bytes(self.src.read_bytes())
+        binary = self.compile(src, cpp)
+        self.assertEqual(self.cmd(0, binary).count(" | match"), 6)
+
+    def test_prefix_c11(self):
+        self.check_prefix(False)
+
+    def test_prefix_cpp17(self):
+        self.check_prefix(True)
 
     def test_independent_screen_and_invalid_snapshot(self):
         self.export("versioned")

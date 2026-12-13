@@ -650,7 +650,7 @@ def order_check(browser, out, node):
     """Round-trip a real generated renderer on the disconnected host."""
     folder = out / "orders"
     folder.mkdir()
-    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json"):
+    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json"):
         shutil.copyfile(ROOT / "evidence" / name, folder / name)
     shutil.copyfile(ROOT / "tools/qnx_order.sql", folder / "qnx_order.sql")
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -761,6 +761,44 @@ def order_check(browser, out, node):
         loc("#or-diverge").click()
         expect(loc("#or-state")).to_have_text("One update behind")
         expect(loc("#or-progress")).to_have_text("5 / 6")
+        loc("#or-compare").click()
+        expect(loc("#od-state")).to_have_text("Reply 5 differs")
+        expect(loc("#od-gap")).to_contain_text("+155.2 mL")
+        expect(loc("#od-pair .organ:visible canvas:visible")).to_have_count(2)
+        expect(loc("#od-rows button").nth(4)).to_have_attribute("aria-pressed", "true")
+        require(download(page, "#or-junit") == comparison.read_bytes(), "Wrong frame diff JUnit")
+        prefix = folder / "hold-repro.c"
+        run([cli, "--scenario", "hold", "--repro", prefix], 1)
+        require(download(page, "#od-save") == prefix.read_bytes(), "Wrong five-reply program")
+        loc("#od-show").click()
+        expect(loc("#od-output")).to_contain_text("AAA vs BBB | DIFF")
+        loc("#od-checks button").last.click()
+        expect(loc("#od-output")).to_contain_text("BBB vs BBB | match")
+        require(download(page, "#od-record") == (folder / "qnx-frame-diff.json").read_bytes(), "Wrong QNX checks")
+        loc("#od-show").click()
+        loc("#od-inspect").click()
+        expect(loc("#od-binding")).to_contain_text("lungs/symmetric")
+        expect(loc("#od-binding")).to_contain_text("lungs/obstructed")
+        expect(loc("#od-binding")).to_contain_text("Initial A")
+        loc("#od-inspect").click()
+        loc("#od-next").click()
+        expect(loc("#od-state")).to_have_text("Back in sync")
+        expect(loc("#od-gap")).to_have_text("Δ 0.0 mL")
+        loc("#od-first").click()
+        loc("#od-chart").press("ArrowRight")
+        expect(loc("#od-cursor")).to_contain_text("560 ms")
+        loc("#od-return").click()
+        for organ, delta in (("heart", "-4 ms"), ("brain", "+0.02190 mmHg"), ("lungs", "+155.2 mL")):
+            loc(f"#od-panels [data-organ={organ}]").click()
+            expect(loc("#od-gap")).to_contain_text(delta)
+            if organ == "heart":
+                loc("#od-zoom").click()
+                expect(loc("#od-chart")).to_have_attribute("aria-valuemin", "388")
+                loc("#od-zoom").click()
+            if organ == "brain":
+                loc("#od-plane input").press("ArrowLeft")
+                expect(loc("#od-plane")).to_contain_text("14 mm")
+        tab("replay")
         loc("#or-fix").click()
         expect(loc("#or-models")).to_contain_text("143.9")
         loc("#or-fix").click()
@@ -783,7 +821,7 @@ def order_check(browser, out, node):
         expect(loc('#or-policies [data-policy="observed"]')).to_contain_text("360 / 720 pass")
         require(download(page, "#or-junit") == xml.read_bytes(), "Different host failures")
         page.set_viewport_size({"width": 320, "height": 640})
-        for name in ("replay", "map", "timing", "host"):
+        for name in ("replay", "diff", "map", "timing", "host"):
             tab(name)
             require(loc("#reply-order").evaluate("d => d.scrollWidth <= d.clientWidth"), "Order view overflows")
         loc("#or-close").click()
@@ -797,7 +835,8 @@ def order_check(browser, out, node):
           "360-order regression after removing the revision check. The browser and CLI produced identical "
           "C/C++ and Node source. The held update passes all 720 rule checks. Comparison against the "
           "recorded C program detects exactly one difference in 4,320 screens at order 36, reply 5. "
-          "Tests and traces are in trace/orders.")
+          "The browser and CLI exported the same five-reply C test. The QNX transcript covers the "
+          "four-reply start, the delayed paint and the reference. Tests and traces are in trace/orders.")
 
 
 def browser_check(browser, out, node):

@@ -1,0 +1,50 @@
+{
+  "schema": "ecg-qnx-frame-diff/v1",
+  "system": "QNX 8.0.0 x86pc",
+  "runs": [
+    {
+      "source_sha256": "873b9b57f2484303b9e26f5b4c9bc8664315151b4b5e7142ef0de729038a7e7f",
+      "cross_built_elf_sha256": "9cab80761ef989678ecc5f6513f06c8c2afe4998948a8e9be38af0de8ace5013",
+      "guest_elf_sha256": "9cab80761ef989678ecc5f6513f06c8c2afe4998948a8e9be38af0de8ace5013",
+      "checks": [
+        {
+          "args": "--until 4",
+          "exit": 0,
+          "stdout": "Order 36 | delayed host vs recorded QNX versioned | 4 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\n"
+        },
+        {
+          "args": "",
+          "exit": 1,
+          "stdout": "Order 36 | delayed host vs recorded QNX versioned | 5 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | AAA vs BBB | DIFF\n"
+        },
+        {
+          "args": "--reference",
+          "exit": 0,
+          "stdout": "Order 36 | control vs recorded QNX versioned | 5 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\n"
+        }
+      ]
+    },
+    {
+      "source_sha256": "0b8860c4d9c1ac3bbeae6d201d5910b685dac221c9b04732294d9378c2a945d0",
+      "cross_built_elf_sha256": "268cdb2006ef31ffb3cb58e3a95c6efbef1989336ebe24ec4d5dca055f2831aa",
+      "guest_elf_sha256": "268cdb2006ef31ffb3cb58e3a95c6efbef1989336ebe24ec4d5dca055f2831aa",
+      "checks": [
+        {
+          "args": "--until 4",
+          "exit": 0,
+          "stdout": "Order 36 | delayed host vs recorded QNX versioned | 4 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\n"
+        },
+        {
+          "args": "",
+          "exit": 1,
+          "stdout": "Order 36 | delayed host vs recorded QNX versioned | 5 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | AAA vs BBB | DIFF\n"
+        },
+        {
+          "args": "--reference",
+          "exit": 0,
+          "stdout": "Order 36 | control vs recorded QNX versioned | 5 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\n"
+        }
+      ]
+    }
+  ]
+}

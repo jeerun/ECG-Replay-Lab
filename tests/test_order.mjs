@@ -10,6 +10,7 @@ import {closestChange,confirmOrders,defaultTrial,diagnose,observations,orderFile
   holdOnePaint,rank,readObservations,readOrder,reportFor,swap} from "../web/organ-order.js";
 import {orderCSV,orderJUnit,orderTest,orderTrace} from "../web/organ-order-tools.js";
 import {compareScreens,readReferences,referenceFile} from "../web/organ-order-reference.js";
+import {caseSource,frameCase,frameDiffFile,readFrameProof} from "../web/organ-order-case.js";
 import {orderCTest} from "../web/organ-order-c.js";
 import {packageOrder,unpackOrder} from "../web/organ-order-report.js";
 import {digest} from "../tools/probe_files.mjs";
@@ -351,4 +352,109 @@ test("host CLI validates options and output paths before writing and rejects unr
   assert.equal(run(cli,"--observed",frames).status,0);
   assert.equal(run(cli,"--observed",frames,"--receipt",
     fileURLToPath(new URL("../evidence/"+orderFiles[0][0],import.meta.url))).status,2);
+}));
+
+test("C replay stops on the first difference of the selected order, including recovered screens",async()=>{
+  const references=await readReferences(runs,await read(referenceFile),digest);
+  for(const [i,study] of runs.entries()){
+    const ref=references[i].versioned,delay=holdOnePaint(study);
+    const diff=frameCase(study,delay,ref,36);
+    assert.deepEqual([diff.first,diff.length,diff.prefix,diff.shared,diff.consistent],[5,5,"02354",1,1]);
+    assert.equal(diff.actual[5],diff.expected[5]);
+    const source=caseSource(study,delay,ref,36,"hold");
+    assert.ok(!source.includes('"lungs/symmetric"'));
+    assert.match(source,/if \(\+\+r->step == 5\) return previous;/);
+    const normal=frameCase(study,delay,ref,35);
+    assert.deepEqual([normal.length,normal.first],[6,0]);
+    assert.equal(caseSource(study,delay,ref,35,"hold").includes("return previous;"),false);
+    assert.match(caseSource(study,delay,ref,36),/recorded snapshots only/);
+    const arrival=reportFor(study,"arrival");
+    const immediate=frameCase(study,arrival,ref,361);
+    assert.deepEqual([immediate.length,immediate.prefix,immediate.shared,immediate.consistent],[1,"3",120,120]);
+    const frames=JSON.parse(observations(study,arrival));
+    frames.trials[361].frames[0]="AAA";
+    const custom=readObservations(study,frames);
+    assert.equal(frameCase(study,custom,ref,361).consistent,119);
+    assert.throws(()=>caseSource(study,custom,ref,36,"hold"));
+    for(const policy of policies){
+      const report=reportFor(study,policy);
+      for(const [index,record] of report.results.entries()){
+        const result=frameCase(study,report,ref,index+1);
+        const first=record.frames.findIndex((s,k)=>s!==ref.report.results[index].frames[k])+1;
+        assert.equal(result.length,first||6);
+        assert.equal(result.shared,result.consistent);
+      }
+    }
+    for(const number of [-1,0,721,1.5,"36",null])
+      assert.throws(()=>caseSource(study,delay,ref,number));
+    assert.throws(()=>caseSource(study,delay,references[1-i].versioned,36));
+    const row={...ref.row,policy:"*/"};
+    assert.throws(()=>caseSource(study,delay,{...ref,row},36));
+    const broken=holdOnePaint(study);
+    broken.results[35].frames[0]="A*/";
+    assert.throws(()=>caseSource(study,broken,ref,36));
+    const view={tab:"diff",organ:"brain",layer:0,depth:-12,tint:0,zoom:1,policy:"observed",scenario:"hold",trial:36,step:5,filter:"any"};
+    const page=await packageOrder(template,study,view,delay,digest,references);
+    const [,hash,payload]=page.match(/data-digest="([0-9a-f]+)">([^<]+)</);
+    assert.deepEqual((await unpackOrder(data,payload,hash,runs,digest,references)).view,view);
+    await assert.rejects(unpackOrder(data,payload,hash,runs,digest));
+    for(const patch of [{against:"batch"},{trial:40},{step:6},{depth:51},{layer:2},{zoom:true},{tint:"0"}]){
+      const changed=JSON.parse(atob(payload));
+      Object.assign(changed.view,patch);
+      const altered=btoa(JSON.stringify(changed));
+      await assert.rejects(unpackOrder(data,altered,digest(altered),runs,digest,references));
+    }
+    await assert.rejects(packageOrder(template,study,{...view,organ:"constructor"},delay,digest,references));
+    await assert.rejects(packageOrder(template,{...study,capture:-1},view,delay,digest));
+  }
+});
+
+test("recorded QNX checks bind the exact C source and all six terminal outputs",async()=>{
+  const refs=await readReferences(runs,await read(referenceFile),digest);
+  const text=await read(frameDiffFile);
+  const rows=await readFrameProof(runs,refs,text,digest);
+  for(const row of rows)assert.deepEqual(row.checks.map(t=>t.exit),[0,1,0]);
+  await assert.rejects(readFrameProof(runs,refs,text+" ",digest));
+  for(const alter of [
+    r=>r.checks[0].args="--until 5",r=>r.checks[1].exit=0,r=>r.checks[2].stdout+=" ",
+    r=>r.checks.reverse(),r=>r.source_sha256="a".repeat(64),r=>r.guest_elf_sha256="b".repeat(64),
+    r=>r.cross_built_elf_sha256="c".repeat(64),r=>r.checks[0].note="extra"
+  ]){
+    const doc=JSON.parse(text);
+    alter(doc.runs[1]);
+    await assert.rejects(readFrameProof(runs,refs,JSON.stringify(doc),digest,null));
+  }
+});
+
+test("CLI generates a bounded C replay and offline view without narrowing the suite gate",()=>inTemp(async f=>{
+  const html=f("diff.html"),base=f("template.html"),c=f("frame-repro.c"),control=f("same.c");
+  await writeFile(base,template);
+  const result=run(cli,"--scenario","hold","--run","2","--repro",c,"--html",html,"--template",base);
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stdout,/1\/4320 screens differ/);
+  assert.match(result.stdout,/order 36 \| 5\/6 replies/);
+  const [,hash,payload]=(await readFile(html,"utf8")).match(/data-digest="([0-9a-f]+)">([^<]+)</);
+  const references=await readReferences(runs,await read(referenceFile),digest);
+  const {study,view,custom}=await unpackOrder(data,payload,hash,runs,digest,references);
+  assert.equal(study.hash,second.hash);
+  assert.deepEqual([view.tab,view.trial,view.step,view.scenario],["diff",36,5,"hold"]);
+  const ref=references[1].versioned;
+  assert.equal(await readFile(c,"utf8"),caseSource(study,custom,ref,36,"hold"));
+  const heart=f("heart.html");
+  assert.equal(run(cli,"--policy","arrival","--order","361","--repro",f("heart.c"),
+    "--html",heart,"--template",base).status,1);
+  const [,id,body]=(await readFile(heart,"utf8")).match(/data-digest="([0-9a-f]+)">([^<]+)</);
+  const selected=await unpackOrder(data,body,id,runs,digest,references);
+  assert.equal(selected.view.organ,"heart");
+  assert.equal(selected.view.step,1);
+  const matched=run(cli,"--scenario","hold","--order","35","--repro",control);
+  assert.equal(matched.status,1);
+  assert.match(matched.stdout,/order 35 \| 6\/6 replies \| match/);
+  const path=f("check.json");await writeFile(path,await read(frameDiffFile));
+  assert.equal(run(cli,"--list","--frame-proof",path).status,0);
+  for(const args of [["--run","0"],["--run","3"],["--policy","batch"],["--observed",path],
+    ["--receipt",path],["--repro",c],["--repro",f("out.cpp")],["--order","1"],["--scenario","hold"],
+    ...["0","001","1.5","721","36 "].map(n=>["--order",n,"--repro",f("test.c")])])
+      assert.equal(run(cli,"--scenario","hold",...args).status,2,args.join(" "));
+  assert.equal(run(cli,"--list","--frame-proof",path,"--reference",path).status,2);
 }));

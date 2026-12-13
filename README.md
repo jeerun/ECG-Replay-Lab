@@ -4,7 +4,7 @@
 
 **Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
 
-**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Reduce 10,000 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Compare frames](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff) · [Reduce 10,000 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
@@ -16,7 +16,11 @@
 
 Select **Try frame + revision**. The same six replies now leave all three panels on B. A QNX 8 server and six clients ran **all 720 controlled reply orders twice**. Publishing every complete frame passes 360 orders. Checking the revision before publishing passes 720. These are synthetic, deliberately sequenced cases.
 
-**What can a green build miss?** [Delay one update](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold). All 720 orders still pass the four display checks. Compare against the recorded C program on QNX and **one of 4,320 screens** differs. Select **Replay #36** and **Show QNX frame**. The next reply hides the difference. [Export a C11 or C++17 test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&driver=c&policy=versioned) or [run the same comparison in CI](docs/REPLY-ORDER.md#compare-with-c-on-qnx).
+**What can a green build miss?** [Delay one update](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold). All 720 orders still pass the four display checks. Compare against the recorded C program on QNX and **one of 4,320 screens** differs. [Open Frame diff](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff). The host still shows **299.1 mL** on the left. The QNX C reference shows **143.9 mL**. Choose **Next reply** and the discrepancy disappears.
+
+[![The host holds frame A at reply five. The QNX reference shows B. A five-reply C test stops before the display recovers.](evidence/frame-diff.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff)
+
+**Save C replay** extracts the first five callbacks in their original order. [Run this small test](docs/REPLY-ORDER.md#replay-the-first-difference) or inspect **QNX run & commands**. On QNX 8.0, the four-reply check exits 0, the delayed fifth reply exits 1 and the control exits 0. [Export a C11 or C++17 test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&driver=c&policy=versioned) or [run the same comparison in CI](docs/REPLY-ORDER.md#compare-with-c-on-qnx).
 
 [Find the smallest change](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=map) · [Inspect the six IPC calls](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=timing) · [Test your renderer](docs/REPLY-ORDER.md#run-your-own-renderer) · [Record another run](docs/QNX-TARGET.md#control-the-order-of-six-replies)
 

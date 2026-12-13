@@ -655,8 +655,9 @@
     <span id="or-origin"></span>
     <div id="or-tabs" role="group" aria-label="Reply order view">
       <button data-tab="replay">Replay</button>
-      <button data-tab="map">720 orders</button>
-      <button data-tab="timing">QNX timing</button>
+      <button data-tab="diff">Frame diff</button>
+      <button data-tab="map" aria-label="720 orders">720<span> orders</span></button>
+      <button data-tab="timing" aria-label="QNX timing"><span>QNX </span>timing</button>
       <button data-tab="host">Host test</button>
     </div>
     <button id="or-close" class="icon" aria-label="Close reply order"><svg><use href="#close"/></svg></button>
@@ -670,7 +671,9 @@
         <label>Order <input id="or-number" type="number" min="1" max="720" inputmode="numeric" value="36"></label>
         <button id="or-next" class="icon" aria-label="Next order">›</button>
       </div>
+      <span id="od-grade" hidden></span>
       <span id="or-description"></span>
+      <button id="od-delay" hidden>Try delayed paint</button>
       <button id="or-example" title="Return to the lung example"><svg><use href="#reset"/></svg>Order 36</button>
     </div>
 
@@ -678,6 +681,7 @@
       <div id="or-models"></div>
       <div id="or-outcome">
         <div><strong id="or-state"></strong><p id="or-why"></p></div>
+        <button id="or-compare">Frame diff</button>
         <button id="or-fix">Try frame + revision</button>
       </div>
       <div class="or-player">
@@ -690,6 +694,70 @@
       </div>
       <div id="or-events" role="group" aria-label="Select a reply to see the screen after it arrives"></div>
       <div class="or-legend"><span id="or-after"></span><span>A is the starting frame. B is newer. Playback is slowed for inspection.</span></div>
+    </div>
+
+    <div id="or-diff" hidden>
+      <div class="od-workspace">
+        <div class="od-view">
+          <div class="od-tools">
+            <div id="od-panels" role="group" aria-label="Inspect organ"></div>
+            <label id="od-plane" hidden>Slice <input type="range" min="-45" max="50" step="1" value="15" aria-label="Coronal section depth"><span>15 mm</span></label>
+            <button id="od-tint" aria-pressed="true" title="Highlight differences in left lung volume on the host model">Highlight</button>
+            <div id="od-layers" role="group" aria-label="Anatomy view"></div>
+            <button id="od-reset" class="icon" title="Reset both cameras" aria-label="Reset both cameras"><svg><use href="#reset"/></svg></button>
+          </div>
+          <div id="od-pair"></div>
+          <div class="od-plot">
+            <div class="od-key"><h3 id="od-metric"></h3><span id="od-gap"></span><span id="od-cursor"></span></div>
+            <canvas id="od-chart" role="slider" aria-label="Explore both waveforms at a sample time" tabindex="0"></canvas>
+            <div class="od-scrub">
+              <button id="od-sweep"><svg><use href="#play"/></svg><span>Play cycle</span></button>
+              <button id="od-zoom" aria-pressed="false" title="Magnify the samples around the selected reply">Zoom in</button>
+              <button id="od-return" hidden>Back to reply</button>
+              <span id="od-hint">Drag to explore</span>
+              <button id="od-inspect" aria-expanded="false" aria-controls="od-identity">Sample IDs</button>
+            </div>
+          </div>
+        </div>
+        <div class="od-inspector">
+          <div class="od-steps">
+            <div class="od-title">
+              <h3 id="od-state" role="status"></h3>
+              <button id="od-play"><svg><use href="#play"/></svg><span>Replay</span></button>
+            </div>
+            <div class="od-line od-head"><span>#</span><span>Reply</span><span>Host</span><span>QNX C</span></div>
+            <div id="od-rows" role="group" aria-label="Compare screens after each reply"></div>
+            <div class="od-nav"><button id="od-first">First diff</button><button id="od-next">Next order</button><button id="od-timing">IPC timing</button></div>
+          </div>
+          <div class="od-test">
+            <h3 id="od-stop"></h3>
+            <p id="od-scope"></p>
+            <button id="od-save" class="primary"><svg><use href="#down"/></svg><span>Save C replay</span></button>
+            <button id="od-show" aria-expanded="false" aria-controls="od-run">Run instructions</button>
+          </div>
+        </div>
+      </div>
+      <div id="od-identity" hidden>
+        <div class="od-key"><h3>Displayed samples</h3><span id="od-which"></span></div>
+        <div id="od-binding"></div>
+        <p>Both panels start on A. The reply column shows when the same input arrives in this trial. Waveform hashes identify the synthetic source signals.</p>
+      </div>
+      <div id="od-run" hidden>
+        <div class="od-build">
+          <h3>Reproduce this order</h3>
+          <p id="od-explain"></p>
+          <pre id="od-cmd"></pre>
+          <button id="od-copy">Copy commands</button>
+        </div>
+        <div id="od-proof">
+          <h3>Recorded on QNX 8.0 · x86_64</h3>
+          <div id="od-checks" role="group" aria-label="Recorded C replay commands"></div>
+          <pre id="od-output"></pre>
+          <details><summary>Source and executable SHA-256</summary><pre id="od-hashes"></pre></details>
+          <button id="od-record">Save QNX records</button>
+        </div>
+      </div>
+      <div class="od-note"><span id="od-scene"></span><span>Letters show heart, lungs, brain. B is newer.</span></div>
     </div>
 
     <section id="or-map" hidden>
@@ -749,6 +817,7 @@
           <select id="or-baseline"></select>
           <span id="or-distance" role="status"></span>
           <button id="or-diverge" hidden></button>
+          <button id="or-side">Frame diff</button>
           <button id="or-details" aria-expanded="false" aria-controls="or-evidence">Inspect run</button>
         </div>
         <div id="or-evidence" hidden>
@@ -768,7 +837,7 @@
             <h3>1. Find the missed update</h3>
             <p>All four checks pass. The host holds frame A for one extra reply. Compare it with the recorded C program using Frame + revision.</p>
             <h3>2. Replay the difference</h3>
-            <p>Choose Replay #36 above, then Show QNX frame. Watch the left lung. Switch back with Show delay and advance to the final reply.</p>
+            <p>Open Frame diff for a side-by-side view of the left lung. Select the sixth reply to watch the host catch up.</p>
             <h3>3. Check it in CI</h3>
             <p>Save frames.json and run both commands from the repository. The first passes. The second finds one difference.</p>
             <pre>node tools/check_order.mjs --observed frames.json

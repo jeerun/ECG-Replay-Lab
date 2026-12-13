@@ -332,7 +332,7 @@ export function createPumpHeart(host,instrument=null,options={}) {
   host.append(canvas,overlay,status,foot);
   const neutral={shortening:0,twist:0,volume:0,mitral:{open:false,q:0,travel:0},aortic:{open:false,q:0,travel:0}};
   let frame=neutral,beat=null,renderer=null,scene=null,camera=null,orbit=null,model=null,mode="section",disposed=false;
-  let w=0,h=0,time=0,pending=0,contextLost=false;
+  let w=0,h=0,time=0,pending=0,contextLost=false,mirroring=false;
   const ctx=overlay.getContext("2d");
   function size(){
     w=host.clientWidth;h=host.clientHeight;if(!w||!h)return;
@@ -434,7 +434,11 @@ export function createPumpHeart(host,instrument=null,options={}) {
       sun(0xbcd8e9,1.0,vec(-2,.1,2.5));sun(0xffb594,1.55,vec(2.5,3.5,-1.2));
       camera=new THREE.OrthographicCamera(-2,2,1,-1,.03,18);
       orbit=new OrbitControls(camera,canvas);orbit.enablePan=false;orbit.enableDamping=false;
-      orbit.minZoom=.7;orbit.maxZoom=2.3;orbit.rotateSpeed=.62;orbit.addEventListener("change",schedule);
+      orbit.minZoom=.7;orbit.maxZoom=2.3;orbit.rotateSpeed=.62;
+      orbit.addEventListener("change",()=>{
+        schedule();
+        if(!mirroring)options.onView?.(camera.position,camera.zoom);
+      });
       host.dataset.render="anatomy";model.setMode(mode);setMode(mode);size();reset();
     }catch(error){
       if(disposed)return;
@@ -446,6 +450,12 @@ export function createPumpHeart(host,instrument=null,options={}) {
   size();void mount();
   return {setCase(run,origin){beat=run?.samples?.length>1?createPumpBeatSampler(run,origin):null;frame=beat?beat(time):neutral;schedule();},
     seek(ms){time=Number(ms)||0;frame=beat?beat(time):neutral;schedule();},setMode,reset,
+    setView(position,zoom){
+      if(!orbit||!camera||disposed||contextLost)return;
+      mirroring=true;
+      camera.position.copy(position);camera.zoom=zoom;camera.updateProjectionMatrix();
+      orbit.update();schedule();mirroring=false;
+    },
     turnBy(radians){
       if(!model || !orbit || !camera || contextLost)return;
       camera.position.sub(orbit.target).applyAxisAngle(camera.up,radians).add(orbit.target);

@@ -45,8 +45,10 @@ body:has(#opening[open]){overflow:hidden}
 #opening :is(a,button):focus-visible{outline:2px solid #f4da96;outline-offset:4px}
 .in-enter{gap:10px}
 .in-bottom>span{font:500 .84em/1.45 var(--fixed);color:var(--muted);text-align:right}
-.in-atlas{position:absolute;right:0;inset-block:0;width:68%;pointer-events:none;z-index:-1;
+.in-atlas,.in-scan{position:absolute;right:0;inset-block:0;width:68%;pointer-events:none;z-index:-1;
   mask-image:linear-gradient(90deg,transparent,#000 22%,#000 96%,transparent);opacity:0}
+.in-scan{opacity:1}
+.in-scan canvas{width:100%;height:100%;opacity:0;transition:opacity .44s ease}
 .in-atlas canvas{width:100%;height:100%;display:block;filter:saturate(1.15) contrast(1.07) brightness(1.08)}
 .in-atlas :is(.fl-label,[aria-hidden=true]){display:none}
 .in-atlas .fl-fallback{position:absolute;inset:0;width:100%;height:100%;z-index:2}
@@ -111,8 +113,9 @@ body:has(#opening[open]){overflow:hidden}
   #opening h1 br{display:none}#opening h1 span{margin-right:.19em}
   .in-wave{display:none}
   .in-deck{width:52%}
+  #opening:not(.in-ready) .in-meter{width:70%}
   .in-deck>div:first-child{font-size:.76em}.in-deck strong{font-size:clamp(16px,4.4vw,28px)}
-  .in-atlas{inset:20% 0 9%;width:100%;mask-image:linear-gradient(transparent,#000 18%,#000 87%,transparent)}
+  .in-atlas,.in-scan{inset:20% 0 9%;width:100%;mask-image:linear-gradient(transparent,#000 18%,#000 87%,transparent)}
   .in-light{background:linear-gradient(#03101de0,transparent 32%,transparent 66%,#03101de0 89%)}
   .in-caption{bottom:16%;left:var(--pad);flex-direction:row;justify-content:space-between;text-align:left}
   .in-caption>div:last-child{text-align:right}
@@ -129,7 +132,7 @@ body:has(#opening[open]){overflow:hidden}
   .in-title{top:47%;transform:translateY(-50%);width:41%}
   #opening h1{font-size:11vh}#opening h1 br{display:block}
   .in-wave{display:none}
-  .in-atlas{inset:0 0 0 auto;width:67%}
+  .in-atlas,.in-scan{inset:0 0 0 auto;width:67%}
   .in-light{background:linear-gradient(90deg,#04111d,transparent 52%)}
   .in-caption{right:var(--pad);left:auto;bottom:21%;flex-direction:column;text-align:right}
   .in-bottom{bottom:4%;flex-direction:row}.in-enter{width:auto}

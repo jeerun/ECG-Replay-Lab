@@ -1,3 +1,4 @@
+import {surfaceBytes} from "./organ-assets.js";
 import * as THREE from "./three.module.js";
 import {OrbitControls} from "./OrbitControls.js";
 import {createCardiacScene} from "./cardiac-scene.js";
@@ -440,9 +441,9 @@ export function createPumpHeart(host,instrument=null,options={}) {
       renderer=new THREE.WebGLRenderer({canvas,context,...opts});
       renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
       renderer.setClearColor(0x102328,0);renderer.localClippingEnabled=true;
-      const response=await fetch("/heart-anatomy.json");
-      if(!response.ok)throw new Error("Anatomical asset unavailable");
-      const asset=await response.json();if(disposed)return;
+      const bytes=await surfaceBytes("./heart-anatomy.json");
+      if(disposed)return;
+      const asset=JSON.parse(new TextDecoder().decode(bytes));
       model=buildAnatomy(asset,options);scene=new THREE.Scene();scene.add(model.world);
       scene.add(new THREE.HemisphereLight(0xffeade,0x325060,.98));
       const sun=(color,gain,position)=>{const lamp=new THREE.DirectionalLight(color,gain);lamp.position.copy(position);scene.add(lamp);};

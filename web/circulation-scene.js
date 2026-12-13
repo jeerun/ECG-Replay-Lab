@@ -1,3 +1,4 @@
+import {surfaceBytes} from "./organ-assets.js";
 import * as THREE from "./three.module.js";
 import {OrbitControls} from "./OrbitControls.js";
 import {readBrainAtlas} from "./brain-scene.js";
@@ -14,9 +15,7 @@ const views={
   brain:{target:[0,-3,0],direction:[-.87,.19,.57],field:205,width:214}
 };
 async function jsonAsset(name){
-  const response=await fetch(new URL(name,import.meta.url));
-  if(!response.ok)throw Error("Anatomical geometry is unavailable.");
-  return response.json();
+  return JSON.parse(new TextDecoder().decode(await surfaceBytes(name)));
 }
 function unpack(text,Type){
   const bytes=Uint8Array.from(atob(text),char=>char.charCodeAt(0));

@@ -43,6 +43,7 @@ def verify_web(project):
         # Validate the routes through the production HTTP server before starting a trial.
         for route in ("/qnx-watchdog.json", "/organ-watchdog.js", "/organ-watchdog-tour.js", "/organ-watchdog.css", "/organ-watchdog-plot.js",
                       "/organ-watchdog-tools.js", "/organ-flight.js", "/watchdog-data.js", "/watchdog-report.js",
+                      "/signal-scan.js", "/signal-scan.bin", "/organ-assets.js", "/organ-arrival.js",
                       "/replay-intro.js", "/replay-intro.css", "/timer-check.js",
                       "/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/organ-monitor.js", "/organ-monitor-view.js", "/organ-wrist.css", "/organ-wrist-data.js", "/organ-wrist-view.js",
                       "/replay-dock.js", "/replay-dock.css", "/replay-scrub.js", "/replay-scrub.css",

@@ -20,6 +20,7 @@ import {recoveryTest} from "./organ-recovery.js";
 import {packageExperiment,unpackExperiment} from "./organ-experiment.js";
 import {frameScanner} from "./organ-scan.js";
 import {evidencePanel} from "./organ-proof.js";
+import {cancelArrival} from "./organ-arrival.js";
 
 const $=id=>document.getElementById(id);
 const narrow=matchMedia("(max-width:980px)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -534,6 +535,7 @@ async function boot(){
   if(!offline && !circuitMode && !revision && !query.size && !reduced.matches && !document.hidden && !$("proof").open)play();
 }
 boot().catch(()=>{
+  cancelArrival();
   $("status").textContent="Could not verify the QNX recordings.";
   $("status").className="status bad";
   $("error").textContent=offline?"Playback is unavailable. Open a fresh offline export in a modern browser.":

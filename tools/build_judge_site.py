@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import public_asset
 from tools.build_organ_offline import render as offline_lab
+from tools.pack_surfaces import add_transport
 from tools.build_sensor_workspace import workspace as packet_workspace
 from tools.build_watchdog_workspace import workspace as watchdog_workspace
 
@@ -23,11 +24,11 @@ ASSETS = (
               "organ-flight.js", "organ-watchdog.js", "organ-watchdog-tour.js", "organ-watchdog-plot.js", "organ-watchdog-tools.js", "watchdog-data.js", "watchdog-report.js", "timer-check.js", "organ-monitor.js", "organ-monitor-view.js", "organ-sensor-diagnostics.js", "organ-sensor-trace.js", "organ-sensor-template.js", "organ-sensor-plot.js", "organ-sensor-image.js", "organ-manikin.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js", "organ-reducer-data.js", "organ-reducer.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
     "circulation-scene.js", "circulation-raster.js", "circulation-contours.js", "circulation-caps.js",
     "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-lab.js", "organ-location.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
-    "heart-anatomy.json", "lung-surfaces.bin", "body-atlas.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
+    "heart-anatomy.json", "lung-surfaces.bin", "body-atlas.bin", "signal-scan.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
     "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
     "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "replay-intro.css", "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
-    "replay-intro.js", "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
+    "replay-intro.js", "signal-scan.js", "organ-assets.js", "organ-arrival.js", "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
     "brain-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "brain-anatomy.json",
     "OrbitControls.js", "three.module.js", "THREE-LICENSE.txt", "app-icon.png",
 )
@@ -182,6 +183,7 @@ section{border-top:1px solid #304953}pre{white-space:pre-wrap;overflow-wrap:anyw
 
 def build_site():
     files = {name: public_asset("/" + name)[0] for name in ASSETS}
+    add_transport(files)
     organ = public_asset("/organ-lab")[0].decode("utf-8")
     organ = replace_once(organ, '<a href="/">Dashboard</a>', "")
     for name in ("heart", "brain", "lung"):
@@ -202,6 +204,9 @@ def build_site():
     organ = replace_once(organ, '<button id="copy"',
                          f'<button id="portable" data-sha256="{digest}" disabled>Save offline lab</button>'
                          '<button id="copy"')
+    organ = replace_once(organ, '<script type="module" src="/organ-lab.js">',
+                         '<script type="module" data-flight-entry src="/organ-arrival.js"></script>'
+                         '<script type="module" src="/organ-lab.js">')
     files["organ-lab.html"] = organ.encode("utf-8")
     files["brain-credits.html"] = credits(files)
     files["index.html"] = files["replay-studio.html"] = studio("/replay-studio", files)

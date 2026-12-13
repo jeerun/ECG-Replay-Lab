@@ -1,7 +1,7 @@
+import {surfaceBytes} from "./organ-assets.js";
 import * as THREE from "./three.module.js";
 import {OrbitControls} from "./OrbitControls.js";
 
-const ATLAS_URL = new URL("./brain-anatomy.json", import.meta.url);
 const colors = {left: 0xb99d98, right: 0xc7a6a0, cerebellum: 0xb0988e, stem: 0xc6ab99, artery: 0xb94c44};
 let atlasPromise;
 
@@ -12,10 +12,8 @@ function unpack(base64, Type) {
 }
 
 export function readBrainAtlas() {
-  if (!atlasPromise) atlasPromise = fetch(ATLAS_URL).then(response => {
-    if (!response.ok) throw new Error("Anatomical atlas unavailable");
-    return response.json();
-  }).then(atlas => {
+  if (!atlasPromise) atlasPromise = surfaceBytes("./brain-anatomy.json").then(bytes => {
+    const atlas = JSON.parse(new TextDecoder().decode(bytes));
     if (atlas.schema !== "bodyparts3d-brain/v1") throw new Error("Unsupported anatomical atlas");
     return atlas.parts.map(part => {
       const positions = Float32Array.from(unpack(part.positions, Int16Array), value => value * 0.01);

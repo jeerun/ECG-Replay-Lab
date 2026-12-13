@@ -1,8 +1,11 @@
+import {startScan} from "./signal-scan.js";
+
 // The plain public entry point plays a single, skippable shot. Explicit
 // studio routes, shared cases and the desktop shell go straight to the tool.
 const button=document.getElementById("play-opening");
 const trace="M0 34 H47 C52 34 55 26 60 26 S68 34 72 34 H86 L92 43 101 3 111 65 120 34 H141 C151 34 156 16 168 16 S182 34 196 34 H325";
 const markup=`<dialog id="opening" aria-labelledby="intro-name">
+  <div class="in-scan" aria-hidden="true"></div>
   <div class="in-atlas" aria-hidden="true"></div>
   <div class="in-light"></div>
   <div class="in-graticule"></div>
@@ -64,11 +67,17 @@ function playOpening(){
   const $=id=>dialog.querySelector("#intro-"+id);
   const show=(key,value)=>{if($(key).textContent!==value)$(key).textContent=value;};
   let closed=false,done=false,scene,frame,observer;
-  const initial=performance.now();
+  let began=0,hiddenAt=null;
+  function visibility(){
+    if(document.hidden)hiddenAt=performance.now();
+    else if(hiddenAt!=null){began+=performance.now()-hiddenAt;hiddenAt=null;}
+  }
+  const stopScan=startScan(dialog.querySelector(".in-scan"));
   function end(){
     if(closed)return;
     closed=true;done=true;cancelAnimationFrame(frame);observer?.disconnect();clearTimeout(timeout);
-    clearTimeout(fade);
+    clearTimeout(fade);stopScan(true);
+    document.removeEventListener("visibilitychange",visibility);
     window.removeEventListener("pagehide",end);
     dialog.close();dialog.remove();scene?.dispose();
   }
@@ -77,7 +86,8 @@ function playOpening(){
     done=true;dialog.classList.add("in-leave");fade=setTimeout(end,425);
   }
   let fade=0;
-  const timeout=setTimeout(leave,7900);
+  // Bound a stalled download, never truncate a shot that has begun.
+  const timeout=setTimeout(leave,30000);
   $("skip").onclick=$("studio").onclick=end;
   dialog.oncancel=event=>{event.preventDefault();end();};
   dialog.onkeydown=event=>event.stopPropagation();
@@ -92,15 +102,18 @@ function playOpening(){
     canvas.tabIndex=-1;
     const ready=()=>{
       if(done)return;
+      if(stage.dataset.anatomy==="unavailable"||stage.dataset.overview==="unavailable"){leave();return;}
       if(!["ready","fallback"].includes(stage.dataset.anatomy)||stage.dataset.overview!=="ready")return;
       observer.disconnect();
       const {trial,pair,lead}=chosen;
-      const began=performance.now();
-      const duration=Math.min(5850,Math.max(1500,7440-(began-initial)));
-      const software=stage.dataset.anatomy==="fallback";
-      let last=-1;
+      clearTimeout(timeout);stopScan();
+      began=performance.now();
+      const duration=5850;
+      document.addEventListener("visibilitychange",visibility);
+      visibility();
       function animate(now){
         if(done)return;
+        if(hiddenAt!=null){frame=requestAnimationFrame(animate);return;}
         const f=limit((now-began)/duration);
         const link=limit((f-.315)/.365),guest=limit((f-.68)/.275);
         const phase=ease((f-.047)/.244);
@@ -111,10 +124,7 @@ function playOpening(){
         const alarm=tick>=pair.separate.checked&&tick<trial.closed,delivered=tick>=trial.returned;
         const mode=f<.315?"source":f<.68?"link":delivered?"success":alarm?"alert":"wait";
         if(dialog.dataset.phase!==mode)dialog.dataset.phase=mode;
-        if(!software||last<0||f-last>.054||delivered&&last<.955){
-          scene.render({model,camera,progress:link||1,signal:link>0&&link<1,alarm,delivered,playhead:5.85*f});
-          last=f;
-        }
+        scene.render({model,camera,progress:link||1,signal:link>0&&link<1,alarm,delivered,playhead:5.85*f});
         if(f<.68){
           show("phase",f<.315?"Aortic pressure":"Simulated link");
           show("label",f<.315?"One heartbeat":"Tracking packet 00280");

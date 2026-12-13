@@ -8,6 +8,10 @@ A display can freeze and its watchdog can stay silent. Can the code that handles
 
 [Play the guided run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&guide=1). Use the arrows to move between six chapters. The camera follows the simulated link. On the guest clock the replay pauses briefly on the exact pulse check, including one that occurs only a few microseconds before close. The host verdict always uses the recorded nanoseconds.
 
+While the full surfaces load, a rotating preview draws 304,048 points from eight tissue layers. The WebGL and software paths use the same 3 mm slices. The moving light and organ motion are illustrative. Only guest recordings feed watchdog results. On wide screens, the entry graphs show all 64 receive-to-close times for each recording on one linear scale. Each column and peak comes from the verified capture. To regenerate the scan, run `python tools/prepare_signal_scan.py` using the included [heart](../web/HEART-CREDITS.txt), [lung](../web/LUNG-CREDITS.txt), [brain and body](../web/BRAIN-CREDITS.txt) models.
+
+The hosted build delta-encodes the five static meshes with `tools/pack_surfaces.py`. It checks SHA-256 before decompression and again against the original asset after decoding. A failed compact download falls back to the verified original. The portable and desktop apps read original assets directly.
+
 ## Reproduce the failure in under a minute
 
 Use Node.js 22 or later. From the repository or the extracted `ECG-Watchdog` folder, run the following commands individually. The first two should fail. Each replays the same recorded requests.

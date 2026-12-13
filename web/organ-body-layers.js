@@ -1,3 +1,4 @@
+import {surfaceBytes} from "./organ-assets.js";
 // Both display clocks are data-driven. The atlas fit, deformation and
 // highlights illustrate the selected samples, not measured geometry.
 import * as THREE from "./three.module.js";
@@ -87,9 +88,7 @@ function softwarePart(g,i){
 }
 
 export async function animatedLungs(gpu){
-  const response=await fetch(new URL("./lung-surfaces.bin",import.meta.url));
-  if(!response.ok)throw Error("Lung atlas unavailable.");
-  const parts=lungGeometry(await response.arrayBuffer()).map((g,i)=>{
+  const parts=lungGeometry(await surfaceBytes("./lung-surfaces.bin")).map((g,i)=>{
     const m=new THREE.Mesh(g,gpu?lobeMaterial(i):softwarePart(g,i));
     m.scale.setScalar(.86);m.position.set(0,-280,10);
     m.renderOrder=i<5?4:3;

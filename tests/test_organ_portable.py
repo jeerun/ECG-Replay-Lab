@@ -5,9 +5,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 from tools import build_organ_offline as pack
+from tools import pack_surfaces
 
 
 class PortableReplay(unittest.TestCase):
@@ -82,6 +86,55 @@ class PortableReplay(unittest.TestCase):
                          "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js",
                          "lung-scene.js"}.issubset(loaded))
         self.assertNotIn("replay-api-transport.js", loaded)
+
+
+class HostedSurfaces(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the browser decoder")
+    def test_exact_mesh_bytes_on_success_retry_and_corrupted_cache(self):
+        inputs = (*pack_surfaces.SURFACES, "organ-assets.js")
+        files = {name: (pack.WEB / name).read_bytes() for name in inputs}
+        pack_surfaces.add_transport(files)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, data in files.items():
+                path = root / ("mesh.mjs" if name == "organ-assets.js" else name)
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(data)
+            # Run the generated registry in Node with real browser APIs. Any
+            # silent fallback during the normal path is also a test failure.
+            script = """
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {webcrypto} from 'node:crypto';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const requests=[];
+let corrupt=false;
+globalThis.fetch=async url=>{
+  const bytes=readFileSync(url);
+  const packed=url.pathname.includes('/surfaces/');
+  requests.push(packed);
+  if(corrupt==='both'||(corrupt&&packed))bytes[0]^=1;
+  return new Response(bytes);
+};
+const {surfaceBytes}=await import('./mesh.mjs');
+for(const name of process.argv.slice(1)){
+  const [a,b]=await Promise.all([surfaceBytes(name),surfaceBytes('./'+name)]);
+  assert.deepEqual(Buffer.from(a),readFileSync(name));
+  assert.deepEqual(Buffer.from(b),readFileSync(name));
+  assert.notEqual(a,b);
+  assert.deepEqual(requests.splice(0),[true]);
+}
+const retry=await import('./mesh.mjs?retry');
+corrupt='both';
+await assert.rejects(retry.surfaceBytes('heart-anatomy.json'),/Unexpected surface/);
+assert.deepEqual(requests.splice(0),[true,false]);
+corrupt=true;
+const original=await retry.surfaceBytes('heart-anatomy.json');
+assert.deepEqual(Buffer.from(original),readFileSync('heart-anatomy.json'));
+assert.deepEqual(requests.splice(0),[true,false]);
+"""
+            subprocess.run([shutil.which("node"), "--input-type=module", "-e", script, *pack_surfaces.SURFACES],
+                           cwd=root, check=True, timeout=45)
 
 
 if __name__ == "__main__":

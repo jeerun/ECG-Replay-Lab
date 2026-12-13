@@ -1,3 +1,4 @@
+import {surfaceBytes} from "./organ-assets.js";
 // Additional registered BodyParts3D landmarks. Nothing in this module
 // classifies faults. The scene always follows the clean reference sample.
 import * as THREE from "./three.module.js";
@@ -61,9 +62,7 @@ function material(i,gpu){
 }
 
 async function loadAtlas(gpu){
-  const res=await fetch(new URL("./body-atlas.bin",import.meta.url));
-  if(!res.ok)throw Error("Unable to load body landmarks.");
-  const bytes=await res.arrayBuffer();
+  const bytes=await surfaceBytes("./body-atlas.bin");
   const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
   if(Array.from(hash,n=>n.toString(16).padStart(2,"0")).join("")!==atlasSHA)throw Error("Unexpected body atlas.");
   const view=new DataView(bytes);

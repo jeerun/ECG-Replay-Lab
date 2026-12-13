@@ -16,7 +16,7 @@ WEB = ROOT / "web"
 SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
-    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "lung-atlas.webp",
+    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "signal-scan.bin", "lung-atlas.webp",
     "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
@@ -49,8 +49,6 @@ def module_graph():
             visit(child, (*seen, name))
         text = MODULE.sub(lambda m: '"@replay/' + m[1] + '"', text)
         text = ASSET.sub(r"globalThis.ecgAsset(\1)", text)
-        if name == "pump-heart.js":
-            text = replace_once(text, 'fetch("/heart-anatomy.json")', 'fetch(globalThis.ecgAsset("heart-anatomy.json"))')
         if name == "organ-lab.js":
             text = replace_once(text, 'fetch("/"+name)', 'fetch(globalThis.ecgAsset(name))')
         if name == "organ-proof.js":

@@ -65,6 +65,60 @@ body.wd-open{overflow:hidden}
 .wd-views button{border:0;min-height:28px;padding:0 11px;background:none;color:#a7c4d3;font-size:12px;border-radius:4px;white-space:nowrap}
 #wd-screen .wd-views button[aria-pressed=true]{color:#d0fff3;background:#1b4649;box-shadow:inset 0 0 0 1px #336465}
 .wd-views button:hover{background:#1b394a;color:#fff}
+body:has(#wd-arrival){overflow:hidden}
+#wd-screen:has(#wd-arrival:not(.wd-depart)) .wd-root{visibility:hidden}
+#wd-arrival.wd-depart{opacity:0;transition:opacity .38s;pointer-events:none}
+#wd-arrival{position:fixed;inset:0;z-index:1000;isolation:isolate;overflow:hidden;color:#f1faff;
+  background:radial-gradient(ellipse at 66% 43%,#16465b,#061c2b 54%,#020b13 96%);
+  font:500 16px/1.4 "Segoe UI",Arial,sans-serif}
+#wd-arrival .wd-volume{position:absolute;inset:0 0 0 32%;pointer-events:none;
+  mask-image:linear-gradient(transparent,#000 11%,#000 77%,transparent)}
+#wd-arrival canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .3s ease}
+.wd-opening{position:absolute;left:7%;top:47%;transform:translateY(-50%);text-shadow:0 1px 16px #06162399}
+.wd-opening span,.wd-opening p{font:500 clamp(12px,1vw,22px)/1.4 Consolas,monospace}
+.wd-entry-plot{width:clamp(284px,30vw,615px);margin-top:clamp(20px,5vh,68px);color:#83eed6;
+  font:500 clamp(12px,.97vw,20px)/1.35 Consolas,monospace;animation:wd-rise .35s ease-out both}
+.wd-entry-plot div{display:flex;gap:1em;align-items:center;min-height:2.9em;border-top:1px solid #3c637559}
+.wd-entry-plot div:first-child{justify-content:space-between;min-height:2.3em;border:none;color:#a9c6d5;font-size:.9em}
+.wd-entry-plot div:nth-child(3){color:#90caff}
+.wd-entry-plot div:last-child{color:#ffb078}
+.wd-entry-plot i{font-style:normal;text-align:right;width:6em;white-space:nowrap}
+#wd-arrival .wd-entry-plot svg{display:block;flex:1;min-width:0;height:1.8em;stroke:currentColor;stroke-width:2.45;stroke-linecap:butt;fill:none}
+.wd-preparing{position:absolute;right:7%;bottom:calc(7% + 11px);color:#b7d6e5;font:500 13px/1.4 Consolas,monospace}
+@keyframes wd-rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-aspect-ratio:1/1),(max-height:620px),(max-width:850px){
+  .wd-entry-plot{display:none}
+}
+@media(max-aspect-ratio:1/1){
+  .wd-preparing{bottom:calc(5% + 11px);font-size:clamp(10px,3vw,13px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .wd-preparing{font-size:11px}
+  .wd-opening span,.wd-opening p{font-size:clamp(10px,1.5vw,12px)}
+}
+.wd-opening span{color:#85f1d9;letter-spacing:.14em;text-transform:uppercase}
+.wd-opening strong{display:block;margin:9px 0 18px;letter-spacing:-.055em;
+  font:600 clamp(32px,min(6.3vw,12vh),148px)/1 "Segoe UI Variable Display","Segoe UI",Arial,sans-serif}
+.wd-opening p{margin:0;color:#b6d5e3;white-space:nowrap}
+.wd-opening p:before{display:inline-block;content:"";width:.52em;height:.52em;border-radius:50%;
+  vertical-align:1px;margin-right:.8em;background:#7af3d9;box-shadow:0 0 12px #65ffdb}
+#wd-arrival a{position:absolute;bottom:7%;left:7%;color:#d4ecf6;font-size:14px;text-decoration:none;
+  border:1px solid #3b6575;background:#071c27ab;border-radius:7px;padding:10px 16px}
+#wd-arrival a:hover{border-color:#99d3d3;background:#0e3942}
+#wd-scan{position:absolute;inset:0;pointer-events:none;z-index:1}
+#wd-scan .wd-volume{position:absolute;inset:0}
+@media(max-aspect-ratio:1/1){
+  #wd-arrival .wd-volume{inset:18% 0 7%}
+  .wd-opening{top:6%;transform:none}
+  .wd-opening strong{font-size:min(13vw,7vh);margin:5px 0 12px}
+  #wd-arrival a{bottom:5%}
+}
+@media(max-width:525px){
+  #wd-scan{top:34px}
+}
+#wd-scan canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity .44s ease;
+  background:radial-gradient(ellipse at 50% 47%,#143443,#03101c 86%)}
+#wd-scan:has(canvas)~#wd-progress{top:auto;bottom:19%;font-size:12px;white-space:nowrap;padding:6px 12px}
 #wd-progress{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);color:var(--muted);
   background:#081a27f2;border-radius:6px;padding:10px 18px;z-index:3;font-size:13px}
 .wd-readout{position:absolute;z-index:2;bottom:14px;left:var(--pad);right:var(--pad);gap:15%;pointer-events:none}

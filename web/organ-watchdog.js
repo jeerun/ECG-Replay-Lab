@@ -1,6 +1,7 @@
 // Full-screen paired QNX replay. Only the look of the virtual display is
 // modeled here. Decisions, lane events and all test counts come from WATCH1.
 import {guidedReplay,tripLayout,scoreLayout} from "./organ-watchdog-tour.js";
+import {enterFlight,flightScan,cancelArrival} from "./organ-arrival.js";
 import {signalScene} from "./organ-flight.js";
 import {timeline,pressureStrip,extent} from "./organ-watchdog-plot.js";
 import {loadStudy,watchdogTools} from "./organ-watchdog-tools.js";
@@ -36,6 +37,7 @@ const layout=`<dialog id="wd-screen" aria-labelledby="wd-title">
       <section class="wd-scene" aria-label="3D signal path">
         <div class="wd-field" id="wd-field">
           <div id="wd-world" class="fl-world"></div>
+          <div id="wd-scan" aria-hidden="true"></div>
           <div class="wd-upper">
             <div class="wd-live"><i></i><span id="wd-step">Virtual link</span></div>
             <div class="wd-views" role="group" aria-label="Signal camera">
@@ -138,7 +140,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
   const screen=$("screen"),world=$("world");
   let capture,study,scene,tools,task,grade,selected,local;
   let run=1,hold=84,budget=24,lane="shared",cam="wide",immersive=false;
-  let guideRequest=false,tripClock=null;
+  let guideRequest=false,tripClock=null,stopScan;
   let t=0,ns=0,anim=0,lastTick=0,ready=false,requested=false,serial=0,noticeTimer;
   const tour=guidedReplay({
     begin(){
@@ -379,7 +381,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
     catch{notify("Could not copy. Use the address bar to share this replay.");}
   };
   function backToWrist(){
-    tour.close();guideRequest=false;pause();serial++;notify("");screen.close();document.body.classList.remove("wd-open");onBack();
+    cancelArrival();stopScan?.(true);tour.close();guideRequest=false;pause();serial++;notify("");screen.close();document.body.classList.remove("wd-open");onBack();
   }
   $("back").onclick=backToWrist;
   screen.addEventListener("cancel",event=>{
@@ -402,6 +404,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
   new ResizeObserver(()=>{if(screen.open&&selected)pressure(t<heartEnd?2472+840*t/heartEnd:3312);}).observe($("pressure"));
   function checkReady(){
     if(!screen.open||!study||!world.dataset.overview||!world.dataset.anatomy||world.dataset.anatomy==="loading")return;
+    stopScan?.();stopScan=null;
     ready=true;$("play").disabled=$("tour").disabled=false;
     const loaded=["ready","fallback"].includes(world.dataset.anatomy)&&world.dataset.overview==="ready";
     $("progress").hidden=loaded;
@@ -416,6 +419,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
   return async function open(query=new URLSearchParams()){
     const id=++serial;
     guideRequest=false;$("tour").disabled=true;
+    enterFlight(screen);
     screen.showModal();document.body.classList.add("wd-open");screen.scrollTop=0;
     $("main").hidden=true;$("loading").hidden=false;put("loading","Checking the guest recordings and C sources…");
     for(const key of ["timer","evidence","kit","copy"])$(key).disabled=true;
@@ -431,6 +435,8 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       hold=choose(query,"hold",holds,84);run=choose(query,"run",Array.from({length:16},(_,i)=>i+1),1);
       t=0;ns=0;cam="wide";requested=false;
       $("main").hidden=false;$("loading").hidden=true;
+      guideRequest=query.get("guide")==="1"&&!query.has("panel");
+      if(!ready){stopScan?.(true);stopScan=flightScan($("scan"),guideRequest?study:null);}
       for(const key of ["timer","evidence","kit","copy"])$(key).disabled=false;
       if(!scene){
         new MutationObserver(checkReady).observe(world,{attributes:true,attributeFilter:["data-overview","data-anatomy"]});
@@ -447,12 +453,11 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       if(!query.has("ns")&&/^[1-9]\d{0,3}$/.test(flight)&&Number(flight)<linkEnd){t=Number(flight);cam="follow";}
       if(/^(0|[1-9]\d{0,9})$/.test(tick)&&Number(tick)<=extent(selected))seek(Number(tick));
       cam=choose(query,"focus",Object.keys(cams),cam);
-      guideRequest=query.get("guide")==="1"&&!query.has("panel");
       render(t>=linkEnd?ns:null);playLabel();stamp();checkReady();
       if(["timer","evidence","kit","rules","report","proof"].includes(query.get("panel")))openTool(query.get("panel"),query);
     }catch(error){
       if(id!==serial)return;
-      task=null;$("main").hidden=true;$("loading").hidden=false;
+      cancelArrival();stopScan?.(true);task=null;$("main").hidden=true;$("loading").hidden=false;
       put("origin","Unavailable");put("loading","Could not verify this study. Reopen from Wrist replay or reload the page.");
       console.error(error);
     }

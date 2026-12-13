@@ -8,6 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools.build_judge_site import build_site
+from tools.pack_surfaces import SURFACES, packed_path
 import replay_ai
 
 WORKER = ROOT / "cloudflare"
@@ -48,6 +49,7 @@ def main():
                               "downloads/organ-replay.html", "downloads/packet-debugger.zip",
                               "downloads/watchdog.zip",
                               "downloads/no-worse-5840.replay.zip", "downloads/budget-2480.replay.zip"}
+    expected.update(packed_path(name) for name in SURFACES)
     actual = {p.relative_to(public).as_posix() for p in public.rglob("*") if p.is_file()}
     if actual != expected:
         raise ValueError(f"Unexpected public manifest difference: {actual ^ expected}")

@@ -1,3 +1,4 @@
+import {surfaceBytes} from "./organ-assets.js";
 import * as THREE from "./three.module.js";
 import {OrbitControls} from "./OrbitControls.js";
 
@@ -163,9 +164,7 @@ export async function mountLungs(host,onView) {
   try{
     const context=canvas.getContext("webgl2",{alpha:true,antialias:true});
     if(!context)throw Error("No WebGL");
-    const response=await fetch(new URL("./lung-surfaces.bin",import.meta.url));
-    if(!response.ok)throw Error("No lung mesh");
-    const parts=lungGeometry(await response.arrayBuffer());
+    const parts=lungGeometry(await surfaceBytes("./lung-surfaces.bin"));
     webgl=new THREE.WebGLRenderer({canvas,context,antialias:true,alpha:true});
     scene=new THREE.Scene();
     camera=new THREE.OrthographicCamera(-150,150,150,-150,1,1200);
@@ -207,9 +206,7 @@ export async function mountLungs(host,onView) {
 // Context for the coupled cardiac/cerebral study only. No breath from the separate
 // ventilation experiment is played here. Approximate fit inside the rib reference.
 export async function lungContext(){
-  const response=await fetch(new URL("./lung-surfaces.bin",import.meta.url));
-  if(!response.ok)throw Error("No lung mesh");
-  const parts=lungGeometry(await response.arrayBuffer());
+  const parts=lungGeometry(await surfaceBytes("./lung-surfaces.bin"));
   return parts.map((g,i)=>{
     const tissue=i<5;
     const mat=new THREE.ShaderMaterial({

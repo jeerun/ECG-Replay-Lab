@@ -16,6 +16,7 @@ evidence/qnx-renderers.json text eol=lf
 evidence/qnx-frame-diff.json text eol=lf
 evidence/qnx-patch.json text eol=lf
 web/body-atlas.bin binary
+web/signal-scan.bin binary
 evidence/qnx-clocks.json text eol=lf
 evidence/qnx-sensor-tests.json text eol=lf
 evidence/qnx-wrist.json text eol=lf

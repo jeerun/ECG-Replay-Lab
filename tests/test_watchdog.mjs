@@ -240,3 +240,64 @@ test("CLI returns independent failure and error codes and never overwrites outpu
     assert.equal(cli("--input","my data.txt","--json","my data.txt").status,2);
   }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("the startup scan is registered to the brain, lungs and heart in millimetres",async()=>{
+  const {gunzipSync}=await import("node:zlib");
+  const {scanPoints}=await import("../web/signal-scan.js");
+  const packed=readFileSync(new URL("../web/signal-scan.bin",import.meta.url));
+  const source=Uint8Array.from(gunzipSync(packed));
+  assert.ok(read("web/signal-scan.js").includes('const digest="'+digest(source)+'"'));
+  const data=scanPoints(source.buffer),layers=Array.from({length:8},()=>[0,Infinity,-Infinity]);
+  for(let i=0;i<data.length;i+=4){
+    const height=data[i+1]/2,tissue=layers[data[i+3]];
+    tissue[0]++;
+    tissue[1]=Math.min(tissue[1],height);
+    tissue[2]=Math.max(tissue[2],height);
+  }
+  assert.deepEqual(layers.map(a=>a[0]),[122000,70080,14996,31952,18337,3712,20323,22648]);
+  assert.deepEqual([layers[3],layers[4],layers[6]].map(a=>a.slice(1)),[[-81,81],[-393,-204],[-393,-219]]);
+  assert.throws(()=>scanPoints(source.buffer.slice(1)),/Unsupported/);
+  assert.throws(()=>scanPoints(source.buffer.slice(0,-2)));
+  const tail=new Uint8Array(source.byteLength+1);
+  tail.set(source);
+  assert.throws(()=>scanPoints(tail.buffer),/extra data/);
+  const bounds=source.slice();
+  bounds.fill(255,9,13);
+  assert.throws(()=>scanPoints(bounds.buffer),/Invalid scan/);
+});
+
+test("two scenes share surface downloads, retry after failure and never share mutable bytes",async t=>{
+  const {surfaceBytes}=await import("../web/organ-assets.js");
+  const seen=[];
+  t.mock.method(globalThis,"fetch",async url=>{
+    seen.push(url.href);
+    if(seen.length===1)return new Response("",{status:503});
+    return new Response(new Uint8Array([3,5,8]));
+  });
+  await Promise.all([assert.rejects(surfaceBytes("atlas.bin")),assert.rejects(surfaceBytes("./atlas.bin"))]);
+  assert.equal(seen.length,1);
+  const [first,second]=await Promise.all([surfaceBytes("atlas.bin"),surfaceBytes("./atlas.bin")]);
+  assert.equal(seen.length,2);
+  new Uint8Array(first)[1]=99;
+  assert.deepEqual([...new Uint8Array(second)],[3,5,8]);
+  assert.deepEqual([...new Uint8Array(await surfaceBytes("./atlas.bin"))],[3,5,8]);
+  assert.equal(seen.length,2);
+});
+
+test("the entry plots use the original three guest clocks and a shared scale",async()=>{
+  const {arrivalStats}=await import("../web/organ-arrival.js");
+  const guests=[a,b,c];
+  const {requests,pulses,plots}=arrivalStats(guests);
+  assert.equal(requests,192);
+  assert.equal(pulses,3072);
+  assert.deepEqual(plots.map(p=>[p.id,p.peak]),[["A","91.31"],["B","85.97"],["C","106.35"]]);
+  const maximum=Math.max(...guests.flatMap(g=>g.cases.map(r=>r.closed)));
+  for(const [i,g] of guests.entries()){
+    const bars=Array.from(plots[i].d.matchAll(/M(\d+) 24V([\d.]+)/g));
+    assert.equal(bars.length,64);
+    for(const [j,row] of g.cases.entries()){
+      assert.equal(Number(bars[j][1]),1+4*j);
+      assert.ok(Math.abs(Number(bars[j][2])-(24-23*row.closed/maximum))<=.00501);
+    }
+  }
+});

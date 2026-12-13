@@ -2,16 +2,25 @@
 // An observations file contains visible revisions, never a renderer program.
 import {policies,rules,screenSchema,ticket} from "./organ-order.js";
 
-export function orderJUnit(study,report){
+export function orderJUnit(study,report,reference=null){
+  if(reference && reference.report.hash!==study.hash)throw Error("Choose a reference from the same capture.");
+  const differences=report.results.map((r,i)=>reference?
+    r.frames.findIndex((s,j)=>s!==reference.report.results[i].frames[j]):-1);
+  const failures=report.results.filter((r,i)=>!r.pass||differences[i]>=0).length;
+  const meta=reference?'<property name="reference_policy" value="'+reference.row.policy+'"/>'+
+    '<property name="reference_frames_sha256" value="'+reference.row.frames_sha256+'"/>':"";
   const lines=['<?xml version="1.0" encoding="UTF-8"?>',
-    '<testsuite name="QNX reply orders" tests="720" failures="'+(720-report.passed)+'" errors="0">',
+    '<testsuite name="QNX reply orders" tests="720" failures="'+failures+'" errors="0">',
     '  <properties><property name="guest_stdout_sha256" value="'+study.hash+'"/>'+
-    '<property name="policy" value="'+report.policy+'"/></properties>'];
+    '<property name="policy" value="'+report.policy+'"/>'+meta+'</properties>'];
   for(const [i,t] of study.trials.entries()){
     const r=report.results[i];
     const issues=Object.entries(r.flags).filter(([,step])=>step).map(([k,step])=>rules[k]+" at step "+step);
+    const at=differences[i];
+    if(at>=0)issues.push("QNX difference at step "+(at+1)+" (host "+r.frames[at]+
+      ", reference "+reference.report.results[i].frames[at]+")");
     lines.push('  <testcase classname="qnx.order.'+report.policy+'" name="Order '+t.n+'">'+
-      (r.pass?'':'<failure type="frame" message="'+issues.join(", ")+'"/>')+
+      (!issues.length?'':'<failure type="frame" message="'+issues.join(", ")+'"/>')+
       '<system-out>'+[...t.order].map(ticket).join(" ")+" | "+r.frames.join(" ")+'</system-out></testcase>');
   }
   return [...lines,"</testsuite>",""].join("\n");
@@ -80,11 +89,15 @@ const renderers={
   };`
 };
 
-export function orderTest(study,policy){
-  if(!policies.includes(policy))throw Error("Choose a built-in starting policy.");
-  const fixture=study.rows.map(({signal,shown,text},i)=>({panel:i%3,revision:i<3?"A":"B",signal,
+export function orderSamples(study){
+  return study.rows.map(({signal,shown,text},i)=>({panel:i%3,revision:i<3?"A":"B",signal,
     time_ms:shown.time_ms,index:shown.index,sourcePid:shown.pid,waveform:shown.waveform,
     value:shown.value,text,clientPid:study.clients[i]}));
+}
+
+export function orderTest(study,policy){
+  if(!policies.includes(policy))throw Error("Choose a built-in starting policy.");
+  const fixture=orderSamples(study);
   const blocks=[];
   for(let i=0;i<720;i+=24)blocks.push(study.trials.slice(i,i+24).map(t=>t.order).join(" "));
   return `// ECG Replay Lab · 720 controlled QNX reply orders · synthetic samples

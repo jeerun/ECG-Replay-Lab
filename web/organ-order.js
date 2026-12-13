@@ -194,6 +194,16 @@ export function observations(study,report){
   }))})+"\n";
 }
 
+// A deterministic host-side injection. Keep the last screen for one more
+// callback just as B becomes complete, then catch up at the sixth reply.
+export function holdOnePaint(study){
+  const frames=study.trials.map(t=>t.screens.versioned.slice());
+  const row=frames[defaultTrial-1];
+  check(row[3]==="AAA"&&row[4]==="BBB"&&row[5]==="BBB","Unexpected paint sequence.");
+  row[4]=row[3];
+  return reportFor(study,"observed",frames);
+}
+
 export function readObservations(study,doc){
   check(sameKeys(doc,{schema:0,capture_sha256:0,trials:0}) && doc.schema===screenSchema &&
     doc.capture_sha256===study.hash && Array.isArray(doc.trials) && doc.trials.length===720,

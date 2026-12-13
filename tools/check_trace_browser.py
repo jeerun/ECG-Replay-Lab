@@ -650,7 +650,7 @@ def order_check(browser, out, node):
     """Round-trip a real generated renderer on the disconnected host."""
     folder = out / "orders"
     folder.mkdir()
-    for name in ("qnx-order.json", "qnx-order-repeat.json"):
+    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json"):
         shutil.copyfile(ROOT / "evidence" / name, folder / name)
     shutil.copyfile(ROOT / "tools/qnx_order.sql", folder / "qnx_order.sql")
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -698,7 +698,9 @@ def order_check(browser, out, node):
                 expect(loc("#or-state")).to_have_text("One complete frame")
             test, xml = folder / (policy + ".test.mjs"), folder / (policy + ".xml")
             frames = Path(tmp) / (policy + ".json")
-            cmd = [cli, "--policy", policy, "--test", test, "--junit", xml, "--save", frames]
+            source = folder / (policy + ".c")
+            cmd = [cli, "--policy", policy, "--test", test, "--c-test", source,
+                   "--junit", xml, "--save", frames]
             if code:
                 cmd += ["--trace", trace, "--csv", folder / "arrival.csv"]
             run(cmd, code)
@@ -706,6 +708,14 @@ def order_check(browser, out, node):
             require(download(page, "#or-test") == test.read_bytes(), "Different renderer test")
             require(download(page, "#or-junit") == xml.read_bytes(), "Different JUnit")
             tab("host")
+            loc("#or-driver [data-driver=c]").click()
+            expect(loc("#or-test")).to_have_text("Save C test")
+            require(download(page, "#or-test") == source.read_bytes(), "Different C/C++ test")
+            tab("map")
+            expect(loc("#or-command")).to_contain_text("./renderer --focus")
+            tab("host")
+            loc("#or-driver [data-driver=node]").click()
+            expect(loc("#or-test")).to_have_text("Save Node test")
             require(download(page, "#or-frames") == frames.read_bytes(), "Different display histories")
             observed = folder / "frames.json" if not code else Path(tmp) / "host.json"
             run([test, "--save", observed], code)
@@ -725,6 +735,40 @@ def order_check(browser, out, node):
                 expect(loc("#or-origin")).to_contain_text("Run 1")
             tab("replay")
 
+        # The host deliberately holds a complete frame for one callback. The
+        # four rules all pass, but comparison with C on QNX must find it.
+        tab("host")
+        loc("#or-hold").click()
+        expect(loc("#or-distance")).to_have_text("1 of 4,320 screens differs")
+        expect(loc("#or-diverge")).to_contain_text("Replay #36")
+        held = folder / "hold.json"
+        held.write_bytes(download(page, "#or-frames"))
+        rules, comparison = folder / "hold-rules.xml", folder / "hold-comparison.xml"
+        run([cli, "--observed", held, "--junit", rules])
+        result = run([cli, "--observed", held, "--against", "versioned", "--junit", comparison], 1)
+        require("order 36 step 5 | host AAA | QNX BBB" in result, "Wrong screen difference")
+        require(ElementTree.parse(rules).getroot().get("failures") == "0" and
+                ElementTree.parse(comparison).getroot().get("failures") == "1", "Wrong reference failures")
+        require(download(page, "#or-junit") == rules.read_bytes(), "Different four-rule result")
+        loc("#or-details").click()
+        require(download(page, "#or-ref-code") == (folder / "versioned.c").read_bytes(), "Wrong source")
+        require(download(page, "#or-ref-proof") == (folder / "qnx-renderers.json").read_bytes(), "Wrong proof")
+        require(download(page, "#or-ref-frames") == (folder / "frames.json").read_bytes(), "Wrong screens")
+        require(download(page, "#or-ref-junit") == comparison.read_bytes(), "Different comparison JUnit")
+        loc("#or-baseline").select_option("batch")
+        expect(loc("#or-stdout")).to_contain_text("360/720 pass")
+        loc("#or-baseline").select_option("versioned")
+        loc("#or-diverge").click()
+        expect(loc("#or-state")).to_have_text("One update behind")
+        expect(loc("#or-progress")).to_have_text("5 / 6")
+        loc("#or-fix").click()
+        expect(loc("#or-models")).to_contain_text("143.9")
+        loc("#or-fix").click()
+        loc("#or-forward").click()
+        expect(loc("#or-state")).to_have_text("Back in sync")
+        tab("host")
+        loc("#or-hold").click()
+        expect(loc("#or-hold")).to_have_text("Delay one update")
         loc("#or-file").set_input_files(folder / "frames.json")
         expect(loc('#or-policies [data-policy="observed"]')).to_contain_text("720 / 720 pass")
         expect(loc("#or-copy")).to_be_hidden()
@@ -750,7 +794,10 @@ def order_check(browser, out, node):
     print("\n### Concurrent QNX clients\n")
     print("All 720 controlled orders verified twice. Each reply passes 0, complete frames pass 360, "
           "and complete frames with a revision check pass 720. The disconnected browser reproduced the "
-          "360-order regression after removing the revision check. Tests and traces are in trace/orders.")
+          "360-order regression after removing the revision check. The browser and CLI produced identical "
+          "C/C++ and Node source. The held update passes all 720 rule checks. Comparison against the "
+          "recorded C program detects exactly one difference in 4,320 screens at order 36, reply 5. "
+          "Tests and traces are in trace/orders.")
 
 
 def browser_check(browser, out, node):

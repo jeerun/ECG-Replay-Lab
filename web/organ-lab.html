@@ -736,21 +736,59 @@
     </section>
 
     <section id="or-host" hidden>
-      <div class="or-topline"><h3>Test your renderer</h3><span>Node.js 22+ · No packages or network required</span></div>
+      <div class="or-topline">
+        <h3>Test your renderer</h3>
+        <div id="or-driver" role="group" aria-label="Test language">
+          <button data-driver="node" aria-pressed="true">Node.js 22+</button>
+          <button data-driver="c" aria-pressed="false">C / C++</button>
+        </div>
+      </div>
+      <div id="or-reference" hidden>
+        <div class="or-ref-head">
+          <label for="or-baseline">QNX C reference</label>
+          <select id="or-baseline"></select>
+          <span id="or-distance" role="status"></span>
+          <button id="or-diverge" hidden></button>
+          <button id="or-details" aria-expanded="false" aria-controls="or-evidence">Inspect run</button>
+        </div>
+        <div id="or-evidence" hidden>
+          <pre id="or-stdout"></pre>
+          <div class="or-proof-files">
+            <p id="or-proof-info"></p>
+            <button id="or-ref-code">Reference C</button>
+            <button id="or-ref-frames">Reference frames</button>
+            <button id="or-ref-proof">All run records</button>
+            <button id="or-ref-junit" title="Include both the four display checks and any difference from the QNX reference">Comparison JUnit</button>
+          </div>
+        </div>
+      </div>
       <div class="or-grid">
         <div class="or-steps">
+          <div id="or-demo-hint" hidden>
+            <h3>1. Find the missed update</h3>
+            <p>All four checks pass. The host holds frame A for one extra reply. Compare it with the recorded C program using Frame + revision.</p>
+            <h3>2. Replay the difference</h3>
+            <p>Choose Replay #36 above, then Show QNX frame. Watch the left lung. Switch back with Show delay and advance to the final reply.</p>
+            <h3>3. Check it in CI</h3>
+            <p>Save frames.json and run both commands from the repository. The first passes. The second finds one difference.</p>
+            <pre>node tools/check_order.mjs --observed frames.json
+node tools/check_order.mjs --observed frames.json --against versioned</pre>
+          </div>
+          <div id="or-normal-hint">
           <h3>1. Save the test</h3>
           <p id="or-export-info"></p>
           <h3>2. Connect your display code</h3>
-          <p>Edit <code>createRenderer()</code>. Return the visible revision of the heart, lungs and brain after each reply. For example, <code>BAB</code> means only the lungs are still on A.</p>
-          <pre>node renderer.test.mjs --save frames.json</pre>
+          <p>Edit <code id="or-adapter">createRenderer()</code>. Return the visible heart, lung and brain revisions after every reply. In <code>BAB</code> only the lungs are still on A.</p>
+          <pre id="or-instructions">node renderer.test.mjs --save frames.json</pre>
           <p>Use a new filename. The file records six screens for each order, even when the test fails.</p>
           <h3>3. Inspect the result</h3>
           <p>Open <code>frames.json</code> below. The browser reads the visible revisions locally and checks them against the QNX capture.</p>
+          </div>
         </div>
         <div class="or-box">
           <h3 id="or-grade"></h3><div id="or-checks"></div>
           <p id="or-notes"></p>
+          <button id="or-hold">Delay one update</button>
           <button id="or-first">First failure</button>
           <button id="or-frames">Save frames.json</button>
           <button id="or-csv">All replies CSV</button>
@@ -763,7 +801,7 @@
       <button id="or-open">Open JSON</button>
       <input hidden type="file" id="or-file" accept=".json,application/json">
       <button id="or-junit">JUnit</button>
-      <button id="or-test" class="primary"><svg><use href="#down"/></svg>Save Node test</button>
+      <button id="or-test" class="primary"><svg><use href="#down"/></svg><span id="or-download-name">Save Node test</span></button>
     </div>
     <div id="or-message" role="status"></div>
   </div>

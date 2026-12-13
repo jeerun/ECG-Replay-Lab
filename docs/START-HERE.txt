@@ -94,6 +94,19 @@ that one failure with Node.js 22+ from a checkout.
 
 node tools/check_organ_replay.mjs --repro request.json
 
+A single delayed update
+
+Open ECG-Organ-Replay.html, then Reply order and Host test. Choose Delay
+one update. All four rules pass for 720 orders, yet the C program recorded
+on QNX differs on one screen. Select Replay #36 and Show QNX frame. The
+left lung changes while the three main numbers hold. Choose Show delay
+and step forward once. The two screens agree again.
+
+Compare trace/orders/hold-rules.xml and hold-comparison.xml. The second
+includes the reference check. In trace/orders, versioned.c and arrival.c
+compile as C11 or C++17. See qnx-renderers.json for the native runs.
+The hold is a deliberate host simulation using synthetic signals.
+
 Trace inspector
 
 Open trace/Trace-report.html offline.

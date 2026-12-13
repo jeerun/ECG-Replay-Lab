@@ -7,8 +7,10 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {decodeRecordings} from "../web/organ-data.js";
 import {closestChange,confirmOrders,defaultTrial,diagnose,observations,orderFiles,policies,
-  rank,readObservations,readOrder,reportFor,swap} from "../web/organ-order.js";
+  holdOnePaint,rank,readObservations,readOrder,reportFor,swap} from "../web/organ-order.js";
 import {orderCSV,orderJUnit,orderTest,orderTrace} from "../web/organ-order-tools.js";
+import {compareScreens,readReferences,referenceFile} from "../web/organ-order-reference.js";
+import {orderCTest} from "../web/organ-order-c.js";
 import {packageOrder,unpackOrder} from "../web/organ-order-report.js";
 import {digest} from "../tools/probe_files.mjs";
 
@@ -147,7 +149,112 @@ test("screen files are data, bound to the guest output and all 720 specific orde
   assert.throws(()=>orderTest(first,"observed"));
 });
 
+test("recorded native runs bind all 34,560 screens, renderer sources, code and failure counts",async()=>{
+  const text=await read(referenceFile),references=await readReferences(runs,text,digest);
+  assert.deepEqual(references.map(group=>policies.map(k=>group[k].report.passed)),[[0,0,360,720],[0,0,360,720]]);
+  for(const [i,group] of references.entries()){
+    for(const key of policies){
+      const comparison=compareScreens(reportFor(runs[i],key),group[key].report);
+      assert.deepEqual(comparison,{changed:0,orders:0,first:null});
+    }
+  }
+  assert.throws(()=>compareScreens(reports.arrival,references[1].arrival.report));
+  assert.throws(()=>orderJUnit(first,reports.panel,references[1].panel));
+  await assert.rejects(readReferences(runs,text+" ",digest));
+  for(const change of [
+    d=>d.runs.reverse(),d=>d.runs.pop(),d=>{d.runs[0].source_sha256="0".repeat(64);},
+    d=>{d.runs[1].guest_elf_sha256=d.runs[0].guest_elf_sha256;},
+    d=>{d.runs[0].screens="B"+d.runs[0].screens.slice(1);},
+    d=>{d.runs[0].exit=0;},d=>{d.runs[2].stdout+="extra";},
+    d=>{d.runs[1].screens=d.runs[1].screens.slice(3);},d=>{d.runs[0].extra="data";}
+  ]){
+    const doc=JSON.parse(text);change(doc);
+    await assert.rejects(readReferences(runs,JSON.stringify(doc),digest,null));
+  }
+});
+
+test("optional comparison fails a different but valid screen, and writes consistent JUnit",()=>inTemp(async f=>{
+  const references=(await readReferences(runs,await read(referenceFile),digest))[0];
+  assert.deepEqual(compareScreens(reports.batch,references.versioned.report),
+    {orders:360,changed:360,first:{trial:10,step:6,visible:"AAA",reference:"BBB"}});
+  const body=JSON.parse(observations(first,reports.versioned));
+  // Keep A for one more callback in one order, then publish the complete B.
+  const pick=body.trials.findIndex(t=>t.frames[4]==="BBB");
+  body.trials[pick].frames[4]="AAA";
+  body.trials[pick].frames.fill("AAA",0,4);
+  const observed=readObservations(first,body);
+  assert.equal(observed.passed,720);
+  const diff=compareScreens(observed,references.versioned.report);
+  assert.equal(diff.orders,1);
+  const input=f("frames.json"),xml=f("different.xml"),proof=f("raw.json"),good=f("good.xml");
+  await writeFile(input,JSON.stringify(body));
+  await writeFile(proof,await read(referenceFile));
+  const command=run(cli,"--observed",input,"--against","versioned","--junit",xml);
+  assert.equal(command.status,1,command.stderr);
+  assert.match(command.stdout,/720\/720 pass/);
+  assert.ok(command.stdout.includes("First difference | order "+(pick+1)+" step "+diff.first.step));
+  const output=await readFile(xml,"utf8");
+  assert.equal(output,orderJUnit(first,observed,references.versioned));
+  assert.match(output,/failures="1"/);
+  assert.equal(output.match(/<failure /g).length,1);
+  assert.equal(run(cli,"--list","--reference",proof).status,0);
+  assert.equal(run(cli,"--policy","versioned","--against","versioned","--junit",good).status,0);
+  assert.match(await readFile(good,"utf8"),/failures="0"/);
+  for(const args of [["--policy","versioned","--against","unknown"],["--policy","arrival","--reference",proof],
+    ["--policy","panel","--against","batch","--receipt",input]])assert.equal(run(cli,...args).status,2);
+}));
+
+test("the native source contains only validated samples and ranked reply orders",()=>inTemp(async f=>{
+  const source=f("native renderer.c");
+  const expected=orderCTest(second,"batch");
+  assert.ok(expected.includes(second.hash));
+  assert.throws(()=>orderCTest(first,"observed"));
+  assert.throws(()=>orderCTest({...first,hash:"?"+first.hash},"panel"));
+  assert.throws(()=>orderCTest({...first,trials:[...first.trials].reverse()},"arrival"));
+  for(const patch of [{text:'"/*'},{signal:"heart\\n"},{shown:{...first.rows[0].shown,value:Infinity}},
+    {shown:{...first.rows[0].shown,waveform:"0".repeat(64)+'"'}}])
+    assert.throws(()=>orderCTest({...first,rows:[{...first.rows[0],...patch},...first.rows.slice(1)]},"batch"));
+  const receipt=f("qnx.json");
+  await writeFile(receipt,raw[1]);
+  const batch=run(cli,"--receipt",receipt,"--policy","batch","--c-test",source);
+  assert.equal(batch.status,1,batch.stderr);
+  assert.equal(await readFile(source,"utf8"),expected);
+  for(const args of [["--policy","arrival","--c-test",source],["--policy","panel","--c-test",f("test.js")],
+    ["--observed",receipt,"--c-test",f("invalid.c")],["--policy","batch","--c-test",f("dup.c"),"--csv",f("dup.c")]]){
+    assert.equal(run(cli,...args).status,2);
+    assert.equal(await readFile(source,"utf8"),expected);
+  }
+}));
+
 const template='<body data-offline-start=""><script id="order-report" type="application/octet-stream" data-digest=""></script>';
+test("a portable delayed update can only describe the one injected host screen",async()=>{
+  const view={policy:"observed",scenario:"hold",driver:"c",against:"versioned",
+    trial:36,step:5,tab:"replay",filter:"any"};
+  for(const study of runs){
+    const held=holdOnePaint(study),reference=reportFor(study,"versioned");
+    assert.equal(held.passed,720);
+    assert.deepEqual(compareScreens(held,reference),
+      {changed:1,orders:1,first:{trial:36,step:5,visible:"AAA",reference:"BBB"}});
+    const html=await packageOrder(template,study,view,held,digest);
+    const [,hash,payload]=html.match(/data-digest="([0-9a-f]+)">([^<]+)</);
+    const opened=await unpackOrder(data,payload,hash,runs,digest);
+    assert.deepEqual(opened.view,view);
+    assert.deepEqual(opened.custom,held);
+    await assert.rejects(packageOrder(template,study,view,reference,digest));
+    for(const patch of [{against:"unknown"},{scenario:"other"},{scenario:true}])
+      await assert.rejects(packageOrder(template,study,{...view,...patch},held,digest));
+  }
+});
+
+test("the report restores the selected native driver and rejects unknown languages",async()=>{
+  const view={policy:"batch",trial:36,step:5,tab:"host",filter:"stale",driver:"c"};
+  const html=await packageOrder(template,first,view,null,digest);
+  const [,hash,payload]=html.match(/data-digest="([0-9a-f]+)">([^<]+)</);
+  assert.deepEqual((await unpackOrder(data,payload,hash,runs,digest)).view,view);
+  for(const driver of [false,"native.exe",null,{},1])
+    await assert.rejects(packageOrder(template,first,{...view,driver},null,digest));
+});
+
 test("the portable report re-verifies raw evidence, host screens, selection and JUnit",async()=>{
   const local=await parse(JSON.stringify(JSON.parse(raw[1])));
   assert.equal(local.capture,-1);

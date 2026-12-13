@@ -16,6 +16,8 @@
 
 Select **Try frame + revision**. The same six replies now leave all three panels on B. A QNX 8 server and six clients ran **all 720 controlled reply orders twice**. Publishing every complete frame passes 360 orders. Checking the revision before publishing passes 720. These are synthetic, deliberately sequenced cases.
 
+**What can a green build miss?** [Delay one update](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold). All 720 orders still pass the four display checks. Compare against the recorded C program on QNX and **one of 4,320 screens** differs. Select **Replay #36** and **Show QNX frame**. The next reply hides the difference. [Export a C11 or C++17 test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&driver=c&policy=versioned) or [run the same comparison in CI](docs/REPLY-ORDER.md#compare-with-c-on-qnx).
+
 [Find the smallest change](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=map) · [Inspect the six IPC calls](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=timing) · [Test your renderer](docs/REPLY-ORDER.md#run-your-own-renderer) · [Record another run](docs/QNX-TARGET.md#control-the-order-of-six-replies)
 
 ## What changes when a QNX worker serves two signals?

@@ -27,6 +27,51 @@ The search counts how many pairs of replies change relative order. This equals t
 
 Counts are **orders per run**. A single order can break several rules. Every callback must leave a complete frame on screen. An individual panel may never go from B to A or show B before that panel's B reply. The final screen must be BBB. A renderer can retain AAA until the last callback and still pass. The checks make no assertion about the time to first display.
 
+## Compare with C on QNX
+
+[Delay one update](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold). The browser holds the visible A frame for one extra callback in order 36. All six inputs stay the same. The four rules pass in **720/720** orders because each screen stays coherent, never goes backwards or gets ahead of its inputs, and finishes on B.
+
+[![The held update passes all 720 orders. The QNX comparison finds one screen at reply five of order 36.](../evidence/held-update.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold)
+
+Choose **Replay #36**. The fifth reply completes B, but the host still shows A. Select **Show QNX frame** and watch the left lung. Switch back with **Show delay**, then advance one reply. Both screens now show B. This example deliberately injects a delay on the host. It measures callback order. Display latency in milliseconds is outside the scope of this check.
+
+On **Host test**, select **Save frames.json**. From the repository, run the checks with Node.js 22 or later and unused output names.
+
+```sh
+node tools/check_order.mjs --observed frames.json --junit rules.xml
+node tools/check_order.mjs --observed frames.json --against versioned --junit comparison.xml
+```
+
+The first command exits 0. The second exits 1 and records one failure in 720 test cases. Of 4,320 screen updates, only order 36 at step 5 differs. The CLI prints `host AAA | QNX BBB`. **Inspect run → Comparison JUnit** exports the same comparison. **JUnit** alone checks just the four rules.
+
+A project can require the exact behavior of a known renderer in addition to the four rules. Choose `arrival`, `panel`, `batch` or `versioned` with `--against`. Matching a broken reference still fails the rules. The comparison covers the three revision identifiers after each callback. It does not compare pixels or infer how long a frame stayed visible.
+
+## Use C or C++ without a Node runtime
+
+[Select C / C++](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&driver=c&policy=versioned) and choose **Save C test**. One source file contains the adapter, the six synthetic inputs and all 720 recorded orders. You can also export the same file with `node tools/check_order.mjs --policy versioned --c-test renderer.c`.
+
+```sh
+cc -std=c11 renderer.c -o renderer
+./renderer --focus stale 36 35
+./renderer --save frames.json
+```
+
+For C++17 with GCC or Clang, compile with `c++ -std=c++17 -x c++ renderer.c -o renderer`. Change `Renderer`, `create_renderer()` and `deliver()` to drive your display. Each trial starts fresh. Return a `Screen` with exactly three revision letters in heart, lungs, brain order after each reply. Wait for your display to finish processing the callback before reading it. Run on the host, or use `qcc -Vgcc_ntox86_64 -std=c11 renderer.c -o renderer` with QNX SDP 8 and run the resulting program on a matching QNX target.
+
+The executable exits 0 on pass, 1 on a rule violation and 2 for invalid input or I/O errors. A full run with `--save` writes a new file even when a rule fails. Choose **Open JSON** and select that file. The browser reads observations locally. It never runs imported code.
+
+## Reproduce the native reference
+
+The [recorded C executions](../evidence/qnx-renderers.json) replay the two six-client captures with each of the four C adapters on QNX 8.0.0 x86_64. These eight deterministic replays are separate from the live IPC experiment below. The capture tool compares the cross-built executable hash with the guest copy, reads the actual `frames.json` from the target, checks it byte for byte and keeps the ordered three-letter screens with the command output.
+
+```sh
+node tools/check_order.mjs --list
+python tools/capture_renderers.py --qnx-ssh TARGET_ALIAS --out native.json
+node tools/check_order.mjs --list --reference native.json
+```
+
+Only the middle command needs a configured QNX SDP 8 installation, Node.js and an SSH target with a verified host key. Use an existing SSH alias for `TARGET_ALIAS`. The tool builds the eight supplied examples and runs them in temporary guest directories. The last command checks the new source hashes, paired executable hashes, exit codes and all 34,560 screen states against the two captures. Local output has no published file digest. A receipt supports reproduction. Independent machine attestation would require an additional trust mechanism.
+
 ## Run your own renderer
 
 Select **Save Node test** in [Host test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&policy=versioned), or create the same file from a checkout with Node.js 22 or later. The exported file runs on its own.

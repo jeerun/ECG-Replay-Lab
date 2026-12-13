@@ -65,7 +65,8 @@ def verify(files):
 
 def workspace():
     files = {path: (ROOT / path).read_bytes().replace(b"\r\n", b"\n") for path in FILES}
-    files["README.md"] = (ROOT / "docs/WATCHDOG.md").read_bytes().replace(b"\r\n", b"\n")
+    guide = (ROOT / "docs/WATCHDOG.md").read_bytes().replace(b"\r\n", b"\n")
+    files["README.md"] = guide.replace(b"](../web/", b"](https://github.com/jeerun/ECG-Replay-Lab/blob/main/web/")
     files[".vscode/tasks.json"] = (json.dumps(tasks(), indent=2) + "\n").encode()
     files["package.json"] = b'{"private":true,"type":"module","engines":{"node":">=22"}}\n'
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(content).hexdigest()}  {path}\n"

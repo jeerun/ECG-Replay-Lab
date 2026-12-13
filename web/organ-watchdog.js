@@ -342,7 +342,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
     lane=values.lane??lane;budget=values.budget??budget;run=values.run??run;
     hold=values.hold??hold;capture=values.capture??capture;
     panel();
-    if(values.event==="check")seek(selected.pair[lane].checked);
+    if(values.event==="check")seek(values.when??selected.pair[lane].checked);
     else {render();playLabel();stamp();}
   }
   function expand(on){
@@ -441,9 +441,9 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       if(!scene){
         new MutationObserver(checkReady).observe(world,{attributes:true,attributeFilter:["data-overview","data-anatomy"]});
         scene=signalScene(world,data,tables,()=>{cam="manual";for(const k of Object.keys(cams))pressed($(k),false);});
-        tools=watchdogTools({screen,getState,download,stamp,
-          jump(id,deadline,source=capture){
-            const trial=source.cases[id-1];change({capture:source,run:trial.run,hold:trial.hold,budget:deadline,event:"check"});
+        tools=watchdogTools({screen,getState,download,stamp,link,
+          jump(id,deadline,source=capture,when,receiver=lane){
+            const trial=source.cases[id-1];change({capture:source,run:trial.run,hold:trial.hold,budget:deadline,event:"check",when,lane:receiver});
           },
           useLocal(client){local=client;change({capture:client,hold:84,run:1,event:"check"});}
         });
@@ -454,7 +454,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       if(/^(0|[1-9]\d{0,9})$/.test(tick)&&Number(tick)<=extent(selected))seek(Number(tick));
       cam=choose(query,"focus",Object.keys(cams),cam);
       render(t>=linkEnd?ns:null);playLabel();stamp();checkReady();
-      if(["timer","evidence","kit","rules","report","proof"].includes(query.get("panel")))openTool(query.get("panel"),query);
+      if(["timer","evidence","kit","rules","report","proof","timing"].includes(query.get("panel")))openTool(query.get("panel"),query);
     }catch(error){
       if(id!==serial)return;
       cancelArrival();stopScan?.(true);task=null;$("main").hidden=true;$("loading").hidden=false;

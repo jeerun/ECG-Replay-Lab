@@ -1,4 +1,5 @@
 import {sha256} from "./organ-data.js";
+import {timingInspector} from "./organ-timing.js";
 import {watchdogSource,bundledWatchdog,verifyRepeat,explainWatchdog,compareWatchdog,holds,parseWatchdog,gradeWatchdog,sweep,recordLimit,milliseconds as ms} from "./watchdog-data.js";
 import {watchdogTrace,watchdogJUnit,watchdogSummary,watchdogSarif} from "./watchdog-report.js";
 import {archive} from "./organ-order-kit.js";
@@ -20,12 +21,13 @@ export async function loadStudy(read){
 }
 
 const $=id=>document.getElementById("wt-"+id);
-const titles={proof:"Explain sweep",evidence:"Guest evidence",kit:"Developer kit",timer:"Timer check",rules:"Test rules",report:"Test report"};
-const tabs=["evidence","report","proof","rules","timer","kit"];
+const titles={timing:"Pulse timing",proof:"Explain sweep",evidence:"Guest evidence",kit:"Developer kit",timer:"Timer check",rules:"Test rules",report:"Test report"};
+const tabs=["evidence","timing","report","proof","rules","timer","kit"];
+const shortTabs={evidence:"Evidence",timing:"Timing",report:"Report",proof:"Sweep",rules:"Rules",timer:"Timers",kit:"Dev kit"};
 const html=`<dialog id="wt-tool" aria-labelledby="wt-heading">
   <div class="wt-header"><h2 id="wt-heading" tabindex="-1" autofocus>Guest evidence</h2>
     <button id="wt-close" aria-label="Back to signal flight" title="Back to signal flight" class="icon"><svg><use href="#close"/></svg></button></div>
-  <div class="wd-tab-row">${tabs.map(id=>`<button id="wt-${id}">${titles[id]}</button>`).join("")}</div>
+  <div class="wd-tab-row">${tabs.map(id=>`<button id="wt-${id}" aria-label="${titles[id]}" data-short="${shortTabs[id]}"><span>${titles[id]}</span></button>`).join("")}</div>
   <div id="wt-body"></div>
   <div id="wt-status" role="status" hidden></div>
 </dialog>`;
@@ -54,31 +56,40 @@ function bar(...nodes){
 }
 function notice(text){$("status").hidden=!text;$("status").textContent=text;}
 
-export function watchdogTools({screen,getState,download,stamp,useLocal,jump}){
+export function watchdogTools({screen,getState,download,stamp,useLocal,jump,link}){
   screen.insertAdjacentHTML("beforeend",html);
   const dialog=$("tool");
-  let selectedTab,version=0;
+  let selectedTab,version=0,detail;
+  function release(){detail?.dispose();detail=null;}
   const panel=()=>dialog.open?selectedTab:null;
   function open(key,query=new URLSearchParams()){
+    if(key==="timing"&&detail)return;
+    detail?.commit();
     const context=getState();
-    version++;
+    if(key==="timing"&&!context.capture.hash)return;
+    if(key==="timing"&&!query.has("pair")&&$("sweep")?.dataset.pair)query.set("pair",$("sweep").dataset.pair);
+    release();version++;
     const ticket=version;
     const active=()=>version===ticket&&dialog.open;
     selectedTab=key;
     notice("");$("heading").textContent=titles[key];$("body").replaceChildren();
     for(const k of tabs)$(k).setAttribute("aria-pressed",String(k===key));
-    dialog.classList.toggle("wt-wide",key==="proof");
-    const args={...context,open,download,active,useLocal,jump,stamp,query,close:()=>dialog.close()};
-    ({rules,evidence,report,kit,timer,proof})[key](args);
+    $("timing").hidden=!context.capture.hash;
+    dialog.classList.toggle("wt-wide",key==="proof"||key==="timing");
+    dialog.classList.toggle("wt-timing",key==="timing");
+    const args={...context,open,download,active,useLocal,jump,stamp,link,query,close:()=>dialog.close()};
+    if(key==="timing")detail=timingInspector(args);
+    else ({rules,evidence,report,kit,timer,proof})[key](args);
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;stamp();
   }
   $("close").onclick=()=>dialog.close();
-  dialog.addEventListener("close",()=>{version++;$("body").replaceChildren();stamp();});
+  dialog.addEventListener("close",()=>{release();version++;$("body").replaceChildren();stamp();});
   for(const k of tabs)$(k).onclick=()=>open(k);
   function location(params){
     if(!panel())return;
     params.set("panel",panel());
+    if(detail)detail.location(params);
     const view=$("sweep")?.dataset;
     if(panel()!=="proof"||!view)return;
     if(view.rule!=="workload")params.set("why",view.rule);
@@ -318,6 +329,10 @@ function pairedChart(parent,row,context){
   const legend=document.createElement("div");legend.className="wt-legend";
   legend.innerHTML=`<span>0–${span} ms from MsgReceive</span><span>Pending</span><span>${budget} ms target</span><span>Check</span>`;
   chart.append(legend);parent.append(chart);
+  if(capture.hash){
+    const zoom=action("Zoom to pulse",()=>context.open("timing",new URLSearchParams({pair:row.id})));
+    zoom.className="wt-zoom-check";parent.append(zoom);
+  }
 }
 
 function compareGrid(section,comparison,initial,context){

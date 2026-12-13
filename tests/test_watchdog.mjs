@@ -301,3 +301,40 @@ test("the entry plots use the original three guest clocks and a shared scale",as
     }
   }
 });
+
+test("the timing inspector aligns all 3,072 recorded checks without rounding or conflating origins",async()=>{
+  const {pulseWindow,frameState}=await import("../web/organ-timing.js");
+  const guests=[a,b,c];
+  let count=0;
+  for(const lane of ["shared","separate"])for(const budget of budgets){
+    for(const guest of guests)for(const trial of guest.cases){
+      const {rows,row,start,end,span}=pulseWindow(guests,trial.id,guest.id,lane,budget);
+      const pulse=trial.pulses[budgets.indexOf(budget)][lane];
+      assert.equal(row.trial,trial);
+      assert.equal(row.pulse,pulse);
+      assert.equal(row.lead,trial.closed-pulse.checked);
+      assert.ok(start>=0&&end<=span&&start<end);
+      assert.ok(start<=Math.min(pulse.checked,trial.closed)&&end>=Math.max(pulse.checked,trial.closed));
+      assert.ok(rows.every(r=>r.pulse.checked<=span&&r.trial.closed<=span));
+      assert.equal(frameState(row,pulse.checked-1).alert,false);
+      assert.equal(frameState(row,pulse.checked).alert,pulse.alarm&&pulse.checked<trial.closed);
+      assert.equal(frameState(row,trial.closed).alert,false);
+      assert.equal(frameState(row,trial.returned-1).packet,"00279");
+      assert.equal(frameState(row,trial.returned).packet,"00280");
+      count++;
+    }
+  }
+  assert.equal(count,3072);
+  const {row}=pulseWindow(guests,35,"C","separate",36);
+  assert.equal(row.pair.line,313);
+  assert.equal(row.lead,8705);
+  assert.equal(row.guest.resolution,1000000);
+  assert.equal(frameState(row,106342179).alert,false);
+  assert.equal(frameState(row,106342180).phase,"Alert raised");
+  assert.equal(frameState(row,106350884).alert,true);
+  assert.equal(frameState(row,106350885).phase,"Closed");
+  assert.throws(()=>pulseWindow(guests,0,"B","shared",12),/Invalid/);
+  assert.throws(()=>pulseWindow(guests,1,"Local","shared",12),/Unknown/);
+  assert.throws(()=>pulseWindow(guests,2,"A","shared",33),/Invalid/);
+  assert.throws(()=>pulseWindow([a,{...b,cases:[b.cases[1]]},c],1,"A","shared",12),/Unmatched/);
+});

@@ -12,6 +12,12 @@ While the full surfaces load, a rotating preview draws 304,048 points from eight
 
 The hosted build delta-encodes the five static meshes with `tools/pack_surfaces.py`. It checks SHA-256 before decompression and again against the original asset after decoding. A failed compact download falls back to the verified original. The portable and desktop apps read original assets directly.
 
+## Inspect one pulse at two time scales
+
+[Open request 35 on C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&run=9&hold=25&panel=timing). **Pulse timing** compares all three recordings relative to their own MsgReceive timestamps. The lower plot magnifies the logged interval between the selected receiver's pending check and close. **Replay gap** takes four seconds. Select either timestamp, move the cursor by 1 ns, then choose **Open 3D frame**. **Source rows** opens the two corresponding raw records.
+
+For C at 36 ms the separate receiver logs a check at +106.342180 ms and a close at +106.350885 ms. Their difference is 8,705 ns, below the 1 ms resolution reported by `clock_getres`. The 1 ns cursor is a replay control. The alarm bit on PULSE line 313 records what the thread observed. The graph does not establish physical clock accuracy, interrupt latency or a cause for the delay.
+
 ## Reproduce the failure in under a minute
 
 Use Node.js 22 or later. From the repository or the extracted `ECG-Watchdog` folder, run the following commands individually. The first two should fail. Each replays the same recorded requests.

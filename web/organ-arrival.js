@@ -19,9 +19,11 @@ function prepare(){
   document.body.append(cover);
   const volume=cover.firstElementChild;
   const stop=startScan(volume);
-  const deadline=setTimeout(cancelArrival,12000);
+  // On a slow connection give the user the controls after twelve seconds.
+  // A verified run can keep showing the scan in the smaller viewport.
+  const deadline=setTimeout(()=>arrival?.release(),12000);
   window.addEventListener("pagehide",cancelArrival,{once:true});
-  arrival={cover,transfer(target,immediate=true){
+  arrival={cover,release:cancelArrival,transfer(target,immediate=true){
     clearTimeout(deadline);
     window.removeEventListener("pagehide",cancelArrival);
     if(target)target.append(volume);
@@ -73,7 +75,12 @@ export function flightScan(target,study){
   }
   cover.querySelector(".wd-opening").append(graph);
   cover.querySelector("a").insertAdjacentHTML("afterend",'<span class="wd-preparing">Loading 3D scene…</span>');
-  return immediate=>{if(current===arrival)current.transfer(null,!!immediate);};
+  let inline;
+  current.release=()=>{inline=current.transfer(target);};
+  return immediate=>{
+    if(inline)inline(immediate);
+    else if(current===arrival)current.transfer(null,!!immediate);
+  };
 }
 
 export function cancelArrival(){

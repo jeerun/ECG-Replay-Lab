@@ -28,7 +28,7 @@ ASSETS = (
     "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
     "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "replay-intro.css", "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
-    "replay-intro.js", "signal-scan.js", "organ-assets.js", "organ-arrival.js", "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
+    "replay-intro.js", "signal-scan.js", "organ-assets.js", "organ-arrival.js", "organ-timing.js", "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
     "brain-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "brain-anatomy.json",
     "OrbitControls.js", "three.module.js", "THREE-LICENSE.txt", "app-icon.png",
 )

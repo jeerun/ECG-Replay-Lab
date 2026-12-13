@@ -1,0 +1,45 @@
+{
+  "name": "ecg-pulse-replay",
+  "displayName": "ECG Replay Lab · Pulse Debugger",
+  "publisher": "jeerun",
+  "version": "1.0.0",
+  "description": "Step through verified QNX pulse orders and rewind to a stale alert. Recorded events only.",
+  "engines": {"vscode": "^1.90.0"},
+  "categories": ["Debuggers"],
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {"type": "git", "url": "https://github.com/jeerun/ECG-Replay-Lab"},
+  "main": "./tools/pulse-debug/extension.cjs",
+  "activationEvents": ["onDebugResolve:ecg-pulse", "onDebugAdapterProtocolTracker:ecg-pulse"],
+  "capabilities": {"untrustedWorkspaces": {"supported": true}},
+  "contributes": {
+    "commands": [{
+      "command": "ecgPulse.copyReplay", "title": "ECG Replay Lab: Copy 3D Replay Link",
+      "icon": "$(link)", "enablement": "debugType == ecg-pulse"
+    }],
+    "menus": {
+      "debug/toolBar": [{"command": "ecgPulse.copyReplay", "when": "debugType == ecg-pulse", "group": "navigation@90"}],
+      "commandPalette": [{"command": "ecgPulse.copyReplay", "when": "debugType == ecg-pulse"}]
+    },
+    "breakpoints": [{"language": "c"}],
+    "debuggers": [{
+      "type": "ecg-pulse",
+      "label": "ECG Replay Lab · QNX pulse",
+      "languages": ["c"],
+      "configurationAttributes": {
+        "launch": {
+          "properties": {
+            "order": {"type": "integer", "minimum": 1, "maximum": 22, "default": 16, "description": "Recorded interleaving."},
+            "guard": {"type": "string", "enum": ["pending","ticket","always","both"], "default": "pending"},
+            "step": {"type": "integer", "minimum": 0, "maximum": 7, "default": 4, "description": "Initial event, 0 for the queued pulse."},
+            "cpu": {"type": "integer", "enum": [1,2], "default": 1, "description": "Recorded QNX guest vCPU count."},
+            "breakpoints": {"type": "array", "maxItems": 4, "items": {"type": "integer"}, "description": "Initial C line breakpoints exported from the web inspector."}
+          }
+        }
+      },
+      "initialConfigurations": [
+        {"type": "ecg-pulse", "name": "Find the stale pulse", "request": "launch", "order": 16, "guard": "pending", "step": 4, "cpu": 1},
+        {"type": "ecg-pulse", "name": "Verify the ticket check", "request": "launch", "order": 16, "guard": "both", "step": 4, "cpu": 1}
+      ]
+    }]
+  }
+}

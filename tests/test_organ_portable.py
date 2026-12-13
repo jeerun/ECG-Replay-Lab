@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 from tools import build_organ_offline as pack
+from tools.build_pulse_debugger import pulse_vsix
 from tools import pack_surfaces
 
 
@@ -56,8 +57,14 @@ class PortableReplay(unittest.TestCase):
                     "c": "evidence/watchdog-c.txt", "probe": "native/watchdog.c",
                     "timer": "native/timer_layout.c", "linux": "evidence/qnx-timer-linux.json",
                     "qnx": "evidence/qnx-timer-layout.json",
+                    "raceOne": "evidence/pulse-race-1.txt",
+                    "raceTwo": "evidence/pulse-race-2.txt",
+                    "raceHost": "evidence/pulse-race-host.txt",
+                    "raceBuilds": "evidence/pulse-race-builds.json",
+                    "raceSource": "native/pulse_race.c",
                 }
                 data = json.loads(b64decode(encoded, validate=True))
+                self.assertEqual(b64decode(data.pop("pulseExtension"), validate=True), pulse_vsix())
                 self.assertEqual(data, {tag: (pack.ROOT / path).read_text(encoding="utf-8")
                                         for tag, path in files_on_disk.items()})
                 continue

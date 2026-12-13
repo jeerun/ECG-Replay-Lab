@@ -943,6 +943,59 @@ def watchdog_check(page, folder, node):
     expect(loc("#tw-state")).to_have_text("Alert raised")
     loc("#tw-frame").click()
     expect(loc("#wd-field")).to_have_attribute("data-status", "alarm")
+    # Explore an independent, controlled retry while retaining the timer cursor.
+    loc("#wd-race").click()
+    expect(loc("#race-result")).to_have_text("Stale alert")
+    expect(loc("#race-pass")).to_have_text("13 / 22")
+    expect(loc('#race-matrix [data-pass="false"]')).to_have_count(9)
+    loc("#race-flip").click()
+    expect(loc("#race-id")).to_have_value("19")
+    expect(loc("#race-result")).to_have_text("Pulse ignored")
+    loc('#race-steps [data-left="3"]').click()
+    expect(loc("#race-id")).to_have_value("16")
+    sample = folder / "race.c"
+    report = folder / "race.json"
+    proc = subprocess.run([node, ROOT / "tools/check_race.mjs", "--guard", "pending",
+                           "--order", "16", "--emit", sample, "--json", report],
+                          cwd=ROOT, capture_output=True, encoding="utf-8", timeout=20)
+    require(proc.returncode == 1, proc.stderr or proc.stdout)
+    require(download(page, "#race-save") == sample.read_bytes(), "Pulse race C export mismatch.")
+    loc("#race-proof").click()
+    require(download(page, "#race-json") == report.read_bytes(), "Pulse race report mismatch.")
+    loc("#race-proof").click()
+    loc("#race-debug").click()
+    expect(loc(".pd-active .pd-num")).to_have_text("33")
+    expect(loc('.pd-cell[data-field="pulse"] b')).to_have_text("41")
+    expect(loc('.pd-cell[data-field="active"] b')).to_have_text("42")
+    loc("#pd-cpu").select_option("2")
+    loc("#pd-break").click()
+    loc("#pd-run").click()
+    expect(loc("#pd-count")).to_have_text("6 / 7")
+    loc("#pd-rewind").click()
+    expect(loc("#pd-count")).to_have_text("4 / 7")
+    case = folder / "pulse-16.zip"
+    case.write_bytes(download(page, "#race-ide"))
+    with ZipFile(case) as workspace:
+        prefix = "ECG-Pulse-16/"
+        require(workspace.read(prefix + "race-16-pending.c") == sample.read_bytes(), "Editor source mismatch.")
+        configs = json.loads(workspace.read(prefix + ".vscode/launch.json"))["configurations"]
+        require([c["guard"] for c in configs] == ["pending", "both"] and
+                all(c["step"] == 4 and c["cpu"] == 2 and c["breakpoints"] == [33] for c in configs),
+                "The editor did not inherit the recorded stop.")
+        for line in workspace.read(prefix + "SHA256SUMS").decode().splitlines():
+            digest, name = line.split("  ", 1)
+            require(hashlib.sha256(workspace.read(prefix + name)).hexdigest() == digest, name)
+    loc("#race-debug").click()
+    loc("#race-fix").click()
+    expect(loc("#race-pass")).to_have_text("22 / 22")
+    expect(loc("#race-kept")).to_have_text("9 / 9")
+    expect(loc("#race-result")).to_have_text("Pulse ignored")
+    loc("#race-next").click()
+    loc("#race-next").click()
+    expect(loc("#race-result")).to_have_text("Valid alert")
+    loc("#wt-close").click()
+    expect(loc("#wd-field")).to_have_attribute("data-status", "alarm")
+    expect(loc("#wd-run")).to_have_value("9")
     loc("#wd-next").click()
     loc("#wt-body").get_by_text("Actual duration", exact=True).click()
     expect(loc(".wt-cells")).to_have_count(2)

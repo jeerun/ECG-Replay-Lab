@@ -58,6 +58,32 @@ jobs:
           test "$status" -eq 1
           test -s "$out/comparison.json"
           echo 'Expected repeat failure. See watchdog/comparison.json and watchdog/witness.json or inspect the PULSE lines in ECG-Watchdog.zip.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Rebuild the stale pulse test and verify the fix across 22 orders
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/test_race.mjs tests/test_pulse_debug.mjs
+          out=build/watchdog/race
+          mkdir -p "$out"
+          echo '### Two requests for the same packet' >> "$GITHUB_STEP_SUMMARY"
+          for guard in pending both; do
+            name="$out/$guard"
+            expected=0
+            if [ "$guard" = pending ]; then expected=1; fi
+            status=0
+            node tools/check_race.mjs --guard "$guard" --order 16 --emit "$name.c" \
+              --expected "$name.qnx.txt" --junit "$name.xml" --json "$name.json" \
+              | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+            test "$status" -eq "$expected"
+            cc -std=c11 -Wall -Wextra -Werror -O2 "$name.c" -o build/try-race
+            status=0
+            build/try-race --all > "$name.host.txt" || status=$?
+            test "$status" -eq "$expected"
+            status=0
+            node tools/check_race.mjs --input "$name.host.txt" --json "$name.host.json" || status=$?
+            test "$status" -eq "$expected"
+          done
+          echo 'The pending flag alone fails 9 orders. Checking the ticket as well preserves all 9 required alerts. See watchdog/race for C, QNX output, host replays and JUnit.' >> "$GITHUB_STEP_SUMMARY"
       - name: Check 720 reply orders on two QNX captures
         run: |
           python3 -m unittest discover -s tests -p test_capture_order.py

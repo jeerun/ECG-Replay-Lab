@@ -154,15 +154,15 @@ if(button){
     new URLSearchParams(location.search).get("intro")==="1")playOpening();
 }
 
-// On phones keep the signal lab and the replay visible above the fold.
+// Keep both guided QNX experiments visible on the smallest screens.
 // Without JavaScript all original navigation links remain visible.
 if(button){
   const row=button.closest(".brand");
   const more=document.createElement("button");
   more.type="button";more.id="replay-more";more.textContent="More tools";
-  const narrow=matchMedia("(max-width: 1040px)");
+  const narrow=matchMedia("(max-width: 1320px)");
   const links=Array.from(row.querySelectorAll("a")).filter(el=>
-    ["open-body-replay","open-organ-lab","open-patch-lab","ci-job-dashboard","ci-job-offline","theatre-case-switch"].includes(el.id));
+    ["open-sensor-lab","open-body-replay","open-organ-lab","open-patch-lab","ci-job-dashboard","ci-job-offline","theatre-case-switch"].includes(el.id));
   more.setAttribute("aria-controls",links.map(a=>a.id).join(" "));
   function menu(show){
     more.setAttribute("aria-expanded",String(show));
@@ -171,7 +171,7 @@ if(button){
     row.classList.toggle("in-compact",narrow.matches);
   }
   more.onclick=()=>menu(more.getAttribute("aria-expanded")!=="true");
-  row.querySelector("#open-sensor-lab").after(more);
+  row.querySelector("#open-pulse-race").after(more);
   row.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&narrow.matches&&more.getAttribute("aria-expanded")==="true"){
       menu(false);more.focus();

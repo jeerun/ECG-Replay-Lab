@@ -26,6 +26,7 @@ const layout=`<dialog id="wd-screen" aria-labelledby="wd-title">
       <span class="wd-verified" id="wd-origin">Verifying captures…</span>
       <div class="wd-actions">
         <button id="wd-tour" disabled>${icon("play")}<span>Guided run</span></button>
+        <button id="wd-race" aria-label="Pulse race" title="Pulse race">${svg("M4 7h16m-5-4 5 4-5 4M20 17H4m5-4-5 4 5 4")} <span>Pulse race</span></button>
         <button id="wd-timer" title="Timer check" aria-label="Timer check">${clock} <span>Timer check</span></button>
         <button id="wd-evidence">${icon("inspect")} Evidence</button>
         <button id="wd-copy" class="icon" title="Copy replay link" aria-label="Copy replay link">${icon("link")}</button>
@@ -138,7 +139,7 @@ const interval=ns=>ns>=1e6?ms(ns,1)+" ms":ns>=1000?(ns/1000).toFixed(1)+" µs":n
 export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
   document.body.insertAdjacentHTML("beforeend",layout);
   const screen=$("screen"),world=$("world");
-  let capture,study,scene,tools,task,grade,selected,local;
+  let capture,study,scene,tools,task,grade,selected,local,raceOrbit;
   let run=1,hold=84,budget=24,lane="shared",cam="wide",immersive=false;
   let guideRequest=false,tripClock=null,stopScan;
   let t=0,ns=0,anim=0,lastTick=0,ready=false,requested=false,serial=0,noticeTimer;
@@ -235,7 +236,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
     const {trial:r,pair:p}=selected;
     for(const [i,id] of ["a","b","c","local"].entries())pressed($(id),capture===[...study.guests,study.repeat,local][i]);
     $("local").hidden=!local;
-    $("copy").disabled=capture===local;
+    $("race").disabled=$("copy").disabled=capture===local;
     $("copy").title=capture===local?"Local captures stay on this device":"Copy replay link";
     for(const key of lanes)pressed($(key),lane===key);
     $("run").value=run;$("hold").value=hold;
@@ -373,7 +374,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
   $("c").onclick=pickRepeat;
   ["a","b","local"].forEach((key,i)=>$(key).onclick=()=>change({capture:i===2?local:study.guests[i],event:"check"}));
   for(const key of ["hold","run"])$(key).onchange=()=>change({[key]:Number($(key).value),event:"check"});
-  for(const key of ["timer","evidence","kit","rules"])$(key).onclick=()=>openTool(key);
+  for(const key of ["timer","evidence","kit","rules","race"])$(key).onclick=()=>openTool(key);
   $("copy").onclick=async()=>{
     if(!capture||capture===local||!tools)return;
     pause();
@@ -422,7 +423,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
     enterFlight(screen);
     screen.showModal();document.body.classList.add("wd-open");screen.scrollTop=0;
     $("main").hidden=true;$("loading").hidden=false;put("loading","Checking the guest recordings and C sources…");
-    for(const key of ["timer","evidence","kit","copy"])$(key).disabled=true;
+    for(const key of ["timer","evidence","kit","copy","race"])$(key).disabled=true;
     try{
       if(!task)task=loadStudy(read);
       study=await task;
@@ -437,11 +438,20 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       $("main").hidden=false;$("loading").hidden=true;
       guideRequest=query.get("guide")==="1"&&!query.has("panel");
       if(!ready){stopScan?.(true);stopScan=flightScan($("scan"),guideRequest?study:null);}
-      for(const key of ["timer","evidence","kit","copy"])$(key).disabled=false;
+      for(const key of ["timer","evidence","kit","copy","race"])$(key).disabled=false;
       if(!scene){
         new MutationObserver(checkReady).observe(world,{attributes:true,attributeFilter:["data-overview","data-anatomy"]});
-        scene=signalScene(world,data,tables,()=>{cam="manual";for(const k of Object.keys(cams))pressed($(k),false);});
+        scene=signalScene(world,data,tables,()=>{if(raceOrbit){raceOrbit();return;}cam="manual";for(const k of Object.keys(cams))pressed($(k),false);});
         tools=watchdogTools({screen,getState,download,stamp,link,
+          raceScene(host,onOrbit){
+            const parent=world.parentElement,next=world.nextSibling,saved=scene.savePose();
+            raceOrbit=onOrbit;host.append(world);scene.reset();
+            return {draw:scene.render,release(){
+              raceOrbit=null;parent.insertBefore(world,next);scene.reset();
+              render(t>=linkEnd?ns:null);
+              if(cam==="manual")scene.restorePose(saved);
+            }};
+          },
           jump(id,deadline,source=capture,when,receiver=lane){
             const trial=source.cases[id-1];change({capture:source,run:trial.run,hold:trial.hold,budget:deadline,event:"check",when,lane:receiver});
           },
@@ -454,7 +464,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       if(/^(0|[1-9]\d{0,9})$/.test(tick)&&Number(tick)<=extent(selected))seek(Number(tick));
       cam=choose(query,"focus",Object.keys(cams),cam);
       render(t>=linkEnd?ns:null);playLabel();stamp();checkReady();
-      if(["timer","evidence","kit","rules","report","proof","timing"].includes(query.get("panel")))openTool(query.get("panel"),query);
+      if(["timer","evidence","kit","rules","report","proof","timing","race"].includes(query.get("panel")))openTool(query.get("panel"),query);
     }catch(error){
       if(id!==serial)return;
       cancelArrival();stopScan?.(true);task=null;$("main").hidden=true;$("loading").hidden=false;

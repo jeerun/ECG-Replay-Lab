@@ -12,6 +12,56 @@ While the full surfaces load, a rotating preview draws 304,048 points from eight
 
 The hosted build delta-encodes the five static meshes with `tools/pack_surfaces.py`. It checks SHA-256 before decompression and again against the original asset after decoding. A failed compact download falls back to the verified original. The portable and desktop apps read original assets directly.
 
+## Reproduce a stale pulse
+
+[Watch the 20-second fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1) or [start at the failing check](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending). Both requests ask for the same synthetic packet, 280. If the observer sees only a pending flag, the first pulse can wrongly trigger a warning for the second request. The two tickets distinguish the requests even though their replies carry the same value.
+
+1. In **Pulse race**, order 16 stops at step 4. The observer holds pulse 41. The handler has already closed 41 and opened 42. The pending flag is true.
+2. Choose **Pass in 1 swap**. Order 19 checks pulse 41 just before 42 opens. Every intermediate order in a suggested path is legal. The search tries adjacent swaps breadth first.
+3. Select order 16 again. Choose **Apply fix**. At the same step the old pulse stays quiet. Move forward twice to see the valid warning from pulse 42.
+4. Use **Evidence** to check the selected program, exit code, raw rows and SHA-256 values. **Save C test** exports the standalone source for the current order and condition. Change `should_warn` locally, compile and run it with `--all`. **Load run** reads the resulting text without executing any code.
+
+| Alert condition | Orders passed | Extra alerts | Required alerts kept |
+| --- | ---: | ---: | ---: |
+| `pending` | 13 / 22 | 9 | 9 / 9 |
+| `pulse == active` | 4 / 22 | 22 | 9 / 9 |
+| `pending && pulse == active` | 22 / 22 | 0 | 9 / 9 |
+| `1` | 1 / 22 | 35 | 9 / 9 |
+
+**Reproduce this locally.** Use Node.js 22 or later from the project or extracted VS Code workspace. Run the commands individually with fresh output names. The first three checks intentionally exit 1. The compiler should succeed.
+
+```sh
+node tools/check_race.mjs --guard pending --order 16 --emit pending.c --expected qnx.txt --diagnostics --junit before.xml
+cc -std=c11 -O2 pending.c -o race
+./race --all > run.txt
+node tools/check_race.mjs --input run.txt --json local.json
+node tools/check_race.mjs --guard both --order 16 --emit fixed.c --junit after.xml
+cc -std=c11 -O2 fixed.c -o race
+./race --all > fixed.txt
+node tools/check_race.mjs --input fixed.txt
+```
+
+The Node command grades all 22 orders. `--order` selects the detailed output and the default case in exported C. Running `./race` alone grades just that one case. Exit 2 means the input, experiment or output failed. In VS Code, run **Reproduce stale pulse alerts**, **Verify both pulse checks** or **Check active pulse race run**. Each ECG221 diagnostic points to a check in the full recording or the local file. A local run can change only the tested decision at each check and the corresponding failure count. It is always marked unverified. Local text stays out of shared links.
+
+**What ran on QNX.** The display thread sends two synchronous requests. The handler receives each request, opens its state and injects an expiry with [MsgSendPulse](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsendpulse.html). A separate observer takes each pulse using [MsgReceive](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceive.html) and checks the state under a mutex. The handler uses a third channel to order these actions. [MsgReply](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreply.html) acknowledges display requests and observer commands. The pulses themselves receive no reply. The portable C build reproduces the same decisions with a two-entry queue.
+
+Ticket 41 starts open with its pulse queued. The handler closes 41, opens 42 and closes 42 (`COF`). The observer takes 41, checks it, takes 42 and checks it (`DKNT`). Of 35 merges preserving each sequence, 22 also put open 42 before take 42. A correct alert requires `K` before `C` or `T` before `F` for its respective ticket. This independent position check supplies the expected answer. The counts describe only this two-request model. The animation clock is illustrative. The original timed experiment drains its pulses before retrying, so this test cannot explain request 35 in recording C.
+
+**Evidence.** The build list covers one complete suite and 88 focused exports. For each, the capture tool checks the host output, QNX 8.0 x86-64 output with one and two vCPUs, executable identity and exit code. The three complete suites are stored as text. Focused outputs are reconstructed and verified against individual capture hashes. `--expected` defaults to the one-vCPU capture. Add `--cpu 2` for the other guest. Capture adds the SYSTEM and ELF lines before the program's RACE1 header. Each STEP lists action, active ticket, pending bit, pulse, pending-only check, ticket-only check, combined check, expected bit and tested bit.
+
+With a QNX SDP environment, cross-compile an export using `qcc -Vgcc_ntox86_64 -std=c11 -O2 fixed.c -o race`. Run that executable on a compatible target. To collect new records in the full repository, configure two verified SSH aliases for disposable QNX guests with one and two vCPUs and run `python tools/capture_pulse_race.py --one ALIAS1 --two ALIAS2 --out build/new-race`. Choose a fresh directory. The included records remain unchanged.
+
+## Step through the recording in VS Code
+
+[Open Debug C on line 33](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33). At step 4 the old pulse is 41, the active ticket is 42 and the pending flag is 1. The red markers stop on both invocations of the same line. **Run** stops again at step 6. **Run back** returns to step 4. Toggle **Breakpoint** or click the active line number to change the stop. An incorrect decision also stops a run. **Timeline** returns to all 22 orders.
+
+1. Choose **VS Code kit** in Debug C. Extract the ZIP and open its folder. The folder carries the selected order, step, guard, guest and line stops plus a second configuration for comparison. The general editor download also includes both launch configurations for order 16.
+2. Review the local package and install `ECG-Pulse.vsix` with **Extensions → … → Install from VSIX…**. The optional extension is unsigned. The [source](https://github.com/jeerun/ECG-Replay-Lab/tree/main/tools/pulse-debug) and `python tools/build_pulse_debugger.py` produce the same package locally.
+3. In **Run and Debug**, press **F5**. Expand **Watchdog**, **Replay event** and **QNX evidence**. Use **Step Back**, **Step Over**, **Continue** and **Reverse Continue** to navigate. The Debug Console accepts individual names such as `active`, `pulse` and `row`. **Copy 3D Replay Link** returns the current position as a web link.
+4. Stop the session and choose the second configuration to compare the same event. Test edits by compiling the exported C separately. The debugger always opens its own verified, read-only source.
+
+The web and [VS Code debugger](https://code.visualstudio.com/api/extension-guides/debugger-extension) use the same four anchors in the focused C test. They map a completed opening to pulse injection, a close to reply, a take to receive and a check to the return statement in `should_warn`. One logical [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/specification/) thread visits the eight recorded states. Instruction addresses, hardware stack frames and execution times are outside this replay. The adapter needs no QNX installation, standalone Node runtime or external service. Opening a copied web link uses the public website.
+
 ## Inspect one pulse at two time scales
 
 [Open request 35 on C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&run=9&hold=25&panel=timing). **Pulse timing** compares all three recordings relative to their own MsgReceive timestamps. The lower plot magnifies the logged interval between the selected receiver's pending check and close. **Replay gap** takes four seconds. Select either timestamp, move the cursor by 1 ns, then choose **Open 3D frame**. **Source rows** opens the two corresponding raw records.

@@ -1,4 +1,5 @@
 import {sha256} from "./organ-data.js";
+import {raceInspector} from "./organ-race.js";
 import {timingInspector} from "./organ-timing.js";
 import {watchdogSource,bundledWatchdog,verifyRepeat,explainWatchdog,compareWatchdog,holds,parseWatchdog,gradeWatchdog,sweep,recordLimit,milliseconds as ms} from "./watchdog-data.js";
 import {watchdogTrace,watchdogJUnit,watchdogSummary,watchdogSarif} from "./watchdog-report.js";
@@ -21,9 +22,9 @@ export async function loadStudy(read){
 }
 
 const $=id=>document.getElementById("wt-"+id);
-const titles={timing:"Pulse timing",proof:"Explain sweep",evidence:"Guest evidence",kit:"Developer kit",timer:"Timer check",rules:"Test rules",report:"Test report"};
-const tabs=["evidence","timing","report","proof","rules","timer","kit"];
-const shortTabs={evidence:"Evidence",timing:"Timing",report:"Report",proof:"Sweep",rules:"Rules",timer:"Timers",kit:"Dev kit"};
+const titles={race:"Pulse race",timing:"Pulse timing",proof:"Explain sweep",evidence:"Guest evidence",kit:"Developer kit",timer:"Timer check",rules:"Test rules",report:"Test report"};
+const tabs=["evidence","timing","race","report","proof","rules","timer","kit"];
+const shortTabs={race:"Race",evidence:"Evidence",timing:"Timing",report:"Report",proof:"Sweep",rules:"Rules",timer:"Timers",kit:"Dev kit"};
 const html=`<dialog id="wt-tool" aria-labelledby="wt-heading">
   <div class="wt-header"><h2 id="wt-heading" tabindex="-1" autofocus>Guest evidence</h2>
     <button id="wt-close" aria-label="Back to signal flight" title="Back to signal flight" class="icon"><svg><use href="#close"/></svg></button></div>
@@ -56,17 +57,17 @@ function bar(...nodes){
 }
 function notice(text){$("status").hidden=!text;$("status").textContent=text;}
 
-export function watchdogTools({screen,getState,download,stamp,useLocal,jump,link}){
+export function watchdogTools({screen,getState,download,stamp,useLocal,jump,link,raceScene}){
   screen.insertAdjacentHTML("beforeend",html);
   const dialog=$("tool");
   let selectedTab,version=0,detail;
   function release(){detail?.dispose();detail=null;}
   const panel=()=>dialog.open?selectedTab:null;
   function open(key,query=new URLSearchParams()){
-    if(key==="timing"&&detail)return;
+    if((key==="timing"||key==="race")&&key===selectedTab&&detail)return;
     detail?.commit();
     const context=getState();
-    if(key==="timing"&&!context.capture.hash)return;
+    if((key==="timing"||key==="race")&&!context.capture.hash)return;
     if(key==="timing"&&!query.has("pair")&&$("sweep")?.dataset.pair)query.set("pair",$("sweep").dataset.pair);
     release();version++;
     const ticket=version;
@@ -74,11 +75,13 @@ export function watchdogTools({screen,getState,download,stamp,useLocal,jump,link
     selectedTab=key;
     notice("");$("heading").textContent=titles[key];$("body").replaceChildren();
     for(const k of tabs)$(k).setAttribute("aria-pressed",String(k===key));
-    $("timing").hidden=!context.capture.hash;
-    dialog.classList.toggle("wt-wide",key==="proof"||key==="timing");
+    $("race").hidden=$("timing").hidden=!context.capture.hash;
+    dialog.classList.toggle("wt-wide",key==="proof"||key==="timing"||key==="race");
+    dialog.classList.toggle("wt-race",key==="race");
     dialog.classList.toggle("wt-timing",key==="timing");
     const args={...context,open,download,active,useLocal,jump,stamp,link,query,close:()=>dialog.close()};
-    if(key==="timing")detail=timingInspector(args);
+    if(key==="race")detail=raceInspector({...args,raceScene});
+    else if(key==="timing")detail=timingInspector(args);
     else ({rules,evidence,report,kit,timer,proof})[key](args);
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;stamp();

@@ -3,6 +3,13 @@
 #play-opening,#open-signal-flight{display:inline-flex;align-items:center;gap:6px;font:600 13px "Segoe UI",Arial,sans-serif;
   min-height:32px;white-space:nowrap;border-radius:5px;text-decoration:none;cursor:pointer}
 #play-opening{padding:0 2px;color:#aed3dc;background:transparent;border:0}
+body:has(#replay-theatre) .brand-bar #open-pulse-race{display:inline-flex;align-items:center;gap:6px;font:600 13px "Segoe UI",Arial,sans-serif;
+  min-height:32px;white-space:nowrap;padding-inline:10px;background:#192b42;color:#c1dcff;border:1px solid #375979;border-radius:5px}
+#open-pulse-race:before{content:"⇄";font:16px/1 "Segoe UI Symbol",sans-serif;color:#9fd0ff}
+@media(max-width:650px){
+  body:has(#replay-theatre) .brand-bar #open-pulse-race{padding-inline:7px;font-size:12px;min-height:27px}
+}
+@media(max-width:365px){#open-pulse-race:before{display:none}}
 #play-opening:before{content:"";border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;border-left:7px solid #8bcecf}
 body:has(#replay-theatre) .brand-bar #open-signal-flight{padding:0 10px;background:#143536;color:#9ef3da;border:1px solid #37655e}
 #open-signal-flight:before{content:"";width:6px;height:6px;border-radius:50%;background:#85f3d4;box-shadow:0 0 9px #2bffbd66}
@@ -147,9 +154,9 @@ body:has(#opening[open]){overflow:hidden}
 #replay-more:after{content:"";display:inline-block;margin:0 3px 3px 8px;border-right:1.5px solid currentColor;
   border-bottom:1.5px solid currentColor;width:6px;height:6px;transform:rotate(45deg)}
 #replay-more[aria-expanded=true]:after{transform:rotate(-135deg);margin-bottom:0}
-@media(max-width:1040px) and (min-width:651px){
-  body:has(#replay-theatre) .brand.in-compact{gap:8px 17px}
-  .brand.in-compact #open-body-replay{margin-right:auto}
+@media(max-width:1320px) and (min-width:651px){
+  body:has(#replay-theatre) .brand.in-compact{gap:8px 17px;flex-wrap:wrap}
+  .brand.in-compact #open-sensor-lab{margin-right:auto}
   .brand.in-compact:has(#replay-more[aria-expanded=true]):before{order:1;content:"";flex-basis:100%;height:0}
   .brand.in-compact #replay-more~a{order:2}
 }
@@ -157,7 +164,7 @@ body:has(#opening[open]){overflow:hidden}
   body:has(#replay-theatre) .brand.in-compact{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 8px;align-items:center}
   .brand.in-compact .brand-name{grid-column:1/3}
   .brand.in-compact #open-signal-flight{grid-column:3}
-  .brand.in-compact #open-sensor-lab{justify-self:center}
+  .brand.in-compact #open-pulse-race{justify-self:center}
   .brand.in-compact #replay-more{justify-self:end}
   .brand.in-compact #replay-more~a{grid-column:span 3;justify-self:start;width:100%;border-top:1px solid #2d4650}
   .brand.in-compact #replay-more~a:not([hidden]){display:block}

@@ -107,6 +107,78 @@ function beacon(mesh,where,clock,level,kind){
   return m;
 }
 
+// Pulse ticket markers orbit the model's actual wrist anchor. The trajectories
+// are presentation geometry. No time value is inferred from their motion.
+function haloPoint(i,a){
+  const x=(i?66:58)*Math.cos(a),y=(i?60:52)*Math.sin(a);
+  return vector(band.x+x,band.y+y,band.z+(i?-.36:.34)*y-.14*x);
+}
+function pulseHalo(i,part){
+  const rgb={value:vector(0,0,0)},tip={value:0},weight={value:1};
+  const curve=new THREE.CatmullRomCurve3(Array.from({length:96},(_,j)=>haloPoint(i,j/96*2*Math.PI)),true);
+  const ribbon=part(new THREE.TubeGeometry(curve,150,1.9,8,true),new THREE.ShaderMaterial({
+    uniforms:{rgb,tip,weight},transparent:true,depthTest:false,depthWrite:false,
+    blending:THREE.AdditiveBlending,
+    vertexShader:`varying float along; varying vec3 v;
+      void main(){along=uv.x;v=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying float along; varying vec3 v;
+      uniform float tip,weight;uniform vec3 rgb;
+      void main(){
+        float a=abs(normalize(v).z);
+        float fade=1.-smoothstep(0.,.26,fract(tip-along));
+        float tick=smoothstep(.86,.98,cos(along*6.2831853*72.));
+        float near=pow(a,12.);
+        float stroke=.09*a+.29*near+.12*tick*a+(.26*a+.46*near)*fade;
+        gl_FragColor=vec4(rgb,weight*stroke);
+      }`
+  }),17);
+  return mark=>{
+    ribbon.visible=Boolean(mark);
+    if(!mark)return;
+    rgb.value.set(...mark.rgb);
+    tip.value=mark.angle/(Math.PI*2);
+    weight.value=mark.level;
+  };
+}
+
+function ticketProjection(host){
+  let nodes;
+  return (camera,w,h,marks,gpu)=>{
+    if(!marks&&!nodes)return;
+    if(!nodes)nodes=[41,42].map(id=>{
+      const node=document.createElement("span");
+      node.className="fl-ticket";node.setAttribute("aria-hidden","true");
+      node.textContent=String(id);
+      const line=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      line.classList.add("fl-ticket-path");line.setAttribute("aria-hidden","true");
+      line.innerHTML='<path fill="none" stroke="currentColor" stroke-dasharray="8 3" stroke-width="1.5"/>';
+      host.append(node,line);
+      return {node,line};
+    });
+    nodes.forEach(({node,line},i)=>{
+      const m=marks?.[i];
+      node.hidden=true;line.style.display="none";
+      if(!m)return;
+      function screen(a){
+        const p=haloPoint(i,a).project(camera);
+        return [(p.x+1)*w/2,(1-p.y)*h/2];
+      }
+      const [x,y]=screen(m.angle);
+      if(x<17||x>w-17||y<30||y>h-45)return;
+      node.hidden=false;node.style.transform="translate("+x+"px,"+y+"px) translate(-50%,-50%)";
+      node.dataset.tone=m.tone;
+      if(!gpu){
+        line.style.display="block";line.dataset.tone=m.tone;
+        line.setAttribute("viewBox","0 0 "+w+" "+h);
+        line.firstElementChild.setAttribute("d",Array.from({length:57},(_,n)=>{
+          const p=screen(n/56*2*Math.PI);
+          return (n?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1);
+        }).join(""));
+      }
+    });
+  };
+}
+
 function circuit(){
   const parts=[];
   const head={value:1},urgency={value:0},spark={value:1};
@@ -166,11 +238,14 @@ function circuit(){
       rings.push({r,i,j});
     }
   }
-  return {parts,update({progress,alarm,signal,delivered,scale,playhead}){
+  const halos=[pulseHalo(0,part),pulseHalo(1,part)];
+  return {parts,update({progress,alarm,signal,delivered,scale,playhead,marks}){
     clock.value=playhead;level.value=alarm?1:delivered?-1:0;
     head.value=progress;urgency.value=Number(alarm);spark.value=signal?1:.38;
     for(const item of parts)item.visible=true;
+    halos.forEach((draw,i)=>draw(marks?.[i]));
     for(const {i,j,r} of rings){
+      if(marks&&i&&j){r.visible=false;continue;}
       const radius=(i?39:16)+j*(i?7:6)+Math.sin(j*1.43+progress*2*Math.PI)*.8;
       r.scale.setScalar(radius);
       r.rotation.set(i?.23:0,i?.17:0,i?.12:0);
@@ -192,6 +267,7 @@ function projection(host){
     host.append(box);
     return {box,value:box.querySelector("b"),line:box.querySelector("i")};
   };
+  const tickets=ticketProjection(host);
   const origin=label("heart","Aortic source"),target=label("display","Virtual band · Packet");
   const tmp=vector(),center=vector();
   const fallback=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -200,6 +276,7 @@ function projection(host){
   host.append(fallback);
   return (camera,screenW,screenH,state,gpu)=>{
     if(!state)return;
+    tickets(camera,screenW,screenH,state.marks,gpu);
     const {previous,packet,delivered,progress,signal,alarm}=state;
     fallback.style.display=gpu?"none":"block";
     if(!gpu){
@@ -243,7 +320,7 @@ export function signalScene(host,data,tables,onManual){
   const project=projection(host),base=manikinLayers(null);
   const packet=reference(tables,3360,4),previous=reference(tables,3348,4);
   const highlights=circuit();
-  let state,gpu=false,anatomy=[];
+  let state,pose,gpu=false,anatomy=[];
   const layers={...base,maxZoom:11,views:{...base.views,signal:view},
     paint(info){
       if(!state)return;
@@ -253,7 +330,7 @@ export function signalScene(host,data,tables,onManual){
     },
     project(camera,view,w,h){project(camera,w,h,state,gpu);}
   };
-  const studio=createStudioScene(host,{layers,onManualCamera:onManual,
+  const studio=createStudioScene(host,{layers,onManualCamera:onManual,onPose:p=>{pose=p;},
     loadOverview:async useGPU=>{
       const parts=anatomy=await manikinMeshes(useGPU);
       return useGPU?[...parts,...highlights.parts]:parts;
@@ -267,7 +344,7 @@ export function signalScene(host,data,tables,onManual){
     const w=host.clientWidth||1,h=host.clientHeight||1;
     const baseField=Math.max(height,width*h/w);
     const directing=state.directing&&at===1;
-    const key=[at,w,h,state.focus,directing?state.playhead:0].join("/");
+    const key=[at,w,h,state.focus,!!state.marks,directing||state.marks?state.playhead:0].join("/");
     if(lastCamera===key)return;
     lastCamera=key;
     const phase=Math.max(0,at),p=curve.getPointAt(phase),reach=ease(phase,.09,.74),near=ease(phase,.66,.99);
@@ -292,14 +369,20 @@ export function signalScene(host,data,tables,onManual){
       tilt+=.13*blend*Math.sin(.32*t);
       field*=1+blend*(.145*Math.cos(.69*t)-.063);
     }
+    if(state.marks&&at===1){
+      field=Math.max(226,181*h/w);
+      direction.x=.18+.18*Math.cos(state.playhead*.72);
+      direction.y=.21+.14*Math.sin(state.playhead*.55);
+      tilt=-.20+.045*Math.cos(state.playhead*.53);
+    }
     if(state.focus&&w/h>1.13){
       target.x-=field*Math.min(.25,(w/h-1.13)*.27);
     }
     studio.applyPose({target:target.toArray(),position:direction.normalize().multiplyScalar(1350).add(target).toArray(),
       up:[Math.sin(tilt),Math.cos(tilt),0],zoom:baseField/field});
   }
-  function render({model=3360,progress=1,signal=false,alarm=false,delivered=false,camera=-1,playhead=0,focus=false,directing=false}){
-    state={previous,packet,signal,progress,alarm,delivered,camera,playhead,focus,directing,scale:camera==null?1:camera*3};
+  function render({model=3360,progress=1,signal=false,alarm=false,delivered=false,camera=-1,playhead=0,focus=false,directing=false,marks=null}){
+    state={previous,packet,signal,progress,alarm,delivered,camera,playhead,focus,directing,marks,scale:camera==null?1:camera*3};
     const pose=bodyFrame(data,{ms:Math.round(model/4)*4,arm:"high",preset:"obstructed",mode:"time",flow:true});
     state.sourceQ=model<=3312?tables.heart.values[Math.round(model/4)%210]:packet.q;
     pose.focusBand=4;pose.packets=[];
@@ -309,5 +392,5 @@ export function signalScene(host,data,tables,onManual){
   }
   const size=new ResizeObserver(()=>{if(state&&state.camera!=null)aim(state.camera);});
   size.observe(host);
-  return {render,reset(){lastCamera="";},dispose(){size.disconnect();studio.dispose();}};
+  return {render,savePose:()=>pose,restorePose(p){if(p)studio.applyPose(p);},reset(){lastCamera="";},dispose(){size.disconnect();studio.dispose();}};
 }

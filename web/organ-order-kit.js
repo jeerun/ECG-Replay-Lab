@@ -1,5 +1,5 @@
 // One deterministic, uncompressed ZIP for the browser and command line.
-// Only generated files with fixed, flat ASCII names enter this writer.
+// Only generated files with fixed ASCII names enter this writer.
 import {requireEvidence as check} from "./native-pair.js";
 import {sha256} from "./organ-data.js";
 import {orderCTest} from "./organ-order-c.js";
@@ -16,7 +16,7 @@ const crcTable=Uint32Array.from({length:256},(_,n)=>{
 export function archive(files){
   const encode=new TextEncoder();
   const entries=Object.entries(files).map(([key,source])=>{
-    const name=encode.encode(key),data=encode.encode(source);
+    const name=encode.encode(key),data=source instanceof Uint8Array?source:encode.encode(source);
     let crc=0xffffffff;
     for(const octet of data)crc=(crc>>>8)^crcTable[(crc^octet)&255];
     return {name,data,crc:~crc};

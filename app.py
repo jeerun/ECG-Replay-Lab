@@ -36,6 +36,7 @@ ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
                "/organ-sensors.css": ("organ-sensors.css", "text/css"),
                "/replay-intro.css": ("replay-intro.css", "text/css"),
                "/organ-watchdog.css": ("organ-watchdog.css", "text/css"),
+               "/organ-race.css": ("organ-race.css", "text/css"),
                "/organ-wrist.css": ("organ-wrist.css", "text/css"),
                "/organ-body.css": ("organ-body.css", "text/css"),
                "/organ-order-wrap.css": ("organ-order-wrap.css", "text/css"),
@@ -49,7 +50,7 @@ for asset in ("organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bi
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
               "organ-cache-guest.js", "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-c.js", "organ-order-reference.js", "organ-order-case.js", "organ-order-diff.js", "organ-order-patch.js", "organ-order-kit.js", "organ-order-patch-view.js", "organ-order-wrap.js", "organ-order-wrap-c.js", "organ-order-wrap-proof.js", "organ-order-wrap-tools.js", "organ-order-wrap-view.js", "organ-body.js", "organ-body-data.js", "organ-body-tools.js", "organ-body-layers.js", "organ-body-plots.js", "organ-body-image.js", "organ-body-template.js", "organ-sensors.js", "organ-sensor-data.js", "organ-sensor-tools.js", "organ-sensor-policy.js", "organ-sensor-guard.js", "organ-wrist-data.js", "organ-wrist-view.js",
               "organ-flight.js", "organ-watchdog.js", "organ-watchdog-tour.js", "organ-watchdog-plot.js", "organ-watchdog-tools.js", "watchdog-data.js", "watchdog-report.js", "timer-check.js", "organ-monitor.js", "organ-monitor-view.js", "organ-sensor-diagnostics.js", "organ-sensor-trace.js", "organ-sensor-template.js", "organ-sensor-plot.js", "organ-sensor-image.js", "organ-manikin.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js", "organ-reducer-data.js", "organ-reducer.js", "organ-lab.js", "organ-location.js", "organ-data.js", "organ-lungs.js", "organ-proof.js", "organ-panel.js",
-              "replay-api-transport.js", "replay-question-dialog.js", "replay-intro.js", "signal-scan.js", "organ-assets.js", "organ-arrival.js", "organ-timing.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
+              "replay-api-transport.js", "replay-question-dialog.js", "replay-intro.js", "signal-scan.js", "organ-assets.js", "organ-arrival.js", "organ-timing.js", "organ-race.js", "pulse-race.js", "pulse-debug.js", "organ-race-dev.js", "replay-theatre.js", "replay-scrub.js", "replay-dock.js", "replay-theatre-brain.js", "three.module.js", "OrbitControls.js", "scene-room.js", "scene-rig.js", "physiology.js",
               "refresh-data.js", "refresh-lab.js", "display-refresh.js",
               "receiver-clock.js", "receiver-clock-data.js", "receiver-anatomy.js",
               "origins.js", "brain-section-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "paired-gate-inspector.js", "paired-brain.js", "comparison-workspace.js", "comparison-view.js", "replay-comparison.js", "sweep-study.js", "window-workspace.js", "window-view.js", "origin-window.js", "origin-view.js", "origin-model.js", "origin-proof.js",
@@ -259,6 +260,7 @@ def hosted_ci_report(route):
     if studio:
         nav = (b'<a id="open-signal-flight" href="/organ-lab?view=sensors&amp;replay=watchdog">Signal flight</a>'
                b'<button type="button" id="play-opening" hidden>Play intro</button>'
+               b'<a id="open-pulse-race" href="/organ-lab?view=sensors&amp;replay=watchdog&amp;panel=race&amp;demo=1" title="Watch the 20-second fix">Pulse race</a>'
                b'<a id="open-sensor-lab" href="/organ-lab?view=sensors">Sensor lab</a>'
                b'<a id="open-body-replay" href="/organ-lab?view=body">Body replay</a>'
                b'<a id="open-organ-lab" href="/organ-lab">Organ replay</a>'

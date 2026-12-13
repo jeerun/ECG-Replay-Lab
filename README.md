@@ -4,7 +4,9 @@
 
 **Can a busy display warn that it is stuck?** ECG Replay Lab follows a synthetic pressure sample from the heart to a virtual wrist display. Replay both QNX pulse receivers on the same request, choose a deadline and find the smallest set of requests that breaks it. The browser and Node.js check the same raw guest timestamps.
 
-**[Play the 35-second guided run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&guide=1)** · [Explore Signal flight](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog) · [Get the VS Code project](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/watchdog.zip) · [Reproduce it locally](docs/WATCHDOG.md)
+**[Watch a stale alert turn into a passing C test in 20 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1)** · [Try the failing order](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending) · [Step back through C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33)
+
+[Play the 35-second guided run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&guide=1) · [Explore Signal flight](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog) · [Get the VS Code project](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/watchdog.zip) · [Reproduce it locally](docs/WATCHDOG.md)
 
 [![Signal flight with a QNX pulse check at 36.316 ms, the held wrist packet 279, a separate receiver warning and eight measured deadlines.](evidence/signal-flight.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&lane=separate&deadline=36&ns=36315873&focus=wide)
 
@@ -18,6 +20,16 @@
 6. In **Developer kit**, save the raw records, paired timings, Chrome trace events, diagnostics and JUnit. The [timer port check](docs/TIMER-PORT.md) also reproduces a real bug found while writing this probe.
 
 All signals and display faults are synthetic. The timings are recorded user-space observations on QNX. No patient data, physical band or scheduling guarantee is involved.
+
+### What if the display retries before the observer checks its pulse?
+
+[Open order 16](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending). The display asks for packet 280 twice. Pulse 41 reaches the observer in time, but it checks the pending flag after request 42 opens. **Pass in 1 swap** finds the closest schedule where that bug disappears. Choose order 16 again and use **Apply fix**. The ticket check removes nine stale alerts and preserves all nine required alerts across 22 controlled orders.
+
+[![Order 16 with pulse 41 held across a retry, both request lanes, a failing C condition and all 22 results.](evidence/pulse-race.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1)
+
+[Debug C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33) pauses on the recorded predicate. **Run** to the next check, then **Run back**. Save **VS Code kit** to carry this order, guest, step and breakpoint into the [offline debugger](docs/WATCHDOG.md#step-through-the-recording-in-vs-code).
+
+The [reproduction guide](docs/WATCHDOG.md#reproduce-a-stale-pulse) covers the 1- and 2-vCPU QNX runs, C export, VS Code diagnostics and JUnit. This separate experiment forces event order. It makes no claim about the cause of the measured delay on C.
 
 ### Trace the previous packet
 

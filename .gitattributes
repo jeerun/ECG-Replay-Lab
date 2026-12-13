@@ -32,3 +32,6 @@ evidence/watchdog-a.txt text eol=lf
 evidence/watchdog-b.txt text eol=lf
 evidence/watchdog-c.txt text eol=lf
 native/watchdog.c text eol=lf
+native/pulse_race.c text eol=lf
+evidence/pulse-race-*.txt text eol=lf
+evidence/pulse-race-builds.json text eol=lf

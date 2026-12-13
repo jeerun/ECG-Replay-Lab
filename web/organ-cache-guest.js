@@ -92,8 +92,55 @@ export async function readCacheGuest(data,raw,example=null,digest=sha256){
     });
   }
   check(calls.at(-1).returned-calls[0].sent<2n**53n,"QNX capture too long for an exact relative clock.");
-  return {example,text,elf,wireHash,process:Number(process),caller:Number(caller),server:Number(server),
+  return {example,text,elf,wireHash,stdoutHash:study.stdout_sha256,process:Number(process),caller:Number(caller),server:Number(server),
     channel:Number(channel),calls,groups,results};
+}
+
+// Group replies by the verified writer in one cache run. The same PID and
+// sample row can be written many times, including after a reset.
+const paths=new WeakMap();
+export function cacheEntry(batch,index){
+  const records=batch?.records;
+  check(Number.isInteger(index) && index>=0 && index<records?.length,"Choose a request in the selected QNX batch.");
+  let entries=paths.get(records);
+  if(!entries){
+    entries=new Map();
+    for(const r of records){
+      if(r.index===r.writer)continue;
+      let path=entries.get(r.writer);
+      if(!path){
+        path={calls:[records[r.writer]],wrong:[]};
+        entries.set(r.writer,path);
+      }
+      path.calls.push(r);
+      if(!r.passed)path.wrong.push(r);
+    }
+    paths.set(records,entries);
+  }
+  const r=records[index];
+  return entries.get(r.writer)??{calls:[r],wrong:[]};
+}
+
+// Use one-based request and batch numbers in files, the CLI and the UI.
+// Preserve the recorded zero-based sample row and subtract clocks before
+// converting to Number. This report is derived from a verified capture.
+export function entryReport(guest,key,batchNumber,request){
+  check(keys.includes(key) && Number.isInteger(batchNumber) && batchNumber>0 &&
+    batchNumber<=guest.results[key].length,"Choose a key and a recorded QNX batch.");
+  check(Number.isInteger(request),"Choose a recorded request number.");
+  const batch=guest.results[key][batchNumber-1],rows=batch.report.results;
+  const {calls,wrong}=cacheEntry(batch,request-1);
+  const first=calls[0],input=rows[first.index];
+  const item=r=>({request:r.index+1,signal:rows[r.index].signal,round_trip_ns:Number(r.returned-r.sent)});
+  return {schema:"ecg-cache-entry/v1",stdout_sha256:guest.stdoutHash,key,batch:batchNumber,
+    writer:{...item(first),pid:first.pid,row:first.row,time_ms:input.shown.time_ms,waveform:input.shown.waveform},
+    correct_reads:calls.length-1-wrong.length,wrong_reads:wrong.length,
+    reads:calls.slice(1).map(r=>{
+      const expected=rows[r.index].expected;
+      return {...item(r),since_writer_reply_ns:Number(r.received-first.reply),correct:r.passed,
+        expected_pid:expected.pid,expected_row:expected.index,expected_time_ms:expected.time_ms,
+        expected_waveform:expected.waveform};
+    })};
 }
 
 export function matchingBatch(guest,input){

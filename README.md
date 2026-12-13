@@ -18,7 +18,7 @@ The probe reset the cache between **474,609 ordered pairs** and tested three key
 
 ## Can two requests explain 10,000?
 
-[Inspect the last call](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000). The host asks for the 4× lung run at 540 ms. It gets the right number, **299.1 mL**, from the **1×** run. Request 1 wrote that cache entry. The next 9,998 requests left it in place.
+[Inspect the last call](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000). The host asks for the 4× lung run at 540 ms. It gets the right number, **299.1 mL**, from the **1×** run. Select **Writer #1** to follow the cache entry. The first 908 reads were correct. **Last read #10,000** is the one that failed. [Export its history](docs/ORGAN-REPLAY.md#follow-a-cache-entry) from the browser or CLI.
 
 [![A QNX run reduced to the first and last requests. The same 299.1 mL label hides a different worker PID and waveform.](evidence/cache-reduction.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000)
 

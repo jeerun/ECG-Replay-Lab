@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {decodeRecordings} from "../web/organ-data.js";
 import {inspectTrace,keys,maxTraceBytes,observedXML} from "../web/organ-trace.js";
 import {failureGroups,reduceFailure,replaySequence,writeSequence} from "../web/organ-reducer-data.js";
-import {cacheTrace,readCacheGuest} from "../web/organ-cache-guest.js";
+import {cacheTrace,entryReport,readCacheGuest} from "../web/organ-cache-guest.js";
 import {argumentsFor,checkOutputs,digest,saveOutputs} from "./probe_files.mjs";
 
 const usage=`Usage: node tools/replay_cache.mjs
@@ -12,14 +12,16 @@ const usage=`Usage: node tools/replay_cache.mjs
   --reduce readouts.json [--at N] [--key text|time] --out requests.json
   --generate readouts.json [--at N] [--key text|time] --out requests.json
   --replay requests.json --key text|time|identity [--junit report.xml] [--readouts file.json]
+  --follow qnx.json --key text|time|identity --at N [--batch N] [--out entry.json]
   --verify qnx.json [--trace file.trace.json] [--key text|time|identity --readouts file.json]
 --reduce keeps captured requests only. --generate permits a hypothetical setup.\n--suite requires a full match with the chosen policy and creates one file per distinct failure.
+--follow lists the writer and all reads of one cache entry in a verified QNX batch (default 1).
 --verify checks IPC evidence. Use --replay to fail a build on an incorrect binding.`;
 const serialize=x=>JSON.stringify(x,null,2)+"\n";
 async function main(args){
   if(args.length===1 && ["--help","-h"].includes(args[0])){console.log(usage);return 0;}
   const [action,file,...rest]=args;
-  const flags={"--suite":["--key","--out"],"--reduce":["--at","--key","--out"],"--generate":["--at","--key","--out"],
+  const flags={"--follow":["--at","--batch","--key","--out"],"--suite":["--key","--out"],"--reduce":["--at","--key","--out"],"--generate":["--at","--key","--out"],
     "--replay":["--key","--readouts","--junit"],"--verify":["--key","--readouts","--trace"]};
   if(!Object.hasOwn(flags,action) || !file || file.startsWith("--"))throw Error(usage);
   const opts=argumentsFor(rest,flags[action],usage);
@@ -31,6 +33,21 @@ async function main(args){
   await checkOutputs([out,readouts,xml,trace]);
   const raw=(await readFile(file,"utf8")).replace(/^\uFEFF/,"");
   const data=await decodeRecordings(name=>readFile(new URL("../evidence/"+name,import.meta.url),"utf8"),digest);
+  if(action==="--follow"){
+    const at=opts.get("--at"),group=opts.get("--batch")??"1";
+    if(!mode || ![at,group].every(s=>/^[1-9]\d{0,4}$/.test(s)))throw Error(usage);
+    const guest=await readCacheGuest(data,raw,null,digest);
+    const entry=entryReport(guest,mode,Number(group),Number(at));
+    const {writer,reads,correct_reads,wrong_reads}=entry;
+    const bounds=reads.length?" · first read #"+reads[0].request+" · last read #"+reads.at(-1).request:"";
+    console.log(mode+" · batch "+group+" · writer #"+writer.request+" · PID "+writer.pid+" · row "+writer.row+bounds);
+    console.log(reads.length+(reads.length===1?" read · ":" reads · ")+correct_reads+" correct · "+wrong_reads+" wrong.");
+    for(const r of reads.filter(r=>!r.correct).slice(0,20))
+      console.log("#"+r.request+" "+r.signal+" expected PID "+r.expected_pid+" row "+r.expected_row+
+        " · "+r.round_trip_ns+" ns round trip.");
+    if(out)await saveOutputs([[out,serialize(entry)]]);
+    return 0;
+  }
   if(action==="--verify"){
     if(Boolean(mode)!==Boolean(readouts))throw Error(usage);
     const guest=await readCacheGuest(data,raw,null,digest);

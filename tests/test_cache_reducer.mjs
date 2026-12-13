@@ -11,7 +11,7 @@ import {mapFile,readCacheMap,mapSummary,mapXML,mapCase,mapPosition,widgets} from
 import {decodeRecordings} from "../web/organ-data.js";
 import {hostCache,exampleSequence,inspectTrace,keys,observedXML,sequenceSchema} from "../web/organ-trace.js";
 import {describePair,failureGroups,reduceFailure,replaySequence,writeSequence} from "../web/organ-reducer-data.js";
-import {readCacheGuest,matchingBatch,recordings,cacheTrace} from "../web/organ-cache-guest.js";
+import {readCacheGuest,matchingBatch,recordings,cacheTrace,cacheEntry,entryReport} from "../web/organ-cache-guest.js";
 
 const read=f=>readFile(new URL("../evidence/"+f,import.meta.url),"utf8");
 const digest=s=>createHash("sha256").update(s).digest("hex");
@@ -20,6 +20,7 @@ const run=async name=>readCacheGuest(data,await read(recordings[name][0]),name,d
 const short=await run("short"),stress=await run("stress");
 const compact=await read(mapFile),map=await readCacheMap(data,compact,true,digest);
 const inputs=exampleSequence().requests;
+const entryJSON=(...args)=>JSON.stringify(entryReport(...args),null,2)+"\n";
 const seq=(...requests)=>({schema:sequenceSchema,requests});
 const lung=seq(inputs[21],inputs[22]);
 
@@ -34,6 +35,64 @@ test("all 30,192 IPC transactions preserve the Python schedule and independent c
   assert.equal(stress.results.time[0].records[9999].writer,0);
   assert.equal(stress.results.identity[0].records[9999].writer,9999);
   for(const key of keys)assert.deepEqual(short.results[key][0].report.trace,hostCache(data,key));
+});
+
+test("one QNX write links 908 good reuses to the wrong last request, with exact relative clocks",()=>{
+  const batch=stress.results.time[0],path=cacheEntry(batch,9999);
+  assert.equal(path.calls.length,910);
+  assert.equal(cacheEntry(batch,0),path);
+  assert.equal(cacheEntry(batch,11),path);
+  assert.deepEqual(path.wrong.map(c=>c.index),[9999]);
+  const raw=entryJSON(stress,"time",1,10000),report=JSON.parse(raw);
+  assert.equal(entryJSON(stress,"time",1,1),raw);
+  assert.equal(entryJSON(stress,"time",1,12),raw);
+  assert.equal(report.stdout_sha256,JSON.parse(stress.text).stdout_sha256);
+  assert.equal(report.writer.request,1);
+  assert.equal(report.writer.pid,42598504);
+  assert.equal(report.writer.waveform,batch.report.results[0].shown.waveform);
+  assert.deepEqual([report.correct_reads,report.wrong_reads],[908,1]);
+  assert.deepEqual(report.reads.at(-1),{request:10000,signal:"lungs/obstructed",round_trip_ns:1640,
+    since_writer_reply_ns:106091338,correct:false,expected_pid:42717288,expected_row:27,expected_time_ms:540,
+    expected_waveform:batch.report.results[9999].expected.waveform});
+  assert.notEqual(report.reads.at(-1).expected_waveform,report.writer.waveform);
+  assert.equal(report.reads[0].request,12);
+  for(const [i,read] of report.reads.entries()){
+    const call=path.calls[i+1];
+    assert.equal(read.request,call.index+1);
+    assert.equal(read.since_writer_reply_ns,Number(call.received-path.calls[0].reply));
+    assert.equal(read.correct,i!==908);
+  }
+});
+
+test("cache entry traversal stops at each replacement and reset, even for the same source row",()=>{
+  for(const guest of [short,stress]){
+    for(const key of keys){
+      for(const batch of guest.results[key]){
+        const {records}=batch,visited=new Set();
+        for(const r of records){
+          if(r.writer!==r.index)continue;
+          const {calls,wrong}=cacheEntry(batch,r.index);
+          assert.equal(calls[0],r);
+          assert.deepEqual(wrong,calls.filter(c=>!c.passed));
+          for(const c of calls){
+            assert.equal(c.mode,key);
+            assert.equal(c.group,r.group);
+            assert.equal(c.writer,r.index);
+            assert.ok(!visited.has(c.index));
+            visited.add(c.index);
+          }
+        }
+        assert.equal(visited.size,records.length);
+      }
+    }
+  }
+  const fixed=JSON.parse(entryJSON(stress,"identity",1,10000));
+  assert.equal(fixed.writer.request,10000);
+  assert.deepEqual(fixed.reads,[]);
+  assert.equal(JSON.parse(entryJSON(stress,"identity",1,1)).correct_reads,908);
+  assert.deepEqual(JSON.parse(entryJSON(short,"time",6,1)).reads,[]);
+  for(const args of [["time",1,0],["time",1,10001],["time",0,1],["toString",1,1],["time",2,1],["time",1,"2"]])
+    assert.throws(()=>entryJSON(stress,...args),/Choose/);
 });
 
 test("a fresh two-action replay reproduces each complete binding and both deletions pass",()=>{
@@ -175,6 +234,23 @@ function command(code,...args){
   assert.equal(r.status,code,r.stderr||r.stdout);
   return r.stdout;
 }
+
+test("CLI follows a verified writer through readers, with a separate selection for a cold batch",async()=>{
+  const d=await mkdtemp(join(tmpdir(),"entry "));
+  try{
+    const out=join(d,"entry.json"),path=name=>fileURLToPath(new URL("../evidence/"+recordings[name][0],import.meta.url));
+    const args=["--follow",path("stress"),"--key","time","--at","10000","--out",out];
+    const msg=command(0,...args);
+    assert.match(msg,/writer #1 .*last read #10000/);
+    assert.match(msg,/909 reads · 908 correct · 1 wrong/);
+    assert.match(msg,/#10000 .*42717288 row 27 · 1640 ns/);
+    command(2,...args);
+    assert.equal(await readFile(out,"utf8"),entryJSON(stress,"time",1,1));
+    assert.match(command(0,"--follow",path("short"),"--key","time","--at","2","--batch","7"),/1 read · 0 correct · 1 wrong/);
+    for(const args of [[],["--at","0"],["--at","2","--batch","2"],["--at","1.5"],["--at","10001"]])
+      command(2,"--follow",path("stress"),"--key","time",...args);
+  }finally{await rm(d,{recursive:true,force:true});}
+});
 
 test("CLI exports two cold tests, reproduces one in CI, passes the fix, never overwrites inputs",async()=>{
   const d=await mkdtemp(join(tmpdir(),"cache case "));

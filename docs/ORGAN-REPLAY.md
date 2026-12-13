@@ -154,10 +154,23 @@ The compact map can be checked offline for input and decision consistency. Reche
 
 1. With **Text + time**, choose **Slowest**. Request 9,818 took 687.302 µs and returned the right sample. **Next failure** selects request 10,000. It took 1.640 µs and reused the binding written by request 1. The requested left volume is 143.9 mL. The returned row has 299.1 mL.
 2. Choose [**Zoom in**](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000&zoom=9980) to inspect 21 neighboring calls. The full chart shows the peak per column. In the detail view every bar is one call, with its duration on a log(1 + ns) or linear scale. The three colors divide the bar in proportion to delivery, service and return. Click the bar or move the slider with the arrow keys. Orange marks an incorrect binding.
-3. **First only** and **Second only** each pass from an empty cache. **Both** fails under Text + time. **Try sample identity** makes both pass. The smaller timing bar below the source table comes from a separate short QNX run, when available. The original timing remains on the upper chart.
-4. **Save 209 bytes** exports `requests.json`. This file holds only two requests. **Open test** accepts it on another machine. **JUnit** follows the currently selected key and trial. **QNX run** and **Perfetto** export the full measurement, including all three policies.
+3. Select **Writer #1** to see the call that supplied the cached sample. The arrows follow only reads of that entry. The first read is request 12. **Last read #10,000** takes you back to the failure. **Cold replay** below stays on the reduced inputs while you inspect other calls.
+4. **First only** and **Second only** each pass from an empty cache. **Both** fails under Text + time. **Try sample identity** makes both pass. The smaller timing bar below the source table comes from a separate short QNX run, when available. The original timing remains on the upper chart.
+5. **Save 209 bytes** exports `requests.json`. This file holds only two requests. **Open test** accepts it on another machine. **JUnit** follows the currently selected key and trial. **QNX run** and **Perfetto** export the full measurement, including all three policies.
 
 Each of the two inputs is necessary under this cache model. The verifier replays every request for the affected widget up to the selected failure and checks its observed binding. It retains the request that actually populated the slot and the failing request. The pair must reproduce the same incorrect binding. Neither single request can fail on a cold cache. Other hosts can have more state or different invalidation policies.
+
+### Follow a cache entry
+
+**Entry JSON** exports the same file from the write or any of its reads. Recreate it with Node.js on a host with the checkout.
+
+```sh
+node tools/replay_cache.mjs --follow evidence/qnx-cache-10k.json --key time --at 10000 --out entry.json
+```
+
+The QNX server reports which request wrote each entry. Request 1 supplied **909 reads**. The first 908 returned the requested sample. The last one matched the displayed value and time but needed a different worker. Under `--key identity`, request 10,000 writes a new entry and has no later reads. Repeated writes of the same sample have separate histories. Use `--batch N` to select a different cold start in a capture with several batches.
+
+The `ecg-cache-entry/v1` report binds the write and all subsequent reads of that entry to the SHA-256 of the original QNX output. Request and batch numbers start at one. Signal rows start at zero. Each `round_trip_ns` measures send to return for that call. Each `since_writer_reply_ns` measures the interval from the writer's reply timestamp to the server receiving that read. For request 10,000 these intervals are 1,640 and 106,091,338 ns respectively. The report describes one captured schedule. `--follow` exits successfully when the evidence verifies, even if the host returned a wrong binding. Use `--replay` for a build gate.
 
 ### Generate tests from the recorded run
 

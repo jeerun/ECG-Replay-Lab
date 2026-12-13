@@ -3,7 +3,7 @@ import {matchesValue} from "./native-pair.js";
 import {element,pressed} from "./organ-panel.js";
 import {explainRow,keys,observedXML} from "./organ-trace.js";
 import {failureGroups,reduceFailure,describePair,keyNames,signals,writeSequence,replaySequence} from "./organ-reducer-data.js";
-import {recordings,readCacheGuest,matchingBatch,cacheTrace} from "./organ-cache-guest.js";
+import {recordings,readCacheGuest,matchingBatch,cacheTrace,cacheEntry,entryReport} from "./organ-cache-guest.js";
 
 const $=id=>document.getElementById("rd-"+id);
 const put=(id,text)=>{$(id).textContent=text;};
@@ -210,6 +210,35 @@ export function cacheReducer(data,panels,actions){
   $("plot").onpointermove=e=>draw(e.clientX-$("plot").getBoundingClientRect().left);
   $("plot").onpointerleave=()=>draw();
   const current=()=>session.full.results[mode][0];
+  function follow(i){
+    const {calls,wrong}=cacheEntry(current(),i);
+    const active=calls.indexOf(current().records[i]),n=calls.length-1;
+    const writer=calls[0].index,last=calls.at(-1).index;
+    put("writer","Writer #"+format(writer+1));
+    put("last","Last read #"+format(last+1));
+    $("writer").disabled=i===writer;
+    $("last").hidden=!n;
+    $("last").disabled=i===last;
+    $("path").dataset.single=String(!n);
+    put("place",active?"Read "+format(active)+" / "+format(n):"Write");
+    if(n){
+      const bad=element("strong",format(wrong.length)+" wrong");
+      bad.dataset.ok=String(!wrong.length);
+      $("reads").replaceChildren(format(n-wrong.length)+" correct · ",bad);
+    }else put("reads","No reads");
+    $("before").disabled=!active;
+    $("after").disabled=active===n;
+    $("writer").onclick=()=>inspect(writer);
+    $("last").onclick=()=>inspect(last);
+    $("before").onclick=()=>inspect(calls[active-1].index);
+    $("after").onclick=()=>inspect(calls[active+1].index);
+  }
+  $("entry").onclick=()=>{
+    const writer=current().records[cursor].writer;
+    const entry=entryReport(session.full,mode,1,cursor+1);
+    actions.download(JSON.stringify(entry,null,2)+"\n","entry-"+mode+"-"+(writer+1)+".json","application/json");
+    note("Saved the cache entry written by #"+format(writer+1)+" and all reads in this run.");
+  };
   function inspect(i){
     cursor=i;
     const expanded=i!==null;
@@ -234,7 +263,8 @@ export function cacheReducer(data,panels,actions){
       }
       $("seek").max=records.length;
       $("seek").value=i+1;
-      const label="#"+format(i+1)+" · "+signals[item.signal]+" · "+item.expected.time_ms+" ms · "+us(elapsed(r));
+      follow(i);
+      const label="Call #"+format(i+1)+" · "+signals[item.signal]+" · "+item.expected.time_ms+" ms · "+us(elapsed(r));
       put("selected",label);
       const detail=(r.passed?"Pass":"Fail")+" · "+(r.writer===i?"Wrote cache":"Reused #"+format(r.writer+1))+
         " · PID "+item.shown.pid+" · row "+r.row;
@@ -378,6 +408,10 @@ export function cacheReducer(data,panels,actions){
     $("run").disabled=playing;
     $("fix").hidden=shown.candidates.length===0;
     put("fix",mode==="identity"?"Restore failing key":"Try sample identity →");
+    const pinned=shown.kind==="retained" && session.full;
+    const bounds=pinned?["#"+format(shown.writer+1),"#"+format(shown.index+1)]:[];
+    const replay=pinned?(trial===2?bounds.join(" → "):bounds[trial]):"";
+    put("replay-label","Cold replay"+(replay?" · "+replay:""));
     const scope=["first request only","second request only","both requests"][trial];
     $("xml").title="JUnit for "+scope+" using "+keyNames[mode];
     $("xml").setAttribute("aria-label",$("xml").title);

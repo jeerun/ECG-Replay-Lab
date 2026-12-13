@@ -764,6 +764,19 @@
               <button id="rd-shrink">Reduce this</button>
             </div>
           </div>
+          <div id="rd-path" role="group" aria-label="Follow this cache entry in the original run">
+            <div class="rd-ends">
+              <button id="rd-writer"></button>
+              <button id="rd-last"></button>
+            </div>
+            <div class="rd-step">
+              <button id="rd-before" aria-label="Previous use of this entry">‹</button>
+              <span id="rd-place"></span>
+              <button id="rd-after" aria-label="Next read of this entry">›</button>
+            </div>
+            <span id="rd-reads" role="status"></span>
+            <button id="rd-entry" title="Save the original write and every read of this entry">Entry JSON</button>
+          </div>
         </div>
         <div class="rd-legend"><b id="rd-from"></b><span id="rd-removed"></span><b id="rd-to"></b></div>
       </div>
@@ -779,7 +792,7 @@
         </div>
         <div class="rd-run">
           <div class="rd-picker">
-            <strong>Cold start</strong>
+            <strong id="rd-replay-label">Cold replay</strong>
             <div id="rd-tests" role="group" aria-label="Which requests to replay">
               <button data-trial="0">First only <b></b></button>
               <button data-trial="1">Second only <b></b></button>

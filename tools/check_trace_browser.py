@@ -4,6 +4,7 @@ CI-only integration check. The product and the Node verifier do not import
 Playwright. Build ECG-Organ-Replay.html first and choose a new output folder.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -307,6 +308,29 @@ def comparison_check(page, out, node):
           f"The isolated {request.stat().st_size}-byte lung request reproduced the new failure.")
 
 
+def check_entry_file(raw, receipt):
+    """Independently enumerate this entry in the native stdout, keeping the guest clocks as integers."""
+    entry = json.loads(raw)
+    stdout = json.loads(receipt.read_bytes())["stdout"]
+    require(hashlib.sha256(stdout.encode()).hexdigest() == entry["stdout_sha256"], "Wrong QNX output")
+    require(entry["schema"] == "ecg-cache-entry/v1" and entry["key"] == "time" and entry["batch"] == 1,
+            "Wrong situation in cache entry")
+    rows = (line.split() for line in stdout.splitlines()[4:])
+    matches = [list(map(int, row)) for row in rows if row[0] == "1" and row[2] == "0"]
+    first, *reads = matches
+    w = entry["writer"]
+    require((w["request"], w["pid"], w["row"], w["round_trip_ns"]) ==
+            (first[1] + 1, first[3], first[4], first[8] - first[5]), "Writer did not match guest")
+    require(len(entry["reads"]) == len(reads) == 909 and
+            (entry["correct_reads"], entry["wrong_reads"]) == (908, 1), "Wrong number of QNX reads")
+    for row, read in zip(reads, entry["reads"]):
+        require((row[3], row[4]) == (w["pid"], w["row"]) and
+                (read["request"], read["round_trip_ns"], read["since_writer_reply_ns"]) ==
+                (row[1] + 1, row[8] - row[5], row[6] - first[7]), "Read timing or binding differs")
+        require(read["correct"] == (row[1] != 9999) == (read["expected_waveform"] == w["waveform"]),
+                "Unexpected failing read or waveform")
+
+
 def reducer_check(page, out, node):
     """Compare a QNX guest transcript, the Python reference and the offline browser."""
     target = out / "reducer"
@@ -325,6 +349,10 @@ def reducer_check(page, out, node):
     with tempfile.TemporaryDirectory() as scratch:
         temp = Path(scratch)
         full = temp / "full.json"
+        entry = temp / "entry.json"
+        run(0, "--follow", receipt, "--at", 10000, "--key", "time", "--out", entry)
+        expected_entry = entry.read_bytes()
+        check_entry_file(expected_entry, receipt)
         run(0, "--verify", receipt, "--key", "text", "--readouts", full)
         run(0, "--suite", full, "--key", "text", "--out", target)
         require(sorted(p.name for p in target.iterdir()) == ["01-heart.json", "02-lungs.json"],
@@ -361,7 +389,40 @@ def reducer_check(page, out, node):
     expect(loc("#rd-log")).to_have_text("Log")
     loc("#rd-log").click()
     expect(loc("#rd-log")).to_have_text("Linear")
+    expect(loc("#rd-reads")).to_have_text("908 correct · 1 wrong")
+    expect(loc("#rd-place")).to_have_text("Read 909 / 909")
+    expect(loc("#rd-after")).to_be_disabled()
+    require(download(page, "#rd-entry") == expected_entry, "QNX entry differs from CLI")
+    loc("#rd-writer").click()
+    expect(loc("#rd-axis")).to_contain_text("#1 – #21")
+    expect(loc("#rd-place")).to_have_text("Write")
+    expect(loc("#rd-binding")).to_contain_text("Pass · Wrote cache")
+    expect(loc("#rd-before")).to_be_disabled()
+    expect(loc("#rd-replay-label")).to_have_text("Cold replay · #1 → #10,000")
+    expect(loc("#rd-finding")).to_have_text("Fail · Wrong worker")
+    loc("#rd-after").click()
+    expect(loc("#rd-seek")).to_have_value("12")
+    expect(loc("#rd-place")).to_have_text("Read 1 / 909")
+    require(download(page, "#rd-entry") == expected_entry, "Writer and reader entries differ")
+    # Reopen the reader from the bookmark in a fresh document. Verify the
+    # selected call, scale and pinned reproduction independently of JS state.
+    require("inspect=12" in page.url and "zoom=1" in page.url and "scale=linear" in page.url,
+            "Entry navigation did not update the offline bookmark")
+    page.reload()
+    expect(loc("#rd-seek")).to_have_value("12")
+    expect(loc("#rd-place")).to_have_text("Read 1 / 909")
+    expect(loc("#rd-replay-label")).to_have_text("Cold replay · #1 → #10,000")
+    loc("#rd-last").click()
+    expect(loc("#rd-seek")).to_have_value("10000")
+    expect(loc("#rd-log")).to_have_text("Linear")
+    loc("#rd-before").click()
+    expect(loc("#rd-seek")).to_have_value("9989")
+    expect(loc("#rd-binding")).to_contain_text("Pass")
+    loc("#rd-after").click()
+    expect(loc("#rd-axis")).to_contain_text("#9,980 – #10,000")
     loc("#rd-slowest").click()
+    expect(loc("#rd-reads")).to_have_text("No reads")
+    expect(loc("#rd-last")).to_be_hidden()
     expect(loc("#rd-binding")).to_contain_text("Pass")
     expect(loc("#rd-selected")).to_contain_text("#9,818")
     expect(loc("#rd-axis")).to_contain_text("#9,808 – #9,828")
@@ -380,6 +441,8 @@ def reducer_check(page, out, node):
     require(download(page, "#rd-xml") == (target / "lungs-time.xml").read_bytes(), "Lung failure differs")
     loc("#rd-fix").click()
     expect(loc("#rd-finding")).to_contain_text("Pass")
+    expect(loc("#rd-reads")).to_have_text("No reads")
+    expect(loc("#rd-writer")).to_have_text("Writer #10,000")
     require(download(page, "#rd-xml") == (target / "lungs-identity.xml").read_bytes(), "Identity fix differs")
     pick("text")
     expect(loc("#rd-pairs button")).to_have_text(["Heart × 908", "Lungs × 1"])
@@ -400,6 +463,8 @@ def reducer_check(page, out, node):
     page.set_viewport_size({"width": 320, "height": 680})
     require(loc("#reduce").evaluate("el => el.scrollWidth <= el.clientWidth"), "Reducer overflows")
     print("\n### Reduce a QNX cache failure\n")
+    print("Followed writer 1 through 909 reads. The browser and CLI match all recorded intervals. "
+          "Request 10,000 is the only wrong read of that entry.\n")
     print("Matched 30,000 stress calls and 192 control calls. Two cold tests cover all 909 text collisions. "
           "Each request passes on its own. The 209-byte lung example still fails with a timestamp and "
           "passes with sample identity. Open the JSON files in trace/reducer from Organ replay.")

@@ -26,6 +26,13 @@ def fixture(mode):
                           check=True, timeout=30, stdout=subprocess.PIPE).stdout.replace(b"\r\n", b"\n")
 
 
+def without_sequence(data):
+    # Keep timestamps and clear only the SEQUENCE bit of each channel mask.
+    rows = (row.split() for row in data.splitlines())
+    return b"".join(ms + b"".join(b" %d" % (int(value) & ~8) for value in masks) + b"\n"
+                    for ms, *masks in rows)
+
+
 def receipt(raw, binary, code, reference):
     elf = digest(binary)
     head = f"SYSTEM {SYSTEM}\nELF {elf}\n".encode("ascii")
@@ -60,6 +67,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--qnx-ssh", required=True, metavar="ALIAS")
     ap.add_argument("--ssh-config", type=Path)
+    ap.add_argument("--omit-sequence", action="store_true", help="run the deliberate one-line monitor regression")
     ap.add_argument("--out", required=True, type=Path)
     args = ap.parse_args()
     if args.out.exists() or not args.out.parent.is_dir():
@@ -68,8 +76,10 @@ def main():
     base.mkdir(exist_ok=True)
     try:
         ssh = ssh_command(args.qnx_ssh, args.ssh_config)
-        code = fixture("code")
+        code = fixture("omit-sequence" if args.omit_sequence else "code")
         reference = {mode: fixture(mode) for mode in MODES}
+        if args.omit_sequence:
+            reference = {mode: without_sequence(data) for mode, data in reference.items()}
         with tempfile.TemporaryDirectory(dir=base, prefix="guard-") as scratch:
             folder = Path(scratch).relative_to(ROOT)
             source = folder / "sensor_guard.c"

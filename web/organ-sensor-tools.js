@@ -8,19 +8,25 @@ const pinned="3b9e95c4eb91180f1547819bcf347dfdd9f25b39ac7980d077419cb22a4070a2";
 const invalid="Could not verify the QNX sensor experiment. Reload the original files.";
 export async function sensorProof(tables,raw,source,digest=sha256){
   check(typeof raw==="string"&&raw.length<4096&&typeof source==="string"&&source.length<18000,invalid);
+  for(const entry of Object.values(tables)){
+    // On these pinned waveforms a one-bit payload change never crosses a rounding boundary.
+    check(entry.values.every(q=>human(q)===human(mutatePacket({q},5).q)),invalid);
+  }
+  return verifyMonitor(raw,sensorCode(source,tables),pinned,digest,mode=>
+    sweeps.includes(mode)?{rows:sweepRows(mode),total:157500,wrong:157500}:audit(tables,mode));
+}
+
+export async function verifyMonitor(raw,code,pin,digest,referenceFor){
+  check(typeof raw==="string"&&raw.length<4096,invalid);
   const text=raw.replaceAll("\r\n","\n");
-  check(await digest(text)===pinned,invalid);
-  const doc=JSON.parse(text),code=sensorCode(source,tables);
+  check(await digest(text)===pin,invalid);
+  const doc=JSON.parse(text);
   check(sameKeys(doc,{schema:0,system:0,source_sha256:0,executable_sha256:0,runs:0,stdout_sha256:0})&&
     doc.schema==="ecg-sensor-guard/v2"&&doc.system==="QNX 8.0.0 x86pc"&&
     doc.source_sha256===await digest(code)&&/^[a-f0-9]{64}$/.test(doc.executable_sha256)&&
     Array.isArray(doc.runs)&&doc.runs.length===8,invalid);
   const pids=new Set(),runs=[];
   let output="SYSTEM "+doc.system+"\nELF "+doc.executable_sha256+"\n",last=0n;
-  for(const entry of Object.values(tables)){
-    // On these pinned waveforms a one-bit payload change never crosses a rounding boundary.
-    check(entry.values.every(q=>human(q)===human(mutatePacket({q},5).q)),invalid);
-  }
   for(const mode of ["faults","clean",...sweeps]){
     const r=doc.runs[runs.length];
     check(sameKeys(r,{header:0,rows_sha256:0})&&typeof r.header==="string",invalid);
@@ -29,7 +35,7 @@ export async function sensorProof(tables,raw,source,digest=sha256){
       (ch==="0"||pidOK(ch))&&count==="26250"&&clockOK(t0)&&clockOK(t1)&&BigInt(t0)>last&&BigInt(t1)>BigInt(t0)&&
       BigInt(t1)-BigInt(t0)<20000000000n,invalid);
     pids.add(server);pids.add(client);last=BigInt(t1);
-    const report=sweeps.includes(mode)?{rows:sweepRows(mode),total:157500,wrong:157500}:audit(tables,mode);
+    const report=referenceFor(mode);
     check(r.rows_sha256===await digest(report.rows),invalid);
     output+=r.header+"\n"+report.rows;
     runs.push({server,client,channel:ch,messages:Number(count),elapsed:Number(last-BigInt(t0))/1e6,mode,report});

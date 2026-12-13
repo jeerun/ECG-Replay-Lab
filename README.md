@@ -4,13 +4,21 @@
 
 **Debug an embedded display when the number looks right.** A wrist probe shows **108.6**. So does the reference. The display has reused packet **210** instead of **280**. ECG Replay Lab links the visible signal to the packet, the recorded QNX worker and a C regression test you can run on a host or on QNX 8.
 
-**[Open Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)** · [Download the VS Code kit](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip) · [Reproduce it locally](docs/SENSOR-LAB.md) · [Explore Body replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body) · [Try a C fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run the desktop app](#run-it)
+**[Replay two beats](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist)** · [Open Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors) · [Download the VS Code kit](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip) · [Reproduce it locally](docs/SENSOR-LAB.md) · [Explore Body replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body) · [Try a C fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run the desktop app](#run-it)
 
-[![The six-channel trace is stopped at 3,360 ms. Only the wrist sequence differs.](evidence/sensor-lab.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)
+[![Three synchronized cameras at 3,360 ms. Both wrist readings are 108.6, but the sequence is 840 ms behind.](evidence/wrist-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist)
+
+Switch to **Clean control**. Only the wrist sequence changes. Go back to **Fault injection**, open **Compare C tests**, and toggle the three highlighted lines. The fitted guard catches this incident but misses three independent mutations. Fix all three and the score changes from 5/8 to 8/8. [Check the same edit from a terminal](docs/SENSOR-LAB.md#replay-the-same-edit-in-ci).
+
+**Why did a worse build report fewer errors?** Open **QNX IPC**. Remove one line in the target monitor and the number of flags drops from 535 to 325. All 210 stale wrist ticks went undetected. The clean control still passes. [Compare the two recorded binaries and check your own run](docs/SENSOR-LAB.md#compare-two-monitors-on-qnx).
+
+Every switch combination links to a [recorded Windows and QNX 8 build](evidence/qnx-wrist.json). Both platforms agree on **28,560 verdicts** across 1,680 distinct C programs each. Download the sources, transcripts and JUnit results at any of 140 wrist publications. The browser verifies recorded results locally.
+
+*Adapted anatomical references from the HuBMAP Human Reference Atlas and BodyParts3D, CC BY 4.0. [Heart and vessels](web/HEART-CREDITS.txt) · [Lungs](web/LUNG-CREDITS.txt) · [Brain and body](web/BRAIN-CREDITS.txt).*
 
 ### Find a packet that a screenshot test misses
 
-1. Select **210** in the wrist inspector. The trace opens at **line 841, column 133**. Follow the match back to **2,520 ms**. Return and select **Test this packet**. Comparing the displayed value alone misses **239 of 535** incorrect channel updates.
+1. In [Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors), select **210** in the wrist inspector. The trace opens at **line 841, column 133**. Follow the match back to **2,520 ms**. Return and select **Test this packet**. Comparing the displayed value alone misses **239 of 535** incorrect channel updates.
 2. Choose **Fit this replay**. Sequence and payload catch all 535. Now check the independent mutation tests. The rule still accepts **472,500** packets with a changed channel, worker or row.
 3. Choose **All fields**. All eight focused cases pass. **Save C test** exports one editable file. **Open C test** reads your changes back. [Try the same fix in an editor](docs/PACKET-DEBUGGER.md) with no extension or package installation.
 

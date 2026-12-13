@@ -112,6 +112,24 @@ class NativeReplay(unittest.TestCase):
         self.assertEqual(reference["source_sha256"], digest(self.source))
         self.assertEqual([r["rows_sha256"] for r in reference["runs"]], [digest(v) for v in self.rows.values()])
 
+    def test_monitor_regression_changes_replies_but_never_the_producer(self):
+        alternate = sensors.fixture("omit-sequence")
+        different = [(a, b) for a, b in zip(self.source.splitlines(), alternate.splitlines()) if a != b]
+        self.assertEqual(len(different), 1)
+        self.assertIn(b"mask |= SEQUENCE", different[0][0])
+        exe = self.compile(alternate, False)
+        self.assertEqual(self.command(0, exe, "--packets"), sensors.fixture("packets"))
+        self.assertEqual(self.command(0, exe, "--clean", "--packets"), sensors.fixture("clean-packets"))
+        self.assertIn(b"325/157500", self.command(1, exe))
+        self.assertIn(b"0/157500", self.command(0, exe, "--clean"))
+        record = json.loads((ROOT / "evidence/qnx-sensors-no-sequence.json").read_text())
+        self.assertEqual(record["source_sha256"], digest(alternate))
+        for i, name in enumerate(sensors.MODES):
+            args = [] if name == "faults" else ["--clean"] if name == "clean" else ["--mutate", name]
+            observed = self.command(0, exe, "--dump", *args)
+            self.assertEqual(observed, sensors.without_sequence(self.rows[name]), name)
+            self.assertEqual(digest(observed), record["runs"][i]["rows_sha256"], name)
+
     def test_c11(self):
         self.exercise(False)
 

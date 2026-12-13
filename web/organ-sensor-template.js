@@ -12,7 +12,9 @@ const track=(p,k)=>`<div class="sn-track" data-track="${k}" style="--color:${p.c
 const compare=(key,label)=>`<tr id="sn-diff-${key}"><th scope="row">${label}</th><td></td><td></td></tr>`;
 export const sensorTemplate=`
   <div class="bd-title sn-title">
-    <div><h1>Sensor lab</h1><p id="sn-caption">QNX 8.0 replay · 6 synthetic channels · 105 s</p></div>
+    <div><div class="sn-heading"><h1>Sensor lab</h1>
+      <button id="sn-wrist" title="Replay two beats from three linked cameras"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16m6-16v16"/></svg>Wrist replay</button>
+    </div><p id="sn-caption">QNX 8.0 replay · 6 synthetic channels · 105 s</p></div>
     <div class="bd-actions">
       <div class="sn-mode" role="group" aria-label="Packet stream">
         <button id="sn-faults">Fault injection</button><button id="sn-clean">Clean</button>

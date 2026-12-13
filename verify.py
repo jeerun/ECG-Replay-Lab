@@ -41,7 +41,8 @@ def verify_web(project):
                 return json.load(response)
 
         # Validate the routes through the production HTTP server before starting a trial.
-        for route in ("/replay-dock.js", "/replay-dock.css", "/replay-scrub.js", "/replay-scrub.css",
+        for route in ("/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/organ-monitor.js", "/organ-monitor-view.js", "/organ-wrist.css", "/organ-wrist-data.js", "/organ-wrist-view.js",
+                      "/replay-dock.js", "/replay-dock.css", "/replay-scrub.js", "/replay-scrub.css",
                       "/origin-window.css", "/origin-window.js", "/brain-section-scene.js", "/brain-slice-geometry.js", "/brain-section-plate.js", "/paired-gate-inspector.js", "/paired-brain.js", "/comparison-workspace.js", "/comparison-view.js", "/replay-comparison.js", "/comparison-view.css",
                       "/sweep-study.js", "/window-workspace.js", "/window-view.js",
                       "/api/origin-window/change-case", "/api/origin-window/robust-case", "/api/origin-window/archive", "/api/origin-window/status", "/origins", "/origins.js", "/origin-model.js", "/origin-view.js", "/origin-proof.js", "/origins.css",
@@ -251,7 +252,7 @@ if __name__ == "__main__":
         for name in ("native", "scenarios", "tests", "web", "tools"):
             shutil.copytree(ROOT / name, project / name, ignore=shutil.ignore_patterns("__pycache__"))
         (project / "evidence").mkdir()
-        for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
+        for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
                      "qnx-flight-recorder.json", "qnx-instrumented-cadence-fail.json", "qnx-stage-1-comparison.json",
                      "valve-timeline.trace.json", "policy-window.json", "policy-trial-case.json", "receipt-race-pressure.csv", "receipt-race-target.json", "queue-probe-ipc.trace.json", "queue-probe-target.json", "frame-budget-window.csv", "frame-budget-target.json", "paint-queue-target.json", "paint-queue.trace.json", "display-clock.json", "receiver-clock.trace.json", "refresh-target.json", "regression-case-mixed.json", "rule-delta-nominal.json", "regression-case.json", "regression-case-below.json", "rule-sweep-witness.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "load-map-proof.json", "studio-pair-point.json", "studio-breakpoints.json", "qnx-breakpoint-worker.json", "studio-native-breakpoint-proof.json", "qnx-cerebral.json", "qnx-cerebral-transcripts.json.gz", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "circulation-stale-figure.svg", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "qnx-brain-sections.json",
                      "qnx-brain-section-transcripts.json.gz", "qnx-brain-section-filmed.json", "qnx-bci-study.json", "qnx-bci-transcripts.json.gz",
@@ -308,6 +309,9 @@ if __name__ == "__main__":
         node = shutil.which("node")
         if node:
             for args, status, marker in (
+                (["check_wrist.mjs", "--guard", "fitted+channel+pid"], 1, "7/8 missed row"),
+                (["check_wrist.mjs", "--guard", "strict"], 0, "strict 8/8"),
+                (["check_wrist.mjs", "--ipc-kit", "monitor-check.zip"], 1, "230/157500 changed masks"),
                 (["check_sensors.mjs"], 0, "0/157500 failed checks"),
                 (["check_sensors.mjs", "--faults"], 1, "535/157500 failed checks"),
                 (["check_sensors.mjs", "--faults", "--guard", "replay"], 1, "472500 mutation misses"),

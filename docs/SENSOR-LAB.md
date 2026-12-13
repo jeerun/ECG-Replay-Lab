@@ -6,6 +6,83 @@ A test that compares only displayed values can give a broken renderer a passing 
 
 The web demo uses recorded, synthetic data. It needs no login or attached target. The full workflow below uses Node.js 22+ from the checkout root. Use fresh output paths for each run.
 
+## Compare the same sample one beat apart
+
+[Open Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist). Use **Wrist replay** in Sensor lab to come back to it. All three cameras use the same replay clock. Rotate a view, change the brain section, or step by one 12 ms wrist publication. The anatomy follows the reference recordings. The band shows the sequence the display received. The four charts plot received values and the six masks below them show the recorded monitor decisions.
+
+1. At 3,360 ms the band reads **00210**. Switch to **Clean control**. The number on the band changes to **00280**. Both versions display **108.6**.
+2. Return to **Fault injection**. Use **← 2,520 ms** to find the original packet. The wrist matches there. The two lung channels still show mask **34** because they have traded places, changing both the channel (2) and payload (32).
+3. Press **Play**. The cursor stops exactly at the first delayed wrist publication. Mask **8** means that only the sequence differs. The next 70 wrist publications including this one are all delayed by 840 ms. This covers 210 compositor ticks. Select **Open packet** to inspect the sequence in the six-channel trace.
+4. Back in **Wrist replay**, select **Compare C tests**. The fitted guard checks sequence and payload. It rejects the observed stale packet, so that case passes. Its eight-case suite still fails. Toggle the highlighted lines in any order and follow the missed mutations, exit codes and QNX executable digest. Open **Windows and QNX output** for both transcripts.
+5. **Save C tests & JUnit** includes the original and fixed C sources, the current candidate if different, a six-channel sample, target and host output, SHA-256 digests and XML results. There is no remote compiler in the web app. Every switch combination has a previously recorded C run on both platforms.
+
+### Replay the same edit in CI
+
+From the checkout root with Node.js 22 or later, check all recorded builds or grade one variant. The first command verifies agreement, including intentional failures. The second command exits 1 because channel and PID are enabled but row is missing. The third exits 0. Use separate new filenames.
+
+```sh
+node tools/check_wrist.mjs
+node tools/check_wrist.mjs --ms 3360 --guard fitted+channel+pid --junit row.xml --kit test.zip
+node tools/check_wrist.mjs --ms 3360 --guard strict --junit fixed.xml
+```
+
+Use `--mode clean` to check the control, or choose any wrist time from 2,520 to 4,188 ms in 12 ms steps. Guard names are `fitted`, `strict` or `fitted` plus any combination of `+channel`, `+pid` and `+row`. Exit 2 reports an invalid input, failed verification or output conflict.
+
+### Rebuild a selected test or the full matrix
+
+To verify an edited file from the fault run, extract the kit and pass its path to `python tools/verify_sensor_tests.py --unit fitted.c`. Add `--clean` for a clean-control file. The loader accepts changes only to the five CHECK switches, then rebuilds a trusted template. Add `--qnx-ssh TARGET_ALIAS` to build with qcc and run on your configured QNX 8 x86-64 guest. See [the target setup](#repeat-the-target-run) below.
+
+Each stream has 140 publications and eight switch combinations. The two streams have byte-identical wrist code for the first 70 publications. Sharing only those exact matches gives (140 + 70) × 8 = **1,680 unique programs** per system. Each runs the selected case, eight normal cases and eight strict cases. Windows and QNX agreed on all **28,560 verdicts per platform**. This is a finite fixture set. The two-beat view uses the same IPC recording as the main lab. Its separate C tests run the packet predicate on each platform without replaying IPC.
+
+The [paired capture](../evidence/qnx-wrist.json) stores source, executable and transcript digests and three exit codes per build. The verifier reconstructs the C sources and transcripts and checks the SHA-256 values. Rebuilding can produce different binary hashes. To generate your own comparison on Windows with a C11 host compiler and QNX SDP, run these from the checkout. The two build commands compile all 1,680 templates and can take several minutes.
+
+```sh
+python tools/verify_sensor_tests.py --wrist --out windows.json
+python tools/verify_sensor_tests.py --wrist --qnx-ssh TARGET_ALIAS --out guest.json
+node tools/check_wrist.mjs --windows windows.json --qnx guest.json --pair local-pair.json
+```
+
+The last command requires captures from Windows and QNX 8.0.0 x86pc. It checks both against the same templates and produces a local pair. The web app keeps using the pinned records. Other hosts can run the standalone checks and verify the checked-in results.
+
+## Compare two monitors on QNX
+
+Open [Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist) and choose **QNX IPC**. The VM ran two builds of the [native monitor](../native/sensor_guard.c). Both use a child process to send six packets in one `MsgSend`. The receiver checks the sender PID and model time, then returns six field masks with `MsgReply`. At 3,360 ms, look at message 841. The payload PID identifies the recorded aortic source. The producer PID belongs to the separate process sending this message.
+
+The [reference build](../evidence/qnx-sensors.json) compares the sequence against the publication expected at that channel's cadence. The [second build](../evidence/qnx-sensors-no-sequence.json) omits exactly that statement. Both ran the same eight streams and processed **210,000 messages per build**. The table shows what happened during the fault stream alone.
+
+| Monitor decision | Reference | Without sequence |
+|---|---:|---:|
+| Flagged channel checks out of 157,500 | 535 | 325 |
+| Wrist error mask at 3,360 ms | 8 | 0 |
+| Aortic error mask at 1,244 ms | 56 | 48 |
+
+All 210 late wrist ticks lose their only flag. Another 20 aortic masks lose the sequence bit but still identify row and value errors. That gives 230 changed replies across two channels. The clean run produces the same 157,500 decisions on both builds. In the separate sequence-only mutation sweep, omitting this check misses all 157,500 changes.
+
+Open **Inspect the C calls and recorded reply** to see the actual source lines and recorded header. The line numbers refer to the exported `monitor.c` with its generated sample tables. **Save IPC kit** downloads both standalone C programs, the two reconstructed `--record` outputs for the active stream, JSON receipts, a selected sample and a JUnit comparison. Use Node.js 22+ in the checkout for the same export. The first command exits 1 for the known difference. The second exits 0.
+
+```sh
+node tools/check_wrist.mjs --ipc-kit ipc-faults.zip --junit changed.xml
+node tools/check_wrist.mjs --mode clean --ipc-kit ipc-clean.zip
+```
+
+To reproduce the comparison on a laptop, extract the faults kit and run these commands in its directory. On Windows use an equivalent C11 compiler and redirect output as UTF-8 text.
+
+```sh
+cc -std=c11 -O2 monitor.c -o monitor
+cc -std=c11 -O2 without-sequence.c -o candidate
+./monitor --dump > reference-run.txt
+./candidate --dump > candidate-run.txt
+```
+
+To use the QNX IPC path, cross-compile with `qcc -Vgcc_ntox86_64` in place of `cc` and run the binaries on a QNX 8 x86-64 guest with `--record` in place of `--dump`. Add `--clean` on both commands for the control. **Compare rerun** accepts either output format. Files stay local. Select the matching stream before opening the file. With Node.js, from the checkout root, substitute the path to your output.
+
+```sh
+node tools/check_wrist.mjs --replies reference-run.txt
+node tools/check_wrist.mjs --replies candidate-run.txt --junit comparison.xml
+```
+
+The comparison checks all 26,250 timestamps and 157,500 decisions. It permits new PIDs and timestamps in a valid run header. An exact match exits 0 even if the monitor detected injected faults. Changed decisions exit 1 and invalid inputs exit 2. A local file cannot establish where it was captured. To reproduce all eight guest streams for the alternate build, run `python tools/capture_sensors.py --omit-sequence --qnx-ssh TARGET_ALIAS --out second-monitor.json`. See [target setup](#repeat-the-target-run) for prerequisites.
+
 ## Reproduce the wrist bug
 
 1. Open **One beat late** at **3,360 ms**. Select **View probe**. The wrist device shows the received sequence. The waveform and the rounded value are identical to the expected ones.

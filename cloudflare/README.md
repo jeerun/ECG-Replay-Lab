@@ -1,5 +1,7 @@
 # ECG Replay Lab on Cloudflare
 
+[Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist) opens three synchronized views at the first stale wrist packet. Select **QNX IPC** to compare two recorded monitor builds, or **Compare C tests** to try eight packet guards. Both comparisons work offline after you save the lab. [Reproduce the recordings and export JUnit](../docs/SENSOR-LAB.md).
+
 [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) plays five recorded QNX runs. It checks the bundled circulation and ventilation files in the browser. Users can scan for stale samples, reopen their exported tests locally, inspect guest timing and download CSV without sending questions or test files to a server. [Reproduce the scan](../docs/ORGAN-REPLAY.md)
 
 [Swap lung workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing) to try a different host failure. A sample from another QNX run has the expected time and exactly the same right volume. Choose **Restore routing** to see which identifiers change. The verifier tests 251 substitutions and 251 correct bindings separately from the stale-frame scan.

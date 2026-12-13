@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Check offline answers, replay warnings and verified evidence selection
         run: |
-          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs tests/test_order.mjs tests/test_rollover.mjs tests/test_body.mjs tests/test_sensors.mjs cloudflare/policy.test.mjs
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs tests/test_order.mjs tests/test_rollover.mjs tests/test_body.mjs tests/test_sensors.mjs tests/test_wrist.mjs cloudflare/policy.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
           python3 -m unittest discover -s tests -p test_organ_portable.py
           python3 -m unittest discover -s tests -p test_capture_keylab.py
@@ -39,6 +39,7 @@ jobs:
           CC=cc python3 tools/capture_rollover.py
           CC=cc python3 tools/verify_sensor_tests.py
           node tools/check_sensors.mjs --faults --guard strict
+          node tools/check_wrist.mjs | tee -a "$GITHUB_STEP_SUMMARY"
           node tools/check_clocks.mjs
       - name: Replay the packet and repair all three missing field checks
         shell: bash

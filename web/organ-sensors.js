@@ -2,6 +2,7 @@ import {diagnosticKit,packetLocation} from "./organ-sensor-diagnostics.js";
 import {sha256} from "./organ-data.js";
 import {unitFile,verifyUnits} from "./organ-sensor-policy.js";
 import {traceView} from "./organ-sensor-trace.js";
+import {wristView} from "./organ-wrist-view.js";
 import {guardView} from "./organ-sensor-guard.js";
 import {sensorTemplate} from "./organ-sensor-template.js";
 import {probes,faultBook,incidentAt,human,full,sensorFile,sensorSource,sensorTables,sensorParams,
@@ -106,7 +107,7 @@ export async function mountSensors(data,query,options){
     put("proof-score",format(report.total));
     put("failed",format(report.wrong));put("hidden",format(report.hidden));
     $("failed").classList.toggle("sn-warn",report.wrong>0);
-    $("local").hidden=!local;
+    $("local").hidden=!local;$("wrist").hidden=isLocal();
     pressed($("faults"),state.mode==="faults");pressed($("clean"),state.mode==="clean");pressed($("local"),isLocal());
     $("tour").disabled=$("prior-event").disabled=$("next-event").disabled=report.events.length===0;
     $("share").disabled=isLocal();$("share").title=isLocal()?"Local packets are private.":"Copy this replay position";
@@ -348,7 +349,7 @@ export async function mountSensors(data,query,options){
     e.preventDefault();e.stopPropagation();setCamera("figure");
   },true);
   document.addEventListener("keydown",e=>{
-    if($("evidence").open)return;
+    if(document.querySelector("dialog[open]"))return;
     if(e.key==="Escape"&&$("world").classList.contains("sn-full")){expand(false);$("focus").focus();return;}
     if(e.target.matches("input,button,select,a")||e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key===" "){e.preventDefault();$("play").click();}
@@ -471,5 +472,11 @@ export async function mountSensors(data,query,options){
     const selection=sensorParams(state).toString(),page=await options.template();
     return page.replace('data-offline-start=""','data-offline-start="'+encodeURIComponent(selection)+'"');
   });
+  const openWrist=wristView({data,tables,proof,read,download,replaceURL,url,onReturn:stamp,
+    onTrace(ms,mode){
+      state.ms=ms;state.slot=4;pose("wrist",false);load(mode);openTrace(2);
+    }});
+  $("wrist").onclick=()=>{suspend();openWrist(state);};
   pose(state.cam,false);load(state.mode);controls();readiness();
+  if(query.get("replay")==="wrist")openWrist(state);
 }

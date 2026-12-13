@@ -18,6 +18,8 @@ evidence/qnx-patch.json text eol=lf
 web/body-atlas.bin binary
 evidence/qnx-clocks.json text eol=lf
 evidence/qnx-sensor-tests.json text eol=lf
+evidence/qnx-wrist.json text eol=lf
+evidence/qnx-sensors-no-sequence.json text eol=lf
 evidence/qnx-sensors.json text eol=lf
 evidence/qnx-rollover.json text eol=lf
 native/sensor_guard.c text eol=lf

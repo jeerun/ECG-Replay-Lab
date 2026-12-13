@@ -188,10 +188,10 @@ export function sensorParams({ms,mode,cam,slot}){
 }
 
 export const sweeps=["loss","channel","pid","sequence","row","payload"];
-export function sweepRows(name){
+export function sweepRows(name,enabled=63){
   const index=sweeps.indexOf(name);
   check(index>=0,"Unknown sensor mutation.");
-  const suffix=(" "+(1<<index)).repeat(6)+"\n";
+  const suffix=(" "+((1<<index)&enabled)).repeat(6)+"\n";
   return Array.from({length:frameCount},(_,i)=>i*4+suffix).join("");
 }
 export function mutatePacket(p,index){
@@ -204,4 +204,11 @@ export function mutatePacket(p,index){
     case 5:return {...p,q:p.q+(p.q%2===0?1:-1)};
     default:throw Error("Choose one field.");
   }
+}
+
+// The producer, time checks and every other field comparison stay identical.
+export const sequenceLine="if (p->sequence != stamp / cadence[k]) mask |= SEQUENCE;";
+export function omitSequence(code){
+  check(code.split(sequenceLine).length===2,"Unexpected monitor source.");
+  return code.replace(sequenceLine,"/* Deliberate regression: skip the sequence check. */");
 }

@@ -1,6 +1,7 @@
-"""Run the 21 generated packet tests locally or on a QNX 8 x86-64 guest."""
+"""Run generated packet tests locally or on a QNX 8 x86-64 guest."""
 import argparse
 import json
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -49,28 +50,41 @@ def run(ssh, folder, item):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--unit", type=Path, help="one exported fault-injection test with editable CHECK_ flags")
+    cases = ap.add_mutually_exclusive_group()
+    cases.add_argument("--wrist", action="store_true", help="verify all eight wrist guards for two beats in both streams, sharing identical source")
+    cases.add_argument("--unit", type=Path, help="one exported C test with editable CHECK_ flags")
+    ap.add_argument("--clean", action="store_true", help="validate --unit against the clean control")
     ap.add_argument("--qnx-ssh", metavar="ALIAS")
     ap.add_argument("--ssh-config", type=Path)
-    ap.add_argument("--out", type=Path, help="save a new target receipt")
+    ap.add_argument("--out", type=Path, help="save a new target receipt or a wrist run on either platform")
     args = ap.parse_args()
-    if (args.ssh_config or args.out) and not args.qnx_ssh:
-        ap.error("--ssh-config and --out require --qnx-ssh")
+    if args.clean and not args.unit:
+        ap.error("--clean requires --unit")
+    if (args.ssh_config or (args.out and not args.wrist)) and not args.qnx_ssh:
+        ap.error("--ssh-config and non-wrist --out require --qnx-ssh")
     if args.out and (args.out.exists() or not args.out.parent.is_dir()):
         ap.error("choose a new receipt path")
     base = ROOT / "build"
     base.mkdir(exist_ok=True)
     try:
         ssh = ssh_command(args.qnx_ssh, args.ssh_config) if args.qnx_ssh else None
-        options = ["--unit", str(args.unit.absolute())] if args.unit else ["--tests"]
+        if args.unit:
+            options = ["--control-unit" if args.clean else "--unit", str(args.unit.absolute())]
+        else:
+            options = ["--wrist" if args.wrist else "--tests"]
         # The generator validates the template and reconstructs it using only five switches.
         items = json.loads(execute(["node", "tools/sensor_fixtures.mjs", *options], ROOT))
-        if len(items) != (1 if args.unit else 21):
+        if len(items) != (1 if args.unit else 1680 if args.wrist else 21):
             raise ValueError("Unexpected packet test count.")
         runs = []
         for item in items:
             with tempfile.TemporaryDirectory(dir=base, prefix="packet-") as folder:
-                runs.append(run(ssh, Path(folder), item))
+                result = run(ssh, Path(folder), item)
+                if args.wrist or args.clean:
+                    result["mode"] = item["mode"] if args.wrist else "clean"
+                runs.append(result)
+            if args.wrist and len(runs) % 40 == 0:
+                print(f"Verified {len(runs)} of {len(items)} wrist programs.", flush=True)
         total = len(items)
         print(f"{total} program{'s' if total != 1 else ''}, {total * 3} invocations, "
               f"{total * 17} packet verdicts verified on {SYSTEM if ssh else 'the host'}.")
@@ -78,7 +92,8 @@ def main():
             print(f"Selected, full and strict exit codes {runs[0]['exit']}. Verification checks agreement.")
         if args.out:
             with args.out.open("x", encoding="ascii", newline="\n") as out:
-                json.dump({"schema": "ecg-packet-tests/v1", "system": SYSTEM, "runs": runs}, out, indent=2)
+                schema = "ecg-wrist-tests/v1" if args.wrist else "ecg-packet-tests/v1"
+                json.dump({"schema": schema, "system": SYSTEM if ssh else platform.system(), "runs": runs}, out, indent=2)
                 out.write("\n")
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         ap.exit(2, f"Packet verification failed. {exc}\n")

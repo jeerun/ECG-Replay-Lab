@@ -24,3 +24,5 @@ evidence/qnx-sensors.json text eol=lf
 evidence/qnx-rollover.json text eol=lf
 native/sensor_guard.c text eol=lf
 native/clock_replay.c text eol=lf
+evidence/qnx-timer-layout.json text eol=lf
+native/timer_layout.c text eol=lf

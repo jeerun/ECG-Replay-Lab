@@ -23,6 +23,21 @@ jobs:
           python3 -m unittest discover -s tests -p test_organ_portable.py
           python3 -m unittest discover -s tests -p test_capture_keylab.py
           python3 -m unittest discover -s tests -p test_qnx_keylab_sql.py
+      - name: Compile the positional timer and the suggested rewrite on Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/test_timer_check.mjs
+          mkdir -p build/timer
+          python3 tools/capture_timer.py --linux --out build/timer/linux.json
+          status=0
+          node tools/check_timer.mjs --file native/timer_layout.c --from linux --fixed build/timer/named.c --sarif build/timer/timer.sarif || status=$?
+          test "$status" -eq 1
+          node tools/check_timer.mjs --file build/timer/named.c
+          node tools/check_timer.mjs --file native/qnx.c
+          cp native/timer_layout.c evidence/qnx-timer-layout.json build/timer/
+          echo '### Verify the timer on both platforms' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Linux ran both C sources. The QNX 8 recording arms the named timer and leaves the positional timer disarmed. See the timer directory for both sources, SARIF and run records.' >> "$GITHUB_STEP_SUMMARY"
       - name: Check 720 reply orders on two QNX captures
         run: |
           python3 -m unittest discover -s tests -p test_capture_order.py
@@ -121,7 +136,7 @@ jobs:
         run: |
           python3 tools/build_organ_offline.py
           cp docs/START-HERE.txt LICENSE build/ECG-Packet-Debugger.zip build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
-          cp -R build/monitor-replies build/replay-examples/
+          cp -R build/monitor-replies build/timer build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash

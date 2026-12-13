@@ -132,7 +132,8 @@ static int serve(int ready, uint64_t timeout, pid_t owner) {
     SIGEV_PULSE_INIT(&event, self, SIGEV_PULSE_PRIO_INHERIT, TICK_PULSE, 0);
     timer_t timer;
     if (timer_create(CLOCK_MONOTONIC, &event, &timer) == -1) return 1;
-    struct itimerspec spec = {{0, TIMER_PERIOD_MS * 1000000}, {0, TIMER_PERIOD_MS * 1000000}};
+    struct itimerspec spec = {.it_value = {0, TIMER_PERIOD_MS * 1000000},
+                              .it_interval = {0, TIMER_PERIOD_MS * 1000000}};
     if (timer_settime(timer, 0, &spec, NULL) == -1) return 1;
     if (write(ready, &chid, sizeof(chid)) != sizeof(chid)) return 1;
     close(ready);

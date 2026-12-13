@@ -249,7 +249,7 @@ export function createCirculationScene(host,presentation={}){
     const from=rig.capture();
     view=key;host.dataset.view=key;size();
     const position=direction.clone().normalize().multiplyScalar(850).add(target);
-    rig.move(from,{target:target.clone(),position,up:up.clone(),zoom},options);
+    rig.move(from,{target:target.clone(),position,up:up.clone(),zoom,valve:key==="valve"},options);
   }
   function setView(key,options){
     if(!Object.hasOwn(presets,key))return;
@@ -260,13 +260,50 @@ export function createCirculationScene(host,presentation={}){
     camera.position.fromArray(v.direction).normalize().multiplyScalar(850).add(orbit.target);
     camera.zoom=1;camera.lookAt(orbit.target);size();orbit.update();schedule();
   }
+  // The close-up and the surrounding anatomy share one projection, one QNX
+  // sample and one WebGL context. Retain only the current anatomy pass for
+  // the few frames when both views are visible. The CPU raster follows suit.
+  let surround;
+  function paintAnatomy(focus){
+    if(collar)collar.visible=focus;
+    const hidden=focus && gpu?meshes.filter(m=>m.visible && !valveMeshes.has(m)):[];
+    for(const m of hidden)m.visible=false;
+    try{
+      if(gpu)gpu.render(scene,camera);
+      else raster.render(scene,camera,focus?[...valveMeshes]:cut?[...meshes,...caps]:meshes,cut);
+    }finally{
+      for(const m of hidden)m.visible=true;
+    }
+  }
+  function drawProjection(isolation){
+    if(isolation>0 && isolation<1){
+      if(!surround){
+        const layer=document.createElement("canvas");
+        layer.setAttribute("aria-hidden","true");
+        Object.assign(layer.style,{position:"absolute",inset:"0",width:"100%",height:"100%",pointerEvents:"none"});
+        surround=layer.getContext("2d");
+      }
+      if(surround){
+        const layer=surround.canvas;
+        if(!layer.isConnected)canvas.after(layer);
+        if(layer.width!==canvas.width || layer.height!==canvas.height){
+          layer.width=canvas.width;layer.height=canvas.height;
+        }
+        paintAnatomy(false);
+        surround.globalCompositeOperation="copy";surround.drawImage(canvas,0,0);
+        layer.style.opacity=String(1-isolation);
+      }
+    }else if(surround?.canvas.parentNode)surround.canvas.remove();
+    paintAnatomy(isolation>0 && (!!surround || isolation>=.5));
+  }
   function render(stamp){
     frame=0;if(dead)return;
     // Limit full software reprojections on touch rotation or high-rate replay.
     if(raster && stamp-lastRaster<75){schedule();return;}
     lastRaster=stamp;
     rig?.tick(stamp);
-    const closeup=view==="valve" && !cut;
+    const isolation=collar && !cut ? rig?.isolation??(view==="valve"?1:0) : 0;
+    const closeup=isolation>=.5;
     for (const mesh of overview) mesh.visible=overviewVisible && view==="both" && !cut;
     camera.updateMatrixWorld();guide.update(camera,width,closeup);
     if(cut && cutData && capKey!==cut.axis+"/"+cut.offset){
@@ -288,13 +325,7 @@ export function createCirculationScene(host,presentation={}){
         mesh.material.transparent=open;mesh.material.opacity=open ? .22:1;mesh.material.depthWrite=!open;mesh.renderOrder=open?6:0;
       }
     }
-    // Isolate the three native leaflets and their section of the root without
-    // changing persistent visibility, including the brain's section masks.
-    if(collar)collar.visible=closeup;
-    const hidden=closeup && gpu?meshes.filter(m=>m.visible && !valveMeshes.has(m)):[];
-    for(const m of hidden)m.visible=false;
-    if(gpu)gpu.render(scene,camera);else raster.render(scene,camera,closeup?[...valveMeshes]:cut?[...meshes,...caps]:meshes,cut);
-    for(const m of hidden)m.visible=true;
+    drawProjection(isolation);
     for(let i=0;i<labels.length;i++){
       point.copy(anchors[i]).project(camera);
       const inside=Math.abs(point.x)<.93 && Math.abs(point.y)<.89;
@@ -373,7 +404,7 @@ export function createCirculationScene(host,presentation={}){
       else {meshes.push(m);geometries.add(m.geometry);materials.add(m.material);}
     }
     const aorticAxis=vec(-.35,.9,.17).normalize(), aorticWidth=.108, aorticHeight=.104;
-    aorticLeaf=leafletAssembly(valve,aorticAxis,vec(0,0,1),3,aorticWidth,aorticHeight);
+    aorticLeaf=leafletAssembly(valve,aorticAxis,vec(0,0,1),3,aorticWidth,aorticHeight,!!presentation.valveCollar);
     mitralLeaf=leafletAssembly(mitral,vec(.28,-.85,.28).normalize(),vec(0,0,1),2,.149,.115);
     for(const leaf of [aorticLeaf,mitralLeaf]){
       leaf.update(0);body.add(leaf.group);
@@ -384,7 +415,7 @@ export function createCirculationScene(host,presentation={}){
     if(presentation.valveCollar){
       const wall=presentation.valveCollar(rootSurface,anchors[1],aorticAxis,
         aorticWidth*cardiac.millimetersPerUnit,aorticHeight*cardiac.millimetersPerUnit);
-      collar=add(new THREE.Mesh(wall,new THREE.MeshStandardMaterial({color:0xaa5c50,roughness:.72,side:THREE.DoubleSide})));
+      collar=add(new THREE.Mesh(wall,new THREE.MeshStandardMaterial({color:0xad6055,roughness:.64,vertexColors:wall.hasAttribute("color"),side:THREE.DoubleSide})));
       collar.visible=false;valveMeshes.add(collar);
       aorticLeaf.group.traverse(m=>{if(m.isMesh)valveMeshes.add(m);});
       if(view==="valve")setView("valve",{animate:false});
@@ -432,7 +463,7 @@ export function createCirculationScene(host,presentation={}){
     clearCaps();guide.remove();for(const label of labels)label.remove();
     for(const g of geometries)if(!shared.has(g))g.dispose();
     for(const m of materials)m.dispose();
-    gpu?.dispose();canvas.remove();
+    gpu?.dispose();surround?.canvas.remove();canvas.remove();
   }};
 }
 

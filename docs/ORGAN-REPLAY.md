@@ -13,6 +13,29 @@ A new renderer can pass a screenshot test while drawing the wrong sample. At 404
 
 [![The scanner marks pairs with the same rounded display in orange.](../evidence/organ-scan.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
+## Check the samples around a valve event
+
+[Inspect the opening](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation&camera=valve&beat=256) or [inspect the closing](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation&camera=valve&edge=close&beat=484). Select either time below the valve. The animation, flow marker and pressure cursor all use the selected QNX sample. **QNX evidence** shows the source row, native timestamps and the worker's IPC receipt.
+
+The [native model](../native/loadstep_model.c) checks for transitions at [four ticks per millisecond](../native/pump_model.h) and publishes a sample every 4 ms. The marker between the buttons locates the event within those 16 ticks. On the eighth beat of the [recorded run](../evidence/qnx-circulation-live.json), the offset depends on where the transition lands.
+
+| Event | Previous sample | Native event | First sample after the event | Offset |
+| --- | --- | --- | --- | --- |
+| Opening | Row 63 · 252 ms | 254.25 ms | Row 64 · 256 ms | 1.75 ms |
+| Closing | Row 120 · 480 ms | 481.75 ms | Row 121 · 484 ms | 2.25 ms |
+
+Row numbers start at zero. These offsets describe the model's sampling grid. The guest monotonic clock measures IPC separately. The view uses illustrative leaflet geometry with motion driven by the recorded valve state and flow.
+
+Choose **Export curves** and run the checker from the repository root. Use a fresh output path.
+
+```sh
+node tools/check_organ_replay.mjs --curves qnx-pressure-beat-8.csv --junit curves.xml
+```
+
+The checker reads the original event log and compares all 211 CSV rows independently of the browser export code. It expects the 13 canonical, unquoted fields from this version of the lab. Keep the original decimal precision. The last three fields contain the event name, native time and offset only on the first published row at or after a transition. An event exactly on the grid has offset zero.
+
+For a negative control, copy the CSV and change the opening offset in row 64 from `1.75` to `0`. All three pressure curves stay identical. The checker reports `sample_offset_ms`, exits with code 1 and links the failed row to its reference view. JUnit includes every failure. The command prints up to ten. A matching file exits with code 0. Invalid input, invalid options and existing output paths return 2.
+
 ## Take the lab offline
 
 On the hosted site, choose **Save offline lab**. The host pauses playback, verifies the portable bundle and saves the selected window, signal settings and fault in a single HTML file. Reopen it in a recent desktop browser, even with the network disconnected. The 3D views, recorded evidence, scan, JSON imports, CSV and CLI handoff remain available. The copy button creates a link to the public web version. Regression studio and source links go online only when opened.

@@ -1,4 +1,4 @@
-import {channels,readFrame,sources} from "./organ-data.js";
+import {channels,readFrame,sources,valveInterval} from "./organ-data.js";
 import {element,button,pressed} from "./organ-panel.js";
 
 const byId=id=>document.getElementById(id);
@@ -55,6 +55,19 @@ export function evidencePanel(save,curves=false){
     }else{
       const m=data.marks[position.arm];
       const path=(key==="heart"?"heart":position.arm)+".beats[7].samples["+sourceIndex+"]";
+      if(curves && key==="heart"){
+        const beat=run.beats[7];
+        const model=element("a","See the event check in loadstep_model.c ↗");
+        model.href="https://github.com/jeerun/ECG-Replay-Lab/blob/main/native/loadstep_model.c";
+        model.target="_blank";model.rel="noopener noreferrer";
+        detail.append(element("h3","Aortic valve · "+(shown.aortic_open?"Open":"Closed")+" at "+shown.time_ms+" ms"),
+          element("p","The QNX solver checks for changes every 0.25 ms of model time and publishes one row every 4 ms. The offset measures the wait for that row in model time, independently of IPC timing."),
+          facts([["Flow",shown.aortic_ml_s+" mL/s · row "+sourceIndex],
+            ...["open","close"].map(edge=>{
+              const e=valveInterval(beat,edge);
+              return [edge==="open"?"Opening":"Closing",e.at+" ms → row "+e.index+" at "+e.after.time_ms+" ms · "+e.offset+" ms later"];
+            })]),model);
+      }
       detail.append(element("h3","QNX 8.0.0 · Native message passing"),
         element("p","The host compares the cardiac waveform fingerprint and every aortic pressure sample across both cerebral runs. The two settings share one input and a 4 ms output grid."),
         facts([["Selected row",path],

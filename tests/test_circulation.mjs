@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {Vector3} from "../web/three.module.js";
+import {leafletAssembly} from "../web/pump-heart.js";
+import {valveFraming} from "../web/studio-scene.js";
 import {acquireCirculation, arms, checkCirculationStudy, checkPressureLink, circulationLandmarks,
   defaultPosition, recordedStudy, rememberCirculation} from "../web/circulation-data.js";
 
@@ -75,4 +78,54 @@ test("partial acquisitions cannot publish or silently reuse the successful first
   const reopened=new Set();
   rememberCirculation(result,reopened);
   await assert.rejects(acquireCirculation(archives,145,async arm=>fresh[arm],reopened,()=>defaultPosition),/already returned/);
+});
+
+test("the valve stays in frame during a field change and the return path retraces the zoom",()=>{
+  for(const field of [194,498,680]){
+    let previous=-1,alpha=-1;
+    for(let i=0;i<=100;i++){
+      const t=i/100;
+      const {center,isolation}=valveFraming(t,field,35,0,true);
+      const reverse=valveFraming(1-t,35,field,1,false);
+      assert.ok(Math.abs(reverse.center+center-1)<1e-12);
+      assert.ok(Math.abs(reverse.isolation-isolation)<1e-12);
+      assert.ok(center>=previous && isolation>=alpha && isolation<=1);
+      const size=field*Math.pow(35/field,t);
+      // The projected target displacement shrinks with travel, even before
+      // the camera rig adds its extra margin between anatomical regions.
+      assert.ok((1-center)*field/size<=1-t+1e-12);
+      if(t<.4)assert.equal(isolation,0);
+      if(t>.95)assert.equal(isolation,1);
+      previous=center;alpha=isolation;
+      assert.deepEqual(valveFraming(t,498,194,0,false),{center:t,isolation:0});
+    }
+  }
+  const halfway=valveFraming(.7,498,35,0,true).isolation;
+  assert.ok(halfway>0 && halfway<1);
+  assert.equal(valveFraming(0,95,194,halfway,false).isolation,halfway);
+  assert.equal(valveFraming(0,95,35,halfway,true).isolation,halfway);
+});
+
+test("the detailed aortic cusps preserve the original boundaries at every coincident vertex",()=>{
+  const make=detail=>leafletAssembly(new Vector3(),new Vector3(0,1,0),new Vector3(0,0,1),3,.108,.104,detail);
+  const normal=make(false),close=make(true);
+  const leaves=a=>a.group.children[0].children.slice(1).map(m=>m.geometry);
+  const a=leaves(normal),b=leaves(close);
+  assert.equal(a.length,3);
+  assert.equal(b.length,3);
+  for(const fraction of [0,.27,.56,.97,0]){
+    normal.update(fraction);close.update(fraction);
+    for(let k=0;k<a.length;k++){
+      const coarse=a[k].attributes.position,fine=b[k].attributes.position;
+      assert.ok(fine.count>coarse.count);
+      assert.ok(fine.array.every(Number.isFinite));
+      assert.ok(b[k].attributes.normal.array.every(Number.isFinite));
+      assert.equal(b[k].attributes.color.count,fine.count);
+      for(let j=0;j<=14;j++)for(const side of [0,1]){
+        const base=new Vector3().fromBufferAttribute(coarse,j*6+side*5);
+        const detailed=new Vector3().fromBufferAttribute(fine,j*3*23+side*22);
+        assert.ok(base.distanceTo(detailed)<1e-7);
+      }
+    }
+  }
 });

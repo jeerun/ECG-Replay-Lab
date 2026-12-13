@@ -1,5 +1,5 @@
 import {lungContext} from "./organ-lungs.js";
-import {samples} from "./organ-data.js";
+import {samples,valveInterval} from "./organ-data.js";
 import {pressed} from "./organ-panel.js";
 import {createStudioScene} from "./studio-scene.js";
 
@@ -46,6 +46,53 @@ function graph(heart,low,high){
   }};
 }
 
+function valveScope(beat,seek,onChange){
+  const scope=$("valve-scope"),steps=$("valve-steps"),select=$("valve-edge");
+  const before=$("valve-before"),after=$("valve-after");
+  const point=$("valve-dot"),time=$("valve-time");
+  const rows=beat.samples,peak=Math.max(...rows.map(r=>r.aortic_ml_s));
+  const px=i=>4+168*i/(rows.length-1),py=row=>33-28*row.aortic_ml_s/peak;
+  $("valve-flow").setAttribute("d","M"+rows.map((row,i)=>px(i).toFixed(2)+","+py(row).toFixed(2)).join("L"));
+  let interval;
+  function label(button,row,side){
+    const state=row.aortic_open?"Open":"Closed";
+    const value=document.createElement("b");
+    value.textContent=row.time_ms+" ms";
+    button.replaceChildren(state,value);
+    button.setAttribute("aria-label",state+" at "+value.textContent+" · "+side+" sample");
+    button.onclick=()=>seek(row.time_ms);
+  }
+  function choose(edge){
+    interval=valveInterval(beat,edge);
+    select.value=edge;
+    label(before,interval.before,"previous");
+    label(after,interval.after,"first matching");
+    $("valve-at").textContent=interval.at+" ms";
+    $("valve-interval").style.setProperty("--event",(1-interval.offset/4)*100+"%");
+  }
+  select.onchange=()=>{choose(select.value);seek(interval.after.time_ms);onChange();};
+  choose("open");
+  function draw(i){
+    const row=rows[i];
+    scope.dataset.open=String(row.aortic_open);
+    $("valve-state").textContent=row.aortic_open?"Open":"Closed";
+    $("valve-rate").textContent=row.aortic_ml_s.toFixed(2);
+    $("valve-index").textContent="QNX row "+i;
+    $("valve-ms").textContent=row.time_ms+" ms";
+    point.setAttribute("cx",px(i));point.setAttribute("cy",py(row));
+    time.setAttribute("d","M"+px(i)+" 1V37");
+    pressed(before,i===interval.index-1);pressed(after,i===interval.index);
+  }
+  return {
+    draw,choose,
+    get interval(){return interval;},
+    visible(on){
+      scope.hidden=steps.hidden=!on;
+      $("view-caption").hidden=on;
+    }
+  };
+}
+
 const segments=[
   ["both","One beat, two experiments","An aortic waveform from one cardiac worker drives two cerebral workers."],
   ["valve","Aortic valve opening","The valve opens at 254.25 ms. The first published sample after opening is 256 ms."],
@@ -57,6 +104,7 @@ const segments=[
 export function mountCircuit(data,initial,actions){
   const heart=samples(data.pulse.heart),low=samples(data.pulse.low),high=samples(data.pulse.high);
   const plot=graph(heart,low,high);
+  const valve=valveScope(data.pulse.heart.beats[7],ms=>seek(ms),note);
   let st=initial,view="both",elapsed=0,segment=-1,raf=0,started=0,reveal=true,lastArm;
   const host=$("route-scene");
   const scene=createStudioScene(host,{loadOverview:lungContext,valveCloseup:true,onManualCamera:()=>stopTour()});
@@ -86,6 +134,9 @@ export function mountCircuit(data,initial,actions){
   positionBand();compact.addEventListener("change",positionBand);
   function camera(key,animate=true){
     view=key;updateContext();
+    valve.visible(key==="valve");
+    if(key==="valve")valve.draw(st.beat/4);
+    note();
     for(const b of cameras)pressed(b,b.dataset.camera===key);
     if(key==="section")scene.setSection({axis:"coronal",offset:6},{animate});
     else scene.setView(key,{animate});
@@ -101,9 +152,14 @@ export function mountCircuit(data,initial,actions){
       btn.querySelector("small").textContent="Brain peak at "+m.bedPeakMs+" ms";
     }
     [marks.openMs,marks.aoPeakMs,marks.bedPeakMs].forEach((n,i)=>buttons[i].querySelector("b").textContent=n+" ms");
-    $("path-note").textContent="Peaks are "+marks.peakLagMs+" ms apart in model time. The selected cerebral worker took "+
-      (data.pulse[state.arm].receipt.compute_ns/1e6).toFixed(3)+" ms of guest time.";
-    lastArm=state.arm;
+    note();lastArm=state.arm;
+  }
+  function note(){
+    const marks=data.marks[st.arm],event=valve.interval;
+    $("path-note").textContent=view==="valve"?
+      "Native event at "+event.at+" ms. Row "+event.index+" shows the change "+event.offset+" ms later on the 4 ms grid.":
+      "Peaks are "+marks.peakLagMs+" ms apart in model time. The selected cerebral worker took "+
+      (data.pulse[st.arm].receipt.compute_ns/1e6).toFixed(3)+" ms of guest time.";
   }
   function update(state){
     st=state;
@@ -118,7 +174,8 @@ export function mountCircuit(data,initial,actions){
     $("pair-time").textContent=st.beat+" ms";
     $("pair-back").disabled=i===0;$("pair-next").disabled=i===210;
     plot.draw(i);
-    if(lastArm!==st.arm || $("path-note").textContent.startsWith("Native event"))selectArm(st);
+    if(view==="valve")valve.draw(i);
+    if(lastArm!==st.arm)selectArm(st);
     const m=data.marks[st.arm];
     [m.openSampleMs,m.aoPeakMs,m.bedPeakMs].forEach((n,j)=>pressed(buttons[j],st.beat===n));
   }
@@ -131,7 +188,7 @@ export function mountCircuit(data,initial,actions){
     }
     if(raf){
       cancelAnimationFrame(raf);raf=0;
-      tour.textContent="Follow pulse";actions.stop();
+      tour.textContent="Follow pulse";actions.stamp();
     }
   }
   function chapter(now){
@@ -142,6 +199,7 @@ export function mountCircuit(data,initial,actions){
       const [mode,title,desc]=segments[k];
       $("chapter").textContent=`${k+1} / 6 · ${title}`;
       $("description").textContent=desc||`The selected response peaks at ${m.bedPeakMs} ms, ${m.peakLagMs} ms after the aorta.`;
+      if(mode==="valve")valve.choose("open");
       camera(mode);segment=k;
     }
     const start=times[Math.max(0,k-1)],end=times[k],fraction=Math.min(1,(elapsed-k*3000)/1750);
@@ -164,13 +222,18 @@ export function mountCircuit(data,initial,actions){
   $("pair-next").onclick=()=>seek(Math.min(840,st.beat+4));
   $("pair-back").onclick=()=>seek(Math.max(0,st.beat-4));
   for(const b of arms)b.onclick=()=>seek(st.beat,b.dataset.arm);
-  for(const b of cameras)b.onclick=()=>{stopTour();camera(b.dataset.camera);};
+  for(const b of cameras)b.onclick=()=>{stopTour();camera(b.dataset.camera);actions.stamp();};
+  host.addEventListener("keydown",event=>{
+    if(event.key==="0" && event.target.tagName==="CANVAS" && !event.ctrlKey && !event.metaKey && !event.altKey){
+      event.preventDefault();event.stopPropagation();stopTour();camera("both");actions.stamp();
+    }
+  },true);
   buttons.forEach((b,i)=>b.onclick=()=>{
     const m=data.marks[st.arm];
     seek([m.openSampleMs,m.aoPeakMs,m.bedPeakMs][i]);
+    if(i===0)valve.choose("open");
     camera(["valve","heart","brain"][i]);
-    if(i===0)$("path-note").textContent="Native event at "+m.openMs+" ms. The first 4 ms sample after opening is at "+m.openSampleMs+" ms.";
-    else selectArm(st);
+    actions.stamp();
   });
   $("reveal").onclick=()=>{
     reveal=!reveal;scene.setReveal(reveal);
@@ -178,13 +241,41 @@ export function mountCircuit(data,initial,actions){
     pressed($("reveal"),reveal);
   };
   update(st);
-  return {update,stopTour,reset(){stopTour();camera("both");reveal=true;scene.setReveal(true);
-    if(context.getAttribute("aria-pressed")!=="true")context.click();
-    $("reveal").textContent="Show surface";pressed($("reveal"),true);},
+  return {update,stopTour,
+    restore(query){
+      const key=query.get("camera");
+      if(!cameras.some(b=>b.dataset.camera===key))return;
+      if(key==="valve" && query.get("edge")==="close")valve.choose("close");
+      camera(key,false);
+      if(key==="valve" && !query.has("beat"))seek(valve.interval.after.time_ms);
+    },
+    location(params){
+      if(view!=="both")params.set("camera",view);
+      if(view==="valve" && valve.interval.edge==="close")params.set("edge","close");
+    },
+    reset(){
+      stopTour();valve.choose("open");camera("both");reveal=true;scene.setReveal(true);
+      if(context.getAttribute("aria-pressed")!=="true")context.click();
+      $("reveal").textContent="Show surface";pressed($("reveal"),true);actions.stamp();
+    },
     target(){return view==="heart"||view==="valve"?"heart":"brain";},
-    csv(){
-      return ["beat,time_ms,aorta_mmhg,brain_008_mmhg,brain_032_mmhg,heart_worker,brain_008_worker,brain_032_worker",
-        ...heart.map((r,i)=>[8,r.time_ms,r.ao_mmhg,low[i].bed_mmhg,high[i].bed_mmhg,
-          data.pulse.heart.receipt.worker_pid,data.pulse.low.receipt.worker_pid,data.pulse.high.receipt.worker_pid].join(","))].join("\n")+"\n";
-    }};
+    csv:()=>circulationCSV(data)};
+}
+
+// Keep the original pressure columns. Attach each native event exactly once
+// to the first published sample at or after its timestamp.
+export function circulationCSV(data){
+  const {heart,low,high}=data.pulse,beat=heart.beats[7],lo=samples(low),hi=samples(high);
+  const events=new Map(["open","close"].map(edge=>{
+    const event=valveInterval(beat,edge);
+    return [event.index,event];
+  }));
+  return ["beat,time_ms,aorta_mmhg,brain_008_mmhg,brain_032_mmhg,heart_worker,brain_008_worker,brain_032_worker,"+
+    "aortic_open,aortic_ml_s,aortic_event,event_ms,sample_offset_ms",
+    ...beat.samples.map((r,i)=>{
+      const event=events.get(i);
+      return [8,r.time_ms,r.ao_mmhg,lo[i].bed_mmhg,hi[i].bed_mmhg,
+        heart.receipt.worker_pid,low.receipt.worker_pid,high.receipt.worker_pid,
+        r.aortic_open,r.aortic_ml_s,event?"aortic_"+event.edge:"",event?.at,event?.offset].join(",");
+    })].join("\n")+"\n";
 }

@@ -83,7 +83,10 @@ function displayTest(){
 function currentURL(){
   const url=new URL("/organ-lab",offline?"https://ecg-replay-judges.ember-hosted-preview.workers.dev":location.origin);
   for(const [key,value] of Object.entries(state))if(value!==null)url.searchParams.set(key,value);
-  if(circuitMode)url.searchParams.set("view","circulation");
+  if(circuitMode){
+    url.searchParams.set("view","circulation");
+    circuit?.location(url.searchParams);
+  }
   return url;
 }
 const replaceURL=replayLocation(offline);
@@ -92,7 +95,9 @@ function stamp(){
   const url=currentURL();
   replaceURL(url);
   url.searchParams.delete("fault");
-  if(circuitMode)url.searchParams.delete("view");else url.searchParams.set("view","circulation");
+  if(circuitMode){
+    for(const key of ["view","camera","edge"])url.searchParams.delete(key);
+  }else url.searchParams.set("view","circulation");
   const destination=offline?"#"+url.searchParams:url;
   $(circuitMode?"to-organs":"to-circuit").href=destination;
   $("switch-view").href=destination;
@@ -503,12 +508,12 @@ async function boot(){
     const {mountCircuit}=await import("./organ-circuit.js");
     circuit=mountCircuit(data,state,{
       pause,seek:(ms,arm)=>put({...state,beat:ms,arm}),
-      frame(ms){state.beat=ms;paint();},stop:stamp
+      frame(ms){state.beat=ms;paint();},stamp
     });
   }else setupPanels();
   await wire();
   for(const node of pending)node.disabled=false;
-  if(circuitMode)circuit.update(state);
+  if(circuitMode){circuit.restore(query);circuit.update(state);}
   if(circuitMode||offline||query.size)stamp();
   $("status").textContent=(offline?"Offline · ":"")+"Recorded on QNX 8.0.0 · 5 worker records verified";
   $("status").className="status ok";

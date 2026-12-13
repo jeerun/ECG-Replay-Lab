@@ -86,6 +86,7 @@ The browser replays recorded QNX 8.0.0 runs with synthetic inputs. Export JUnit,
 1. Choose **Inject stale frame**. The host requests the aortic peak at 404 ms and displays the preceding sample. **QNX evidence** links the discrepancy to the archived worker output.
 2. Select **Restore & retest**, then **Scan all frames**. One-decimal comparison misses **272 of 1,130** one-sample holds in five recorded windows. Select an orange bar and choose **Replay this frame**.
 3. Try [Circulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) and choose **Follow pulse**. The same aortic waveform drives two QNX workers. Their simulated pressure peaks follow the aortic peak by 92 and 232 ms.
+4. [Inspect the valve opening](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation&camera=valve&beat=256). The QNX solver logged the transition at **254.25 ms**. Select **Closed 252 ms** and **Open 256 ms** to compare the two recorded samples. [Check the exported curves in CI](docs/ORGAN-REPLAY.md#check-the-samples-around-a-valve-event).
 
 **[What if the time and exact value both match?](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing)** Choose **Restore routing**. The right lung still reads 299.126057 mL at 540 ms. The source is now the requested QNX worker. **Play breath** compares both runs and **Save readout** exports a single binding for independent verification. [Reproduce all 251 swaps](docs/ORGAN-REPLAY.md#swap-the-worker-at-the-same-time)
 

@@ -7,9 +7,10 @@ import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
 import {replayLocation} from "../web/organ-location.js";
+import {circulationCSV} from "../web/organ-circuit.js";
 import {
   checkPresentation,decodeRecordings,defaults,example,makeCase,parsePosition,readFrame,
-  checkObservations,lungRouting,scanCSV,scanFrames,validState,verifyCase
+  checkObservations,lungRouting,scanCSV,scanFrames,validState,valveInterval,verifyCase
 } from "../web/organ-data.js";
 
 import {attachTrace,explainRow,hostCache,inspectTrace,observedXML,readTrace} from "../web/organ-trace.js";
@@ -532,4 +533,95 @@ test("ordinary clicks stay synchronous through a busy investigation",()=>{
   f.events.pagehide();
   f.advance(300);
   assert.equal(f.location.hash,"#test=order&trial=30");
+});
+
+test("valve edges sit between published samples on the native quarter-millisecond clock",()=>{
+  const beat=data.pulse.heart.beats[7];
+  const open=valveInterval(beat,"open"),close=valveInterval(beat,"close");
+  assert.deepEqual([open.index,open.at,open.offset,open.before.time_ms,open.after.time_ms],[64,254.25,1.75,252,256]);
+  assert.deepEqual([close.index,close.at,close.offset,close.before.time_ms,close.after.time_ms],[121,481.75,2.25,480,484]);
+  assert.equal(open.before,beat.samples[63]);
+  assert.equal(close.after,beat.samples[121]);
+  assert.deepEqual([open.before,open.after,close.before,close.after].map(r=>r.aortic_ml_s),[0,26.277909,9.261633,0]);
+  const exact=structuredClone(beat);
+  exact.events.find(e=>e.kind==="aortic_open").time_ms=256;
+  assert.equal(valveInterval(exact,"open").offset,0);
+  assert.equal(valveInterval(exact,"open").index,64);
+});
+
+test("an event without one verified transition cannot be replayed as a pair",()=>{
+  const beat=data.pulse.heart.beats[7];
+  assert.throws(()=>valveInterval(beat,"other"));
+  for(const change of [
+    b=>b.events=b.events.filter(e=>e.kind!=="aortic_open"),
+    b=>b.events.push(b.events.find(e=>e.kind==="aortic_open")),
+    b=>b.events.find(e=>e.kind==="aortic_open").time_ms=254.3,
+    b=>b.events.find(e=>e.kind==="aortic_open").time_ms=0,
+    b=>b.events.find(e=>e.kind==="aortic_open").time_ms=844,
+    b=>b.samples[64].aortic_open=false,
+    b=>b.samples[63].aortic_open=true,
+    b=>b.samples[63].time_ms=253,
+    b=>b.samples[64].aortic_ml_s=NaN
+  ]){
+    const altered=structuredClone(beat);change(altered);
+    assert.throws(()=>valveInterval(altered,"open"),/valve/i);
+  }
+});
+
+test("the downloadable curves bind each event to its first published row",()=>{
+  const csv=circulationCSV(data),lines=csv.trimEnd().split("\n");
+  assert.equal(lines.length,212);
+  assert.equal(lines[0].split(",").length,13);
+  const rows=lines.slice(1).map(line=>line.split(","));
+  const {heart,low,high}=data.pulse;
+  for(const [i,row] of rows.entries()){
+    const sample=heart.beats[7].samples[i];
+    assert.deepEqual(row.slice(0,10),[8,i*4,sample.ao_mmhg,low.beats[7].samples[i].bed_mmhg,
+      high.beats[7].samples[i].bed_mmhg,heart.receipt.worker_pid,low.receipt.worker_pid,
+      high.receipt.worker_pid,sample.aortic_open,sample.aortic_ml_s].map(String));
+    const event=i===64?["aortic_open","254.25","1.75"]:i===121?["aortic_close","481.75","2.25"]:["","",""];
+    assert.deepEqual(row.slice(10),event);
+  }
+});
+
+test("curves CLI checks native events independently and links every failed sample back to the lab",async()=>{
+  const dir=await mkdtemp(join(tmpdir(),"recorded curves "));
+  try{
+    const tool=fileURLToPath(new URL("../tools/check_organ_replay.mjs",import.meta.url));
+    const csv=join(dir,"test curves.csv"),xml=join(dir,"report.xml");
+    const run=(...args)=>spawnSync(process.execPath,[tool,"--curves",csv,...args],{cwd:dir,encoding:"utf8"});
+    const original=circulationCSV(data);
+    await writeFile(csv,"\uFEFF"+original.replaceAll("\n","\r\n"));
+    const pass=run("--junit",xml);
+    assert.equal(pass.status,0,pass.stderr);
+    assert.match(pass.stdout,/211\/211/);
+    assert.match(await readFile(xml,"utf8"),/tests="211" failures="0"/);
+    const moved=original.split("\n").map(line=>line.split(","));
+    const previous=moved[64],first=moved[65];
+    previous.splice(10,3,...first.slice(10));
+    first.splice(10,3,"","","");
+    moved[122][12]="2";
+    moved[87][6]=moved[87][7];
+    await writeFile(csv,moved.map(r=>r.join(",")).join("\n"));
+    assert.equal(run("--junit",xml).status,2);
+    assert.match(await readFile(xml,"utf8"),/failures="0"/);
+    const bad=run("--junit","failed.xml");
+    assert.equal(bad.status,1,bad.stderr);
+    assert.match(bad.stdout,/207\/211/);
+    assert.match(bad.stdout,/row 63 \(252 ms\).*aortic_event/);
+    assert.match(bad.stdout,/row 64 \(256 ms\).*event_ms/);
+    assert.match(bad.stdout,/camera=brain&beat=344&arm=low/);
+    assert.match(bad.stdout,/camera=valve&beat=484&edge=close/);
+    const report=await readFile(join(dir,"failed.xml"),"utf8");
+    assert.match(report,/tests="211" failures="4"/);
+    assert.equal(report.match(/<failure /g).length,4);
+    assert.match(report,/camera=valve&amp;beat=256/);
+    for(const invalid of [original.replace("aortic_open,254.25","<field>,254.25"),
+      original.replace("aortic_close,481.75","aortic_close,NaN"),original.repeat(10),
+      original.split("\n").slice(0,-2).join("\n")]){
+      await writeFile(csv,invalid);
+      assert.equal(run("--junit","invalid.xml").status,2);
+      await assert.rejects(readFile(join(dir,"invalid.xml")),{code:"ENOENT"});
+    }
+  }finally{await rm(dir,{recursive:true,force:true});}
 });

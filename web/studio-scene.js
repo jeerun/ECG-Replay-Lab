@@ -12,18 +12,31 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 const yUp = new THREE.Vector3(0,1,0);
 const vector = (x,y,z)=>new THREE.Vector3(x,y,z);
 
+// Aim along the apparent size of the target as the field narrows. Straight
+// interpolation in world space can push a 20 mm valve out of the viewport
+// halfway through a 500 mm overview. Both paths use the same camera pose.
+export function valveFraming(t,field,endField,from,to) {
+  if (!from && !to) return {center:t,isolation:0};
+  const scale=Math.pow(Math.min(1,to?endField/field:field/endField),to?t:1-t);
+  const center=to ? 1-(1-t)*scale : t*scale;
+  // Retain the anatomy while the valve is small. Reverse the reveal on exit.
+  const reveal=THREE.MathUtils.smoothstep(to?t:1-t,.46,.92);
+  return {center,isolation:to ? from+(1-from)*reveal : from*reveal};
+}
+
 function cameraRig({camera,orbit,host,schedule,onManualCamera}) {
-  let trip=null;
+  let trip=null,isolation=0;
   const rotation=new THREE.Quaternion(), direction=vector(0,0,1), up=vector(0,1,0);
   const rotationMatrix=new THREE.Matrix4();
   host.dataset.camera="steady";
   function capture() {
-    return {target:orbit.target.clone(),rotation:camera.quaternion.clone(),up:camera.up.clone(),
+    return {isolation,target:orbit.target.clone(),rotation:camera.quaternion.clone(),up:camera.up.clone(),
       distance:camera.position.distanceTo(orbit.target),field:(camera.top-camera.bottom)/camera.zoom};
   }
   function finish() {
     if (!trip) return;
     const {to}=trip;
+    isolation=to.valve?1:0;
     orbit.target.copy(to.target);camera.position.copy(to.position);camera.up.copy(to.up);camera.zoom=to.zoom;
     camera.lookAt(orbit.target);camera.updateProjectionMatrix();orbit.update();
     trip=null;host.dataset.camera="steady";schedule();
@@ -46,7 +59,10 @@ function cameraRig({camera,orbit,host,schedule,onManualCamera}) {
     const t=THREE.MathUtils.clamp((now-trip.started)/trip.duration,0,1);
     if (t>=1 || reducedMotion()) {finish();return;}
     const ease=t*t*t*(t*(t*6-15)+10), {from,to}=trip;
-    orbit.target.lerpVectors(from.target,to.target,ease);
+    const base=camera.top-camera.bottom;
+    const focus=valveFraming(ease,from.field,base/to.zoom,from.isolation,to.valve);
+    isolation=focus.isolation;
+    orbit.target.lerpVectors(from.target,to.target,focus.center);
     rotation.slerpQuaternions(from.rotation,trip.rotation,ease);
     direction.set(0,0,1).applyQuaternion(rotation);
     const distance=THREE.MathUtils.lerp(from.distance,trip.distance,ease);
@@ -54,20 +70,21 @@ function cameraRig({camera,orbit,host,schedule,onManualCamera}) {
     camera.quaternion.copy(rotation);
     up.lerpVectors(from.up,to.up,ease);
     camera.up.copy(up.lengthSq()>.001?up.normalize():yUp);
-    const base=camera.top-camera.bottom;
     // Pull back slightly while travelling between organs so the branching arch
     // and cervical arteries remain readable during the change of field.
     const field=from.field*Math.pow(base/to.zoom/from.field,ease)*(1+trip.context*Math.sin(Math.PI*ease)**2);
     camera.zoom=base/field;camera.updateProjectionMatrix();schedule();
   }
   function cancel(manual=false) {
+    // An interrupted handoff must leave one complete, interactive view.
+    if (trip && (trip.from.isolation || trip.to.valve)) finish();
     trip=null;
     if (manual) {host.dataset.camera="manual";onManualCamera?.();}
     else host.dataset.camera="steady";
   }
   const manual=()=>cancel(true);
   orbit.addEventListener("start",manual);
-  return {capture,move,tick,cancel,manual,dispose(){trip=null;orbit.removeEventListener("start",manual);}};
+  return {capture,move,tick,cancel,manual,get isolation(){return isolation;},dispose(){trip=null;orbit.removeEventListener("start",manual);}};
 }
 
 function illuminate(scene,gpu) {
@@ -139,13 +156,17 @@ function valveWindow(source,center) {
 // Both renderers receive the same indexed triangles; no GPU clipping is needed.
 function valveCollar(source, center, axis, width, height) {
   const position=source.attributes.position, indices=source.index.array;
-  const vertices=[], faces=[], lookup=new Map();
+  const vertices=[], tones=[], faces=[], lookup=new Map();
   const u=vector(0,0,1).addScaledVector(axis,-axis.z).normalize(), v=axis.clone().cross(u);
   function vertex(local) {
     const key=[local.x,local.y,local.z].map(n=>Math.round(n*10000)).join(",");
     if (!lookup.has(key)) {
       lookup.set(key,vertices.length/3);
       vertices.push(local.x+center.x,local.y+center.y,local.z+center.z);
+      // Occlusion at the leaflet hinge gives the wall depth in the axial view.
+      const height=local.dot(axis),rim=THREE.MathUtils.smoothstep(height,-2,3);
+      const light=.38+.62*rim+.055*Math.sin(.78*local.x-.65*local.z);
+      tones.push(light,light*(.78+.22*rim),light*(.80+.20*rim));
     }
     return lookup.get(key);
   }
@@ -187,6 +208,7 @@ function valveCollar(source, center, axis, width, height) {
   }
   const geom=new THREE.BufferGeometry();
   geom.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  geom.setAttribute("color",new THREE.Float32BufferAttribute(tones,3));
   geom.setIndex(faces);geom.computeVertexNormals();
   return geom;
 }

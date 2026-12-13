@@ -95,8 +95,23 @@
         <button data-camera="brain">Brain</button>
         <button data-camera="section">Section</button>
       </div>
-      <div id="route-scene"></div>
-      <div class="view-caption"><span>Drag to rotate<span id="static-context" hidden> · Static lung reference</span></span><button id="context" aria-pressed="true" hidden>Hide lungs</button><button id="reveal" aria-pressed="true">Show surface</button></div>
+      <div id="route-scene">
+        <div id="valve-scope" hidden>
+          <div class="valve-value"><span>Aortic valve</span><b id="valve-state"></b></div>
+          <div class="valve-value"><strong id="valve-rate"></strong> mL/s</div>
+          <svg viewBox="0 0 176 38" aria-hidden="true">
+            <path id="valve-flow"></path><path id="valve-time"></path><circle id="valve-dot" r="3.5"></circle>
+          </svg>
+          <div class="valve-value"><span id="valve-index"></span><span id="valve-ms"></span></div>
+        </div>
+      </div>
+      <div id="valve-steps" role="group" aria-label="Compare adjacent QNX valve samples" hidden>
+        <select id="valve-edge" aria-label="Valve event"><option value="open">Opening</option><option value="close">Closing</option></select>
+        <button id="valve-before"></button>
+        <div id="valve-interval"><span>QNX event</span><strong id="valve-at"></strong><div><i></i></div></div>
+        <button id="valve-after"></button>
+      </div>
+      <div class="view-caption" id="view-caption"><span>Drag to rotate<span id="static-context" hidden> · Static lung reference</span></span><button id="context" aria-pressed="true" hidden>Hide lungs</button><button id="reveal" aria-pressed="true">Show surface</button></div>
     </div>
     <div class="path-graph">
       <div class="compare-head">

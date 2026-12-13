@@ -9,7 +9,7 @@ import {attachTrace,inspectTrace,maxTraceBytes,observedXML} from "../web/organ-t
 import {attachComparison,compareBuilds,comparisonXML,oneRequest,outcomes,replayRequest} from "../web/organ-compare-data.js";
 import {resolve} from "node:path";
 
-const usage="Usage: node tools/check_organ_replay.mjs (case.json | --observed readouts.json | --compare before.json after.json [--first-failure request.json] | --repro request.json | --scan | --routing | --demo heart|lungs|brain|matched) [--junit new-file.xml] [--html report.html [--template lab.html]] (HTML for --observed, --compare or --repro)";
+const usage="Usage: node tools/check_organ_replay.mjs (case.json | --curves curves.csv | --observed readouts.json | --compare before.json after.json [--first-failure request.json] | --repro request.json | --scan | --routing | --demo heart|lungs|brain|matched) [--junit new-file.xml] [--html report.html [--template lab.html]] (HTML for --observed, --compare or --repro)";
 function junit(report){
   const rows=Object.entries(report.checks).map(([key,r])=>{
     const desc=`Expected ${r.expected.time_ms} ms, displayed ${r.shown.time_ms} ms (PID ${r.shown.pid}).`;
@@ -52,6 +52,75 @@ function routingSuite(audit) {
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="Lung routing" tests="2" failures="${controls.filter(([,ok])=>!ok).length}" errors="0">\n${cases.join("\n")}\n</testsuite>\n`;
 }
+// Compare canonical CSV fields with the verified recordings. The checker
+// reads the native events independently of the exporter, using intervals
+// (previous, current]. An event on a grid line belongs to that exact row.
+async function checkCurves(data,input,output){
+  const stat=await lstat(input);
+  if(!stat.isFile() || stat.size>128*1024)throw Error("Choose a regular curves CSV up to 128 KiB.");
+  const text=(await readFile(input,"utf8")).replace(/^\uFEFF/,"").replaceAll("\r\n","\n");
+  const lines=text.replace(/\n$/,"").split("\n");
+  const columns=["beat","time_ms","aorta_mmhg","brain_008_mmhg","brain_032_mmhg",
+    "heart_worker","brain_008_worker","brain_032_worker","aortic_open","aortic_ml_s",
+    "aortic_event","event_ms","sample_offset_ms"];
+  const {heart,low,high}=data.pulse,beat=heart.beats[7],rows=beat.samples;
+  if(lines.shift()!==columns.join(",") || lines.length!==rows.length)
+    throw Error("Expected the 13-column Export curves header and 211 rows from beat 8.");
+  const events=beat.events.filter(e=>e.kind==="aortic_open"||e.kind==="aortic_close");
+  const bad=[],cases=[];
+  const number=/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
+  for(const [i,sample] of rows.entries()){
+    const t=sample.time_ms,fields=lines[i].split(",");
+    const valid=fields.length===columns.length && fields.every((v,j)=>{
+      if(j===8)return v==="true"||v==="false";
+      if(j===10)return v===""||v==="aortic_open"||v==="aortic_close";
+      return (j>10 && v==="") || (v.length<=32 && number.test(v));
+    });
+    if(!valid)throw Error("Invalid curves CSV fields at row "+i+" (zero based).");
+    const event=events.find(e=>e.time_ms>(rows[i-1]?.time_ms??-1) && e.time_ms<=t);
+    const expected=[8,t,sample.ao_mmhg,low.beats[7].samples[i].bed_mmhg,high.beats[7].samples[i].bed_mmhg,
+      heart.receipt.worker_pid,low.receipt.worker_pid,high.receipt.worker_pid,sample.aortic_open,
+      sample.aortic_ml_s,event?.kind??"",event?.time_ms??"",event?t-event.time_ms:""];
+    const issues=[],changed=new Set();
+    for(const [j,value] of expected.entries()){
+      const actual=fields[j];
+      if(actual!==String(value)){
+        changed.add(columns[j]);
+        issues.push(columns[j]+" expected "+(String(value)||"empty")+", got "+(actual||"empty"));
+      }
+    }
+    const id="row "+i+" ("+t+" ms)";
+    let detail="";
+    if(issues.length){
+      const closest=events.reduce((a,b)=>Math.abs(a.time_ms-t)<=Math.abs(b.time_ms-t)?a:b);
+      const query=new URLSearchParams({view:"circulation",camera:"valve",beat:t});
+      const lowChanged=changed.has("brain_008_mmhg")||changed.has("brain_008_worker");
+      const highChanged=changed.has("brain_032_mmhg")||changed.has("brain_032_worker");
+      if(lowChanged || highChanged){
+        query.set("camera","brain");
+        query.set("arm",lowChanged?"low":"high");
+      }else if(closest.kind==="aortic_close")query.set("edge","close");
+      const link="https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?"+query;
+      const message=id+" · "+issues.join(" | ");
+      bad.push("FAIL "+message+"\nReference "+link);
+      // Field values are restricted to the tokens above. Only URLs contain XML delimiters.
+      detail='><failure type="CurveMismatch" message="'+message+'"/><system-out>Reference '+
+        link.replaceAll("&","&amp;")+'</system-out></testcase>';
+    }
+    cases.push('  <testcase classname="qnx.beat8" name="'+id+'"'+(detail||'/>'));
+  }
+  if(output){
+    const xml=['<?xml version="1.0" encoding="UTF-8"?>',
+      '<testsuite name="QNX circulation" tests="'+cases.length+'" failures="'+bad.length+'" errors="0">',
+      ...cases,'</testsuite>',''].join("\n");
+    await writeFile(output,xml,{flag:"wx"});
+  }
+  for(const line of bad.slice(0,10))console.log(line);
+  console.log((bad.length?"FAIL":"PASS")+" "+(rows.length-bad.length)+"/"+rows.length+
+    " QNX curve rows match. "+bad.length+" mismatches.");
+  return bad.length?1:0;
+}
+
 function logObserved(report){
   let failures=0;
   report.results.forEach(({signal,expected,shown,text,mismatches,passed},i)=>{
@@ -116,7 +185,8 @@ async function main(args) {
   const observed=args[0]==="--observed",pair=args[0]==="--compare",repro=args[0]==="--repro";
   const scanning=args[0]==="--scan" || args[0]==="--routing";
   const demo=args[0]==="--demo";
-  const named=demo||observed||pair||repro;
+  const curves=args[0]==="--curves";
+  const named=demo||observed||pair||repro||curves;
   const input=named?args[1]:args[0];
   if(pair && (!args[2] || args[2].startsWith("--")))throw Error(usage);
   const rest=args.slice(pair?3:named?2:1);
@@ -125,6 +195,7 @@ async function main(args) {
   const out=await outputs(rest,observed||pair||repro,pair);
   const data=await decodeRecordings(file=>readFile(new URL("../evidence/"+file,import.meta.url),"utf8"),
     text=>createHash("sha256").update(text).digest("hex"));
+  if(curves)return checkCurves(data,input,out.junit);
   if(pair||repro){
     const before=await readCapture(input);
     const report=repro?replayRequest(data,before):compareBuilds(data,before,await readCapture(args[2]));

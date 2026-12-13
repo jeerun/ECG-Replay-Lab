@@ -54,6 +54,24 @@ export async function decodeRecordings(read, digest=sha256) {
   return {pulse,ventilation,marks};
 }
 
+// The solver records transitions on 0.25 ms ticks. Only the two published
+// samples bracketing an event are selectable. Never interpolate a QNX row.
+export function valveInterval(beat,edge){
+  check(edge==="open"||edge==="close","Choose aortic opening or closing.");
+  const events=beat.events.filter(e=>e.kind==="aortic_"+edge);
+  const at=events[0]?.time_ms;
+  check(events.length===1 && Number.isFinite(at) && Number.isInteger(at*4),
+    "The recorded valve event is missing, ambiguous or outside the solver grid.");
+  const index=beat.samples.findIndex(row=>row.time_ms>=at);
+  const before=beat.samples[index-1],after=beat.samples[index];
+  check(index>0 && after.time_ms-before.time_ms===channels.heart.step &&
+    before.time_ms%channels.heart.step===0 && before.time_ms<at &&
+    before.aortic_open===(edge==="close") && after.aortic_open===(edge==="open") &&
+    [before,after].every(row=>Number.isFinite(row.aortic_ml_s)),
+    "The recorded valve transition does not match its adjacent samples.");
+  return {edge,at,before,after,index,offset:after.time_ms-at};
+}
+
 export function selectRuns(data,state) {
   const {pulse,ventilation}=data;
   return {heart:pulse.heart, lungs:ventilation[state.preset], brain:pulse[state.arm]};

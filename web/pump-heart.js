@@ -111,7 +111,7 @@ function capSurface(world,source,plane,order,capColor,showTexture) {
 
 // Separate illustrative membranes are anchored at the captured valve location.
 // Outer hinge points stay fixed; free edges move downstream and towards the annulus.
-export function leafletAssembly(center,axis,upHint,n,width,height) {
+export function leafletAssembly(center,axis,upHint,n,width,height,detail=false) {
   const group=new THREE.Group(),ring=new THREE.Group();
   const e1=upHint.clone().addScaledVector(axis,-upHint.dot(axis)).normalize();
   const e2=axis.clone().cross(e1).normalize();
@@ -120,7 +120,7 @@ export function leafletAssembly(center,axis,upHint,n,width,height) {
   const cord=new THREE.Mesh(new THREE.TorusGeometry(1,.021,6,60),
     new THREE.MeshStandardMaterial({color:0xc9a688,roughness:.59}));
   cord.scale.set(width,height,(width+height)/2);ring.add(cord);
-  const leaves=[],across=14,radial=5;
+  const leaves=[],across=detail?42:14,radial=detail?22:5;
   for(let k=0;k<n;k++) {
     const geo=new THREE.BufferGeometry(),index=[];
     const pos=new THREE.BufferAttribute(new Float32Array((across+1)*(radial+1)*3),3);
@@ -129,8 +129,21 @@ export function leafletAssembly(center,axis,upHint,n,width,height) {
       const a=i*(radial+1)+j,b=a+radial+1;index.push(a,b,a+1,b,b+1,a+1);
     }
     geo.setIndex(index);
-    const leaf=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:k%2?0xd7ab87:0xe7c7a4,
-      roughness:.53,clearcoat:.13,side:THREE.DoubleSide}));
+    if(detail){
+      // The material follows each moving cusp. These tones are illustrative.
+      const tones=[];
+      for(let i=0;i<=across;i++)for(let j=0;j<=radial;j++){
+        const u=i/across,r=j/radial,arch=Math.sin(Math.PI*u);
+        const edge=Math.min(1,8*arch),root=Math.min(1,(1-r)*5);
+        const fold=.034*Math.sin(57*r+6*arch+k)+.016*Math.sin(31*u-27*r);
+        const light=.56+.30*edge+.13*root+fold;
+        tones.push(light,light*(.73+.23*root),light*(.61+.35*root));
+      }
+      geo.setAttribute("color",new THREE.Float32BufferAttribute(tones,3));
+    }
+    const color=detail ? (k%2?0xd9ae94:0xe6c5a9) : (k%2?0xd7ab87:0xe7c7a4);
+    const leaf=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color,vertexColors:detail,
+      roughness:detail ? .47:.53,clearcoat:detail ? .2:.13,side:THREE.DoubleSide}));
     leaf.frustumCulled=false;leaves.push(leaf);ring.add(leaf);
   }
   let previous=-1;
@@ -145,7 +158,11 @@ export function leafletAssembly(center,axis,upHint,n,width,height) {
           const r=j/radial,inner=.008+open*(.79-.14*arch);
           const radius=inner+(1-inner)*r;
           const z=(1-r)*height*(.18*arch+open*(.75+.18*arch))+.11*height*Math.sin(r*Math.PI)*arch;
-          pos.setXYZ(i*(radial+1)+j,width*Math.cos(theta)*radius,height*Math.sin(theta)*radius,z);
+          // Add curvature between boundaries without moving the free edge,
+          // the commissures or the hinge.
+          const fold=detail?height*arch*Math.sin(r*Math.PI)*
+            (.041*Math.sin(2*Math.PI*r)+.004*Math.sin(27*r+5*arch+k)):0;
+          pos.setXYZ(i*(radial+1)+j,width*Math.cos(theta)*radius,height*Math.sin(theta)*radius,z+fold);
         }
       }
       pos.needsUpdate=true;g.computeVertexNormals();

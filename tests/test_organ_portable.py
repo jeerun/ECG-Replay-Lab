@@ -57,7 +57,7 @@ class PortableReplay(unittest.TestCase):
             self.assertNotIn("import.meta.url", code)
             self.assertIsNone(pack.MODULE.search(code))
             loaded.add(name)
-        self.assertTrue({"organ-lab.js", "organ-circuit.js", "organ-scan.js",
+        self.assertTrue({"organ-lab.js", "organ-location.js", "organ-circuit.js", "organ-scan.js",
                          "organ-trace.js", "organ-inspector.js", "three.module.js",
                          "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
                          "organ-cache-guest.js", "organ-reducer.js", "organ-reducer-data.js",

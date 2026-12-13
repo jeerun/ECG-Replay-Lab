@@ -1,5 +1,6 @@
 import {channels,sha256,checkObservations,decodeRecordings,example,makeCase,parsePosition,readFrame,verifyCase} from "./organ-data.js";
 import {button,mountPanel,pressed} from "./organ-panel.js";
+import {replayLocation} from "./organ-location.js";
 import {requestSchema} from "./organ-compare-data.js";
 import {buildComparison} from "./organ-compare.js";
 import {traceInspector} from "./organ-inspector.js";
@@ -85,14 +86,7 @@ function currentURL(){
   if(circuitMode)url.searchParams.set("view","circulation");
   return url;
 }
-let ownHash=location.hash;
-function replaceURL(url){
-  // A dialog close event can arrive after navigation to a new file:// hash.
-  // Leave that navigation intact until the offline reload handler takes over.
-  if(offline && location.hash!==ownHash)return;
-  history.replaceState(null,"",offline?"#"+(url.searchParams.toString()||"local"):url);
-  if(offline)ownHash=location.hash;
-}
+const replaceURL=replayLocation(offline);
 function stamp(){
   if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open || $("build-diff").open || $("reduce").open || $("cache-map").open || $("keylab").open || $("reply-order").open)return;
   const url=currentURL();

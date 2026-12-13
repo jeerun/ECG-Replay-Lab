@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fileURLToPath} from "node:url";
+import {replayLocation} from "../web/organ-location.js";
 import {
   checkPresentation,decodeRecordings,defaults,example,makeCase,parsePosition,readFrame,
   checkObservations,lungRouting,scanCSV,scanFrames,validState,verifyCase
@@ -401,4 +402,134 @@ test("the CLI never overwrites a report or hides a failed readout behind a succe
   assert.equal(run("--observed",file,"--template",lab,"--html",out).status,0);
   const [ok,p]=unpack(await readFile(out,"utf8"));
   assert.equal((await readTrace(data,p,ok,hash)).report.passed,true);
+});
+
+// Exercise the browser rate limit deterministically, including queued navigations.
+function locationFixture({offline=false,frame=false}={}){
+  const location=new URL(frame?"about:srcdoc":offline?"file:///demo.html":"https://example.org/organ-lab");
+  const writes=[],events={},timers=new Map();
+  let now=0,serial=0;
+  const view={
+    location,performance:{now:()=>now},
+    history:{replaceState(_state,_title,target){
+      location.href=new URL(target,location).href;
+      writes.push(location.href);
+    }},
+    addEventListener(key,callback){events[key]=callback;},
+    setTimeout(fn,delay){timers.set(++serial,{fn,time:now+delay});return serial;},
+    clearTimeout(id){timers.delete(id);}
+  };
+  function advance(ms){
+    const end=now+ms;
+    while(timers.size){
+      const [id,next]=[...timers][0];
+      if(next.time>end)break;
+      now=next.time;timers.delete(id);next.fn();
+    }
+    now=end;
+  }
+  const replace=replayLocation(offline,view);
+  const set=query=>replace(new URL("https://example.org/organ-lab?"+query));
+  return {location,view,events,timers,writes,advance,set};
+}
+
+test("sustained scrubbing shares the selected sample and keeps at most one pending write",()=>{
+  const f=locationFixture();
+  f.set("beat=404");f.set("beat=404");
+  assert.equal(f.location.search,"?beat=404");
+  assert.equal(f.writes.length,1);
+  for(let i=0;i<3000;i++){
+    f.set("beat="+(i%211)*4);
+    assert.ok(f.timers.size<=1);
+    f.advance(10);
+  }
+  assert.ok(f.writes.length<100);
+  f.set("beat=824");
+  f.advance(500);
+  assert.equal(f.location.search,"?beat=824");
+  assert.equal(f.timers.size,0);
+});
+
+test("a newer experiment supersedes a queued sample and an offline navigation supersedes both",()=>{
+  for(const navigate of [true,false]){
+    const f=locationFixture({offline:true});
+    for(let i=0;i<150;i++)f.set("beat="+i*4);
+    f.set("test=order&scenario=hold&tab=diff");
+    assert.equal(f.timers.size,1);
+    if(navigate)f.location.hash="#test=priority";
+    f.advance(500);
+    assert.equal(f.location.hash,navigate?"#test=priority":"#test=order&scenario=hold&tab=diff");
+    assert.equal(f.location.pathname,"/demo.html");
+    assert.equal(f.timers.size,0);
+  }
+});
+
+test("temporary history limits do not interrupt verification or reinstate a discarded reply",()=>{
+  const f=locationFixture(),write=f.view.history.replaceState;
+  let calls=0;
+  f.view.history.replaceState=(...args)=>{
+    if(++calls<3)throw new DOMException("History quota","SecurityError");
+    write(...args);
+  };
+  f.set("test=order&step=4");
+  f.advance(300);f.set("test=order&step=5");f.advance(1000);
+  assert.equal(calls,3);
+  assert.equal(f.writes.length,1);
+  assert.equal(f.location.search,"?test=order&step=5");
+  f.view.history.replaceState=()=>{throw new TypeError("bad history adapter");};
+  assert.throws(()=>f.set("beat=0"),/bad history adapter/);
+});
+
+test("history retries are finite and do not outlive the tab",()=>{
+  for(const leave of [true,false]){
+    const f=locationFixture();
+    let attempts=0;
+    f.view.history.replaceState=()=>{attempts++;throw new DOMException("Denied","SecurityError");};
+    f.set("test=order");
+    if(leave)f.events.pagehide();
+    f.advance(60000);
+    assert.equal(attempts,leave?1:5);
+    assert.equal(f.timers.size,0);
+  }
+});
+
+test("an embedded offline replay leaves the containing page in control of navigation",()=>{
+  const f=locationFixture({offline:true,frame:true});
+  f.set("test=order&tab=diff");
+  f.advance(1000);
+  assert.equal(f.location.href,"about:srcdoc");
+  assert.equal(f.writes.length,0);
+});
+
+test("range drags and keyboard repeats publish the last sample on release, with an idle fallback",()=>{
+  for(const finish of ["pointerup","keyup","pointercancel",null]){
+    const f=locationFixture();
+    f.set("beat=0");
+    for(let i=1;i<=206;i++){
+      f.events.input({target:{type:"range"}});
+      f.set("beat="+i*4);
+      f.advance(8);
+    }
+    assert.equal(f.writes.length,1);
+    if(finish)f.events[finish]();else f.advance(150);
+    assert.equal(f.location.search,"?beat=824");
+    assert.equal(f.writes.length,2);
+    f.set("test=order&run=2&step=4");
+    assert.equal(f.location.search,"?test=order&run=2&step=4");
+    assert.equal(f.timers.size,0);
+  }
+});
+
+test("ordinary clicks stay synchronous through a busy investigation",()=>{
+  const f=locationFixture({offline:true});
+  for(let i=1;i<=30;i++){
+    f.events.click();
+    f.set("test=order&trial="+i);
+    assert.equal(f.location.hash,"#test=order&trial="+i);
+  }
+  f.events.input({target:{type:"range"}});
+  f.set("beat=404");
+  f.events.pagehide();
+  f.advance(300);
+  assert.equal(f.location.hash,"#test=order&trial=30");
 });

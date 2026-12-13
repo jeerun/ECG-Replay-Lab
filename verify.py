@@ -242,7 +242,9 @@ if __name__ == "__main__":
     # Judges can verify the source while an existing Windows demo holds its EXE open.
     with tempfile.TemporaryDirectory(prefix="ecg-source-check-") as directory:
         project = Path(directory)
-        for name in ("app.py", "bench.py", "plans.py", "run_library.py", "recorder.py", "stack_notes.py"):
+        (project / "docs").mkdir()
+        for name in ("LICENSE", "docs/PACKET-DEBUGGER.md", "app.py", "bench.py", "plans.py",
+                     "run_library.py", "recorder.py", "stack_notes.py"):
             shutil.copyfile(ROOT / name, project / name)
         for name in ("comparison_verifier.py", "policy_lab.py", "verify_policy_target.py", "section_live.py", "section_proof.py", "caliper_target.py", "pump_target.py", "window_target.py", "replay_repeat.py", "replay_ci_job.py", "replay_ci_review.py", "replay_ai.py", "paired_ci_bundle.py", "origin_target.py", "transit_target.py", "ventilation_target.py", "loadstep_target.py", "cerebral_target.py", "brain_section_target.py", "breakpoint_target.py", "challenge_target.py", "receipt_json.py", "doppler_target.py", "rounds_proof.py"):
             shutil.copyfile(ROOT / name, project / name)

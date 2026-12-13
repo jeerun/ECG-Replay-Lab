@@ -16,10 +16,12 @@ MODULES = (
     "organ-data", "organ-guest", "organ-order-c", "organ-order-case", "organ-order-kit",
     "organ-order-patch", "organ-order-tools", "organ-order", "organ-sensor-data",
     "organ-sensor-diagnostics", "organ-sensor-policy", "organ-sensor-tools", "organ-trace",
+    "organ-monitor", "organ-wrist-data",
 )
 INCLUDE = (
     "LICENSE", "native/sensor_guard.c", "tools/check_sensors.mjs", "tools/probe_files.mjs",
     "evidence/qnx-circulation-live.json", "evidence/qnx-ventilation.json", "evidence/qnx-sensors.json",
+    "evidence/qnx-sensors-no-sequence.json", "evidence/qnx-wrist.json", "tools/check_wrist.mjs",
     "evidence/qnx-sensor-tests.json", *(f"web/{name}.js" for name in MODULES),
 )
 TASKS = (
@@ -27,7 +29,14 @@ TASKS = (
     ("Check C guard", ["--faults", "--check-c", "${workspaceFolder}/packet.c"]),
     ("Check control", ["--observed", "${workspaceFolder}/control.txt"]),
     ("Inspect active trace", ["--observed", "${file}"]),
+    ("Compare QNX monitors", ["--replies", "${workspaceFolder}/candidate.txt"]),
+    ("Compare clean monitors", ["--mode", "clean", "--replies", "${workspaceFolder}/clean-replies.txt"]),
+    ("Inspect active replies", ["--replies", "${file}"]),
 )
+
+
+def checker(args):
+    return "tools/check_wrist.mjs" if "--replies" in args or "--ipc-kit" in args else "tools/check_sensors.mjs"
 
 
 def tasks():
@@ -39,7 +48,7 @@ def tasks():
     entries = []
     for label, args in TASKS:
         item = {"label": "ECG: " + label, "type": "process", "command": "node",
-                "args": ["tools/check_sensors.mjs", *args, "--diagnostics"],
+                "args": [checker(args), *args, "--diagnostics"],
                 "options": {"cwd": "${workspaceFolder}"}, "problemMatcher": matcher,
                 "presentation": {"reveal": "silent", "revealProblems": "onProblem", "clear": True}}
         if label == "Check C guard":
@@ -49,7 +58,7 @@ def tasks():
 
 
 def run(folder, args, code):
-    proc = subprocess.run(["node", "tools/check_sensors.mjs", *args], cwd=folder,
+    proc = subprocess.run(["node", checker(args), *args], cwd=folder,
                           capture_output=True, timeout=60, encoding="utf-8")
     if proc.returncode != code:
         raise ValueError(f"Unexpected packet check result {proc.returncode}. {proc.stderr[:400]}")
@@ -78,10 +87,30 @@ def workspace():
         for name in ("packets.txt", "control.txt", "packets.sarif", "guard.sarif",
                      "sensor_guard.c", "packet.c", "reference.c"):
             files[name] = (folder / name).read_bytes()
-        for i, (label, args) in enumerate(TASKS[:3]):
-            args = [s.replace("${workspaceFolder}", str(folder)) for s in args]
-            record = run(folder, [*args, "--diagnostics"], (1, 1, 0)[i])
-            if record.stderr.count(": error: ") != (9, 3, 0)[i]:
+        # Export the same, verified recordings as the browser. Compare masks in
+        # the monitor's response, separately from packets sent by the producer.
+        for mode in ("faults", "clean"):
+            trial = mode + ".zip"
+            run(folder, ["--mode", mode, "--ipc-kit", trial], int(mode == "faults"))
+            with ZipFile(folder / trial) as kit:
+                if kit.read("monitor.c") != files["sensor_guard.c"]:
+                    raise ValueError("The packet and IPC source files disagree.")
+                selected = {"clean-replies.txt": "without-sequence.txt"} if mode == "clean" else {
+                    "candidate.txt": "without-sequence.txt", "reference.txt": "reference.txt",
+                    "without-sequence.c": "without-sequence.c", "monitor.xml": "difference.xml",
+                }
+                for name, entry in selected.items():
+                    files[name] = kit.read(entry)
+                    (folder / name).write_bytes(files[name])
+        run(folder, ["--replies", "candidate.txt", "--sarif", "monitor.sarif"], 1)
+        files["monitor.sarif"] = (folder / "monitor.sarif").read_bytes()
+        for i, (label, args) in enumerate(TASKS):
+            active = "candidate.txt" if "--replies" in args else "packets.txt"
+            args = [s.replace("${workspaceFolder}", str(folder)).replace("${file}", str(folder / active))
+                    for s in args]
+            expected = (9, 3, 0, 9, 2, 0, 2)[i]
+            record = run(folder, [*args, "--diagnostics"], int(bool(expected)))
+            if record.stderr.count(": error: ") != expected:
                 raise ValueError(f"Unexpected diagnostics for {label}.")
         run(folder, ["--faults", "--check-c", "reference.c"], 0)
     files["SHA256SUMS"] = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n"

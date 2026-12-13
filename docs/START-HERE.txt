@@ -4,6 +4,20 @@ QNX 8.0.0  ·  Developer Tooling & Host Tools
 Extract this ZIP before opening a report. The reports work in a browser
 without a network connection, an API key, a QNX installation or a server.
 
+Start with the one-beat replay
+
+Open trace/anatomy/Sensor-lab.html and choose Wrist replay. At 3,360 ms
+the two values are identical. QNX IPC compares two monitor builds.
+Select Inspect 230 changes to see why 210 warnings disappeared. Choose
+Open reference packet to find the original stale wrist sequence.
+
+The monitor-replies directory contains fresh host dumps and the checks
+against the recorded QNX replies. The expected failure in comparison.xml
+comes from removing one sequence check. Try the candidate.txt file in
+Compare rerun, or extract ECG-Packet-Debugger.zip to work in VS Code.
+
+Explore the other checks
+
 1. Open regression/review.html. The first failed check is at 5,840 ms.
    Compare the new gap with the budget, then with the previous input.
    Inspect the four original QNX output lines at the same sample.

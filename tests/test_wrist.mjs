@@ -7,7 +7,8 @@ import {join} from "node:path";
 import {digest} from "../tools/probe_files.mjs";
 import {decodeRecordings} from "../web/organ-data.js";
 import {sensorTables,human,sensorFile} from "../web/organ-sensor-data.js";
-import {alternateFile,alternateMonitor,monitorRecord,compareReplies,compareMonitors,monitorJUnit,monitorKit} from "../web/organ-monitor.js";
+import {alternateFile,alternateMonitor,monitorRecord,compareReplies,compareMonitors,monitorJUnit,monitorKit,
+  replyIndex,replyDiagnostics,replySarif} from "../web/organ-monitor.js";
 import {sensorProof} from "../web/organ-sensor-tools.js";
 import {readUnit,strict} from "../web/organ-sensor-policy.js";
 import {wristFile,wristSample,wristBuild,wristKit,wristTime,wristFixtures,verifyWrist,
@@ -236,8 +237,18 @@ test("a monitor comparison in CI returns 1 for changed replies even when fewer a
   const cli=(...args)=>spawnSync(process.execPath,[join(root,"tools/check_wrist.mjs"),...args],{cwd:dir,encoding:"utf8"});
   try{
     await writeFile(join(dir,"rerun.txt"),monitorRecord(second,"faults"));
-    const diff=cli("--replies","rerun.txt","--junit","diff.xml");
+    const diff=cli("--replies","rerun.txt","--junit","diff.xml","--sarif","diff.sarif","--diagnostics");
     assert.equal(diff.status,1,diff.stderr);assert.match(diff.stdout,/230\/157500 changed masks, 210 cleared/);
+    assert.match(diff.stderr,/rerun\.txt:313:8: error: Aortic .*\[ECG101\]/);
+    assert.match(diff.stderr,/rerun\.txt:842:14: error: Left wrist .*\[ECG101\]/);
+    assert.equal(diff.stderr.trim().split("\n").length,2);
+    const diagnostic=JSON.parse(await readFile(join(dir,"diff.sarif"),"utf8"));
+    assert.equal(diagnostic.runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri,"rerun.txt");
+    assert.equal(cli("--replies","rerun.txt","--sarif","diff.sarif").status,2);
+    assert.equal(cli("--diagnostics").status,2);
+    assert.equal(cli("--replies","rerun.txt","--diagnostics","--diagnostics").status,2);
+    assert.equal(cli("--sarif","invalid.sarif").status,2);
+    assert.equal(cli("--replies","rerun.txt","--sarif","bad.xml").status,2);
     assert.equal(cli("--mode","clean","--replies","rerun.txt").status,2);
     assert.equal(cli("--guard","strict","--replies","rerun.txt").status,2);
     assert.equal(cli("--ipc-kit","candidate.zip","--replies","rerun.txt").status,2);
@@ -245,8 +256,58 @@ test("a monitor comparison in CI returns 1 for changed replies even when fewer a
     assert.equal(cli("--mode","clean","--ipc-kit","clean.zip").status,0);
     const files=contents(await readFile(join(dir,"candidate.zip")));
     assert.equal(files.get("difference.xml"),await readFile(join(dir,"diff.xml"),"utf8"));
+    assert.equal(files.get("difference.sarif"),replySarif(
+      replyIndex(proof,"faults",compareMonitors(proof,second,"faults")),"without-sequence.txt"));
   }finally{
-    for(const f of ["rerun.txt","diff.xml","candidate.zip","clean.zip"])await unlink(join(dir,f)).catch(()=>{});
+    for(const f of ["rerun.txt","diff.xml","diff.sarif","candidate.zip","clean.zip"])await unlink(join(dir,f)).catch(()=>{});
     await rmdir(dir);
   }
+});
+
+test("every changed reply points to the correct ASCII token in a record or headerless CRLF dump",()=>{
+  const record=monitorRecord(second,"faults");
+  for(const raw of [record,record.slice(record.indexOf("\n")+1).replaceAll("\n","\r\n")]){
+    const rows=raw.trimEnd().split(/\r?\n/);
+    const result=compareReplies(proof,"faults",raw);
+    const index=replyIndex(proof,"faults",result);
+    assert.deepEqual(index.summaries.map(s=>[s.slot,s.column,s.changed]),[[1,8,20],[4,14,210]]);
+    assert.equal(index.at(4,0).line,result.format==="record"?842:841);
+    for(const [slot,list] of index.changes.entries())for(let i=0;i<list.length;i++){
+      const d=index.at(slot,i);
+      assert.equal(rows[d.line-1],d.row);
+      assert.equal(d.row.slice(d.column-1,d.end-1),String(d.now));
+      assert.equal(d.row.split(" ")[slot+1],String(d.now));
+      assert.notEqual(d.prior,d.now);
+      assert.equal(d.first,0);assert.equal(d.last,list.length-1);
+    }
+    assert.equal(index.at(1,19).ms,1320);assert.equal(index.at(4,209).ms,4196);
+    assert.throws(()=>index.at(0,0));assert.throws(()=>index.at(4,-1));
+    assert.throws(()=>index.at(4,210));assert.throws(()=>index.at(6,0));
+    assert.equal(replyDiagnostics(index,"run\nother").split("\n").length,3);
+    const out=JSON.parse(replySarif(index,"file%20name.txt")).runs[0];
+    assert.deepEqual(out.results.map(x=>x.properties.actual_mask),[48,0]);
+    assert.deepEqual(out.results.map(x=>x.properties.changed_ranges),[1,1]);
+  }
+});
+
+test("a local reply map handles same-tick changes, gaps and changing masks on one channel",()=>{
+  const clean=monitorRecord(proof,"clean").split("\n").slice(1);
+  clean[0]="0 0 0 0 0 0 1";
+  clean[1]="4 0 62 8 0 0 1";
+  clean[2]="8 0 62 0 0 0 2";
+  clean[4]="16 0 62 0 0 0 0";
+  const result=compareReplies(proof,"clean",clean.join("\n"));
+  const index=replyIndex(proof,"clean",result);
+  assert.deepEqual(index.summaries.map(s=>s.slot),[5,1,2]);
+  assert.deepEqual(index.spans[1],[0,2]);
+  assert.deepEqual(index.spans[5],[0,2]);
+  assert.equal(index.at(5,0).last,1);
+  assert.equal(index.at(2,0).column,8);
+  assert.equal(index.at(1,2).last,2);
+  assert.equal(index.at(1,2).first,2);
+  assert.equal(index.at(1,2).ms,16);
+  assert.equal(index.at(1,2).span,1);
+  const same=replyIndex(proof,"clean",compareMonitors(proof,second,"clean"));
+  assert.equal(replyDiagnostics(same,"none.txt"),"");
+  assert.deepEqual(JSON.parse(replySarif(same)).runs[0].results,[]);
 });

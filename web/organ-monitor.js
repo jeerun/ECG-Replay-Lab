@@ -97,6 +97,80 @@ export function compareReplies(proof,mode,raw){
   return {...compare(ref,observed),format:header?"record":"dump",local:true};
 }
 
+// Index actual monitor replies, including held packets between publications.
+// A run ends at any gap or change in the two masks. Use compact row offsets so
+// even a capture where all six channels differ fits on a small host.
+export function replyIndex(proof,mode,result){
+  const nominal=reportFor(proof,mode).mask;
+  const {observed,channels}=result;
+  const changes=channels.map(c=>new Uint32Array(c.changed));
+  const spans=channels.map(()=>[]);
+  const counts=new Uint32Array(slotCount);
+  const cells=slotCount*frameCount;
+  check(observed.length===cells&&nominal.length===cells,bad);
+  const summaries=[];
+  for(let i=0;i<cells;i++){
+    if(nominal[i]===observed[i])continue;
+    const k=i%slotCount,j=counts[k]++,row=Math.floor(i/slotCount);
+    if(!j||changes[k][j-1]+1!==row||nominal[i-slotCount]!==nominal[i]||observed[i-slotCount]!==observed[i]){
+      spans[k].push(j);
+    }
+    changes[k][j]=row;
+  }
+  // A --record header occupies one physical line. --dump has no header.
+  // Rows have canonical ASCII decimal tokens separated by single spaces.
+  function at(slot,index){
+    const list=changes[slot];
+    check(Number.isInteger(slot)&&list&&Number.isInteger(index)&&index>=0&&index<list.length,"Choose a changed reply.");
+    const row=list[index],ms=row*4,start=row*slotCount,i=start+slot;
+    const tokens=[ms,...observed.subarray(start,start+slotCount)].map(String);
+    const column=tokens.slice(0,slot+1).join(" ").length+2;
+    const line=row+(result.format==="dump"?1:2),now=observed[i],prior=nominal[i];
+    const blocks=spans[slot];
+    let lo=0,hi=blocks.length;
+    while(lo+1<hi){
+      const mid=(lo+hi)>>>1;
+      if(blocks[mid]<=index)lo=mid;else hi=mid;
+    }
+    return {ms,slot,prior,now,line,column,end:column+tokens[slot+1].length,
+      row:tokens.join(" "),index,span:lo,first:blocks[lo],last:(blocks[lo+1]??list.length)-1};
+  }
+  for(const [k,c] of channels.entries()){
+    check(counts[k]===c.changed,"Inconsistent monitor comparison.");
+    if(!c.changed)continue;
+    const item=at(k,0);
+    const message=probes[k].name+" at "+item.ms+" ms. Expected mask "+item.prior+", received "+item.now+
+      ". "+c.changed+" changed "+(c.changed===1?"reply":"replies")+" on this channel.";
+    summaries.push({...item,message,changed:c.changed});
+  }
+  summaries.sort((a,b)=>a.ms-b.ms||a.slot-b.slot);
+  return {summaries,changes,spans,at};
+}
+
+export function replyDiagnostics(index,label){
+  const name=label.replace(/[\x00-\x1f\x7f]/g,"?");
+  return index.summaries.map(r=>name+":"+r.line+":"+r.column+": error: "+r.message+" [ECG101]\n").join("");
+}
+
+// One navigable location per affected channel, with total counts preserved.
+// The raw recording and absolute path of an imported file stay out of browser exports.
+export function replySarif(index,uri="replies.txt"){
+  const rule={id:"ECG101",name:"MonitorReplyChanged",shortDescription:{text:"QNX monitor reply differs from the reference"},
+    defaultConfiguration:{level:"error"}};
+  const results=index.summaries.map(r=>({
+    ruleId:rule.id,ruleIndex:0,level:"error",message:{text:r.message},
+    locations:[{physicalLocation:{artifactLocation:{uri},
+      region:{startLine:r.line,startColumn:r.column,endColumn:r.end}}}],
+    properties:{channel:probes[r.slot].id,tick_ms:r.ms,expected_mask:r.prior,actual_mask:r.now,
+      changed_replies:r.changed,changed_ranges:index.spans[r.slot].length}
+  }));
+  return JSON.stringify({
+    $schema:"https://json.schemastore.org/sarif-2.1.0.json",version:"2.1.0",
+    runs:[{tool:{driver:{name:"ECG Replay Lab",informationUri:"https://github.com/jeerun/ECG-Replay-Lab",rules:[rule]}},
+      columnKind:"utf16CodeUnits",results}]
+  },null,2)+"\n";
+}
+
 export function monitorJUnit(result){
   const failures=result.channels.filter(c=>c.changed).length;
   const tests=result.channels.map(({name,changed,first})=>{
@@ -113,12 +187,14 @@ ${tests.join("\n")}
 export async function monitorKit(tables,proof,alternate,sample,digest=sha256){
   const {ms,mode}=sample;
   const control=mode==="clean"?" --clean":"";
+  const result=compareMonitors(proof,alternate,mode);
   const files={
     "monitor.c":proof.code,"without-sequence.c":alternate.code,
     "reference.json":proof.text,"without-sequence.json":alternate.text,
     "sample.json":sensorSample(tables,sample,proof),
     "reference.txt":monitorRecord(proof,mode),"without-sequence.txt":monitorRecord(alternate,mode),
-    "difference.xml":monitorJUnit(compareMonitors(proof,alternate,mode))
+    "difference.xml":monitorJUnit(result),
+    "difference.sarif":replySarif(replyIndex(proof,mode,result),"without-sequence.txt")
   };
   files["README.txt"]=`ECG Replay Lab   /   QNX monitor comparison
 ${mode==="clean"?"Clean control":"Fault injection"} at ${ms} ms. These are synthetic software fixtures.
@@ -155,6 +231,9 @@ six masks, ordered brain, aorta, left lung, right lung, wrist, ankle.
 The failure bits are 1 missing, 2 channel, 4 source PID, 8 sequence,
 16 source row and 32 payload. The JSON receipts include all eight runs
 per build. difference.xml compares both monitors on the selected stream.
+difference.sarif points to the first changed mask per affected channel
+in without-sequence.txt. Use --diagnostics with --replies to check
+your own recording from the editor or terminal.
 `;
   files.SHA256SUMS=(await Promise.all(Object.keys(files).sort().map(async k=>
     (await digest(files[k]))+"  "+k+"\n"))).join("");

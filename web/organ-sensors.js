@@ -473,8 +473,8 @@ export async function mountSensors(data,query,options){
     return page.replace('data-offline-start=""','data-offline-start="'+encodeURIComponent(selection)+'"');
   });
   const openWrist=wristView({data,tables,proof,read,download,replaceURL,url,onReturn:stamp,
-    onTrace(ms,mode){
-      state.ms=ms;state.slot=4;pose("wrist",false);load(mode);openTrace(2);
+    onTrace(ms,mode,slot,field){
+      state.ms=ms;state.slot=slot;pose(cams[slot],false);load(mode);openTrace(field);
     }});
   $("wrist").onclick=()=>{suspend();openWrist(state);};
   pose(state.cam,false);load(state.mode);controls();readiness();

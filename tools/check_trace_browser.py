@@ -891,6 +891,45 @@ def order_check(browser, out, node):
           "guard and adjacent-swap C test as the CLI. Tests and traces are in trace/orders.")
 
 
+def wrist_check(page, folder, node):
+    """Follow a changed QNX reply to its input in a disconnected browser."""
+    kit = folder / "monitor.zip"
+    job = subprocess.run([node, ROOT / "tools/check_wrist.mjs", "--ipc-kit", kit],
+                         capture_output=True, encoding="utf-8", timeout=60)
+    require(job.returncode == 1, job.stderr or job.stdout)
+    loc = page.locator
+    loc("#sn-wrist").click()
+    expect(loc(".wr-cam[data-state=ready]")).to_have_count(3, timeout=25000)
+    expect(loc("#wr-compare")).to_be_enabled(timeout=25000)
+    expect(loc("#wr-received")).to_have_text("210")
+    loc("#wr-ipc").click()
+    expect(loc("#wr-ipc-missed")).to_have_text("210", timeout=25000)
+    require(download(page, "#wr-ipc-save") == kit.read_bytes(), "IPC kit differs from CLI")
+    with ZipFile(kit) as files:
+        loc("#wr-ipc-explore").click()
+        expect(loc("#wr-ipc-position")).to_have_text("Line 842 · Column 14")
+        expect(loc("#wr-ipc-row mark")).to_have_text("0")
+        require(download(page, "#wr-ipc-sarif") == files.read("difference.sarif"), "Reply locations differ")
+        loc("#wr-ipc-seek").focus()
+        page.keyboard.press("End")
+        expect(loc("#wr-ipc-spot")).to_contain_text("4,196")
+        loc("#wr-ipc-return").click()
+        loc("#wr-ipc-clean").click()
+        expect(loc("#wr-ipc-missed")).to_have_text("0")
+        expect(loc("#wr-ipc-explore")).to_be_hidden()
+        loc("#wr-ipc-faults").click()
+        dump = files.read("without-sequence.txt").split(b"\n", 1)[1]
+        loc("#wr-ipc-file").set_input_files({"name": "local.txt", "mimeType": "text/plain", "buffer": dump})
+        expect(loc("#wr-ipc-message")).to_contain_text("230 changed")
+        require(download(page, "#wr-ipc-xml") == files.read("difference.xml"), "Imported reply counts differ")
+    loc("#wr-ipc-jump").click()
+    expect(loc("#wr-ipc-position")).to_have_text("Line 841 · Column 14")
+    loc("#wr-ipc-trace").click()
+    expect(loc("#sw-location")).to_have_text("packets.txt:841:133")
+    expect(loc("#sw-text mark")).to_have_text("210")
+    loc("#sw-close").click()
+
+
 def anatomy_check(browser, out, node):
     """Reopen the three host experiments without a network or a QNX target."""
     folder = out / "anatomy"
@@ -988,6 +1027,7 @@ def anatomy_check(browser, out, node):
     require(download(page, "#sn-diagnostics") == diagnostics.read_bytes(), "Packet diagnostics differ")
     packets = download(page, "#sn-packets")
     loc("#sn-close").click()
+    wrist_check(page, folder, node)
     loc("#sn-clean").click()
     expect(loc("#sn-failed")).to_have_text("0")
     loc("#sn-file").set_input_files({"name": "local.txt", "mimeType": "text/plain", "buffer": packets})
@@ -1000,7 +1040,8 @@ def anatomy_check(browser, out, node):
     require(not errors, str(errors))
     print("\n### Packet integrity and bounded counters\n")
     print("The disconnected browser reproduced seven injected incidents and verified the QNX output for "
-          "the selected C unit test. GUI and Node exported identical sensor, clock and rollover kits. "
+          "the selected C unit test. GUI and Node exported identical sensor, clock, IPC and rollover kits. "
+          "The IPC check traced a cleared wrist mask back to the stale sequence in packets.txt. "
           "Open the three self-contained reports in `trace/anatomy`.")
 
 

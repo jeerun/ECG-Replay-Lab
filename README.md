@@ -10,7 +10,7 @@
 
 Switch to **Clean control**. Only the wrist sequence changes. Go back to **Fault injection**, open **Compare C tests**, and toggle the three highlighted lines. The fitted guard catches this incident but misses three independent mutations. Fix all three and the score changes from 5/8 to 8/8. [Check the same edit from a terminal](docs/SENSOR-LAB.md#replay-the-same-edit-in-ci).
 
-**Why did a worse build report fewer errors?** Open **QNX IPC**. Remove one line in the target monitor and the number of flags drops from 535 to 325. All 210 stale wrist ticks went undetected. The clean control still passes. [Compare the two recorded binaries and check your own run](docs/SENSOR-LAB.md#compare-two-monitors-on-qnx).
+**Why did a worse build report fewer errors?** Open **QNX IPC**. Remove one line in the target monitor and the number of flags drops from 535 to 325. All 210 stale wrist ticks went undetected. The clean control still passes. Choose **Inspect 230 changes** to follow any changed reply to its input packet, or [open the same two locations in VS Code](docs/PACKET-DEBUGGER.md#compare-two-qnx-monitor-builds). [Compare the two recorded binaries and check your own run](docs/SENSOR-LAB.md#compare-two-monitors-on-qnx).
 
 Every switch combination links to a [recorded Windows and QNX 8 build](evidence/qnx-wrist.json). Both platforms agree on **28,560 verdicts** across 1,680 distinct C programs each. Download the sources, transcripts and JUnit results at any of 140 wrist publications. The browser verifies recorded results locally.
 

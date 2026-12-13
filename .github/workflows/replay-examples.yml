@@ -48,6 +48,39 @@ jobs:
           python3 -m unittest discover -s tests -p test_sensor_workspace.py -v
           echo '### Six-channel packet replay' >> "$GITHUB_STEP_SUMMARY"
           echo 'The injected recording has 535 incorrect channel checks. Trace and C diagnostics were checked against the source files. Extract ECG-Packet-Debugger.zip to reproduce them.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Rebuild both monitors on the host and compare every reply with QNX 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q build/ECG-Packet-Debugger.zip -d build
+          kit=build/ECG-Packet-Debugger
+          out=build/monitor-replies
+          mkdir "$out"
+          cc -O2 -std=c11 -Wall -Wextra -Werror "$kit/sensor_guard.c" -o build/reference
+          cc -O2 -std=c11 -Wall -Wextra -Werror "$kit/without-sequence.c" -o build/candidate
+          build/reference --dump > "$out/reference.txt"
+          build/candidate --dump > "$out/candidate.txt"
+          build/reference --clean --dump > "$out/control.txt"
+          build/candidate --clean --dump > "$out/clean-replies.txt"
+          # Host dumps omit the target's GUARD1 header.
+          for name in reference candidate clean-replies; do
+            tail -n +2 "$kit/$name.txt" | cmp - "$out/$name.txt"
+          done
+          cmp "$out/control.txt" "$out/clean-replies.txt"
+          node tools/check_wrist.mjs --replies "$out/reference.txt" --junit "$out/reference.xml"
+          node tools/check_wrist.mjs --mode clean --replies "$out/clean-replies.txt" --junit "$out/clean.xml"
+          status=0
+          node tools/check_wrist.mjs --replies "$out/candidate.txt" --junit "$out/comparison.xml" --sarif "$out/comparison.sarif" --diagnostics > "$out/report.txt" 2> "$out/locations.txt" || status=$?
+          test "$status" -eq 1
+          cmp "$kit/monitor.xml" "$out/comparison.xml"
+          test "$(grep -c 'ECG101' "$out/locations.txt")" -eq 2
+          {
+            echo '### Comparing two host builds with recorded QNX 8 replies'
+            echo 'Both builds reproduce their QNX mask rows. The deliberate omission must fail against the reference. Both clean controls agree.'
+            echo '```text'
+            cat "$out/report.txt" "$out/locations.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Scan the five recorded QNX workers for stale and clean frames
         run: |
           mkdir -p build
@@ -88,6 +121,7 @@ jobs:
         run: |
           python3 tools/build_organ_offline.py
           cp docs/START-HERE.txt LICENSE build/ECG-Packet-Debugger.zip build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
+          cp -R build/monitor-replies build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash

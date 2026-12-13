@@ -333,13 +333,14 @@ export function wristView({data,tables,proof,read,download,replaceURL,url,onTrac
     }catch{put("download-status","Could not verify the C tests. Reload and try again.");}
     finally{$("kit").disabled=false;}
   };
-  const openIPC=ipcView({tables,proof,read,download,change(mode){jump(sample.ms,mode);return sample;}});
+  const openIPC=ipcView({tables,proof,read,download,change(mode){jump(sample.ms,mode);return sample;},
+    openTrace(ms,slot,field){close(true,ms,slot,field);}});
   $("ipc").onclick=()=>{pause();openIPC(sample);};
   $("back").onclick=()=>$("tests").close();
-  function close(openTrace){
+  function close(openTrace,ms=sample.ms,slot=4,field=2){
     pause();screen.close();
     document.body.classList.remove("wr-open");
-    if(openTrace)onTrace(sample.ms,sample.mode);else onReturn();
+    if(openTrace)onTrace(ms,sample.mode,slot,field);else onReturn();
   }
   $("received").onclick=$("trace").onclick=()=>close(true);
   $("close").onclick=()=>close(false);

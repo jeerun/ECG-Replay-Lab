@@ -58,12 +58,34 @@ class PacketWorkspace(unittest.TestCase):
             sums[name] = sha
         self.assertEqual(set(sums), {*INCLUDE, "README.md", ".vscode/tasks.json", "package.json",
                                      "control.txt", "packets.txt", "packets.sarif", "guard.sarif",
-                                     "packet.c", "reference.c", "sensor_guard.c"})
+                                     "packet.c", "reference.c", "sensor_guard.c", "without-sequence.c",
+                                     "candidate.txt", "reference.txt", "clean-replies.txt", "monitor.xml",
+                                     "monitor.sarif"})
         errors = self.perform(0, 1)
         self.assertEqual(len(errors), 9)
         self.assertIn(("packets.txt", 841, 133, "ECG004"), errors)
         self.assertEqual(self.perform(2, 0), [])
         self.assertEqual(self.perform(3, 1, "packets.txt"), errors)
+
+    def test_reply_tasks_locate_the_actual_monitor_result(self):
+        expected = [("candidate.txt", 313, 8, "ECG101"), ("candidate.txt", 842, 14, "ECG101")]
+        self.assertEqual(self.perform(4, 1), expected)
+        self.assertEqual(self.perform(5, 0), [])
+        self.assertEqual(self.perform(6, 1, "candidate.txt"), expected)
+        self.assertEqual(self.perform(6, 0, "reference.txt"), [])
+        rows = (self.folder / "candidate.txt").read_bytes().splitlines()
+        self.assertTrue(rows[0].startswith(b"GUARD1 faults "))
+        report = json.loads((self.folder / "monitor.sarif").read_bytes())["runs"][0]["results"]
+        self.assertEqual([r["properties"]["changed_replies"] for r in report], [20, 210])
+        for row, (name, line, column, code), value in zip(report, expected, [b"48", b"0"], strict=True):
+            place = row["locations"][0]["physicalLocation"]
+            loc = place["region"]
+            self.assertEqual((place["artifactLocation"]["uri"], loc["startLine"], loc["startColumn"],
+                              row["ruleId"]), (name, line, column, code))
+            self.assertEqual(rows[line-1][column-1:loc["endColumn"]-1], value)
+        (self.folder / "my dump.txt").write_bytes(b"\r\n".join(rows[1:]))
+        self.assertEqual(self.perform(6, 1, "my dump.txt"),
+                         [("my dump.txt", line-1, col, code) for _, line, col, code in expected])
 
     def test_edit_three_flags_and_recheck(self):
         errors = self.perform(1, 1)

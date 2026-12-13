@@ -1,10 +1,13 @@
 // Replay two beats against the sensor monitor and the paired packet programs.
 import {readFile,lstat} from "node:fs/promises";
+import {resolve,relative,dirname,isAbsolute,sep} from "node:path";
+import {pathToFileURL} from "node:url";
 import {argumentsFor,checkOutputs,saveOutputs,digest} from "./probe_files.mjs";
 import {decodeRecordings} from "../web/organ-data.js";
 import {sensorFile,sensorTables} from "../web/organ-sensor-data.js";
 import {sensorProof} from "../web/organ-sensor-tools.js";
-import {alternateFile,alternateMonitor,compareReplies,compareMonitors,monitorKit,monitorJUnit,maxReplies} from "../web/organ-monitor.js";
+import {alternateFile,alternateMonitor,compareReplies,compareMonitors,monitorKit,monitorJUnit,maxReplies,
+  replyIndex,replyDiagnostics,replySarif} from "../web/organ-monitor.js";
 import {requireEvidence as check} from "../web/native-pair.js";
 import {unitJUnit} from "../web/organ-sensor-policy.js";
 import {wristFile,wristTime,from,until,step,wristSample,wristFixtures,system,transcripts,
@@ -14,10 +17,13 @@ const usage=`Usage: node tools/check_wrist.mjs [--mode faults|clean] [--ms 3360]
          [--guard fitted[+channel][+pid][+row]|strict] [--junit result.xml] [--kit builds.zip]
        node tools/check_wrist.mjs --mode faults|clean [--ms 3360]
          [--ipc-kit comparison.zip | --replies rerun.txt] [--junit result.xml]
+         [--diagnostics] [--sarif replies.sarif]
        node tools/check_wrist.mjs --windows host.json --qnx guest.json --pair new.json
 
 The default checks all recorded outputs including the expected failures.
 --guard grades the selected build and exits 1 on any missed mutation.
+With --replies, --diagnostics and --sarif point to the first changed
+mask in each affected channel. A --record header counts as one line.
 Choose a new path for every output. No compiler or network is needed.`;
 const read=name=>readFile(new URL("../evidence/"+name,import.meta.url),"utf8");
 const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
@@ -53,10 +59,15 @@ async function pair(windows,qnx,jobs){
 
 async function run(args){
   if(args.length===1&&args[0]==="--help"){console.log(usage);return;}
-  const opt=argumentsFor(args,["--mode","--ms","--guard","--junit","--kit","--windows","--qnx","--pair","--replies","--ipc-kit"],usage);
+  const diagnostics=args.includes("--diagnostics");
+  if(diagnostics)args.splice(args.indexOf("--diagnostics"),1);
+  const opt=argumentsFor(args,["--mode","--ms","--guard","--junit","--kit","--windows","--qnx","--pair",
+    "--replies","--ipc-kit","--sarif"],usage);
   const mode=opt.get("--mode")??"faults",time=opt.get("--ms")??"3360",ms=Number(time);
   const variant=opt.get("--guard"),xml=opt.get("--junit"),kit=opt.get("--kit");
   const replies=opt.get("--replies"),ipc=opt.get("--ipc-kit");
+  const issues=opt.get("--sarif");
+  if(((diagnostics||issues)&&!replies)||(issues&&!issues.endsWith(".sarif")))throw Error(usage);
   const windows=opt.get("--windows"),qnx=opt.get("--qnx"),out=opt.get("--pair");
   if(windows||qnx||out){
     if(!windows||!qnx||!out?.endsWith(".json")||opt.size!==3)throw Error(usage);
@@ -66,7 +77,7 @@ async function run(args){
       (xml&&(!(variant||ipc||replies)||!xml.endsWith(".xml")))||(ipc&&!ipc.endsWith(".zip"))||
       (kit&&!kit.endsWith(".zip")))throw Error(usage);
   const choice=parseGuard(variant??"fitted");
-  await checkOutputs([out,xml,kit,ipc]);
+  await checkOutputs([out,xml,kit,ipc,issues]);
   const tables=sensorTables(await decodeRecordings(read,digest));
   const code=await readFile(new URL("../native/sensor_guard.c",import.meta.url),"utf8");
   const proof=await sensorProof(tables,await read(sensorFile),code,digest);
@@ -90,7 +101,15 @@ async function run(args){
       bytes=await monitorKit(tables,proof,other,wristSample(tables,proof,ms,mode),digest);
       console.log("Recorded QNX builds with and without the sequence check ("+mode+").");
     }
-    await saveOutputs([[ipc,bytes],[xml,xml&&monitorJUnit(result)]]);
+    const index=diagnostics||issues?replyIndex(proof,mode,result):null;
+    let sarif;
+    if(issues){
+      const input=resolve(replies),part=relative(dirname(resolve(issues)),input);
+      const uri=isAbsolute(part)?pathToFileURL(input).href:part.split(sep).map(encodeURIComponent).join("/");
+      sarif=replySarif(index,uri);
+    }
+    await saveOutputs([[ipc,bytes],[xml,xml&&monitorJUnit(result)],[issues,sarif]]);
+    if(diagnostics)process.stderr.write(replyDiagnostics(index,resolve(replies)));
     console.log(result.changed+"/157500 changed masks, "+result.cleared+" cleared, "+result.added+" newly flagged.");
     console.log(result.prior+" flagged in the reference, "+result.wrong+" in the comparison.");
     for(const channel of result.channels){

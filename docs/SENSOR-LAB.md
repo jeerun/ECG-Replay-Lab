@@ -58,7 +58,11 @@ The [reference build](../evidence/qnx-sensors.json) compares the sequence agains
 
 All 210 late wrist ticks lose their only flag. Another 20 aortic masks lose the sequence bit but still identify row and value errors. That gives 230 changed replies across two channels. The clean run produces the same 157,500 decisions on both builds. In the separate sequence-only mutation sweep, omitting this check misses all 157,500 changes.
 
-Open **Inspect the C calls and recorded reply** to see the actual source lines and recorded header. The line numbers refer to the exported `monitor.c` with its generated sample tables. **Save IPC kit** downloads both standalone C programs, the two reconstructed `--record` outputs for the active stream, JSON receipts, a selected sample and a JUnit comparison. Use Node.js 22+ in the checkout for the same export. The first command exits 1 for the known difference. The second exits 0.
+Select **Inspect 230 changes**. The six rows share one time axis. Click a colored interval or select a channel and step through its changes. At 3,360 ms the wrist reply has mask 0 on line 842, column 14 of `without-sequence.txt`. **Open reference packet** jumps to the original input at line 841, column 133 of `packets.txt`. The reply file includes a header. The packet file starts with the first sample.
+
+**Compare rerun** also offers this view for a local file with changed masks. It uses the row format in your file. **Open reference packet** always inspects the bundled input. The reply alone cannot recover your input packets. **Save SARIF** marks the first change on every affected channel. Open the SARIF file beside its text file or use [the VS Code tasks](PACKET-DEBUGGER.md#compare-two-qnx-monitor-builds).
+
+Open **Inspect the C calls and recorded reply** to see the actual source lines and recorded header. The line numbers refer to the exported `monitor.c` with its generated sample tables. **Save IPC kit** downloads both standalone C programs, the two reconstructed `--record` outputs for the active stream, JSON receipts, a selected sample, SARIF and a JUnit comparison. Use Node.js 22+ in the checkout for the same export. The first command exits 1 for the known difference. The second exits 0.
 
 ```sh
 node tools/check_wrist.mjs --ipc-kit ipc-faults.zip --junit changed.xml
@@ -78,8 +82,10 @@ To use the QNX IPC path, cross-compile with `qcc -Vgcc_ntox86_64` in place of `c
 
 ```sh
 node tools/check_wrist.mjs --replies reference-run.txt
-node tools/check_wrist.mjs --replies candidate-run.txt --junit comparison.xml
+node tools/check_wrist.mjs --replies candidate-run.txt --diagnostics --sarif comparison.sarif --junit comparison.xml
 ```
+
+The [Replay examples workflow](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) compiles both C files on the host and compares their mask rows, byte for byte, with the corresponding QNX runs. Download `replay-examples` and open `monitor-replies` for the fresh dumps, JUnit, SARIF and editor locations. The job requires the known regression to fail and both clean runs to agree.
 
 The comparison checks all 26,250 timestamps and 157,500 decisions. It permits new PIDs and timestamps in a valid run header. An exact match exits 0 even if the monitor detected injected faults. Changed decisions exit 1 and invalid inputs exit 2. A local file cannot establish where it was captured. To reproduce all eight guest streams for the alternate build, run `python tools/capture_sensors.py --omit-sequence --qnx-ssh TARGET_ALIAS --out second-monitor.json`. See [target setup](#repeat-the-target-run) for prerequisites.
 

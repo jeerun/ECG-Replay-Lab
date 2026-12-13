@@ -11,7 +11,28 @@ Extract the archive and open the **ECG-Packet-Debugger** folder. The checks run 
 3. Change the three disabled `CHECK_` switches in `packet.c` from `0` to `1`. Save and run the build task again. Expect 8/8 passes. The reference implementation is in `reference.c`.
 4. Run **ECG: Check control** to inspect the clean recording. For a capture from your own test producer, open its saved text file and run **ECG: Inspect active trace**. This checks the file on disk.
 
-Checking the C guard does not repair a broken producer. The injected capture must still fail. The two SARIF files describe the original fixtures before editing.
+Checking the C guard does not repair a broken producer. The injected capture must still fail. `packets.sarif` and `guard.sarif` describe the original fixtures before editing.
+
+## Compare two QNX monitor builds
+
+Run **ECG: Compare QNX monitors**. The candidate omits the sequence check in `sensor_guard.c`. It flags 325 ticks instead of 535. Open the two **ECG101** problems in `candidate.txt`. The first line of a `--record` file is the QNX run header.
+
+| First changed reply | File location | Reference → candidate | Effect |
+|---|---|---|---|
+| Aorta at 1,244 ms | 313, column 8 | 56 → 48 | 20 replies still flag row and payload |
+| Left wrist at 3,360 ms | 842, column 14 | 8 → 0 | 210 replies lose their only flag |
+
+Run **ECG: Compare clean monitors**. All 157,500 decisions agree. To inspect your own fault replay, save `--record` or `--dump` output as a text file, open it, then run **ECG: Inspect active replies**. A dump has no header, so both line numbers move up by one. Use `--mode clean` for your own clean file in the terminal.
+
+In [Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist), select **QNX IPC → Inspect 230 changes**. Choose the wrist and **Open reference packet**. The input is `packets.txt` line 841, column 133. The monitor's response is `candidate.txt` line 842, column 14. The packet and the response use different formats.
+
+```sh
+node tools/check_wrist.mjs --replies candidate.txt --diagnostics
+node tools/check_wrist.mjs --mode clean --replies clean-replies.txt
+node tools/check_wrist.mjs --replies reference.txt
+```
+
+The first command exits 1. The last two exit 0. Add `--sarif result.sarif --junit result.xml` for a build. `monitor.sarif` and `monitor.xml` contain the original comparison. Each SARIF result pinpoints the first differing mask on that channel. The two inputs reconstruct verified recordings. A new file establishes only which decisions match.
 
 ## In a terminal
 

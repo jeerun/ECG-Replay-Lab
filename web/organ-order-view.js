@@ -1,6 +1,9 @@
 import {button,element,pressed} from "./organ-panel.js";
 import {mountFrameDiff} from "./organ-order-diff.js";
 import {mountPatch} from "./organ-order-patch-view.js";
+import {mountRollover} from "./organ-order-wrap-view.js";
+import {readRolloverProof,rolloverFile} from "./organ-order-wrap-proof.js";
+import {defaultProbes} from "./organ-order-wrap-tools.js";
 import {compareBuilds,patchFile,readPatchProof,shiftedPaint,shiftedTrial} from "./organ-order-patch.js";
 import {readFrameProof,frameDiffFile} from "./organ-order-case.js";
 import {orderFiles,panelNames,policies,policyNames,rules,defaultTrial,reportFor,readOrder,readObservations,
@@ -34,12 +37,13 @@ function parameters(p){
   if(p.has("scenario")&&!hold&&!shifted||p.has("build")&&(!shifted||!["before","after"].includes(p.get("build"))))
     throw Error("Unknown host scenario.");
   const tab=p.get("tab")??(shifted?"patch":hold?"host":"replay"),patch=tab==="patch";
-  const policy=p.get("policy")??(shifted||hold?"observed":patch?"batch":"arrival");
+  const wrap=tab==="wrap";
+  const policy=p.get("policy")??(shifted||hold?"observed":patch?"batch":wrap?"versioned":"arrival");
   const trial=integer("trial",1,720,shifted&&p.get("build")!=="before"?shiftedTrial:defaultTrial);
   const step=integer("step",0,6,hold||shifted?5:6),filter=p.get("filter")??(shifted?"any":"stale");
   if(!(policies.includes(policy)||(hold||shifted)&&policy==="observed")||!orderTabs.includes(tab)||!Object.hasOwn(titles,filter))
     throw Error("Invalid order options.");
-  const driver=p.get("driver")??(patch?"c":"node");
+  const driver=p.get("driver")??(patch||wrap?"c":"node");
   if(!["node","c"].includes(driver))throw Error("Invalid test language.");
   const against=p.get("against")??"versioned";
   if(!policies.includes(against))throw Error("Invalid reference.");
@@ -47,6 +51,15 @@ function parameters(p){
     throw Error("Choose either version of the QNX patch.");
   const organ=p.get("organ");
   if(p.has("organ")&&!panelNames.includes(organ))throw Error("Unknown organ.");
+  if(wrap){
+    const guard=p.get("guard")??"plain";
+    if(!Object.hasOwn(defaultProbes,guard)||policy!=="versioned"||driver!=="c"||against!=="versioned"||
+      !step||filter!=="stale"||hold||shifted||p.has("candidate")||p.has("from")!==p.has("to"))
+      throw Error("Choose a recorded counter test.");
+    const [a,b]=defaultProbes[guard];
+    return {tab,trial,step,policy,filter,driver,against,guard,start:integer("start",0,255,255),
+      from:integer("from",0,255,a),to:integer("to",0,255,b)};
+  }
   const settings={};
   for(const [key,lo,hi] of [["layer",0,1],["tint",0,1],["zoom",0,1],["depth",-45,50]]){
     if(p.has(key))settings[key]=integer(key,lo,hi);
@@ -76,7 +89,7 @@ function verdict(record,step){
 export function mountOrder(data,panels,actions){
   const dialog=document.getElementById("reply-order");
   let referenceText,references,frameText,frameProof,pending,serial=0,study,custom,reports,local,state,timer,contrast,loading,fromReport;
-  let library,patchText,patchProof,pair;
+  let library,patchText,patchProof,pair,wrapProof,wrapPending,wrapSaved;
   const plots=screenPlots(data,panels);
   const chart=orderMap(trial=>change({trial}));
   const message=text=>put("message",text);
@@ -114,13 +127,58 @@ export function mountOrder(data,panels,actions){
         trial:example?.trial??defaultTrial,step:example?.step??6},loaded[side],loaded);
     }
   });
+  function verifyWrap(){
+    wrapPending??=actions.read(rolloverFile).then(raw=>readRolloverProof(library,raw))
+      .then(verified=>{wrapProof=verified;}).catch(e=>{wrapPending=null;throw e;});
+    return wrapPending;
+  }
+  function playWrap(){
+    if(timer){stop();stamp();return;}
+    message("");
+    let index=0;
+    const tick=()=>{
+      const old=state.start;
+      state.start=index<6?254:255;
+      if(state.from===old&&state.to===(old+1)%256){
+        state.from=state.start;state.to=(state.start+1)%256;
+      }
+      state.step=index%6+1;
+      if(++index===12)stop();
+      draw();
+    };
+    timer=setInterval(tick,700);
+    tick();
+  }
+  const wrapLab=mountRollover({data,change,message,download:actions.download,play:playWrap,
+    pause(){stop();stamp();},
+    run(i){
+      if(i!==study.capture&&state.guard!=="imported")configure(library[i],{...state});
+    },
+    choose(target,patch){
+      const next={...state,...patch};
+      if(!Object.hasOwn(patch,"candidate"))delete next.candidate;
+      if(target!==study)configure(target,next);
+      else {state=next;change({});}
+    }
+  });
+  async function startWrap(){
+    if(!study||local||custom||state.tab==="wrap")return;
+    const id=serial,previous=state.tab;
+    stop();
+    try{
+      if(!wrapProof)await verifyWrap();
+      if(id!==serial||!study||state.tab!==previous)return;
+      const selection=wrapSaved?.study===study?wrapSaved.view:parameters(new URLSearchParams("tab=wrap"));
+      configure(study,{...selection,trial:state.trial,step:state.step||6});
+    }catch{if(id===serial)message("Could not verify the QNX counter results. Reload to retry.");}
+  }
   function startPatch(reset=false){
     if(!study||local)return;
     if(!reset&&pair){
       change({tab:"patch",against:"versioned",policy:"observed",step:state.step||6});return;
     }
     if(custom&&!reset&&state.scenario!=="hold")return;
-    const example=reset||state.scenario==="hold";
+    const example=reset||state.scenario==="hold"||state.tab==="wrap";
     const step=!example&&["batch","versioned"].includes(state.policy)?state.step||6:6;
     configure(study,{tab:"patch",trial:example?defaultTrial:state.trial,step,filter:"stale",
       policy:!example&&state.policy==="versioned"?"versioned":"batch",driver:"c",against:"versioned"});
@@ -129,7 +187,7 @@ export function mountOrder(data,panels,actions){
   const result=()=>reports[state.policy].results[state.trial-1];
   const link=()=>actions.locationFor(new URLSearchParams({test:"order",run:study.capture+1,...state,
     ...(state.scenario==="shift"?{build:pair.side}:{})}));
-  const canShare=()=>!local&&(!custom||state.scenario==="hold"||state.scenario==="shift");
+  const canShare=()=>!local&&!state.candidate&&(!custom||state.scenario==="hold"||state.scenario==="shift");
   function stamp(){
     if(!study||!dialog.open)return;
     if(fromReport&&!canShare())actions.stamp(actions.locationFor(new URLSearchParams("local")));
@@ -287,7 +345,8 @@ export function mountOrder(data,panels,actions){
     const tabButtons=[...$("tabs").children];
     const hold=state.scenario==="hold";
     dialog.dataset.tab=tab;
-    const patch=tab==="patch",paired=tab==="diff"||patch;
+    const patch=tab==="patch",wrap=tab==="wrap",paired=tab==="diff"||patch||wrap;
+    for(const id of ["ow-runs","ow-load","ow-kit"])document.getElementById(id).hidden=!wrap;
     const available=!local&&(!custom||hold||!!pair);
     $("test").hidden=paired||hold&&policy==="observed";
     for(const id of ["op-files","op-kit"])document.getElementById(id).hidden=!patch;
@@ -295,24 +354,26 @@ export function mountOrder(data,panels,actions){
     document.getElementById("op-equal").hidden=!patch||!!pair;
     document.getElementById("od-patch").hidden=tab!=="diff"||!available;
     document.getElementById("od-patch").textContent=pair?"Compare builds":"Test a fix";
-    $("open").hidden=patch;
+    $("open").hidden=patch||wrap;
     $("compare").hidden=local;
     $("policies").hidden=paired;
     $("example").hidden=paired;
     document.getElementById("od-delay").hidden=tab!=="diff"||!!custom||hold;
     document.getElementById("od-grade").hidden=tab!=="diff";
-    $("junit").textContent=patch?(pair?.side==="after"||policy==="versioned"?"After JUnit":"Before JUnit"):
+    $("junit").textContent=wrap?"Counter JUnit":patch?(pair?.side==="after"||policy==="versioned"?"After JUnit":"Before JUnit"):
       tab==="diff"?"Comparison JUnit":"JUnit";
     $("origin").textContent=state.scenario==="shift"?"Simulated builds · Run "+(study.capture+1):pair?"Local builds · Run "+(study.capture+1):hold?"Simulated delay · Run "+(study.capture+1):local?"Local QNX capture":custom?"Local frames · Run "+(study.capture+1):"QNX 8.0 · Run "+(study.capture+1)+" · Synthetic";
     for(const el of tabButtons){
-      el.hidden=local&&el.dataset.tab==="diff"||el.dataset.tab==="patch"&&!available;
+      el.hidden=local&&el.dataset.tab==="diff"||el.dataset.tab==="patch"&&!available||
+        el.dataset.tab==="wrap"&&(local||!!custom);
       const active=tab===el.dataset.tab;pressed(el,active);
       $(el.dataset.tab).hidden=!active;
     }
-    if(tab!=="replay"&&!patch)plots.clear();
+    if(tab!=="replay"&&!patch&&!wrap)plots.clear();
+    if(!wrap)wrapLab.clear();
     if(tab!=="diff")diff.clear();
     if(!patch)patchLab.clear();
-    const holder=patch?document.getElementById("op-preview"):$("replay");
+    const holder=wrap?document.getElementById("ow-preview"):patch?document.getElementById("op-preview"):$("replay");
     if($("models").parentNode!==holder)holder.prepend($("models"));
     for(const el of $("policies").children){
       const key=el.dataset.policy;
@@ -336,6 +397,11 @@ export function mountOrder(data,panels,actions){
       state.driver==="c"?"Save one editable C11 / C++17 source file":"Save an editable Node.js renderer test";
     $("offline").hidden=!actions.template;
     if(tab==="replay")trialSummary();
+    if(wrap){
+      put("description","B follows A. Can an 8-bit guard handle 255 → 0?");
+      const visible=wrapLab.show({study,state,proof:wrapProof,studies:library,playing:!!timer});
+      plots.show(study,visible);
+    }
     if(patch){
       const visible=patchLab.show({study,state,references,proof:patchProof,proofText:patchText,pair,playing:!!timer});
       plots.show(study,visible);
@@ -360,7 +426,7 @@ export function mountOrder(data,panels,actions){
     if(!timer)stamp();
   }
   function stop(){
-    if(timer){clearInterval(timer);timer=null;patchLab.pause();}
+    if(timer){clearInterval(timer);timer=null;patchLab.pause();wrapLab.stop();}
     $("play").lastElementChild.textContent="Play";
     $("play").querySelector("use").setAttribute("href","#play");
     const b=document.getElementById("od-play");
@@ -370,6 +436,10 @@ export function mountOrder(data,panels,actions){
     if(!study)return;
     stop();message("");
     const before=state.tab;
+    if(before==="wrap"&&patch.tab&&patch.tab!==before){
+      wrapSaved={study,view:{...state}};
+      for(const k of ["candidate","guard","start","from","to"])delete state[k];
+    }
     Object.assign(state,patch);
     if(state.tab==="timing"&&!state.step)state.step=1;
     draw();
@@ -423,6 +493,7 @@ export function mountOrder(data,panels,actions){
   }
   function configure(next,selection,recording=null,comparison=null){
     stop();message("");pair=comparison;
+    if(state?.tab==="wrap"&&selection.tab!=="wrap")wrapSaved={study,view:{...state}};
     $("evidence").hidden=true;$("details").setAttribute("aria-expanded","false");
     put("details","Inspect run");
     study=next;custom=recording;state=selection;local=study.capture<0;
@@ -437,6 +508,7 @@ export function mountOrder(data,panels,actions){
     const id=++serial;
     stop();actions.pause();plots.clear();diff.clear();message("");
     const current=study,previous=state,recording=custom,priorPair=pair;
+    wrapLab.clear();wrapSaved=null;
     study=state=reports=custom=null;
     $("tabs").hidden=true;$("body").hidden=true;$("status").hidden=false;
     put("origin","QNX 8.0");put("status","Verifying 720 reply orders…");
@@ -467,6 +539,8 @@ export function mountOrder(data,panels,actions){
         }
       }
       if(serial!==id)return;
+      if(view.tab==="wrap")await verifyWrap();
+      if(serial!==id)return;
       fromReport=Boolean(embedded);
       configure(selected,view,observed,comparison);
       if(embedded)document.title="Reply order report · ECG Replay Lab";
@@ -496,6 +570,7 @@ export function mountOrder(data,panels,actions){
   for(const el of $("driver").children)el.onclick=()=>change({driver:el.dataset.driver});
   for(const el of $("tabs").children)el.onclick=()=>{
     if(el.dataset.tab==="patch"){if(state.tab!=="patch")startPatch();return;}
+    if(el.dataset.tab==="wrap"){startWrap();return;}
     change({tab:el.dataset.tab});
   };
   document.getElementById("od-patch").onclick=()=>startPatch();
@@ -591,6 +666,7 @@ export function mountOrder(data,panels,actions){
   save("frames","frames.json","application/json",observations);
   $("junit").onclick=()=>{
     stop();stamp();
+    if(state.tab==="wrap"){actions.download(wrapLab.junit(),"counter.xml","application/xml");return;}
     const reference=["diff","patch"].includes(state.tab)?references[study.capture][state.against??"versioned"]:null;
     actions.download(orderJUnit(study,reports[state.policy],reference),reference?"comparison.xml":"reply-order.xml","application/xml");
   };
@@ -606,7 +682,8 @@ export function mountOrder(data,panels,actions){
   launchPatch.onclick=()=>open(new URLSearchParams("tab=patch"));
   $("close").onclick=()=>dialog.close();
   dialog.addEventListener("close",()=>{
-    ++serial;stop();plots.clear();diff.clear(true);patchLab.clear();study=state=reports=custom=pair=null;actions.stamp();
+    ++serial;stop();plots.clear();diff.clear(true);patchLab.clear();wrapLab.clear();wrapSaved=null;
+    study=state=reports=custom=pair=null;actions.stamp();
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer){stop();stamp();}});
   return {open};

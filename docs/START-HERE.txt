@@ -19,6 +19,16 @@ Each folder includes the JUnit XML, a short summary and a selected replay
 bundle you can load in Replay CI inspector. The regression also contains
 repeat.json, which compares 32,032 values from an independent QNX capture.
 
+In the current CI artifact, open trace/anatomy/Sensor-lab.html and select
+the wrist sequence 210. Compare line 841 with its original publication.
+Choose Test this packet. Fit this replay catches all seven incidents but
+misses three kinds of packet changes. All fields passes the eight tests.
+
+For the editor workflow, extract ECG-Packet-Debugger.zip and open its
+folder. Start with README.md. Use Node.js 22+ to follow the problem
+locations into the trace and edit the five switches in packet.c.
+The two other recordings in trace/anatomy cover clock drift and rollover.
+
 In the current CI artifact, open ECG-Organ-Replay.html for the offline
 3D heart, lung and brain viewer. Choose Scan all frames, then Replay this
 frame and Restore & retest. To save your own copy from the hosted site,

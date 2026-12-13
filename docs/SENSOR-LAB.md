@@ -1,0 +1,135 @@
+# Find a stale packet behind a matching number
+
+[Open Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors) · [Build from source](../README.md#run-it) · [Monitor source](../native/sensor_guard.c) · [QNX run records](../evidence/qnx-sensors.json)
+
+A test that compares only displayed values can give a broken renderer a passing score. Sensor lab lets you stop a six-channel display, find which packet it used and export a test small enough to run in a build.
+
+The web demo uses recorded, synthetic data. It needs no login or attached target. The full workflow below uses Node.js 22+ from the checkout root. Use fresh output paths for each run.
+
+## Reproduce the wrist bug
+
+1. Open **One beat late** at **3,360 ms**. Select **View probe**. The wrist device shows the received sequence. The waveform and the rounded value are identical to the expected ones.
+2. Step back 4 ms. The wrist was on schedule. Step forward. The inspector highlights the single incorrect field.
+3. Choose **Clean** to replace the injected stream with the control. Return to **Fault injection** and select **Replay faults** to see all seven cases. For manual debugging, **Break on fault** stops at an incident boundary.
+4. Choose **QNX evidence → Trace + SARIF** and extract the ZIP. Open `packets.txt` alongside `packets.sarif` in a viewer that supports SARIF 2.1.0. A plain-text diagnostic log and JUnit XML are included.
+
+| Wrist at 3,360 ms | Expected | Received |
+|---|---:|---:|
+| Source PID | 29540387 | 29540387 |
+| Sequence | **280** | **210** |
+| Source row | 198 | 198 |
+| Payload | 108.59856500 | 108.59856500 |
+| Display | 108.6 | 108.6 |
+
+The wrist publishes every 12 ms. The gap of 70 messages is 840 ms, exactly one cycle of its source recording. The packet at line **841**, column **133** points back to the same source row one cycle earlier. A value comparison cannot catch this case, even at full precision.
+
+```sh
+node tools/check_sensors.mjs
+node tools/check_sensors.mjs --faults --packets packets.txt --diagnostics --sarif packets.sarif --junit stream.xml
+node tools/check_sensors.mjs --observed packets.txt --diagnostic-kit packet-issues.zip
+```
+
+The control exits 0. The next two commands deliberately exit 1. There are nine diagnostics because the two lung incidents each affect two channels. Diagnostics point to the first incorrect field on each affected channel at the beginning of the incident. Line and column numbers start at one. Only the first 500 positions are exported for a noisy trace. JUnit still counts every check.
+
+Select the observed sequence **210** in the packet inspector to open the same trace in the browser. **Go to 2,520 ms** navigates to the earlier reference publication. The link appears only if all five received fields match that reference. **Return to 3,360 ms** and choose **Test this packet**. You can select other fields, type a line number or use the arrow keys in the trace to step through neighboring packets.
+
+[![Line 841 points to a wrist packet from 840 ms earlier.](../evidence/packet-trace.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)
+
+## Turn it into a regression test
+
+Open **Test a guard**. A guard decides whether to accept a packet. Every rule rejects an absent packet or a different display value. Toggle the five additional field checks, or try the three presets. The host examines all 32 subsets to find a smallest set that covers this replay.
+
+[![The fitted guard catches the replay but misses mutations to channel, source PID and row.](../evidence/sensor-guard.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)
+
+| Preset | Missed in the 535 faulty checks | Missed in 945,000 isolated mutations | Wrist tests passed |
+|---|---:|---:|---:|
+| Display only | 239 | 787,500 | 2/8 |
+| Fit this replay | 0 | 472,500 | 5/8 |
+| All fields | 0 | 0 | 8/8 |
+
+The fitted guard checks sequence and payload. It misses isolated changes of channel, source PID or row. Each omission accounts for 157,500 mutation misses. This is a finite test set. Passing it makes no claim about arbitrary faults.
+
+Select **Fit this replay → Save C test**. The following commands reproduce the export and show why a test of the selected packet alone is insufficient. The first command writes its outputs and exits 1.
+
+```sh
+node tools/check_sensors.mjs --faults --ms 3360 --channel wrist --guard replay --unit packet.c --junit fitted.xml
+cc -std=c11 -O2 packet.c -o packet
+./packet --case
+./packet
+./packet --strict
+node tools/check_sensors.mjs --faults --guard strict --junit strict.xml
+```
+
+The selected packet passes. The full test exits 1 on three isolated changes. With all fields enabled, all eight cases pass. Edit the generated predicate and rerun the same tests. To cross-compile, use `qcc -Vgcc_ntox86_64 -std=c11 -O2 packet.c -o packet` and run the binary on a matching QNX 8 target.
+
+By default, the CLI and JUnit grade the stream. With `--guard` they grade eight cases at the selected tick. This lets a correct guard pass even when the input contains deliberate faults. The replay and mutation totals remain visible in the log. Exit 2 denotes a malformed input, conflicting options or an I/O error.
+
+## Move a test between the browser, an editor and QNX
+
+Choose **VS Code kit** in the hosted guard dialog or [download the example](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip). It contains the original wrist experiment. Extract it and follow the [editor guide](PACKET-DEBUGGER.md). Build the same archive from a checkout with `python tools/build_sensor_workspace.py`.
+
+To use any selected tick, choose **Save C test**. In the exported file change only the five `CHECK_` values. **Open C test** reloads those settings and the original position in the same stream. The browser and CLI regenerate the source and compare the entire file after normalizing CRLF. They reject other changes. Compile manually when testing a different predicate.
+
+For the supplied wrist test, from the source checkout with the path to your saved file, use the following commands.
+
+```sh
+node tools/check_sensors.mjs --faults --check-c packet.c --diagnostics --sarif switches.sarif
+python tools/verify_sensor_tests.py --unit packet.c
+python tools/verify_sensor_tests.py --unit packet.c --qnx-ssh TARGET_ALIAS --out wrist-run.json
+```
+
+Node grades the selected gate and marks disabled switches. The Python commands use the fault-injection stream and compile only the reconstructed template. They check **agreement** with the predicted output and exit codes, including expected failures. A fitted wrist rule yields exit codes **0, 1, 0** for the selected case, full suite and forced strict mode. Enabling all checks gives **0, 0, 0**.
+
+## Bring a renderer trace
+
+```sh
+node tools/check_sensors.mjs --faults --c-test sensor_guard.c --kit sensors.zip
+cc -std=c11 -O2 sensor_guard.c -o guard
+./guard --clean --packets > control.txt
+node tools/check_sensors.mjs --observed control.txt --junit control.xml
+```
+
+The first command deliberately exits 1. The exported monitor embeds the verified waveform tables. Edit `make_frame()` to connect the code under test. Capture the inputs used to render each completed tick. Use **Open trace** to inspect the resulting file locally, or run `--observed`. In older Windows PowerShell, redirect from a shell that preserves plain ASCII output. The browser excludes imported data from shared links and offline snapshots. A diagnostic ZIP you explicitly export includes your trace.
+
+Each of **26,250** lines contains the time in milliseconds followed by six space-separated packet tokens. Use times 0 through 104996 in steps of 4, a final newline and no header. Each token is `channel:sourcePID:sequence:sourceRow:value` or `-` for a missing packet. Use unsigned decimal integers without leading zeros. The channel and source row are zero-based. Payload uses 10⁻⁸ units. Input is bounded to 7,200,000 bytes.
+
+| Channel | Source | Publication interval | Delay |
+|---|---|---:|---:|
+| 0 | Cerebral pressure, higher compliance | 4 ms | 0 |
+| 1 | Aortic pressure | 4 ms | 0 |
+| 2 | Left volume, obstructed breath | 20 ms | 0 |
+| 3 | Right volume, obstructed breath | 20 ms | 0 |
+| 4 | Left wrist, aortic loopback | 12 ms | 48 ms |
+| 5 | Right ankle, aortic loopback | 28 ms | 112 ms |
+
+Holding the latest packet between publications is correct. The sequence advances on the individual publisher's cadence. The wrist and ankle are delayed software fixtures. They do not measure or estimate peripheral pressure. The anatomy is a spatial index for synthetic signals. See the [atlas credits](../web/BRAIN-CREDITS.txt).
+
+## What ran on QNX
+
+[The monitor](../native/sensor_guard.c) uses a child producer and a QNX channel. The producer issues one `MsgSend` per 4 ms of **logical** time. The receiver checks the sender returned by `MsgReceive`, inspects six packet slots and uses `MsgReply` to send the result back. The original waveform worker PID carried in a packet is separate from the sender PID of the replay. The host build calls the same monitor in one process.
+
+The QNX 8.0 x86pc guest on VirtualBox ran the clean stream, the injected stream and six isolated sweeps. The sweeps remove a packet or change one field at every slot and tick. Eight runs × 26,250 requests × six channels yield **1,260,000 decisions**. The [host verifier](../web/organ-sensor-tools.js) reconstructs the native output and checks digests against the [capture](../evidence/qnx-sensors.json). The 105 s time axis describes the simulated input. It says nothing about scheduling deadlines or device latency.
+
+| Fault at model time | Affected channel | Faulty checks |
+|---|---|---:|
+| 344 ms · wrong worker | Cerebral | 20 |
+| 1,244 ms · frozen update | Aortic | 20 |
+| 2,380 ms · crossed channels | Both lungs | 100 |
+| 3,360 ms · one beat late | Wrist | 210 |
+| 4,200 ms · five missing publications | Ankle | 35 |
+| 5,000 ms · six-beat clock reset | Both lungs | 130 |
+| 6,080 ms · one flipped bit | Right lung | 20 |
+
+The injected stream has 535 mismatches across 420 display ticks. The control has zero. For the seven incident starts and three preset guards, [21 separate generated C tests](../evidence/qnx-sensor-tests.json) also ran on QNX. The UI verifies the source, output and exit codes for these exact examples. Other combinations show a host preview. A digest establishes file consistency. It cannot independently attest a machine or authenticate a local upload.
+
+## Repeat the target run
+
+Run the first command to check all 21 programs on a host with a C compiler. The other two need a configured QNX SDP 8 x86-64 toolchain and an existing SSH alias pointing to your own QNX 8 x86pc target with a verified host key. Optionally add `--ssh-config PATH`.
+
+```sh
+python tools/verify_sensor_tests.py
+python tools/capture_sensors.py --qnx-ssh TARGET_ALIAS --out repeat-monitor.json
+python tools/verify_sensor_tests.py --qnx-ssh TARGET_ALIAS --out repeat-tests.json
+```
+
+The capture tools compare the outputs before writing a new record. Guest PIDs, timings and binaries can vary. Keep new results separate from the pinned examples. To inspect other failure modes, follow the [independent clock example](ORGAN-REPLAY.md#two-clocks-one-display) or [test a revision counter](REPLY-ORDER.md#check-an-8-bit-rollover).

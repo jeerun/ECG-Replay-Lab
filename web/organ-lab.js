@@ -489,6 +489,14 @@ async function readRecording(name){
 }
 async function boot(){
   const startRead=decodeRecordings(readRecording);
+  if(query.get("view")==="sensors"){
+    const [recordings,{mountSensors}]=await Promise.all([startRead,import("./organ-sensors.js")]);
+    return mountSensors(recordings,query,{read:readRecording,download,replaceURL,offline,template:$("portable")?offlineTemplate:null});
+  }
+  if(query.get("view")==="body"){
+    const [recordings,{mountBody}]=await Promise.all([startRead,import("./organ-body.js")]);
+    return mountBody(recordings,query,{read:readRecording,download,replaceURL,offline,template:$("portable")?offlineTemplate:null});
+  }
   if(circuitMode){
     $("models").hidden=true;$("organ-tabs").hidden=true;
     document.querySelector(".clock-note").hidden=true;

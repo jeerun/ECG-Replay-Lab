@@ -16,6 +16,9 @@
 <link rel="stylesheet" href="/organ-cache-view.css">
 <link rel="stylesheet" href="/organ-key-view.css">
 <link rel="stylesheet" href="/organ-order.css">
+<link rel="stylesheet" href="/organ-order-wrap.css">
+<link rel="stylesheet" href="/organ-body.css">
+<link rel="stylesheet" href="/organ-sensors.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -35,7 +38,7 @@
 </svg>
 <header>
   <a class="brand" href="/organ-lab"><img src="/app-icon.png" width="31" height="31" alt="">ECG Replay <b>Lab</b></a>
-  <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><button id="prio-launch" disabled>Priority lab</button><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
+  <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-body" href="/organ-lab?view=body">Body replay</a><a id="to-sensors" href="/organ-lab?view=sensors">Sensor lab</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><button id="prio-launch" disabled>Priority lab</button><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
   <button id="bit-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 2 12l6 7m8-14 6 7-6 7M14 3l-4 18"/></svg>One-bit test</button>
   <button id="trace-launch" disabled><svg><use href="#inspect"/></svg><span>Trace inspector</span></button>
   <a class="repo" href="https://github.com/jeerun/ECG-Replay-Lab" rel="noopener noreferrer" target="_blank">Source ↗</a>
@@ -673,6 +676,7 @@
       <button data-tab="replay">Replay</button>
       <button data-tab="diff" aria-label="Frame diff"><span>Frame </span>diff</button>
       <button data-tab="patch" aria-label="Patch lab">Patch<span> lab</span></button>
+      <button data-tab="wrap" aria-label="Rollover"><span>Rollover</span><b>Wrap</b></button>
       <button data-tab="map" aria-label="720 orders">720<span> orders</span></button>
       <button data-tab="timing" aria-label="QNX timing"><span>QNX </span>timing</button>
       <button data-tab="host">Host test</button>
@@ -692,6 +696,7 @@
       <span id="or-description"></span>
       <button id="od-delay" hidden>Try delayed paint</button>
       <button id="od-patch" hidden>Test a fix</button>
+      <div id="ow-runs" role="group" aria-label="Choose QNX capture" hidden><button>Run 1</button><button>Run 2</button></div>
       <button id="op-equal" hidden>Same score</button>
       <button id="op-reset" hidden>Example</button>
       <button id="op-files" aria-expanded="false" aria-controls="op-import" hidden>Compare files</button>
@@ -717,6 +722,119 @@
       <div class="or-legend"><span id="or-after"></span><span>A is the starting frame. B is newer. Playback is slowed for inspection.</span></div>
     </div>
 
+    <section id="or-wrap" hidden aria-label="8-bit revision rollover">
+      <div class="op-grid">
+        <div class="op-replay">
+          <div id="ow-preview"></div>
+          <div id="ow-steps" role="group" aria-label="Display after each reply"></div>
+          <div class="op-caption ow-caption">
+            <button id="ow-play" title="Play 254 to 255, then 255 to 0"><svg><use href="#play"/></svg><span>Play wrap</span></button>
+            <button id="ow-timing" title="Inspect the recorded QNX call"></button>
+            <span id="ow-volume"></span>
+          </div>
+        </div>
+        <div class="ow-console">
+          <div class="ow-head">
+            <b>counter.c &nbsp;/&nbsp; newer()</b>
+            <select id="ow-presets" aria-label="Choose a revision guard">
+              <option value="plain">Greater than</option>
+              <option value="changed">Any change</option>
+              <option value="next">Next only</option>
+              <option value="inclusive">Include 128</option>
+              <option value="half">Half range</option>
+              <option value="custom" disabled hidden>Custom</option>
+              <option value="imported" disabled hidden>Loaded trace</option>
+            </select>
+          </div>
+          <div class="ow-editor">
+            <div class="ow-line">
+              <input id="ow-expr" type="text" aria-label="Guard expression" aria-describedby="ow-hint" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="160">
+              <button id="ow-test">Test</button>
+            </div>
+            <p id="ow-hint">delta = (uint8_t)(incoming − current)</p>
+            <p id="ow-error" role="alert" hidden></p>
+          </div>
+          <div class="ow-counter">
+            <button id="ow-prev" class="icon" aria-label="Previous starting ID">‹</button>
+            <div class="ow-digits">
+              <label for="ow-start">Frame A</label>
+              <input id="ow-start" type="number" min="0" max="255" inputmode="numeric" value="255" aria-label="Starting frame ID">
+              <div id="ow-a" aria-hidden="true"></div>
+            </div>
+            <svg aria-hidden="true" viewBox="0 0 42 20"><path d="M2 10h37m-8-8 8 8-8 8"/></svg>
+            <div class="ow-digits">
+              <span>Frame B</span>
+              <b id="ow-end"></b>
+              <div id="ow-b" aria-hidden="true"></div>
+            </div>
+            <button id="ow-next" class="icon" aria-label="Next starting ID">›</button>
+          </div>
+          <div class="ow-verdict" role="status">
+            <h3 id="ow-title"></h3>
+            <p id="ow-detail"></p>
+          </div>
+          <div class="ow-tools">
+            <button id="ow-fix" class="primary">Apply fix</button>
+            <button id="ow-break">Try next only</button>
+            <span id="ow-scope"></span>
+          </div>
+        </div>
+      </div>
+      <div class="ow-tests">
+        <div class="ow-sweep" role="group" aria-labelledby="ow-sweep-title">
+          <div class="ow-subhead">
+            <h3 id="ow-sweep-title">Adjacent frames</h3>
+            <span id="ow-total"></span>
+          </div>
+          <div class="ow-line ow-legend"><span>256 starting IDs × 720 QNX orders</span><button id="ow-first">Show failure</button></div>
+          <div id="ow-starts" role="group" aria-label="Starting frame ID. Use arrow keys to move."></div>
+          <div class="ow-line ow-reading"><b id="ow-selected"></b><span id="ow-wrong"></span></div>
+        </div>
+        <div class="ow-pairs" role="group" aria-labelledby="ow-pairs-title">
+          <div class="ow-map">
+            <canvas id="ow-map" width="512" height="512" aria-label="Pair outcomes by incoming ID across and current ID down. Use arrow keys to move." tabindex="0"></canvas>
+          </div>
+          <div class="ow-probe">
+            <div class="ow-subhead">
+              <h3 id="ow-pairs-title">All ID pairs</h3>
+              <span id="ow-passed"></span>
+            </div>
+            <div class="ow-line ow-fields">
+              <label>Current <input type="number" id="ow-from" min="0" max="255" inputmode="numeric"></label>
+              <label>Incoming <input type="number" id="ow-to" min="0" max="255" inputmode="numeric"></label>
+              <button id="ow-counterexample">Find error</button>
+            </div>
+            <p id="ow-pair" role="status"></p>
+            <div class="ow-line ow-shortcuts" role="group" aria-label="Probe a distance from the current ID">
+              <button data-delta="0">Repeat</button><button data-delta="2">Skip one</button>
+              <button data-delta="128">+128</button><button data-delta="255">Older</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <details id="ow-evidence">
+        <summary>QNX evidence, guard syntax and limits</summary>
+        <div class="ow-notes">
+          <div>
+            <h3 id="ow-native">Recorded QNX C</h3>
+            <p id="ow-note"></p>
+            <pre id="ow-hashes"></pre>
+            <div class="ow-line">
+              <button id="ow-proof">QNX receipt</button><button id="ow-source">Save C test</button>
+              <button id="ow-trace">Save trace</button>
+            </div>
+          </div>
+          <div>
+            <h3>Test a pure 8-bit guard</h3>
+            <p>Type comparisons using <code>incoming</code>, <code>current</code>, <code>delta</code> and 0–255. Use <code>== != &lt; &lt;= &gt; &gt;=</code> with <code>&amp;&amp; || !(…)</code>. Up to eight comparisons. Edits run in a local evaluator.</p>
+            <p>Accept distances 1–127. Hold duplicates and older IDs. At 128 direction is ambiguous. Re-establish the epoch after a reset or an uncertain gap. This is a display policy for a bounded experiment.</p>
+            <pre>cc -std=c11 counter.c -o counter
+./counter --dump actual.txt</pre>
+            <p>Use Load trace to check your results locally. Imported traces contain observations only. The map shows incoming IDs across and current IDs down. Orange marks a wrong decision.</p>
+          </div>
+        </div>
+      </details>
+    </section>
     <section id="or-patch" hidden aria-label="Test a renderer change">
       <div id="op-import" hidden>
         <div>
@@ -970,7 +1088,10 @@ node tools/check_order.mjs --observed frames.json --against versioned</pre>
       <button id="or-offline">Offline report</button>
       <button id="or-open">Open JSON</button>
       <input hidden type="file" id="or-file" accept=".json,application/json">
+      <button id="ow-load" hidden>Load trace</button>
+      <input hidden type="file" id="ow-file" accept=".txt,text/plain">
       <button id="or-junit">JUnit</button>
+      <button id="ow-kit" class="primary" hidden><svg><use href="#down"/></svg><span>Save counter kit</span></button>
       <button id="op-kit" class="primary" hidden><svg><use href="#down"/></svg><span>Save patch kit</span></button>
       <button id="or-test" class="primary"><svg><use href="#down"/></svg><span id="or-download-name">Save Node test</span></button>
     </div>

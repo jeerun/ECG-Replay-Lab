@@ -1,0 +1,158 @@
+{
+  "schema": "ecg-counter-receipt/v1",
+  "system": "QNX 8.0.0 x86pc",
+  "records": [
+    {
+      "capture_sha256": "01ba02c1d35e4aa9d8e1bd98baaf907b5e9ce2e9404747c9dd048557934469d7",
+      "rule": "plain",
+      "source_sha256": "f18ecfb7a7dfd2747c81c6497cc20636ca983372c038020c7abafb0d007bc75d",
+      "executable_sha256": "31e8fc748bec839082cb881dcdc00f97ba8de4e35c2609cf420bb19ecc131d34",
+      "dump_sha256": "0447118da6bc80f1e527b1f3f96290d0ac75dd9ca094eeeddd02ea073411de0f",
+      "summary": "FAIL | 720/184320 orders failed | 1260/1105920 screens wrong | 16384/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | hold | 255 vs 0 | FAIL\n6 | slot 1 | hold | 255 vs 0 | FAIL\n",
+      "probe": "FAIL | 0 -> 128 | delta 128 | accept vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "capture_sha256": "8ff574c6f36f027872d5da922513f632aacd51cda02bcfb7dc4d56324b4e1f5a",
+      "rule": "plain",
+      "source_sha256": "0c6b9c19b27c5b803afa9def0283aaac43d6af322f110791d9b0b82b76acf41a",
+      "executable_sha256": "99b848ec111ec4338111dc44990c5624a6481b471d9f78db3b07d1d9ef914a85",
+      "dump_sha256": "5ff870c3ed6f926d3b4d6ae2540cb0d5b43485b0d5f61656ea8471a2e289fa5d",
+      "summary": "FAIL | 720/184320 orders failed | 1260/1105920 screens wrong | 16384/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | hold | 255 vs 0 | FAIL\n6 | slot 1 | hold | 255 vs 0 | FAIL\n",
+      "probe": "FAIL | 0 -> 128 | delta 128 | accept vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+    },
+    {
+      "capture_sha256": "01ba02c1d35e4aa9d8e1bd98baaf907b5e9ce2e9404747c9dd048557934469d7",
+      "rule": "changed",
+      "source_sha256": "2cd98a6c1c0c22c5a01ab942038d4dc3550f7b0f3269345cc092cd348b5e011b",
+      "executable_sha256": "4bb2e7a5a8572da2ac8a15f4b8e10f06d004891e282670c612b169dbbcbf2c9c",
+      "dump_sha256": "b54e67619822608e84a44e77a8454e0ed7ed3f47640230e176c92eb87eeb311d",
+      "summary": "FAIL | 92160/184320 orders failed | 92160/1105920 screens wrong | 32768/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | accept | 255 vs 0 | FAIL\n",
+      "probe": "FAIL | 0 -> 128 | delta 128 | accept vs hold\n",
+      "screens": [
+        "gggggggggQgQgggQgQgggQgQgggggggggQgQgggQgQgggQgQgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggggggggQgQgggQgQgggQgQgggggggggQgQgggQgQgggQgQgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggggggggQgQgggQgQgggQgQgggggggggQgQgggQgQgggQgQgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgQgQYYgQgQYYgQgQYYccccccgQgQYYgQgQYYgQgQYYccccccgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgQgQYYgQgQYYgQgQYYccccccgQgQYYgQgQYYgQgQYYccccccgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgQgQYYgQgQYYgQgQYYccccccgQgQYYgQgQYYgQgQYYcccccc"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "8ff574c6f36f027872d5da922513f632aacd51cda02bcfb7dc4d56324b4e1f5a",
+      "rule": "changed",
+      "source_sha256": "1366e65a77094221bc1431a6d518d677a11119a42d660e136a8e32ea8ff7b458",
+      "executable_sha256": "a9d5c6c963701129c9b552e158364241f1811187d31e24a90c535d54796e15e3",
+      "dump_sha256": "ce619fb11841d2e575de755950e2955f35248a11c6a6d3c5b1d8863c708db8b3",
+      "summary": "FAIL | 92160/184320 orders failed | 92160/1105920 screens wrong | 32768/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | accept | 255 vs 0 | FAIL\n",
+      "probe": "FAIL | 0 -> 128 | delta 128 | accept vs hold\n",
+      "screens": [
+        "gggggggggQgQgggQgQgggQgQgggggggggQgQgggQgQgggQgQgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggggggggQgQgggQgQgggQgQgggggggggQgQgggQgQgggQgQgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggggggggQgQgggQgQgggQgQgggggggggQgQgggQgQgggQgQgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgQgQYYgQgQYYgQgQYYccccccgQgQYYgQgQYYgQgQYYccccccgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgQgQYYgQgQYYgQgQYYccccccgQgQYYgQgQYYgQgQYYccccccgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgggQgQgggQgQgQgQYYgQgQYYgQgQYYgQgQYYgQgQYYccccccgQgQYYgQgQYYgQgQYYcccccc"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "01ba02c1d35e4aa9d8e1bd98baaf907b5e9ce2e9404747c9dd048557934469d7",
+      "rule": "next",
+      "source_sha256": "3a3afa466860f75fc68351a7240a1b70f2a15d593288d76268bd48a6e4a040f4",
+      "executable_sha256": "d2c9cfac55ff132ae44e3a85eb75ad19fa63ac886e2b7dc5b4be689027569af5",
+      "dump_sha256": "34963510c6d07424d8283f4b9657fc631787c38f4a5b92aa33da46198ca50e18",
+      "summary": "FAIL | 0/184320 orders failed | 0/1105920 screens wrong | 32256/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | hold | 0 vs 0 | PASS\n",
+      "probe": "PASS | 0 -> 128 | delta 128 | hold vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "8ff574c6f36f027872d5da922513f632aacd51cda02bcfb7dc4d56324b4e1f5a",
+      "rule": "next",
+      "source_sha256": "c5e745c63fe04c5bbfeefd4228faea0f4057a612410e70855c3ff7e118a6ec1b",
+      "executable_sha256": "fd107ebefe16f6591c878b3748fb54a7eaa37793766f974377e24423bdd84acc",
+      "dump_sha256": "f2c7a09fe409c07ff4a0711adb5ac24c73bc17811aa0876d0624b1ca7a52e8c6",
+      "summary": "FAIL | 0/184320 orders failed | 0/1105920 screens wrong | 32256/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | hold | 0 vs 0 | PASS\n",
+      "probe": "PASS | 0 -> 128 | delta 128 | hold vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "01ba02c1d35e4aa9d8e1bd98baaf907b5e9ce2e9404747c9dd048557934469d7",
+      "rule": "inclusive",
+      "source_sha256": "6b9c00b18c798177f9e293c31cc685e0764507ded627198842ce515c826bd710",
+      "executable_sha256": "4fda14fcb3b2e3d544805b2cd75350e284db53e1c76bd7fb83b536ad92f92e43",
+      "dump_sha256": "482e99ddfb798dbcc304afc40c2901d1072fad19e85f4444225fce6f72391a59",
+      "summary": "FAIL | 0/184320 orders failed | 0/1105920 screens wrong | 256/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | hold | 0 vs 0 | PASS\n",
+      "probe": "FAIL | 0 -> 128 | delta 128 | accept vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "8ff574c6f36f027872d5da922513f632aacd51cda02bcfb7dc4d56324b4e1f5a",
+      "rule": "inclusive",
+      "source_sha256": "b51c50dae1278d9cf633ddb286e57d9b4b9851a557a0147ae919f60ec9f91227",
+      "executable_sha256": "8823e004a89ad22cd6d6dcf611c59cf3562e1c33c6799ee8721641be66e147d8",
+      "dump_sha256": "34a3493e6be4386d748f56e82d2494973fcda6cfa7b87e85ac086e119833f2f3",
+      "summary": "FAIL | 0/184320 orders failed | 0/1105920 screens wrong | 256/65536 decisions wrong\n",
+      "exit": 1,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | hold | 0 vs 0 | PASS\n",
+      "probe": "FAIL | 0 -> 128 | delta 128 | accept vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "01ba02c1d35e4aa9d8e1bd98baaf907b5e9ce2e9404747c9dd048557934469d7",
+      "rule": "half",
+      "source_sha256": "602982a13b8ebb921854e500802e406bd4ce8d5a45e27ee9d8d84ffa6c25e2da",
+      "executable_sha256": "1a7437ce2b64ddb8bbe38e6afc2b1ac890e884a83a1de0b51974cd7562b45804",
+      "dump_sha256": "2004b5ec0fd5f83868f2005b034c0f312aef1819f5ca8b6522a26513a5b88f99",
+      "summary": "PASS | 0/184320 orders failed | 0/1105920 screens wrong | 0/65536 decisions wrong\n",
+      "exit": 0,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | hold | 0 vs 0 | PASS\n",
+      "probe": "PASS | 0 -> 128 | delta 128 | hold vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "capture_sha256": "8ff574c6f36f027872d5da922513f632aacd51cda02bcfb7dc4d56324b4e1f5a",
+      "rule": "half",
+      "source_sha256": "30f4715a170aff9c1133b8e31417baa24176735c0c5b3bf735b31dc2197c223b",
+      "executable_sha256": "bf59e748af3b2f4818dcc5d68405795923c123e92c7108c258d476b46c170fb2",
+      "dump_sha256": "1583055f4690dbfb1aad5ffe90cc09b43838008e25e9e3858e76890646f12131",
+      "summary": "PASS | 0/184320 orders failed | 0/1105920 screens wrong | 0/65536 decisions wrong\n",
+      "exit": 0,
+      "example": "order 36 | A 255 -> B 0 | 023541\n1 | slot 0 | wait | 255 vs 255 | PASS\n2 | slot 2 | wait | 255 vs 255 | PASS\n3 | slot 3 | wait | 255 vs 255 | PASS\n4 | slot 5 | wait | 255 vs 255 | PASS\n5 | slot 4 | accept | 0 vs 0 | PASS\n6 | slot 1 | hold | 0 vs 0 | PASS\n",
+      "probe": "PASS | 0 -> 128 | delta 128 | hold vs hold\n",
+      "screens": [
+        "gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggggggggwgwgggwgwgggwgwgggggggggwgwgggwgwgggwgwgggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gggwgwgggwgwgwgw44gwgw44gwgw44gwgw44gwgw44888888gwgw44gwgw44gwgw44888888"
+      ],
+      "starts": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}

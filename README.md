@@ -2,11 +2,26 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
-**Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
+**Debug an embedded display when the number looks right.** A wrist probe shows **108.6**. So does the reference. The display has reused packet **210** instead of **280**. ECG Replay Lab links the visible signal to the packet, the recorded QNX worker and a C regression test you can run on a host or on QNX 8.
 
-**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Try a C fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch) · [Compare frames](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff) · [Reduce 10,000 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+**[Open Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)** · [Download the VS Code kit](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip) · [Reproduce it locally](docs/SENSOR-LAB.md) · [Explore Body replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body) · [Try a C fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run the desktop app](#run-it)
 
-[![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
+[![The six-channel trace is stopped at 3,360 ms. Only the wrist sequence differs.](evidence/sensor-lab.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)
+
+### Find a packet that a screenshot test misses
+
+1. Select **210** in the wrist inspector. The trace opens at **line 841, column 133**. Follow the match back to **2,520 ms**. Return and select **Test this packet**. Comparing the displayed value alone misses **239 of 535** incorrect channel updates.
+2. Choose **Fit this replay**. Sequence and payload catch all 535. Now check the independent mutation tests. The rule still accepts **472,500** packets with a changed channel, worker or row.
+3. Choose **All fields**. All eight focused cases pass. **Save C test** exports one editable file. **Open C test** reads your changes back. [Try the same fix in an editor](docs/PACKET-DEBUGGER.md) with no extension or package installation.
+
+The [native monitor](native/sensor_guard.c) exchanged **210,000 messages** with producers on QNX 8.0. The host checks all **1,260,000 channel verdicts** against [recorded results](evidence/qnx-sensors.json). The fault scenarios are scripted. All signals are synthetic, and the wrist and ankle are delayed software loopbacks. The browser replays recordings. No account, API key or connected target is needed.
+
+```sh
+node tools/check_sensors.mjs
+node tools/check_sensors.mjs --faults --guard strict --unit packet.c --junit packet.xml
+```
+
+[Open the walkthrough and run on QNX](docs/SENSOR-LAB.md) · [Catch a clock drift](docs/ORGAN-REPLAY.md#two-clocks-one-display) · [Test the 255 to 0 rollover](docs/REPLY-ORDER.md#check-an-8-bit-rollover) · [Inspect individual organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
 ## Six correct replies can still leave the wrong screen
 

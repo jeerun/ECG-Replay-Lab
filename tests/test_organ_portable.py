@@ -42,6 +42,10 @@ class PortableReplay(unittest.TestCase):
         for name, (mime, encoded) in files.items():
             self.assertTrue(mime)
             origin = (pack.ROOT / "evidence" if name.startswith("qnx-") else pack.WEB) / name
+            if name == "clock-replay.txt":
+                origin = pack.ROOT / "native" / "clock_replay.c"
+            if name == "sensor-guard.txt":
+                origin = pack.ROOT / "native" / "sensor_guard.c"
             original = origin.read_bytes()
             if Path(name).suffix in {".json", ".txt"}:
                 original = original.replace(b"\r\n", b"\n")
@@ -61,7 +65,7 @@ class PortableReplay(unittest.TestCase):
                          "organ-trace.js", "organ-inspector.js", "three.module.js",
                          "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
                          "organ-cache-guest.js", "organ-reducer.js", "organ-reducer-data.js",
-                         "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-c.js", "organ-order-reference.js", "organ-order-case.js", "organ-order-diff.js", "organ-order-patch.js", "organ-order-kit.js", "organ-order-patch-view.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js",
+                         "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-c.js", "organ-order-reference.js", "organ-order-case.js", "organ-order-diff.js", "organ-order-patch.js", "organ-order-kit.js", "organ-order-patch-view.js", "organ-order-wrap.js", "organ-order-wrap-c.js", "organ-order-wrap-proof.js", "organ-order-wrap-tools.js", "organ-order-wrap-view.js", "organ-body.js", "organ-body-data.js", "organ-body-tools.js", "organ-body-layers.js", "organ-body-plots.js", "organ-body-image.js", "organ-body-template.js", "organ-sensors.js", "organ-sensor-data.js", "organ-sensor-tools.js", "organ-sensor-policy.js", "organ-sensor-guard.js", "organ-sensor-diagnostics.js", "organ-sensor-trace.js", "organ-sensor-template.js", "organ-sensor-plot.js", "organ-sensor-image.js", "organ-manikin.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js",
                          "organ-bit.js", "organ-bit-data.js", "organ-experiment.js",
                          "organ-recovery.js", "organ-recovery-data.js",
                          "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js",

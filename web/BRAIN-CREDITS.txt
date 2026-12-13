@@ -25,3 +25,5 @@ To regenerate the coupled study's body and brain interior assets after downloadi
 Rebuild from the project checkout with Python 3.11+ and NumPy. Download the two pinned files above into build/ and run:
 python tools/prepare_brain.py build/isa_BP3D_4.0_obj_99.zip build/isa_element_parts.txt
 
+
+Sensor lab uses the same BodyParts3D archive and coordinate frame. The additional skeletal, arterial, muscle, renal, hepatic, stomach and spleen landmarks in body-atlas.bin were selected by element name, decimated in groups and quantized to 1/16 mm. The surfaces are partial. The virtual straps, light effects and monitor locations are project illustrations. No peripheral measurement or organ-specific prediction is inferred from the geometry. Download the two inputs above into build/ and run python tools/prepare_manikin.py to rebuild the atlas.

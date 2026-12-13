@@ -107,7 +107,7 @@ function callout(host,title,side,local=false){
 function orientationGuide(host,expanded=false){
   const scale=document.createElement("span"),triad=document.createElement("div");
   Object.assign(scale.style,{position:"absolute",bottom:"11px",left:"13px",height:"16px",borderBottom:"1px solid #93a9a9",
-    textAlign:"center",color:"#cedbd8",font:"10px Consolas,monospace",pointerEvents:"none"});
+    textAlign:"center",whiteSpace:"nowrap",color:"#cedbd8",font:"10px Consolas,monospace",pointerEvents:"none"});
   Object.assign(triad.style,{position:"absolute",top:"12px",left:"12px",width:"44px",height:"44px",pointerEvents:"none"});
   scale.setAttribute("aria-hidden","true");triad.setAttribute("aria-hidden","true");host.append(scale,triad);
   const origin=expanded?25:20,length=expanded?18:13;
@@ -136,6 +136,7 @@ function orientationGuide(host,expanded=false){
 }
 export function createCirculationScene(host,presentation={}){
   const presets=presentation.views??views;
+  const layers=presentation.layers;
   let canvas=document.createElement("canvas"),gpu=null;
   try{
     const opts={alpha:true,antialias:true,powerPreference:"high-performance"};
@@ -163,7 +164,7 @@ export function createCirculationScene(host,presentation={}){
   }
   const guide=orientationGuide(host,presentation.localLabels);
   const compact=presentation.localLabels;
-  const labels=[callout(host,compact?"Cerebral inflow":"Cerebral bed","right",compact),callout(host,"Aortic valve","left",compact),callout(host,"Left ventricle","right",compact)];
+  const labels=layers?.externalLabels?[]:[callout(host,compact?"Cerebral inflow":"Cerebral bed","right",compact),callout(host,"Aortic valve","left",compact),callout(host,"Left ventricle","right",compact)];
   const anchors=[vec(24,7,56),vec(19,-302,40),vec(55,-343,74)];
   let heartMeshes=[],aorticLeaf,mitralLeaf,arteries,aorta,cranial,left,right,rootSurface,rootWindow;
   let collar;
@@ -248,7 +249,7 @@ export function createCirculationScene(host,presentation={}){
   function movePose(key,target,direction,up,zoom,options){
     const from=rig.capture();
     view=key;host.dataset.view=key;size();
-    const position=direction.clone().normalize().multiplyScalar(850).add(target);
+    const position=direction.clone().normalize().multiplyScalar(layers?.distance??850).add(target);
     rig.move(from,{target:target.clone(),position,up:up.clone(),zoom,valve:key==="valve"},options);
   }
   function setView(key,options){
@@ -325,7 +326,9 @@ export function createCirculationScene(host,presentation={}){
         mesh.material.transparent=open;mesh.material.opacity=open ? .22:1;mesh.material.depthWrite=!open;mesh.renderOrder=open?6:0;
       }
     }
+    layers?.paint?.({overview,view,reveal,cut,current,visible:overviewVisible,gpu:!!gpu});
     drawProjection(isolation);
+    layers?.project?.(camera,view,width,height);
     for(let i=0;i<labels.length;i++){
       point.copy(anchors[i]).project(camera);
       const inside=Math.abs(point.x)<.93 && Math.abs(point.y)<.89;
@@ -358,8 +361,8 @@ export function createCirculationScene(host,presentation={}){
   }
   let overviewVisible=true;
   const overview=[];
-  if(gpu && presentation.loadOverview){
-    presentation.loadOverview().then(parts=>{
+  if((gpu || layers?.software) && presentation.loadOverview){
+    presentation.loadOverview(!!gpu).then(parts=>{
       if(dead){for(const m of parts){m.geometry.dispose();m.material.dispose();}return;}
       for(const m of parts)overview.push(add(m));
       host.dataset.overview="ready";schedule();
@@ -420,6 +423,7 @@ export function createCirculationScene(host,presentation={}){
       aorticLeaf.group.traverse(m=>{if(m.isMesh)valveMeshes.add(m);});
       if(view==="valve")setView("valve",{animate:false});
     }
+    layers?.mount?.({cranial,arteries,aorta,bodyContext,heartMeshes,meshes,left,right,gpu:!!gpu});
     if(cut)enableCuts();
     if(current)update(current);
     host.dataset.anatomy=gpu?"ready":"fallback";schedule();
@@ -458,7 +462,47 @@ export function createCirculationScene(host,presentation={}){
   if(presentation.onPose)orbit.addEventListener("change",notifyPose);
   canvas.addEventListener("keydown",keyboard);
   const observer=new ResizeObserver(size);observer.observe(host);setView("both",{animate:false});
-  return {update,setView,setSection,applyPose,setOverview(value){overviewVisible=Boolean(value);schedule();},cancelCamera(){rig?.cancel();},setReveal(value){reveal=Boolean(value);schedule();},reset(){setView("both");},dispose(){
+  // Immediately copy the requested 3D projection, including the active
+  // plane. Retain the orbit, the sample and the screen's original resolution.
+  function snapshot(maxSide=2200,aspect=width/height,onProjection){
+    if(!left||dead||!width||!height||cut&&!cutData||host.dataset.camera==="moving")
+      throw Error("Wait for the camera and anatomy to settle.");
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    lastRaster=-Infinity;
+    render(performance.now());
+    const out=document.createElement("canvas");
+    const ratio=gpu?.getPixelRatio(),leftEdge=camera.left,rightEdge=camera.right;
+    const savedTop=camera.top,savedBottom=camera.bottom;
+    try{
+      if(gpu){
+        gpu.setPixelRatio(1);
+        const preset=presets[view],field=Math.max(preset.field,preset.width/aspect);
+        camera.top=field/2;camera.bottom=-field/2;
+        camera.right=field*aspect/2;camera.left=-camera.right;
+        camera.updateProjectionMatrix();
+        const size=Math.min(maxSide,4096);
+        gpu.setSize(Math.round(size*Math.min(1,aspect)),Math.round(size*Math.min(1,1/aspect)),false);
+        paintAnatomy(rig?.isolation>=.5&&!cut);
+      }
+      onProjection?.(camera);
+      out.width=canvas.width;out.height=canvas.height;
+      out.getContext("2d").drawImage(canvas,0,0);
+      return out;
+    }finally{
+      if(gpu){
+        camera.left=leftEdge;camera.right=rightEdge;
+        camera.top=savedTop;camera.bottom=savedBottom;camera.updateProjectionMatrix();
+        gpu.setPixelRatio(ratio);gpu.setSize(width,height,false);schedule();
+      }
+    }
+  }
+  function rotate(angle){
+    if(dead||host.dataset.camera==="moving")return;
+    const up=vec(0,1,0);
+    camera.position.sub(orbit.target).applyAxisAngle(up,angle).add(orbit.target);
+    camera.lookAt(orbit.target);orbit.update();schedule();
+  }
+  return {update,setView,setSection,applyPose,snapshot,rotate,setOverview(value){overviewVisible=Boolean(value);schedule();},cancelCamera(){rig?.cancel();},setReveal(value){reveal=Boolean(value);schedule();},reset(){setView("both");},dispose(){
     dead=true;cancelAnimationFrame(frame);observer.disconnect();rig?.dispose();orbit.dispose();canvas.removeEventListener("keydown",keyboard);
     clearCaps();guide.remove();for(const label of labels)label.remove();
     for(const g of geometries)if(!shared.has(g))g.dispose();

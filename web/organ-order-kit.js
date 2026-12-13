@@ -13,7 +13,7 @@ const crcTable=Uint32Array.from({length:256},(_,n)=>{
   return n;
 });
 
-function archive(files){
+export function archive(files){
   const encode=new TextEncoder();
   const entries=Object.entries(files).map(([key,source])=>{
     const name=encode.encode(key),data=encode.encode(source);

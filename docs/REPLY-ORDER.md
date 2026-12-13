@@ -244,3 +244,38 @@ trace_processor_shell query --format csv -f tools/qnx_order.sql order.trace.json
 The optional [Perfetto query](../tools/qnx_order.sql) pairs each client `MsgSend` with one server `Release to echo` span by trial and step. The expected output has 4,320 rows. `total_ns` covers the data call through client return. `echo_ns` measures the additional time until the server receives the echo. The final acknowledgement is outside both intervals. The source PID identifies the earlier model worker. The client PID identifies the process requesting that row during this experiment.
 
 [Python](../tools/capture_order.py) derives expected screens from the positions of the replies. [JavaScript](../web/organ-order.js) simulates the four policies and checks the histories and timing barriers. The browser pins the two published captures by digest. A fresh local capture has structural and consistency checks only. Recomputed hashes alone cannot establish provenance. [Record a new run on a QNX guest](QNX-TARGET.md#control-the-order-of-six-replies).
+
+## Check an 8-bit rollover
+
+[Open Rollover](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=wrap). Start with order 36. Revision A is 255. B is its successor, 0. The fifth reply completes B, but the ordinary comparison `incoming > current` leaves A on screen. A comparison that works for the original A and B can fail when IDs wrap.
+
+[![The six callbacks leave the display stuck on 255. The grid shows failures for every order at this starting ID.](../evidence/rollover.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=wrap)
+
+Choose **Try next only**. The guard accepts adjacent updates correctly in all 184,320 orders. Now select **Skip one**. The rule rejects 32,256 valid pairs with a forward gap. **Apply fix** tests `delta > 0 && delta < 128`, where `delta` is the unsigned 8-bit difference.
+
+| Rule | Failed orders out of 184,320 | Failed comparisons out of 65,536 |
+|---|---:|---:|
+| Greater than | 720 | 16,384 |
+| Different | 92,160 | 32,768 |
+| Next only | 0 | 32,256 |
+| Include distance 128 | 0 | 256 |
+| Forward half excluding 128 | 0 | 0 |
+
+This experiment assumes a single epoch and a forward window smaller than half the counter range. The ordering follows [RFC 1982, section 3.2](https://www.rfc-editor.org/rfc/rfc1982.html#section-3.2). Exactly 128 steps is ambiguous. The example holds the screen at that distance. A real stream must resynchronize when this assumption breaks, including after a reset or an unbounded delay.
+
+The recorded QNX runs supply six-callback release orders. The experiment assigns all 256 possible starting IDs to each of the 720 orders and checks every screen. The separate pair sweep also exercises skipped revisions. The [QNX C results](../evidence/qnx-rollover.json) cover the five named guards for both recordings. Custom expressions are parsed and compared locally.
+
+```sh
+node tools/check_rollover.mjs --rule plain --start 255 --order 36 --kit rollover.zip
+node tools/check_rollover.mjs --expr "delta == 1" --from 0 --to 2
+node tools/check_rollover.mjs --rule half --junit counter.xml --c-test counter.c
+cc -std=c11 -O2 counter.c -o counter
+./counter --case 255 36
+./counter --pair 0 128
+./counter --dump actual.txt
+node tools/check_rollover.mjs --observed actual.txt
+```
+
+The first two commands intentionally exit 1. A full pass requires all **1,105,920 screens** and **65,536 pairs** to match. Edit `newer()` to test a replacement. Use **Load trace** to inspect the dump locally. The browser verifies screen history against the supplied decision table. The generated program also builds as C++17.
+
+Run `python tools/capture_rollover.py` to compare all ten programs on a host. On a configured QNX SDP 8 host, add `--qnx-ssh TARGET_ALIAS --out repeat-counter.json` to cross-compile with `qcc` and run on an x86-64 QNX 8 target.

@@ -249,7 +249,7 @@ if __name__ == "__main__":
         for name in ("native", "scenarios", "tests", "web", "tools"):
             shutil.copytree(ROOT / name, project / name, ignore=shutil.ignore_patterns("__pycache__"))
         (project / "evidence").mkdir()
-        for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
+        for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
                      "qnx-flight-recorder.json", "qnx-instrumented-cadence-fail.json", "qnx-stage-1-comparison.json",
                      "valve-timeline.trace.json", "policy-window.json", "policy-trial-case.json", "receipt-race-pressure.csv", "receipt-race-target.json", "queue-probe-ipc.trace.json", "queue-probe-target.json", "frame-budget-window.csv", "frame-budget-target.json", "paint-queue-target.json", "paint-queue.trace.json", "display-clock.json", "receiver-clock.trace.json", "refresh-target.json", "regression-case-mixed.json", "rule-delta-nominal.json", "regression-case.json", "regression-case-below.json", "rule-sweep-witness.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "load-map-proof.json", "studio-pair-point.json", "studio-breakpoints.json", "qnx-breakpoint-worker.json", "studio-native-breakpoint-proof.json", "qnx-cerebral.json", "qnx-cerebral-transcripts.json.gz", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "circulation-stale-figure.svg", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "qnx-brain-sections.json",
                      "qnx-brain-section-transcripts.json.gz", "qnx-brain-section-filmed.json", "qnx-bci-study.json", "qnx-bci-transcripts.json.gz",
@@ -305,6 +305,21 @@ if __name__ == "__main__":
         print("PASS reproduced the 12-run timing profile from all 36 native stdout responses.", flush=True)
         node = shutil.which("node")
         if node:
+            for args, status, marker in (
+                (["check_sensors.mjs"], 0, "0/157500 failed checks"),
+                (["check_sensors.mjs", "--faults"], 1, "535/157500 failed checks"),
+                (["check_sensors.mjs", "--faults", "--guard", "replay"], 1, "472500 mutation misses"),
+                (["check_sensors.mjs", "--faults", "--guard", "strict"], 0, "8/8 packet tests passed"),
+                (["check_clocks.mjs", "--locked"], 1, "25000/26250"),
+                (["check_clocks.mjs"], 0, "0/26250 wrong frames"),
+                (["check_rollover.mjs", "--rule", "plain"], 1, "720/184320 orders failed"),
+                (["check_rollover.mjs", "--rule", "half"], 0, "0/65536 decisions wrong"),
+            ):
+                gate = subprocess.run([node, "tools/" + args[0], *args[1:]], cwd=project,
+                                      capture_output=True, text=True, encoding="utf-8")
+                check(gate.returncode == status and marker in gate.stdout,
+                      f"Unexpected result for {' '.join(args)}. {gate.stderr or gate.stdout}")
+            print("PASS QNX packet, clock and counter cases failed and recovered as expected.", flush=True)
             subprocess.run([node, "tools/queue_microscope.mjs", "--probe", "evidence/queue-probe-target.json"],
                            cwd=project, check=True, stdout=subprocess.DEVNULL)
             pressure_csv = subprocess.check_output([node, "tools/receipt_race.mjs", "--proof", "evidence/receipt-race-target.json",

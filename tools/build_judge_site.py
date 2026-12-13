@@ -11,18 +11,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import public_asset
 from tools.build_organ_offline import render as offline_lab
+from tools.build_sensor_workspace import workspace as packet_workspace
 
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
-              "organ-cache-guest.js", "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-c.js", "organ-order-reference.js", "organ-order-case.js", "organ-order-diff.js", "organ-order-patch.js", "organ-order-kit.js", "organ-order-patch-view.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js", "organ-reducer-data.js", "organ-reducer.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
+              "organ-cache-guest.js", "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-c.js", "organ-order-reference.js", "organ-order-case.js", "organ-order-diff.js", "organ-order-patch.js", "organ-order-kit.js", "organ-order-patch-view.js", "organ-order-wrap.js", "organ-order-wrap-c.js", "organ-order-wrap-proof.js", "organ-order-wrap-tools.js", "organ-order-wrap-view.js", "organ-body.js", "organ-body-data.js", "organ-body-tools.js", "organ-body-layers.js", "organ-body-plots.js", "organ-body-image.js", "organ-body-template.js", "organ-sensors.js", "organ-sensor-data.js", "organ-sensor-tools.js", "organ-sensor-policy.js", "organ-sensor-guard.js", "organ-sensor-diagnostics.js", "organ-sensor-trace.js", "organ-sensor-template.js", "organ-sensor-plot.js", "organ-sensor-image.js", "organ-manikin.js", "organ-order-report.js", "organ-order-plots.js", "organ-order-view.js", "organ-keylab.js", "organ-key-timing.js", "organ-key-compare.js", "organ-key-view.js", "organ-reducer-data.js", "organ-reducer.js", "circulation-context.json", "circulation-deep.json", "studio-scene.js",
     "circulation-scene.js", "circulation-raster.js", "circulation-contours.js", "circulation-caps.js",
-    "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-lab.js", "organ-location.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
-    "heart-anatomy.json", "lung-surfaces.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
+    "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-lab.js", "organ-location.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
+    "heart-anatomy.json", "lung-surfaces.bin", "body-atlas.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
     "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
-    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
     "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
     "brain-scene.js", "brain-slice-geometry.js", "brain-section-plate.js", "brain-anatomy.json",
@@ -185,6 +186,10 @@ def build_site():
         filename = name.upper() + "-CREDITS.txt"
         files[filename] = public_asset("/" + name + "-credits")[0]
         organ = replace_once(organ, 'href="/' + name + '-credits"', 'href="/' + filename + '"')
+    workspace = packet_workspace()
+    files["downloads/packet-debugger.zip"] = workspace
+    organ = replace_once(organ, "<head>", '<head><meta name="packet-workspace" content="' +
+                         hashlib.sha256(workspace).hexdigest() + '">')
     portable = offline_lab()
     files["downloads/organ-replay.html"] = portable
     digest = hashlib.sha256(portable).hexdigest()

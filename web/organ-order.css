@@ -510,25 +510,25 @@
 .op-grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(364px,1fr);gap:12px}
 .op-replay,.op-edit,.op-study,#op-import,.op-evidence-body{min-width:0}
 .op-replay,.op-edit{display:flex;flex-direction:column}
-#op-preview{flex:1}
-#op-preview #or-models{gap:8px;height:100%}
-#op-preview .or-organ{display:flex;flex-direction:column;min-width:0}
-#op-preview .or-name{padding:7px 10px}
-#op-preview .or-name h3{font-size:15px}
-#op-preview .or-name b{font:600 12px var(--mono)}
-#op-preview .stage{height:clamp(125px,18.4dvh,210px);flex:auto;min-height:0}
-#op-preview .pump-leaders{display:none}
-#op-preview #or-models .or-values{flex-direction:column;align-items:stretch;padding:7px 10px 3px;gap:4px}
-#op-preview .or-values>div,#op-preview .or-values>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:11.5px;white-space:nowrap}
-#op-preview .or-values strong,#op-preview .or-values b{font-size:13px;margin:0;letter-spacing:-.03em}
-#op-preview .or-organ>canvas{height:clamp(30px,4dvh,46px);margin-bottom:5px}
-#op-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0}
-#reply-order #op-steps button{flex-direction:column;gap:4px;padding:7px 1px;background:#0f2531;color:var(--quiet);font:12px/1.2 "Segoe UI",system-ui,sans-serif;white-space:nowrap;letter-spacing:-.02em}
-#op-steps b{font:600 14px/1 var(--mono);letter-spacing:.1em;color:var(--mint)}
-#reply-order #op-steps button[data-bad=true]{background:#2b2120;border-color:#95664e}
-#op-steps [data-bad=true] b{color:var(--warm)}
-#reply-order #op-steps button:is([aria-pressed=true],:hover){border-color:#c4e6f2;color:var(--white);box-shadow:inset 0 0 0 .5px #c4e6f2}
-#reply-order #op-steps button[data-bad=true][aria-pressed=true]{border-color:var(--warm);box-shadow:inset 0 0 0 .5px var(--warm)}
+:is(#op-preview,#ow-preview){flex:1}
+:is(#op-preview,#ow-preview) #or-models{gap:8px;height:100%}
+:is(#op-preview,#ow-preview) .or-organ{display:flex;flex-direction:column;min-width:0}
+:is(#op-preview,#ow-preview) .or-name{padding:7px 10px}
+:is(#op-preview,#ow-preview) .or-name h3{font-size:15px}
+:is(#op-preview,#ow-preview) .or-name b{font:600 12px var(--mono)}
+:is(#op-preview,#ow-preview) .stage{height:clamp(125px,18.4dvh,210px);flex:auto;min-height:0}
+:is(#op-preview,#ow-preview) .pump-leaders{display:none}
+:is(#op-preview,#ow-preview) #or-models .or-values{flex-direction:column;align-items:stretch;padding:7px 10px 3px;gap:4px}
+:is(#op-preview,#ow-preview) .or-values>div,:is(#op-preview,#ow-preview) .or-values>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:11.5px;white-space:nowrap}
+:is(#op-preview,#ow-preview) .or-values strong,:is(#op-preview,#ow-preview) .or-values b{font-size:13px;margin:0;letter-spacing:-.03em}
+:is(#op-preview,#ow-preview) .or-organ>canvas{height:clamp(30px,4dvh,46px);margin-bottom:5px}
+:is(#op-steps,#ow-steps){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:9px 0}
+#reply-order :is(#op-steps,#ow-steps) button{flex-direction:column;gap:4px;padding:7px 1px;background:#0f2531;color:var(--quiet);font:12px/1.2 "Segoe UI",system-ui,sans-serif;white-space:nowrap;letter-spacing:-.02em}
+:is(#op-steps,#ow-steps) b{font:600 14px/1 var(--mono);letter-spacing:.1em;color:var(--mint)}
+#reply-order :is(#op-steps,#ow-steps) button[data-bad=true]{background:#2b2120;border-color:#95664e}
+:is(#op-steps,#ow-steps) [data-bad=true] b{color:var(--warm)}
+#reply-order :is(#op-steps,#ow-steps) button:is([aria-pressed=true],:hover){border-color:#c4e6f2;color:var(--white);box-shadow:inset 0 0 0 .5px #c4e6f2}
+#reply-order :is(#op-steps,#ow-steps) button[data-bad=true][aria-pressed=true]{border-color:var(--warm);box-shadow:inset 0 0 0 .5px var(--warm)}
 .op-caption,.op-head,.op-decision,.op-key,#op-runs{display:flex;align-items:center;gap:8px}
 .op-caption{color:var(--quiet);font-size:12.5px}
 #reply-order .op-caption #op-input{margin-right:auto;background:none;padding-inline:0;border-color:transparent;color:#b8d6e4;font-size:12px}
@@ -605,8 +605,8 @@
 }
 @media(min-width:801px) and (max-height:747px){
   .op-dots i{height:4px}
-  #op-preview .stage{height:clamp(114px,calc(100dvh - 593px),144px)}
-  #op-steps{margin-block:7px}
+  :is(#op-preview,#ow-preview) .stage{height:clamp(114px,calc(100dvh - 593px),144px)}
+  :is(#op-steps,#ow-steps){margin-block:7px}
   #op-evidence summary{padding-block:3px}
   #reply-order #op-groups button{padding-block:6px}
   #reply-order[data-tab=patch] #or-actions{padding-block:6px}
@@ -614,17 +614,17 @@
 @media(max-width:1080px){
   .op-grid{grid-template-columns:minmax(0,1.53fr) minmax(327px,1fr);gap:10px}
   #op-source code{font-size:clamp(11px,1.16vw,12px);padding-inline:8px}
-  #op-preview .or-values>div,#op-preview .or-values>span{font-size:11px}
-  #op-preview .or-values strong,#op-preview .or-values b{font-size:12px}
-  #op-preview #or-models .or-values{padding-inline:7px}
-  #op-preview .or-name{padding-inline:8px}
+  :is(#op-preview,#ow-preview) .or-values>div,:is(#op-preview,#ow-preview) .or-values>span{font-size:11px}
+  :is(#op-preview,#ow-preview) .or-values strong,:is(#op-preview,#ow-preview) .or-values b{font-size:12px}
+  :is(#op-preview,#ow-preview) #or-models .or-values{padding-inline:7px}
+  :is(#op-preview,#ow-preview) .or-name{padding-inline:8px}
   #reply-order #op-groups button{padding-inline:6px}
   #op-groups button>span:first-child,#op-groups button b{font-size:11.5px}
   #op-impact{font-size:12px}
   #op-checks b{font-size:14px}
   .op-decision,.op-reading,.op-edit .op-head{padding-inline:12px}
   .op-study{padding-inline:10px}
-  #reply-order #op-steps button{font-size:11.5px}
+  #reply-order :is(#op-steps,#ow-steps) button{font-size:11.5px}
 }
 @media(max-width:990px){
   #reply-order #or-tabs button{padding-inline:6px;font-size:12px}
@@ -632,16 +632,16 @@
   #reply-order #or-tabs button:is([data-tab=diff],[data-tab=timing]){text-transform:capitalize}
   #reply-order #or-patch .op-head{flex-wrap:wrap}
   #op-pattern{order:3;flex:1 1 100%}
-  #op-preview .or-values>div,#op-preview .or-values>span{flex-direction:column;align-items:center;gap:1px}
-  #op-preview .or-name{padding:6px}
-  #op-preview .or-name h3{font-size:13px}
-  #op-preview .or-name b{font-size:11px}
-  #op-preview .stage{height:clamp(118px,15dvh,165px)}
+  :is(#op-preview,#ow-preview) .or-values>div,:is(#op-preview,#ow-preview) .or-values>span{flex-direction:column;align-items:center;gap:1px}
+  :is(#op-preview,#ow-preview) .or-name{padding:6px}
+  :is(#op-preview,#ow-preview) .or-name h3{font-size:13px}
+  :is(#op-preview,#ow-preview) .or-name b{font-size:11px}
+  :is(#op-preview,#ow-preview) .stage{height:clamp(118px,15dvh,165px)}
   .op-dots{gap:1.5px}
   #op-groups{gap:4px}
-  #reply-order #op-steps button{white-space:normal}
+  #reply-order :is(#op-steps,#ow-steps) button{white-space:normal}
   #op-groups button>span:first-child,#op-groups button b{font-size:11px}
-  #op-steps{gap:4px}
+  :is(#op-steps,#ow-steps){gap:4px}
   #op-input{font-size:12px}
   #op-source code{font-size:11px;letter-spacing:-.04em}
   #reply-order #od-patch{padding-inline:7px;font-size:12px}
@@ -656,7 +656,7 @@
 @media(max-width:800px){
   #reply-order #or-tabs button{padding-inline:2px}
   .op-grid,.op-evidence-body{grid-template-columns:minmax(0,1fr)}
-  #op-preview .stage{height:clamp(108px,24vw,182px)}
+  :is(#op-preview,#ow-preview) .stage{height:clamp(108px,24vw,182px)}
   #op-source code{font-size:12px;padding:5px 10px;letter-spacing:0}
   .op-edit .op-head{padding-block:8px}
   .op-reading{padding-block:9px}
@@ -670,35 +670,35 @@
   #reply-order[data-tab=patch] .or-controls{gap:6px;margin-bottom:8px}
   #reply-order[data-tab=patch] #or-description{font-size:12px}
   .op-key{flex-wrap:wrap;gap:4px 12px;font-size:11px}
-  #op-preview .or-name{padding:6px 10px}
-  #op-preview .or-name h3{font-size:15px}
-  #op-preview .or-name b{font-size:12px}
-  #op-preview .or-values>div,#op-preview .or-values>span{flex-direction:row;align-items:baseline}
+  :is(#op-preview,#ow-preview) .or-name{padding:6px 10px}
+  :is(#op-preview,#ow-preview) .or-name h3{font-size:15px}
+  :is(#op-preview,#ow-preview) .or-name b{font-size:12px}
+  :is(#op-preview,#ow-preview) .or-values>div,:is(#op-preview,#ow-preview) .or-values>span{flex-direction:row;align-items:baseline}
   #reply-order #op-reset,#reply-order #op-files{font-size:12px;padding-inline:8px}
-  #op-steps{margin-block:6px}
+  :is(#op-steps,#ow-steps){margin-block:6px}
 }
 @media(max-width:610px){
   #reply-order #or-tabs button{padding-inline:1px;font-size:12px}
   #reply-order[data-tab=diff] #or-description{order:3;flex:1 0 100%;text-align:left}
   #reply-order[data-tab=diff] #od-delay[hidden]+#od-patch{margin-left:auto}
   #reply-order #od-delay,#reply-order #od-patch{font-size:11.5px;padding-inline:6px}
-  #op-preview #or-models{gap:4px}
-  #op-preview .or-values>div,#op-preview .or-values>span{flex-direction:column;align-items:center}
-  #op-preview .or-values strong,#op-preview .or-values b{font-size:clamp(10.8px,3.2vw,14px);white-space:normal}
-  #op-preview .or-name{padding:4px 0;gap:2px}
-  #op-preview #or-models .or-values{padding:5px 1px 2px;gap:3px}
-  #op-preview .or-name h3{font-size:14px}
-  #op-preview .or-name b{font-size:11px}
-  #op-preview .or-organ>canvas{height:28px}
+  :is(#op-preview,#ow-preview) #or-models{gap:4px}
+  :is(#op-preview,#ow-preview) .or-values>div,:is(#op-preview,#ow-preview) .or-values>span{flex-direction:column;align-items:center}
+  :is(#op-preview,#ow-preview) .or-values strong,:is(#op-preview,#ow-preview) .or-values b{font-size:clamp(10.8px,3.2vw,14px);white-space:normal}
+  :is(#op-preview,#ow-preview) .or-name{padding:4px 0;gap:2px}
+  :is(#op-preview,#ow-preview) #or-models .or-values{padding:5px 1px 2px;gap:3px}
+  :is(#op-preview,#ow-preview) .or-name h3{font-size:14px}
+  :is(#op-preview,#ow-preview) .or-name b{font-size:11px}
+  :is(#op-preview,#ow-preview) .or-organ>canvas{height:28px}
   #op-groups{gap:5px}
   #op-groups button>span:first-child{flex-direction:column;align-items:center}
   #reply-order #op-groups button{padding:6px 4px;gap:5px}
   .op-dots{gap:1px}
   .op-dots i{height:4px}
   .op-dots i.current{outline-width:1px;outline-offset:0}
-  #op-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #reply-order #op-steps button{flex-direction:row;gap:6px;min-height:34px;padding-block:5px;font-size:12px}
-  #op-steps b{font-size:12px;letter-spacing:0}
+  :is(#op-steps,#ow-steps){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #reply-order :is(#op-steps,#ow-steps) button{flex-direction:row;gap:6px;min-height:34px;padding-block:5px;font-size:12px}
+  :is(#op-steps,#ow-steps) b{font-size:12px;letter-spacing:0}
   #op-selected{margin-left:0}
   .op-key span:first-child{width:100%}
   #reply-order #op-result{font-size:17px}
@@ -719,7 +719,7 @@
   #op-measure b{font-size:12px}
   #reply-order #op-runs button{padding-inline:7px}
   #reply-order #op-toggle{min-width:106px;padding-inline:9px;font-size:13px}
-  #op-preview .or-values>div,#op-preview .or-values>span{font-size:10px}
+  :is(#op-preview,#ow-preview) .or-values>div,:is(#op-preview,#ow-preview) .or-values>span{font-size:10px}
   #op-impact{font-size:11.5px}
   #op-checks b{font-size:13px}
   #reply-order #or-picker{gap:4px}
@@ -728,10 +728,10 @@
 }
 @media(max-width:360px){
   #reply-order #or-tabs button{font-size:10.5px}
-  #op-preview .or-values strong,#op-preview .or-values b{font-size:10px}
-  #op-preview .stage{height:92px}
-  #reply-order #op-steps button{font-size:10.5px;gap:3px}
-  #op-steps b{font-size:11px}
+  :is(#op-preview,#ow-preview) .or-values strong,:is(#op-preview,#ow-preview) .or-values b{font-size:10px}
+  :is(#op-preview,#ow-preview) .stage{height:92px}
+  #reply-order :is(#op-steps,#ow-steps) button{font-size:10.5px;gap:3px}
+  :is(#op-steps,#ow-steps) b{font-size:11px}
   #reply-order .op-caption #op-input{flex:1 1 100%;min-height:23px}
   #reply-order .op-caption button{flex:auto}
   #reply-order #op-reset,#reply-order #op-files{font-size:11px;padding-inline:4px}
@@ -793,7 +793,7 @@
 
 #reply-order #op-play{width:104px;border-color:#406975;color:#d0eef4}
 #op-play svg{width:13px;height:13px}
-#op-steps [data-pending=true]{opacity:.53}
+:is(#op-steps,#ow-steps) [data-pending=true]{opacity:.53}
 #reply-order #op-play[aria-label="Stop playback"]{color:var(--mint);border-color:#66b5a7}
 @media(max-width:1020px){
   #reply-order .op-caption{gap:5px}

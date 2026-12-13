@@ -5,7 +5,9 @@ import {caseSource} from "./organ-order-case.js";
 import {orderJUnit} from "./organ-order-tools.js";
 import {buildDelta,revisionPatch,shiftedPaint} from "./organ-order-patch.js";
 
-export const orderTabs=["replay","map","timing","host","diff","patch"];
+import {selectedCounter,counterReport} from "./organ-order-wrap-tools.js";
+
+export const orderTabs=["replay","map","timing","host","diff","patch","wrap"];
 const slot='<script id="order-report" type="application/octet-stream" data-digest=""></script>';
 const error="The embedded reply order report failed verification.";
 
@@ -27,6 +29,12 @@ function validView(study,v,custom,pair){
   const driver=Object.hasOwn(v??{},"driver"),against=Object.hasOwn(v??{},"against");
   const scenario=Object.hasOwn(v??{},"scenario"),organ=Object.hasOwn(v??{},"organ");
   const optional={};
+  if(v?.tab==="wrap"){
+    check(study.capture>=0&&!custom&&!pair&&!scenario&&v.step>0&&v.policy==="versioned"&&
+      v.driver==="c"&&v.against==="versioned"&&v.filter==="stale",error);
+    Object.assign(optional,{start:0,guard:0,from:0,to:0});
+    if(["custom","imported"].includes(v.guard))optional.candidate=0;
+  }
   for(const [key,lo,hi] of [["depth",-45,50],["layer",0,1],["tint",0,1],["zoom",0,1]]){
     if(!Object.hasOwn(v??{},key))continue;
     check(Number.isInteger(v[key])&&v[key]>=lo&&v[key]<=hi,error);
@@ -46,6 +54,11 @@ function validView(study,v,custom,pair){
 }
 
 async function resultFor(study,view,report,digest,references){
+  if(view.tab==="wrap"){
+    const result=selectedCounter(study,view);
+    const output=await counterReport(result,view,digest);
+    return digest(JSON.stringify({output,step:view.step}));
+  }
   if(view.tab!=="diff")return digest(orderJUnit(study,report));
   const policy=view.against??"versioned",reference=references?.[study.capture]?.[policy];
   check(reference?.row.policy===policy,error);

@@ -651,7 +651,7 @@ def order_check(browser, out, node):
     """Round-trip a real generated renderer on the disconnected host."""
     folder = out / "orders"
     folder.mkdir()
-    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json"):
+    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json"):
         shutil.copyfile(ROOT / "evidence" / name, folder / name)
     shutil.copyfile(ROOT / "tools/qnx_order.sql", folder / "qnx_order.sql")
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -891,6 +891,119 @@ def order_check(browser, out, node):
           "guard and adjacent-swap C test as the CLI. Tests and traces are in trace/orders.")
 
 
+def anatomy_check(browser, out, node):
+    """Reopen the three host experiments without a network or a QNX target."""
+    folder = out / "anatomy"
+    folder.mkdir()
+    errors = []
+
+    def page_for(name, tool, args, code):
+        page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
+                                viewport={"width": 1366, "height": 768})
+        page.set_default_timeout(25000)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+        target = folder / (name + ".html")
+        job = subprocess.run([node, ROOT / "tools" / tool, *args, "--html", target, "--template", LAB],
+                             capture_output=True, encoding="utf-8", timeout=60)
+        require(job.returncode == code, job.stderr or job.stdout)
+        page.goto(target.as_uri())
+        return page
+
+    counter = folder / "rollover.zip"
+    page = page_for("Rollover", "check_rollover.mjs", ["--kit", counter], 1)
+    loc = page.locator
+    expect(loc("#ow-title")).to_have_text("Stuck on frame 255", timeout=25000)
+    expect(loc("#ow-wrong")).to_contain_text("1,260 wrong screens")
+    require(download(page, "#ow-kit") == counter.read_bytes(), "Rollover kits differ")
+    loc("#ow-fix").click()
+    expect(loc("#ow-passed")).to_contain_text("65,536 / 65,536")
+    loc("#ow-break").click()
+    expect(loc("#ow-total")).to_contain_text("184,320 / 184,320")
+    expect(loc("#ow-passed")).to_contain_text("33,280 / 65,536")
+    loc("#ow-expr").fill("delta >= 1 && delta <= 127")
+    loc("#ow-test").click()
+    expect(loc("#ow-scope")).to_have_text("Local model")
+    expect(loc("#or-copy")).to_be_hidden()
+    with ZipFile(counter) as files:
+        loc("#ow-file").set_input_files({"name": "trace.txt", "mimeType": "text/plain",
+                                        "buffer": files.read("trace.txt")})
+    expect(loc("#ow-scope")).to_have_text("Local trace")
+    expect(loc("#ow-wrong")).to_contain_text("1,260 wrong screens")
+    page.close()
+
+    clocks = folder / "clocks.zip"
+    page = page_for("Body-replay", "check_clocks.mjs", ["--locked", "--kit", clocks], 1)
+    loc = page.locator
+    expect(loc("#bd-world")).to_have_attribute("data-ready", "yes", timeout=25000)
+    expect(loc("#bd-badge")).to_have_text("Wrong row")
+    expect(loc("#bd-lungs")).to_have_text("116.5")
+    loc("#bd-proof").click()
+    require(download(page, "#bd-package") == clocks.read_bytes(), "Clock experiment kits differ")
+    loc("#bd-close").click()
+    loc("#bd-fault").click()
+    expect(loc("#bd-lungs")).to_have_text("235.7")
+    loc("#bd-tour").click()
+    expect(loc("#bd-guide")).to_contain_text("1 / 7")
+    loc("#bd-tour").click()
+    page.close()
+
+    kit, unit = folder / "sensors.zip", folder / "packet.c"
+    diagnostics = folder / "packet-issues.zip"
+    page = page_for("Sensor-lab", "check_sensors.mjs",
+                    ["--faults", "--guard", "replay", "--unit", unit, "--kit", kit,
+                     "--diagnostic-kit", diagnostics], 1)
+    loc = page.locator
+    expect(loc("#sn-world")).to_have_attribute("data-ready", "yes", timeout=25000)
+    expect(loc("#sn-diff-seq td")).to_have_text(["280", "210"])
+    expect(loc("#sn-diff-label td")).to_have_text(["108.6", "108.6"])
+    loc("#sn-diff-seq button").click()
+    expect(loc("#sw-location")).to_have_text("packets.txt:841:133")
+    expect(loc("#sw-text mark")).to_have_text("210")
+    loc("#sw-origin").click()
+    expect(loc("#sw-line")).to_have_value("631")
+    expect(loc("#sw-state")).to_have_text("Match")
+    loc("#sw-origin").click()
+    loc("#sw-guard").click()
+    expect(loc("#sg-missed")).to_have_text("239 / 535")
+    loc("#sg-min").click()
+    expect(loc("#sg-blind")).to_have_text("472,500")
+    expect(loc("#sg-native")).to_contain_text("Verified C")
+    require(download(page, "#sg-code") == unit.read_bytes(), "C unit tests differ")
+    loc("#sg-strict").click()
+    expect(loc("#sg-pass")).to_have_text("8 / 8")
+    fixed = download(page, "#sg-code")
+    loc("#sg-file").set_input_files(unit)
+    expect(loc("#sg-pass")).to_have_text("5 / 8")
+    loc("#sg-file").set_input_files({"name": "packet.c", "mimeType": "text/plain", "buffer": fixed})
+    expect(loc("#sg-pass")).to_have_text("8 / 8")
+    expect(loc("#sg-native")).to_contain_text("Verified C")
+    loc("#sg-file").set_input_files({"name": "edited.c", "mimeType": "text/plain", "buffer": fixed + b"x"})
+    expect(loc("#sg-import")).to_contain_text("Only the five")
+    expect(loc("#sg-pass")).to_have_text("8 / 8")
+    loc("#sg-close").click()
+    loc("#sn-proof").click()
+    require(download(page, "#sn-kit") == kit.read_bytes(), "Sensor regression kits differ")
+    expect(loc("#sn-source")).to_contain_text("line 841 · column 133")
+    require(download(page, "#sn-diagnostics") == diagnostics.read_bytes(), "Packet diagnostics differ")
+    packets = download(page, "#sn-packets")
+    loc("#sn-close").click()
+    loc("#sn-clean").click()
+    expect(loc("#sn-failed")).to_have_text("0")
+    loc("#sn-file").set_input_files({"name": "local.txt", "mimeType": "text/plain", "buffer": packets})
+    expect(loc("#sn-caption")).to_contain_text("Local trace")
+    expect(loc("#sn-failed")).to_have_text("535")
+    expect(loc("#sn-share")).to_be_disabled()
+    page.set_viewport_size({"width": 360, "height": 780})
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Sensor lab overflows")
+    page.close()
+    require(not errors, str(errors))
+    print("\n### Packet integrity and bounded counters\n")
+    print("The disconnected browser reproduced seven injected incidents and verified the QNX output for "
+          "the selected C unit test. GUI and Node exported identical sensor, clock and rollover kits. "
+          "Open the three self-contained reports in `trace/anatomy`.")
+
+
 def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -988,6 +1101,7 @@ def main():
             browser_check(browser, out, node)
             keylab_check(browser, out, node)
             order_check(browser, out, node)
+            anatomy_check(browser, out, node)
         finally:
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")

@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Check offline answers, replay warnings and verified evidence selection
         run: |
-          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs tests/test_order.mjs cloudflare/policy.test.mjs
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs tests/test_order.mjs tests/test_rollover.mjs tests/test_body.mjs tests/test_sensors.mjs cloudflare/policy.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
           python3 -m unittest discover -s tests -p test_organ_portable.py
           python3 -m unittest discover -s tests -p test_capture_keylab.py
@@ -32,6 +32,21 @@ jobs:
       - name: Apply the C patch and replay both builds and the adjacent swap on the host
         run: CC=cc python3 tools/verify_patch.py | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - name: Compare counter and sensor replays with the portable C and C++ builds
+        shell: bash
+        run: |
+          CC=cc CXX=c++ python3 -m unittest discover -s tests -p test_body_native.py -v
+          CC=cc python3 tools/capture_rollover.py
+          CC=cc python3 tools/verify_sensor_tests.py
+          node tools/check_sensors.mjs --faults --guard strict
+          node tools/check_clocks.mjs
+      - name: Replay the packet and repair all three missing field checks
+        shell: bash
+        run: |
+          python3 tools/build_sensor_workspace.py
+          python3 -m unittest discover -s tests -p test_sensor_workspace.py -v
+          echo '### Six-channel packet replay' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The injected recording has 535 incorrect channel checks. Trace and C diagnostics were checked against the source files. Extract ECG-Packet-Debugger.zip to reproduce them.' >> "$GITHUB_STEP_SUMMARY"
       - name: Scan the five recorded QNX workers for stale and clean frames
         run: |
           mkdir -p build
@@ -71,7 +86,7 @@ jobs:
       - name: Package the standalone 3D lab, guide, walkthrough and license
         run: |
           python3 tools/build_organ_offline.py
-          cp docs/START-HERE.txt LICENSE build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
+          cp docs/START-HERE.txt LICENSE build/ECG-Packet-Debugger.zip build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash

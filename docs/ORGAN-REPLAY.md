@@ -400,3 +400,32 @@ The browser captures visible panels only. A phone or expanded panel may yield a 
 The public site plays archived QNX 8.0.0 experiments. It validates pinned file digests after normalizing CRLF to LF. A digest detects changes relative to this checkout. For a fresh run, use the [QNX setup](QNX-TARGET.md) and [native comparison workflow](HOST-DIFF.md). All inputs are synthetic. Anatomical layers illustrate the experiments. The lungs in Circulation are a static reference. Organ replay maps the separate compartment volumes to motion. These views have no medical use.
 
 [Heart credits](../web/HEART-CREDITS.txt) · [Lung credits](../web/LUNG-CREDITS.txt) · [Brain credits](../web/BRAIN-CREDITS.txt) · [Three.js license](../web/THREE-LICENSE.txt)
+
+## Two clocks, one display
+
+[Open Body replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body). The heart and cerebral views follow one 840 ms beat sampled every 4 ms. The lungs follow a separate 5,000 ms breath sampled every 20 ms. Their phases meet again after **105 seconds**, or 125 beats and 21 breaths.
+
+[![Cerebral, cardiac and breathing signals shown together at 101,204 ms with a coronal section and the two sample clocks.](../evidence/body-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body)
+
+1. Choose **Guided replay** to follow the two clocks, or select a point on a trace. Use **Valve**, **Airway** or **Section** to inspect the same instant.
+2. At **101,204 ms**, the beat is at 404 ms. The last published lung sample is at 1,200 ms. With the 4× resistance recording, the left volume is 235.7 mL.
+3. Choose **Lock to 6 beats**. Six beats last 5,040 ms. Resetting the respiratory index on this schedule selects the 400 ms sample instead, reading 116.5 mL. The cardiac sample stays at 404 ms.
+4. Use **Max error** and compare both positions. Restore timestamp selection and check the full period in **QNX evidence**.
+
+```sh
+node tools/check_clocks.mjs --ms 101204 --kit clocks.zip --sample selected.json
+node tools/check_clocks.mjs --locked --junit six-beats.xml
+```
+
+The second command deliberately exits 1. It first differs at 5,000 ms and selects an incorrect row on **25,000 of 26,250** display ticks. Timestamp selection matches every reference row. To grade another implementation, extract the kit and edit `select_lung()` in the supplied C program.
+
+```sh
+cc -std=c11 -O2 clock_replay.c -o clocks
+./clocks --dump > observed.txt
+```
+
+From the checkout, use `node tools/check_clocks.mjs --observed observed.txt --junit observed.xml` with the actual path to the dump. Each row lists the time in milliseconds, beat index, reference lung index, six-beat lung index and selected lung index. Indices start at zero. The tool checks every input column before grading the last one.
+
+The [QNX program](../native/clock_replay.c) creates separate cardiac and respiratory producers. A collector releases each logical tick with `MsgReceive` and `MsgReply`. Each of the [two target runs](../evidence/qnx-clocks.json) covers 26,250 cardiac and 5,250 respiratory messages. Reproduce with `python tools/capture_clocks.py --qnx-ssh TARGET_ALIAS --out repeat-clocks.json` on a configured QNX SDP 8 host with an x86-64 QNX 8 target. Guest runtime is separate from model time.
+
+The processes publish row indices. The host looks up the recorded synthetic signals and animates the anatomical reference. Flow highlights and deformations are illustrative. For packet faults involving the same clocks, try [Sensor lab](SENSOR-LAB.md).

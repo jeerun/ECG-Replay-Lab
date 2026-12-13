@@ -3,7 +3,7 @@ import {OrbitControls} from "./OrbitControls.js";
 
 // Five lobes, left/right bronchi, trachea with carina, then cartilage.
 // All surfaces share a millimetre frame. Keep their original glTF normals.
-function geometries(buffer) {
+export function lungGeometry(buffer) {
   const bytes=new DataView(buffer);
   if(bytes.getUint32(0)!==0x454c4d31) throw Error("Unsupported HRA lung surfaces");
   const result=[];
@@ -165,7 +165,7 @@ export async function mountLungs(host,onView) {
     if(!context)throw Error("No WebGL");
     const response=await fetch(new URL("./lung-surfaces.bin",import.meta.url));
     if(!response.ok)throw Error("No lung mesh");
-    const parts=geometries(await response.arrayBuffer());
+    const parts=lungGeometry(await response.arrayBuffer());
     webgl=new THREE.WebGLRenderer({canvas,context,antialias:true,alpha:true});
     scene=new THREE.Scene();
     camera=new THREE.OrthographicCamera(-150,150,150,-150,1,1200);
@@ -209,7 +209,7 @@ export async function mountLungs(host,onView) {
 export async function lungContext(){
   const response=await fetch(new URL("./lung-surfaces.bin",import.meta.url));
   if(!response.ok)throw Error("No lung mesh");
-  const parts=geometries(await response.arrayBuffer());
+  const parts=lungGeometry(await response.arrayBuffer());
   return parts.map((g,i)=>{
     const tissue=i<5;
     const mat=new THREE.ShaderMaterial({

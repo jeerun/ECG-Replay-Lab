@@ -4,7 +4,15 @@ QNX 8.0.0  ·  Developer Tooling & Host Tools
 Extract this ZIP before opening a report. The reports work in a browser
 without a network connection, an API key, a QNX installation or a server.
 
-Start with the one-beat replay
+Start with the 35-second Signal flight tour
+
+Open ECG-Organ-Replay.html. Select Sensor lab, Wrist replay, Follow signal
+and Guided run. The tour follows packet 280 through a QNX display stall.
+Switch the final explanation to Actual duration. Two requests exclude
+every recorded deadline. Extract ECG-Watchdog.zip to reproduce the
+experiment in VS Code. The repeat failure in watchdog/repeat.xml is expected.
+
+Try the one-beat replay
 
 Open trace/anatomy/Sensor-lab.html and choose Wrist replay. At 3,360 ms
 the two values are identical. QNX IPC compares two monitor builds.

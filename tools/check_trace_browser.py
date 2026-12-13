@@ -891,6 +891,67 @@ def order_check(browser, out, node):
           "guard and adjacent-swap C test as the CLI. Tests and traces are in trace/orders.")
 
 
+def watchdog_check(page, folder, node):
+    """Replay three actual QNX recordings. Compare the witness byte for byte."""
+    loc = page.locator
+    expect(loc("#wr-band-id")).to_have_text("Packet ID 00210")
+    loc("#wr-flight").click()
+    expect(loc("#wd-total")).to_have_text("48/64 passed", timeout=30000)
+    expect(loc("#wd-play")).to_be_enabled(timeout=30000)
+    loc("#wd-tour").click()
+    loc("#wd-guide-play").click()
+    loc("#wd-guide-time").focus()
+    page.keyboard.press("End")
+    expect(loc("#wd-guide-result")).to_have_text("60/64 passed")
+    page.keyboard.press("Home")
+    expect(loc("#wd-guide-result")).to_have_text("48/64 passed")
+    page.keyboard.press("Escape")
+    expect(loc("#wd-walk")).to_be_hidden()
+    loc("#wd-next").click()
+    expect(loc("#wd-total")).to_have_text("35/64 passed")
+    loc("#wd-next").click()
+    expect(loc("#wd-total")).to_have_text("64/64 passed")
+    expect(loc("#wd-ms-36")).to_have_attribute("aria-pressed", "true")
+    loc("#wd-next").click()
+    expect(loc("#wd-b")).to_have_attribute("aria-pressed", "true")
+    expect(loc("#wd-total")).to_have_text("64/64 passed")
+    loc("#wd-next").click()
+    expect(loc("#wd-total")).to_have_text("60/64 passed")
+    expect(loc("#wd-run")).to_have_value("9")
+    expect(loc("#wd-hold")).to_have_value("25")
+    loc("#wd-next").click()
+    expect(loc(".wt-cells")).to_have_count(1)
+    loc("#wt-body").get_by_text("Actual duration", exact=True).click()
+    expect(loc(".wt-cells")).to_have_count(2)
+    path = folder / "witness.json"
+    proc = subprocess.run([node, ROOT / "tools/check_watchdog.mjs", "--capture", "C", "--auto", "--proof", path],
+                          cwd=ROOT, capture_output=True, encoding="utf-8", timeout=20)
+    require(proc.returncode == 1, proc.stderr or proc.stdout)
+    require(download(page, '#wt-body button:has-text("Save both proofs")') == path.read_bytes(),
+            "Browser and CLI disagree about the minimum witness.")
+    loc(".wt-cells").last.locator("button").first.click()
+    expect(loc("#wd-ms-12")).to_have_attribute("aria-pressed", "true")
+    loc("#wd-to-return").click()
+    expect(loc("#wd-packet")).to_have_text("00280")
+    loc("#wd-timer").click()
+    expect(loc("#wt-body")).to_contain_text("Disarmed")
+    loc("#wt-body").get_by_text("Name the fields", exact=True).click()
+    expect(loc(".wt-columns .wt-active")).to_have_count(2)
+    loc("#wt-source").set_input_files(ROOT / "native/timer_layout.c")
+    expect(loc("#wt-body")).to_contain_text("ECG201")
+    suggested = download(page, '#wt-body button:has-text("Save named copy")')
+    receipt = json.loads((ROOT / "evidence/qnx-timer-layout.json").read_bytes())
+    fixed = suggested.replace(b"\r\n", b"\n")
+    require(hashlib.sha256(fixed).hexdigest() == receipt["runs"][1]["source_sha256"],
+            "Browser rewrite differs from the recorded C source.")
+    loc("#wt-evidence").click()
+    loc("#wt-log").set_input_files(ROOT / "evidence/watchdog-c.txt")
+    expect(loc("#wd-copy")).to_be_disabled()
+    expect(loc("#wd-local")).to_have_attribute("aria-pressed", "true")
+    loc("#wd-back").click()
+    expect(loc("#wr-received")).to_have_text("210")
+
+
 def wrist_check(page, folder, node):
     """Follow a changed QNX reply to its input in a disconnected browser."""
     kit = folder / "monitor.zip"
@@ -902,6 +963,7 @@ def wrist_check(page, folder, node):
     expect(loc(".wr-cam[data-state=ready]")).to_have_count(3, timeout=25000)
     expect(loc("#wr-compare")).to_be_enabled(timeout=25000)
     expect(loc("#wr-received")).to_have_text("210")
+    watchdog_check(page, folder, node)
     loc("#wr-ipc").click()
     expect(loc("#wr-ipc-missed")).to_have_text("210", timeout=25000)
     require(download(page, "#wr-ipc-save") == kit.read_bytes(), "IPC kit differs from CLI")

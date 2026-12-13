@@ -46,6 +46,17 @@ class PortableReplay(unittest.TestCase):
                 origin = pack.ROOT / "native" / "clock_replay.c"
             if name == "sensor-guard.txt":
                 origin = pack.ROOT / "native" / "sensor_guard.c"
+            if name == "qnx-watchdog.json":
+                files_on_disk = {
+                    "a": "evidence/watchdog-a.txt", "b": "evidence/watchdog-b.txt",
+                    "c": "evidence/watchdog-c.txt", "probe": "native/watchdog.c",
+                    "timer": "native/timer_layout.c", "linux": "evidence/qnx-timer-linux.json",
+                    "qnx": "evidence/qnx-timer-layout.json",
+                }
+                data = json.loads(b64decode(encoded, validate=True))
+                self.assertEqual(data, {tag: (pack.ROOT / path).read_text(encoding="utf-8")
+                                        for tag, path in files_on_disk.items()})
+                continue
             original = origin.read_bytes()
             if Path(name).suffix in {".json", ".txt"}:
                 original = original.replace(b"\r\n", b"\n")

@@ -17,7 +17,7 @@ SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
     "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -114,7 +114,14 @@ def render():
             path = ROOT / "native/clock_replay.c"
         if name == "sensor-guard.txt":
             path = ROOT / "native/sensor_guard.c"
-        data = path.read_bytes()
+        if name == "qnx-watchdog.json":
+            if __package__:
+                from .watchdog_resources import watchdog_resources
+            else:
+                from watchdog_resources import watchdog_resources
+            data = watchdog_resources(ROOT)
+        else:
+            data = path.read_bytes()
         if path.suffix in (".json", ".txt", ".c"):
             data = data.replace(b"\r\n", b"\n")
         files[name] = [MIME[Path(name).suffix], b64(data)]
@@ -128,7 +135,7 @@ def render():
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")

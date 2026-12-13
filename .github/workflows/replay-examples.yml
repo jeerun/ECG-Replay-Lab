@@ -38,6 +38,22 @@ jobs:
           cp native/timer_layout.c evidence/qnx-timer-layout.json build/timer/
           echo '### Verify the timer on both platforms' >> "$GITHUB_STEP_SUMMARY"
           echo 'Linux ran both C sources. The QNX 8 recording arms the named timer and leaves the positional timer disarmed. See the timer directory for both sources, SARIF and run records.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Replay watchdog pulses and reduce the one-vCPU repeat
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/test_watchdog.mjs
+          python3 tools/build_watchdog_workspace.py
+          python3 -m unittest discover -s tests -p test_watchdog_workspace.py -v
+          mkdir -p build/watchdog
+          out=build/watchdog
+          cp evidence/watchdog-*.txt native/watchdog.c "$out/"
+          node tools/check_watchdog.mjs --auto --junit "$out/pair.xml" --json "$out/pass.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          status=0
+          (cd "$out" && node ../../tools/check_watchdog.mjs --input watchdog-c.txt --auto --junit repeat.xml --proof witness.json --trace repeat.trace.json --sarif repeat.sarif) | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          test "$status" -eq 1
+          test -s "$out/witness.json"
+          echo 'Expected repeat failure. See watchdog/witness.json and open ECG-Watchdog.zip in VS Code.' >> "$GITHUB_STEP_SUMMARY"
       - name: Check 720 reply orders on two QNX captures
         run: |
           python3 -m unittest discover -s tests -p test_capture_order.py
@@ -136,7 +152,8 @@ jobs:
         run: |
           python3 tools/build_organ_offline.py
           cp docs/START-HERE.txt LICENSE build/ECG-Packet-Debugger.zip build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
-          cp -R build/monitor-replies build/timer build/replay-examples/
+          cp build/ECG-Watchdog.zip build/replay-examples/
+          cp -R build/monitor-replies build/timer build/watchdog build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash

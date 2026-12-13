@@ -478,5 +478,5 @@ export async function mountSensors(data,query,options){
     }});
   $("wrist").onclick=()=>{suspend();openWrist(state);};
   pose(state.cam,false);load(state.mode);controls();readiness();
-  if(query.get("replay")==="wrist")openWrist(state);
+  if(query.get("replay")==="wrist"||query.get("replay")==="watchdog")openWrist(state,query);
 }

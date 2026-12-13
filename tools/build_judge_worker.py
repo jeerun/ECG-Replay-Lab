@@ -46,6 +46,7 @@ def main():
                               "brain-credits.html", "BRAIN-CREDITS.txt", "_headers",
                               "downloads/replay-ci-job.html", "downloads/replay-ci-control.html",
                               "downloads/organ-replay.html", "downloads/packet-debugger.zip",
+                              "downloads/watchdog.zip",
                               "downloads/no-worse-5840.replay.zip", "downloads/budget-2480.replay.zip"}
     actual = {p.relative_to(public).as_posix() for p in public.rglob("*") if p.is_file()}
     if actual != expected:

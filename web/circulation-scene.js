@@ -154,7 +154,7 @@ export function createCirculationScene(host,presentation={}){
   const raster=gpu?null:createCirculationRaster(canvas);
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,2600);
   const orbit=new OrbitControls(camera,canvas);
-  orbit.enablePan=false;orbit.enableDamping=false;orbit.minZoom=.75;orbit.maxZoom=3.5;orbit.rotateSpeed=.62;
+  orbit.enablePan=false;orbit.enableDamping=false;orbit.minZoom=.75;orbit.maxZoom=layers?.maxZoom??3.5;orbit.rotateSpeed=.62;
   if(presentation.illuminate) presentation.illuminate(scene,gpu);
   else {
     scene.add(new THREE.HemisphereLight(0xffe8da,0x61607a,1.5));

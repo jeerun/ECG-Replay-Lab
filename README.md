@@ -2,6 +2,23 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
+**Can a busy display warn that it is stuck?** ECG Replay Lab follows a synthetic pressure sample from the heart to a virtual wrist display. Replay both QNX pulse receivers on the same request, choose a deadline and find the smallest set of requests that breaks it. The browser and Node.js check the same raw guest timestamps.
+
+**[Play the 35-second guided run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&guide=1)** · [Explore Signal flight](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog) · [Get the VS Code project](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/watchdog.zip) · [Reproduce it locally](docs/WATCHDOG.md)
+
+[![Signal flight with a QNX pulse check at 36.316 ms, the held wrist packet 279, a separate receiver warning and eight measured deadlines.](evidence/signal-flight.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&lane=separate&deadline=36&ns=36315873&focus=wide)
+
+### Reproduce a scheduling failure without a target
+
+1. Try **Separate**. The shared handler misses all 16 stalls on guest A. A separate thread catches all 16 at 24 ms, with 29 unwanted alerts on the controls.
+2. Select **Tune on A**, then **Test on B**. The first passing choice, 36 ms, passes all 128 requests across two QNX 8 VMs.
+3. **Try repeat C**. The same binary on B's VM now passes 60 of 64. [Explain the sweep](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&lane=separate&deadline=36&vm=C&hold=25&run=9&panel=proof) reduces all eight deadline failures to request 35. Switch to **Actual duration** to see why requests 2 and 35 conflict.
+4. In **Developer kit**, save the raw records, Chrome trace events, diagnostics and JUnit. The [timer port check](docs/TIMER-PORT.md) also reproduces a real bug found while writing this probe.
+
+All signals and display faults are synthetic. The timings are recorded user-space observations on QNX. No patient data, physical band or scheduling guarantee is involved.
+
+### Trace the previous packet
+
 **Debug an embedded display when the number looks right.** A wrist probe shows **108.6**. So does the reference. The display has reused packet **210** instead of **280**. ECG Replay Lab links the visible signal to the packet, the recorded QNX worker and a C regression test you can run on a host or on QNX 8.
 
 **[Replay two beats](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist)** · [Open Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors) · [Download the VS Code kit](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip) · [Reproduce it locally](docs/SENSOR-LAB.md) · [Explore Body replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body) · [Try a C fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run the desktop app](#run-it)

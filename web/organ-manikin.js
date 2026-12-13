@@ -147,7 +147,7 @@ function wristband(slot){
 
 function paintBand(mesh,view,frame,visible){
   const {slot,light,seg}=mesh.userData.probe;
-  const which=slot===4?"wrist":"ankle",detail=view===which;
+  const which=slot===4?"wrist":"ankle",detail=view===which||frame.focusBand===slot;
   mesh.visible=Boolean(visible&&(detail||view==="figure")&&(!seg||detail));
   if(!mesh.visible||!light)return;
   const packet=frame.packets?.[slot];

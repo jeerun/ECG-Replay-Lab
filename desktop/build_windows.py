@@ -74,11 +74,21 @@ def build_backend():
         "--add-data", str(ROOT / "tools/compare_frames.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_rollover.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_clocks.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/check_watchdog.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/check_timer.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/watchdog_io.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_sensors.mjs") + ":tools",
         "--add-data", str(ROOT / "evidence/qnx-rollover.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-clocks.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-sensor-tests.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-wrist.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/watchdog-a.txt") + ":evidence",
+        "--add-data", str(ROOT / "evidence/watchdog-b.txt") + ":evidence",
+        "--add-data", str(ROOT / "evidence/watchdog-c.txt") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-timer-linux.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-timer-layout.json") + ":evidence",
+        "--add-data", str(ROOT / "native/timer_layout.c") + ":native",
+        "--add-data", str(ROOT / "native/watchdog.c") + ":native",
         "--add-data", str(ROOT / "evidence/qnx-sensors-no-sequence.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-sensors.json") + ":evidence",
         "--add-data", str(ROOT / "native/sensor_guard.c") + ":native",
@@ -157,7 +167,7 @@ def bundle():
              "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
              "WebView2-SDK-LICENSE.txt", "WebView2-SDK-NOTICE.txt")]
     files += sorted(p for folder in ("backend","notices") for p in (APP/folder).rglob("*") if p.is_file())
-    for script in ("check_sensors.mjs", "check_clocks.mjs", "check_rollover.mjs",
+    for script in ("check_watchdog.mjs", "check_timer.mjs", "check_sensors.mjs", "check_clocks.mjs", "check_rollover.mjs",
                    "check_order.mjs", "compare_frames.mjs", "check_keylab.mjs", "check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
         launcher = APP / "tools" / script
         launcher.parent.mkdir(exist_ok=True)
@@ -169,7 +179,7 @@ def bundle():
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt", "qnx-timer-linux.json", "qnx-timer-layout.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
         files.append(example)
@@ -195,6 +205,8 @@ Open Key lab and choose Add Waveform to fix 1,848 wrong pairs in the two-worker 
 Use Timing to inspect QNX replies. Export Perfetto and run tools/qnx_keylab.sql for the three intervals.
 Evidence offers a full Node suite with an editable cacheKey function. Choose 7-bit example to see a counter wrap.
 
+In Wrist replay, choose Follow signal for the QNX display watchdog. Compare receivers, tune on A, test on B and try the one-vCPU repeat C.
+Run node tools/check_watchdog.mjs --auto for the first two recordings. Add --capture C --proof witness.json to reproduce the expected repeat failure.
 Open Sensor lab in Organ replay. At the left wrist the value is identical for
 two different packets. Test a guard shows which packet checks catch the replay
 and which also catch isolated field changes. Use QNX evidence for the source

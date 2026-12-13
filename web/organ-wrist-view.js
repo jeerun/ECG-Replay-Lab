@@ -1,4 +1,5 @@
 // Three independent cameras follow a single selected monitor publication.
+import {watchdogView} from "./organ-watchdog.js";
 import {ipcView} from "./organ-monitor-view.js";
 import {createStudioScene} from "./studio-scene.js";
 import {bodyLayers,animatedLungs} from "./organ-body-layers.js";
@@ -21,6 +22,7 @@ const vital=(k,title)=>`<div class="wr-vital" style="--ink:${probes[k].color}">
 const camera=(id,name,tools,signals)=>`<section class="wr-panel" id="wr-${id}-panel">
   <div class="wr-lens"><strong>${name}</strong>${tools}</div>
   <div class="wr-projection"><div class="wr-cam" id="wr-${id}"></div>
+    ${id==="wrist"?'<span id="wr-band-id"></span>':""}
     <span class="wr-loading" id="wr-${id}-status">Loading anatomy…</span></div>
   <div class="wr-signals">${signals}</div>
 </section>`;
@@ -45,7 +47,7 @@ const layout=`<dialog id="wr-screen" aria-labelledby="wr-title">
         <option value="coronal">Coronal</option><option value="axial">Axial</option>
         <option value="sagittal">Sagittal</option><option value="surface">Surface</option>
         </select>`,vital(0,"Cerebral"))}
-      ${camera("wrist","Left wrist",'<span>12 ms</span>',vital(4,"Loopback"))}
+      ${camera("wrist","Virtual band",'<button id="wr-flight" title="Follow the packet from the heart to the virtual wrist">Follow signal <span>↗</span></button>',vital(4,"Loopback · 12 ms"))}
     </div>
     <section class="wr-inspector" aria-label="Packet decision">
       <div class="wr-finding">
@@ -253,7 +255,7 @@ export function wristView({data,tables,proof,read,download,replaceURL,url,onTrac
     screen.dataset.mode=mode;
     pressed("faults",mode==="faults");pressed("clean",mode==="clean");
     put("clock",msLabel(ms));
-    put("expected",expected.seq);put("received",seen.seq);put("lag",lag);
+    put("expected",expected.seq);put("received",seen.seq);put("band-id","Packet ID  "+String(seen.seq).padStart(5,"0"));put("lag",lag);
     put("event",mode==="clean"?"Clean control · Wrist":"Fault injection · Wrist");
     put("reason",lag?"One beat late":"Wrist matches");
     put("values","Expected "+human(expected.q)+" · Received "+human(seen.q)+"\u00a0mmHg");
@@ -369,11 +371,23 @@ export function wristView({data,tables,proof,read,download,replaceURL,url,onTrac
       put("proof","C results unavailable");
     }
   }
-  return function open(position){
+  let fly;
+  function launch(query){
+    if(!fly)fly=watchdogView({data,tables,read,download,replaceURL,url,
+      onBack(){
+        if(screen.open){stamp();$("flight").focus();}
+        else open({ms:breakAt,mode:"clean"});
+      }});
+    fly(query);
+  }
+  $("flight").onclick=()=>{pause();launch();};
+  function open(position,query){
+    if(query?.get("replay")==="watchdog"){launch(query);return;}
     const at=wristTime(position.ms)?position.ms:breakAt;
     screen.showModal();document.body.classList.add("wr-open");screen.scrollTop=0;
     if(!draw)draw=makeCameras();
     failed=false;choice=null;note("");paint(at,position.mode==="clean"?"clean":"faults");
     verify();
-  };
+  }
+  return open;
 }

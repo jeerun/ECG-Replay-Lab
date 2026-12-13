@@ -214,6 +214,11 @@ export function debugControls({data,extension,query,pick,note,download,stamp,act
       if(enabled){current=debugProgram(data,current.id,current.guard,cpu);paint();stamp();}
     },
     close(){enabled=false;},
+    checkpoint(){return {enabled,breakpoints:list()};},
+    restore({enabled:open,breakpoints}){
+      enabled=open;breaks.clear();
+      for(const line of breakpoints)breaks.add(line);
+    },
     params(q){
       if(!enabled)return;
       q.set("debug","1");

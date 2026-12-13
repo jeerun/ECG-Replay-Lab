@@ -21,6 +21,7 @@ import {packageExperiment,unpackExperiment} from "./organ-experiment.js";
 import {frameScanner} from "./organ-scan.js";
 import {evidencePanel} from "./organ-proof.js";
 import {cancelArrival} from "./organ-arrival.js";
+import {anatomyTour} from "./organ-tour.js";
 
 const $=id=>document.getElementById(id);
 const narrow=matchMedia("(max-width:980px)"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
@@ -488,6 +489,45 @@ async function readRecording(name){
   if(!r.ok)throw Error("Could not load "+name);
   return r.text();
 }
+function guidedOrgans(){
+  let saved;
+  const layer=key=>document.querySelector('[data-name="'+key+'"] .layers [aria-pressed="true"]');
+  const section=document.querySelector('[data-name="brain"] .layers button:last-child');
+  const depth=$("brain-depth");
+  anatomyTour({
+    query,
+    begin(){
+      saved={state:{...state},playing,focus,active,wasTested,depth:depth.value,
+        brain:layer("brain"),heart:layer("heart"),lungs:layer("lungs")};
+      pause();
+      focus=null;
+      const demo={...state,preset:"obstructed",fault:null};
+      put(demo);
+      for(const k of ["heart","lungs"]){
+        const first=document.querySelector('[data-name="'+k+'"] .layers button');
+        if(first!==layer(k))first.click();
+      }
+    },
+    prepare(n){
+      const key=n===1?"lungs":n===2||n===3?"brain":"heart";
+      if(n<5&&state.fault)put({...state,fault:null});
+      if(n===2&&layer("brain")===section)section.previousElementSibling.click();
+      if(n===3&&layer("brain")!==section)section.click();
+      if(n===5&&!state.fault)put(example(data,state,"heart"),true);
+      if(n===6&&state.fault)put({...state,fault:null},true);
+      choose(key);displayTest();
+    },
+    restore(reason){
+      if(reason==="leave")return;
+      active=saved.active;focus=saved.focus;
+      for(const k of ["heart","lungs","brain"])if(saved[k]!==layer(k))saved[k]?.click();
+      if(depth.value!==saved.depth){depth.value=saved.depth;depth.oninput();}
+      put(saved.state,saved.wasTested);choose(active);displayTest();
+      if(saved.playing&&!document.hidden)play();
+    }
+  });
+}
+
 async function boot(){
   const startRead=decodeRecordings(readRecording);
   if(query.get("view")==="sensors"){
@@ -532,6 +572,7 @@ async function boot(){
   await Promise.all(Object.values(panels).map(async panel=>{
     try{await panel.mount(data);paint();}catch{panel.failed();}
   }));
+  if(!circuitMode)guidedOrgans();
   if(!offline && !circuitMode && !revision && !query.size && !reduced.matches && !document.hidden && !$("proof").open)play();
 }
 boot().catch(()=>{

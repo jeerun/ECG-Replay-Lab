@@ -17,14 +17,62 @@ button:active:not(:disabled){transform:translateY(1px)}
 button svg,.flag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
 button.icon{padding:0;width:32px;min-height:32px}
 header,header nav,.brand,.title,.tools,.panel-head,.layers,.clock,.measures,.settings,.clock-note,.intro,.trial,.handoff,.handoff>div,footer,footer span,.proof-title,.proof-links,.proof-tabs,.tabs{display:flex;align-items:center}
-header{background:#0b1922;border-bottom:1px solid var(--line);gap:36px;padding:0 max(calc((100% - 1700px)/2),3%);min-height:56px}
+header{background:#0b1922;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap;padding:0 max(calc((100% - 1700px)/2),3%);min-height:56px}
 .brand{font-size:17px;line-height:1.1;white-space:nowrap;letter-spacing:-.55px;color:#f7fbff;font-weight:680}
 .brand img{margin-right:9px}.brand b{color:var(--mint);margin-left:4px}
 header a,.handoff>a{text-decoration:none}
-header nav{gap:24px}
+header nav{gap:0 22px;margin-left:20px;flex-wrap:wrap;white-space:nowrap}
+header .nav-short{display:none}
 header nav a,.repo{font-size:13px;color:var(--dim);display:inline-flex;align-items:center;min-height:55px;border-bottom:2px solid transparent}
 header nav [aria-current]{color:var(--mint);border-bottom-color:currentColor}
-.repo{margin-left:auto}
+.repo{margin-left:12px}
+#trace-launch[hidden]+.repo{margin-left:auto}
+#bit-launch,#trace-launch{min-height:32px;background:#112731;color:#abeadc;border-color:#335756}
+#bit-launch{margin-left:auto}
+#bit-launch:hover,#trace-launch:hover{background:#193d41}
+#prio-launch{padding:0;background:none;border:none;color:#b2d2df;border-radius:0;min-height:44px;font-size:13px}
+#prio-launch:hover{color:var(--mint);text-decoration:underline;text-underline-offset:4px;background:none}
+@media(max-width:1340px){
+ header nav{column-gap:14px;margin-left:6px}
+ #bit-launch,#trace-launch{padding-inline:9px}
+ .repo{margin-left:4px}
+}
+@media(max-width:1230px){
+ header nav a,#prio-launch,#bit-launch,#trace-launch{font-size:12px}
+ #bit-launch svg,#trace-launch svg{display:none}
+}
+@media(max-width:1120px){
+ header{gap:5px 9px;padding-top:6px}
+ header nav{order:3;width:100%;margin-left:0;column-gap:22px}
+ header nav a,#prio-launch,.repo{min-height:34px;font-size:13px}
+}
+@media(max-width:720px){
+ header nav{column-gap:10px;justify-content:space-between}
+ header nav a,#prio-launch,.repo{font-size:12px}
+ .brand{font-size:16px}
+}
+@media(max-width:610px){
+ header .nav-short{display:inline}
+ header .nav-long{display:none}
+ header nav{column-gap:6px}
+}
+@media(max-width:500px){
+ header{column-gap:6px}
+ #bit-launch,#trace-launch{padding-inline:8px}
+ #trace-launch:not([hidden])+.repo{display:none}
+}
+@media(max-width:415px){
+ header .trace-detail{display:none}
+ header nav:has(> :nth-child(7)){display:grid;grid-template-columns:repeat(4,1fr);column-gap:3px}
+ header nav a{justify-content:center}
+}
+@media(max-width:365px){
+ .brand{font-size:14px}
+ .brand img{width:25px;height:25px;margin-right:5px}
+ header nav{column-gap:4px}
+ header nav a,#prio-launch,#bit-launch,#trace-launch{font-size:11px}
+ #bit-launch,#trace-launch{padding-inline:6px}
+}
 main{width:min(94%,1700px);margin:0 auto}
 .title,.clock,.measures,.clock-note,.handoff,footer,.proof-title,.settings{justify-content:space-between}
 .title{gap:14px;padding:clamp(11px,1.9vh,22px) 0}
@@ -144,7 +192,7 @@ dialog pre{font:13px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere
 dialog summary{cursor:pointer;color:var(--mint);padding:9px 0}
 dialog details{margin-top:12px}
 @media(min-width:981px) and (max-height:810px){
- header,header nav a,.repo{min-height:46px}.title{padding:9px 0}h1{font-size:24px}
+ header{min-height:46px}.title{padding:9px 0}h1{font-size:24px}
  .stage{height:clamp(205px,32vh,255px)}.panel-head{padding:6px 12px}.chart{height:64px}
  .measures{padding:8px 15px 7px}.settings{padding-block:5px;min-height:41px}
  .clock-note{padding:6px 0 8px}.intro{padding:11px 14px}.handoff{padding:10px 0}
@@ -168,11 +216,8 @@ dialog details{margin-top:12px}
  #comparison{grid-template-columns:1fr 1fr}#comparison div{padding:10px 12px}
  #comparison div:nth-child(3){border-left:0}
  .tools button,.tools select{min-height:37px}
- header{gap:20px;flex-wrap:wrap}
 }
 @media(max-width:740px){
- header{gap:10px 0;padding-top:9px;justify-content:space-between}.brand{font-size:16px}
- header nav{order:3;width:100%;gap:20px}header nav a,.repo{min-height:28px;font-size:12px}
  .trial{width:100%}.trial button{flex:1}.flag{display:none}
  .tools{width:100%}.tools button,.tools select{padding-inline:9px;font-size:12px}
  .intro{padding:14px}.handoff>div{gap:5px}.handoff{gap:12px}
@@ -195,7 +240,7 @@ dialog details{margin-top:12px}
  #comparison strong{font-size:13px}
  .clock-note{font-size:11px}
  .measures strong{font-size:25px}.secondary strong{font-size:19px}
- header nav{gap:12px}.proof-tabs button{font-size:12px}
+ .proof-tabs button{font-size:12px}
 }
 
 dialog dd{white-space:pre-line}
@@ -310,7 +355,6 @@ article.stale{box-shadow:inset 0 0 0 1px var(--error)}
  .handoff a{font-size:12px}
 }
 @media(max-width:385px){
- header nav{gap:10px}header nav a{font-size:11px}
  .path-cameras button{font-size:10px;padding-inline:4px}
  #arms small{font-size:10px}
  .events button{font-size:11px}
@@ -466,9 +510,6 @@ article.stale{box-shadow:inset 0 0 0 1px var(--error)}
 }
 
 /* Inspect observations in host order, independent of the two recording clocks. */
-#trace-launch{margin-left:auto;min-height:32px;background:#112731;color:#abeadc;border-color:#335756;font-size:13px}
-#trace-launch:hover{background:#193d41}
-#trace-launch:not([hidden])+.repo{margin-left:-15px}
 #trace{width:min(1020px,96%);max-height:95dvh;background:#0c1b25;--accent:#ffb380;--glow:#392633}
 #trace[data-channel=lungs]{--accent:#74ebdc;--glow:#0c4046}
 #trace[data-channel=brain]{--accent:#ffc57f;--glow:#223952}
@@ -545,8 +586,6 @@ article.stale{box-shadow:inset 0 0 0 1px var(--error)}
 #trace p#trace-message{color:var(--mint)}
 #trace p#trace-message.alert{color:var(--error)}
 @media(max-width:980px){
- #trace-launch:not([hidden])+.repo{margin-left:0}
- #trace-launch{padding-inline:8px;font-size:12px}
  #trace .proof-body{padding:13px}
  #trace-detail{grid-template-columns:minmax(0,26fr) minmax(0,33fr) minmax(0,41fr)}
  #trace-detail section{padding:12px}
@@ -556,8 +595,6 @@ article.stale{box-shadow:inset 0 0 0 1px var(--error)}
  #trace-table td{font-size:12px}
 }
 @media(max-width:835px){
- #trace-launch svg{display:none}
- header nav{gap:14px}
  #trace-switch{align-items:flex-start;flex-direction:column;gap:8px;padding-bottom:10px;margin-bottom:10px}
  #trace-switch p{display:inline;margin-left:8px}
  #trace-detail{grid-template-columns:minmax(0,43fr) minmax(0,57fr)}
@@ -568,8 +605,6 @@ article.stale{box-shadow:inset 0 0 0 1px var(--error)}
  #trace-cause{max-width:420px}
 }
 @media(max-width:740px){
- #trace-launch{font-size:12px;padding-inline:7px;min-height:29px}
- #trace-launch:not([hidden])+.repo{margin-left:12px}
  #trace-count{margin-left:7px;font-size:12px}
  #trace-result{font-size:20px}
  #trace-switch p{display:block;margin:2px 0 0}
@@ -613,8 +648,6 @@ article.stale{box-shadow:inset 0 0 0 1px var(--error)}
  #trace-stage{inset:30px 0 47px}
 }
 @media(max-width:385px){
- #trace-launch{padding-inline:5px;font-size:11px}
- #trace-launch:not([hidden])+.repo{margin-left:6px}
  #trace .proof-body{padding:8px}
  #trace-detail section{padding:8px}
  #trace-table th,#trace-table td{font-size:11px}

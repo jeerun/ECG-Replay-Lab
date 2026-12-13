@@ -15,8 +15,9 @@ const markup=`<dialog id="opening" aria-labelledby="intro-name">
         <path class="in-orbit" d="M7 17A18 18 0 0 1 41 17M41 31A18 18 0 0 1 7 31M7 9v8h8M41 39v-8h-8"/>
         <path d="M2 24h11l4-6 5 15 6-21 5 12h13"/>
       </svg>
-      <span>QNX 8.0<span class="in-slash">/</span>Host tools</span>
+      <span>QNX 8.0<span class="in-tools"><span class="in-slash">/</span>Host tools</span></span>
     </div>
+    <a id="intro-tour" href="?tour=menu" aria-haspopup="dialog">Take a tour</a>
     <button type="button" id="intro-skip">Skip intro <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button>
   </div>
   <div class="in-title">
@@ -34,7 +35,7 @@ const markup=`<dialog id="opening" aria-labelledby="intro-name">
   </div>
   <div class="in-bottom">
     <div class="in-enter"><button id="intro-studio">Enter studio</button>
-      <a id="intro-flight" href="/organ-lab?view=sensors&amp;replay=watchdog&amp;guide=1">Start 35 s tour
+      <a id="intro-flight" href="/organ-lab?view=sensors&amp;replay=watchdog&amp;guide=1">Watch 35 s demo
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
     </div>
     <span>Simulated data path · Recorded QNX timing</span>
@@ -89,6 +90,11 @@ function playOpening(){
   // Bound a stalled download, never truncate a shot that has begun.
   const timeout=setTimeout(leave,30000);
   $("skip").onclick=$("studio").onclick=end;
+  $("tour").onclick=event=>{
+    const launcher=document.getElementById("tour-start");
+    if(!launcher||launcher.hidden||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    event.preventDefault();end();launcher.click();
+  };
   dialog.oncancel=event=>{event.preventDefault();end();};
   dialog.onkeydown=event=>event.stopPropagation();
   dialog.showModal();

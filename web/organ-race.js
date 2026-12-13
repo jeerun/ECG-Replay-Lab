@@ -2,6 +2,7 @@
 import {sha256} from "./organ-data.js";
 import {startScan} from "./signal-scan.js";
 import {debugControls,debuggerBody} from "./organ-race-dev.js";
+import {pulseTour} from "./organ-tour.js";
 import {verifyRace,raceEvents,raceOrders,raceSteps,raceReport,raceGuards,raceProgram,raceOutput,
   raceJUnit,raceSource,localRaceSteps,parseRaceRun,swapsFrom} from "./pulse-race.js";
 
@@ -13,9 +14,10 @@ const outline=`<section id="race-view" aria-label="Controlled QNX pulse race">
   <div id="race-scene">
     <div id="race-stage"></div><div id="race-load" aria-hidden="true"></div>
     <div class="race-top">
-      <span class="race-sim">Virtual wrist</span>
+      <span id="race-region" class="race-sim">Virtual wrist</span>
       <div class="race-cameras">
-        <button id="race-body">Body</button><button id="race-wrist">Wrist</button>
+        <button id="race-body">Body</button><button id="race-wrist" title="Show the forearm surface">Wrist</button>
+        <button id="race-inside" title="Show bones and arteries under the display">Inside</button>
       </div>
     </div>
     <div class="race-caption" aria-live="polite" aria-atomic="true">
@@ -109,14 +111,13 @@ const number=(q,name,max,other,low=1)=>{
   const value=q.get(name);
   return /^(0|[1-9]\d?)$/.test(value)&&Number(value)<=max&&Number(value)>=low?Number(value):other;
 };
-function flightMarks(s,time){
+function flightMarks(s){
   return [41,42].map((id,i)=>{
     if(i&&s.active!==42)return null;
     const checked=s.check&&s.pulse===id;
     if(!checked&&s.held!==id&&!s.queue.includes(id))return null;
     const tone=checked&&s.warn&&!s.expected?"bad":checked&&!s.warn?"off":i?"new":"old";
-    return {tone,angle:(i?-.50:2.68)+.28*Math.sin(time*1.62+i),
-      level:checked?1:.58,rgb:{bad:[1,.32,.06],off:[.48,.57,.64],new:[.14,1,.78],old:[.63,.48,1]}[tone]};
+    return {tone};
   });
 }
 
@@ -141,9 +142,10 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
   const set=(el,state)=>el.setAttribute("aria-pressed",String(state));
   let id=number(query,"order",22,16),step=number(query,"step",7,4,0);
   let guard=Object.hasOwn(raceGuards,query.get("guard"))?query.get("guard"):"pending";
-  let scene,stopScan,observer,data,report,steps,local,debuggerView,buttons=[],cells=[],swaps=[];
-  let disposed=false,motion=0,playhead=0,start=0,last=0,camera="wrist",notice,loadTicket=0;
-  let resume=false,guided=false,autorun=query.get("demo")==="1",verifiedScene=false;
+  let help,scene,stopScan,observer,data,report,steps,local,debuggerView,buttons=[],cells=[],swaps=[];
+  let disposed=false,motion=0,playhead=0,start=0,last=0,camera=query.get("anatomy")==="body"?"body":"wrist",notice,loadTicket=0;
+  let inside=query.get("anatomy")==="inside",resume=false,guided=false,autorun=query.get("demo")==="1",verifiedScene=false;
+  let manualWrist=false,transition=0,skin=null;
   const tour=document.createElement("button");
   tour.id="race-guide";tour.type="button";tour.disabled=true;
   tour.textContent="Watch fix · 20 s";
@@ -170,11 +172,39 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
     if(text)notice=setTimeout(()=>{if(now())note();},4300);
   }
   function release(){
-    cancelAnimationFrame(motion);motion=0;clearTimeout(notice);
+    cancelAnimationFrame(motion);motion=0;clearTimeout(notice);endTransition();
     observer?.disconnect();stopScan?.(true);scene?.release();scene=null;
-    tour.remove();
+    help?.dispose();tour.remove();
     document.removeEventListener("visibilitychange",visibility);
     document.removeEventListener("keydown",key);
+  }
+  function endTransition(){
+    cancelAnimationFrame(transition);transition=0;skin=null;
+  }
+  function changeView(view){
+    const next=view==="inside";
+    const sameWrist=view!=="body"&&inside!==next&&
+      (camera==="wrist"||(camera==="manual"&&manualWrist));
+    const before=skin??Number(!inside),after=Number(!next);
+    endTransition();
+    inside=next;
+    if(!(sameWrist&&camera==="manual"))camera=next?"wrist":view;
+    cancel();
+    if(sameWrist&&!reduced.matches){
+      // Fade the outer layer at the same camera angle, keeping the
+      // recorded event, its packet and both tickets fixed.
+      const began=performance.now();
+      function fade(ms){
+        if(!now()||inside!==next){endTransition();return;}
+        const t=smooth((ms-began)/320);
+        skin=before+(after-before)*t;
+        if(t<1)transition=requestAnimationFrame(fade);
+        else endTransition();
+        draw();
+      }
+      fade(began);
+    }else draw();
+    stamp();
   }
   function draw(time=playhead){
     const s=steps[step];
@@ -183,12 +213,15 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
     const u=follow?smooth((travel-.76)/1.40):1;
     const at=camera==="manual"?null:camera==="body"?-1:follow&&travel<.76?
       -.87+.87*smooth(travel/.76):u;
-    const close=at!==null&&at<.98;
+    const close=at===null?!manualWrist:at<.98;
     const packet=raceOrders[id-1].slice(0,step).includes("C");
     scene.draw({camera:at,signal:follow&&u>0&&u<1,progress:u||1,playhead:time,
       delivered:packet,model:follow&&travel<.76?2472+840*smooth(travel/.76):3312+48*u,
-      alarm:s.warn,marks:close?null:flightMarks(s,time)});
-    set($("body"),camera==="body");set($("wrist"),camera==="wrist"||(camera==="follow"&&u===1));
+      alarm:s.warn,wristOpacity:skin??Number(!inside),marks:close?null:flightMarks(s)});
+    put("region",close?"Body atlas":inside?"Wrist atlas":"Virtual wrist");
+    set($("body"),camera==="body");
+    set($("wrist"),!inside&&(camera==="wrist"||(camera==="manual"&&manualWrist)||(camera==="follow"&&u===1)));
+    set($("inside"),inside&&camera!=="body");
   }
   function display(){
     const s=steps[step];
@@ -216,7 +249,7 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
     const text=motion?"Pause":resume?"Resume":"Replay";
     $("play").innerHTML=(motion?stop:play)+text;
     $("play").setAttribute("aria-label",text+" race");
-    tour.textContent=guided?"Exit demo":"Watch fix · 20 s";tour.hidden=Boolean(local);
+    tour.textContent=guided?"Exit demo":"Watch fix · 20 s";tour.hidden=Boolean(local);help?.hide(Boolean(local));
     set($("play"),Boolean(motion));
   }
   function cancel(){
@@ -263,7 +296,7 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
   function guide(){
     if(guided){cancel();draw();stamp();return;}
     if(!verifiedScene||document.hidden||local)return;
-    cancel();debuggerView.close();loadTicket++;id=16;guard="pending";guided=true;
+    cancel();inside=false;debuggerView.close();loadTicket++;id=16;guard="pending";guided=true;
     if(proofOpen()){$("record").hidden=true;$("proof").textContent="Evidence";$("proof").setAttribute("aria-expanded","false");}
     document.getElementById("wt-tool").scrollTop=0;
     load(0);toggle();
@@ -273,7 +306,7 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
     else if(autorun&&verifiedScene&&!document.hidden)guide();
   }
   function key(e){
-    if(!now()||e.ctrlKey||e.altKey||e.metaKey||e.target.closest("input,select,textarea,canvas,summary"))return;
+    if(!now()||help?.active()||e.ctrlKey||e.altKey||e.metaKey||e.target.closest("input,select,textarea,canvas,summary"))return;
     if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
       e.preventDefault();pick(clamp(step+(e.key==="ArrowRight"?1:-1),0,7));
     }else if(e.key===" "&&!e.target.closest("button")){e.preventDefault();toggle();}
@@ -371,10 +404,53 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
       ". Exit code 1 indicates a guard failure.");
     put("identity",local?"":"C  "+run.source+"\nQNX ELF  "+run.elf+"\nOutput  "+run[cpu===1?"single":cpu===2?"dual":"host"]);
   }
+  function walkthrough(){
+    let saved;
+    function proof(show){
+      if(proofOpen()!==show)$("proof").click();
+    }
+    return pulseTour({after:tour,query,
+      start(){
+        if(local||!now())return false;
+        saved={id,step,guard,inside,proof:proofOpen(),debug:debuggerView.checkpoint(),camera,playhead,
+          manualWrist,pose:camera==="manual"?scene.savePose():null};
+        endTransition();
+        loadTicket++;cancel();
+        camera="wrist";inside=false;id=16;
+        return true;
+      },
+      stage(n){
+        proof(false);
+        inside=n>0;guard=n>=6?"both":"pending";
+        debuggerView.restore({enabled:n>=2&&n<=7,breakpoints:n>=3?[33]:[]});
+        load(n===4?3:n>=7?6:4);
+        proof(n===9);
+      },
+      restore(reason){
+        if(!now())return;
+        proof(false);
+        endTransition();
+        if(reason==="complete"){
+          debuggerView.restore({enabled:true,breakpoints:[33]});
+          load(6);
+          note("Ticket 42 · Correct warning. VS Code kit includes both versions of this test.");
+          return;
+        }
+        ({id,guard,camera,playhead,inside,manualWrist}=saved);
+        debuggerView.restore(saved.debug);
+        load(saved.step,true);proof(saved.proof);
+        if(saved.pose)scene.restorePose(saved.pose);
+      }
+    });
+  }
   function setup(){
     root.innerHTML=outline;
     debuggerView=debugControls({data,extension:study.parts.pulseExtension,query,pick,note,download,stamp,active:now,pause});
-    scene=raceScene($("stage"),()=>{camera="manual";cancel();set($("body"),false);set($("wrist"),false);stamp();});
+    scene=raceScene($("stage"),()=>{
+      if(camera!=="manual")manualWrist=camera==="wrist"||
+        (camera==="follow"&&$("wrist").getAttribute("aria-pressed")==="true");
+      camera="manual";cancel();set($("body"),false);set($("wrist"),false);stamp();
+    });
     const world=$("stage").querySelector(".fl-world");
     function ready(){
       if(!now())return;
@@ -424,7 +500,7 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
       if(path.length<2)return;
       changeOrder(path[path.length-1]);note("Adjacent swaps · "+path.join(" → "));
     };
-    for(const view of ["body","wrist"])$(view).onclick=()=>{camera=view;cancel();draw();stamp();};
+    for(const view of ["body","wrist","inside"])$(view).onclick=()=>changeView(view);
     $("fix").onclick=()=>changeGuard(local?guard:guard==="both"?"pending":"both");
     $("open").onclick=$("match").onclick=e=>{
       const enabled=k=>($(k).getAttribute("aria-pressed")==="true")!==($(k)===e.currentTarget);
@@ -469,6 +545,7 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
     document.addEventListener("visibilitychange",visibility);
     document.addEventListener("keydown",key);
     load(step);
+    help=walkthrough();
     if(autorun&&verifiedScene)guide();
   }
   return {
@@ -477,6 +554,7 @@ export function raceInspector({study,query,active,stamp,link,download,raceScene}
       if(local)return;
       if(autorun||guided&&motion){params.set("demo",1);return;}
       params.set("guard",guard);params.set("order",id);params.set("step",step);
+      if(inside||camera==="body")params.set("anatomy",inside?"inside":"body");
       debuggerView?.params(params);
     },
     dispose(){disposed=true;release();}

@@ -136,7 +136,7 @@ A compact classifier and explicit phrase matching identify requests about the se
 
 ### Choose where questions run
 
-The replay interface, Quick tour and replies from Local AI and API AI use English only. The HTML report and copies printed to PDF also use English.
+The replay interface, guided tours and replies from Local AI and API AI use English only. The HTML report and copies printed to PDF also use English.
 
 **Local AI** starts when a reviewer opens the question panel. The report embeds an English intent classifier and the verified sample grid. A judge can open the HTML on a separate laptop, disconnect it from the network and ask about the first failure. The browser runs the classifier and builds the answer on that laptop. This mode needs no installation, downloads or API key.
 
@@ -148,7 +148,7 @@ For a two-turn demo, ask “Which check failed first?” and then “How much wo
 
 ## Cerebral replay studio
 
-Open **Cerebral replay studio** on the Dashboard. **Quick tour** steps through the input comparison, timeline, QNX worker rows and test result. Finishing or closing the guide restores the sample you started from. The guide uses recorded evidence and works without a key.
+Open **Cerebral replay studio** on the Dashboard. **Take a tour → Read the replay** steps through the input comparison, timeline, QNX worker rows and test result. Finishing or closing the guide restores the sample you started from. The guide uses recorded evidence and works without a key.
 
 Drag the small chart below the two views or focus it and use the arrow keys to move one sample at a time. Orange ticks mark failed checks. The panel beside the brain views explains the current result and links the first failure to the worst one. On narrow screens, **Ask this replay** opens the panel. Choose a citation to inspect the evidence, then **Back to 3D** to keep that sample. [See the workbench](../evidence/replay-workbench.png)
 

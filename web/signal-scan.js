@@ -46,9 +46,9 @@ uniform vec2 screen;
 uniform float time,unit;
 out vec4 ink;
 const vec4 tissue[8]=vec4[8](
-  vec4(.40,.73,.98,.173),vec4(.36,.72,.94,.108),vec4(1.,.43,.13,.57),
-  vec4(.59,.70,1.,.18),vec4(.17,.94,.91,.32),vec4(.64,.92,.99,.37),
-  vec4(1.,.22,.08,.22),vec4(.89,.48,.28,.12));
+  vec4(.74,.69,.59,.16),vec4(.65,.61,.57,.10),vec4(.94,.38,.22,.53),
+  vec4(.68,.63,.57,.17),vec4(.73,.43,.39,.29),vec4(.76,.72,.59,.35),
+  vec4(.84,.24,.14,.22),vec4(.78,.44,.32,.11));
 void main(){
   vec3 p=samplePoint.xyz*.5;
   int tag=int(samplePoint.w);

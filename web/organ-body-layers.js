@@ -2,7 +2,7 @@ import {surfaceBytes} from "./organ-assets.js";
 // Both display clocks are data-driven. The atlas fit, deformation and
 // highlights illustrate the selected samples, not measured geometry.
 import * as THREE from "./three.module.js";
-import {lungGeometry} from "./organ-lungs.js";
+import {lungGeometry,pleura} from "./organ-lungs.js";
 
 const point=(...p)=>new THREE.Vector3(...p);
 const smooth=(a,b,v)=>THREE.MathUtils.smoothstep(v,a,b);
@@ -16,9 +16,16 @@ function lobeMaterial(i,outline=false){
     vertexShader:`
       varying vec3 normalView;
       varying vec3 source;
+      #if TISSUE
+        attribute float sky;
+        varying float openness;
+      #endif
       uniform float air;
       void main(){
         source=position;
+        #if TISSUE
+          openness=sky;
+        #endif
         vec3 p=position;
         float base=1.-smoothstep(-92.,26.,p.y);
         p.xz*=1.+.056*air*base;
@@ -36,6 +43,9 @@ function lobeMaterial(i,outline=false){
       uniform float open;
       uniform float strength;
       uniform float tone;
+      #if TISSUE
+        ${pleura}
+      #endif
       void main(){
         vec3 n=normalize(normalView);
         float key=max(0.,dot(n,normalize(vec3(-.56,.64,.7))));
@@ -49,20 +59,15 @@ function lobeMaterial(i,outline=false){
             gl_FragColor=vec4(vec3(1.,.67,.32),edge*.95);
             return;
           #endif
-          float grain=.016*sin(dot(source,vec3(1.5,2.8,-1.8))+sin(source.y*1.37));
-          float t=.14+.53*key+.21*fill+.14*air+tone+grain;
-          vec3 ray=mix(vec3(.025,.125,.22),vec3(.18,.77,.83),t);
-          vec3 skin=mix(vec3(.31,.08,.125),vec3(.99,.68,.60),t);
-          vec3 color=mix(skin,ray,open);
-          color+=vec3(.24,.38,.4)*rim+vec3(.09,.17,.18)*gloss+vec3(.09,.18,.25)*side;
-          float alpha=mix(.93,.23+.12*key+.17*air+.35*rim,open);
+          vec3 color=lobeLight(source,n,open,tone*.17)+vec3(.06,.05,.05)*side;
+          float alpha=mix(.95,.32+.14*key+.12*air+.24*rim,open);
           gl_FragColor=vec4(color,alpha);
         #else
           float dist=length(source-vec3(-3.,27.,-2.));
           if(source.y>27.)dist=27.-source.y;
           float streak=pow(max(0.,cos(.29*dist-progress)),11.);
-          vec3 color=mix(vec3(.07,.29,.39),vec3(.76,1.,.98),.1+key*.64+fill*.18);
-          color+=.18*gloss+.16*rim+vec3(.26,.55,.62)*streak*strength;
+          vec3 color=mix(vec3(.42,.26,.23),vec3(.98,.90,.77),.1+key*.64+fill*.18);
+          color+=.13*gloss+.10*rim+vec3(.14,.16,.16)*streak*strength;
           #if CARTILAGE
             color=mix(color,vec3(.93,.84,.73),.48);
           #endif
@@ -84,7 +89,7 @@ function softwarePart(g,i){
     g.morphTargetsRelative=true;
     g.morphAttributes.position=[new THREE.BufferAttribute(delta,3),new THREE.BufferAttribute(new Float32Array(delta.length),3)];
   }
-  return new THREE.MeshStandardMaterial({color:i<5?0x318899:0xb6efeb});
+  return new THREE.MeshStandardMaterial({color:i<5?0xaf766e:0xddd4be});
 }
 
 export async function animatedLungs(gpu){

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -1187,6 +1188,128 @@ def anatomy_check(browser, out, node):
           "Open the three self-contained reports in `trace/anatomy`.")
 
 
+def studio_check(browser, root):
+    """Fulfil studio requests from a local build with all external access disabled."""
+    root = root.resolve()
+    require((root / "downloads" / "organ-replay.html").read_bytes() == LAB.read_bytes(),
+            "The studio download and tested standalone lab differ")
+    errors = []
+
+    def route(request_route):
+        request = request_route.request
+        url = urlsplit(request.url)
+        name = url.path.lstrip("/") or "index"
+        asset = (root / (name if "." in name else name + ".html")).resolve()
+        if (url.netloc != "replay.test" or request.method != "GET" or
+                not asset.is_relative_to(root) or not asset.is_file()):
+            errors.append(f"Unexpected {request.method} for {url.path}")
+            request_route.abort()
+            return
+        request_route.fulfill(path=asset)
+
+    for control in (False, True):
+        page = browser.new_page(offline=True, reduced_motion="reduce",
+                                viewport={"width": 390 if control else 1440, "height": 844})
+        page.route("**/*", route)
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        loc = page.locator
+        path = "replay-studio/control" if control else ""
+        page.goto("https://replay.test/" + path + "?tour=menu")
+        expect(loc("#study-tour")).to_be_visible(timeout=20000)
+        expect(loc("#theatre-section")).to_be_enabled(timeout=20000)
+        expect(loc("#tour-race")).to_have_attribute("href", "/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race")
+        expect(loc("#tour-organs")).to_have_attribute("href", "/organ-lab?tour=organs")
+        before = loc("#theatre-range").input_value()
+        loc("#tour-study").click()
+        for n in range(1, 9):
+            expect(loc("#lab-guide")).to_have_attribute("data-step", str(n))
+            expect(loc("#lab-guide")).to_have_attribute("data-visible", "true")
+            if n == 4:
+                if not control:
+                    expect(loc("#theatre-time")).to_have_text("5840 ms")
+                page.keyboard.press("Tab")
+                slider = loc("#theatre-range")
+                expect(slider).to_be_focused()
+                previous = slider.input_value()
+                page.keyboard.press("ArrowRight")
+                require(slider.input_value() != previous, "The tour intercepted the slider key")
+                expect(loc("#lab-guide")).to_have_attribute("data-step", "4")
+            if n == 6 and not control:
+                expect(loc("#theatre-time")).to_have_text("6160 ms")
+            if n == 8:
+                expect(loc("#tour-title")).to_have_text("All checks pass" if control else "A repeatable failure")
+            loc("#theatre-ask" if n == 7 else "#tour-next").click()
+        expect(loc("#lab-guide")).to_have_count(0)
+        expect(loc("#theatre-range")).to_have_value(before)
+        if control:
+            expect(loc("#theatre-dock")).to_be_hidden()
+        page.keyboard.press("?")
+        expect(loc("#study-tour")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(loc("#study-tour")).to_be_hidden()
+        page.close()
+    require(not errors, str(errors))
+    print("The regression and control studio tours passed against local files. No API calls.")
+
+
+def guided_check(browser):
+    """Drive the actual controls with a small viewport and all networking off."""
+    errors = []
+    page = browser.new_page(offline=True, viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    page.set_default_timeout(25000)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+    loc = page.locator
+
+    def step(number, button):
+        expect(loc("#lab-guide")).to_have_attribute("data-step", str(number), timeout=25000)
+        expect(loc("#lab-guide")).to_have_attribute("data-visible", "true")
+        if button != "#tour-next":
+            expect(loc(button)).to_have_attribute("aria-describedby", "tour-note")
+        loc(button).click()
+
+    page.goto(LAB.as_uri() + "#tour=organs")
+    for number in range(1, 5):
+        step(number, "#tour-next")
+    step(5, "#inject")
+    expect(loc("#verdict")).to_have_text("FAIL · 4 ms stale")
+    step(6, "#inject")
+    expect(loc("#verdict")).to_have_text("PASS · Same sample")
+    step(7, "#tour-next")
+    expect(loc("#lab-guide")).to_have_count(0)
+    expect(loc("#comparison")).to_be_hidden()
+    page.goto(LAB.as_uri() + "#view=sensors&replay=watchdog&panel=race&tour=race")
+    step(1, "#race-inside")
+    step(2, "#race-debug")
+    step(3, "#pd-break")
+    step(4, "#pd-back")
+    expect(loc("#pd-count")).to_have_text("3 / 7")
+    step(5, "#pd-run")
+    expect(loc("#race-pass")).to_have_text("13 / 22")
+    step(6, "#race-fix")
+    expect(loc("#race-result")).to_have_text("Pulse ignored")
+    step(7, "#pd-run")
+    expect(loc("#race-result")).to_have_text("Valid alert")
+    step(8, "#race-debug")
+    expect(loc("#race-pass")).to_have_text("22 / 22")
+    expect(loc("#race-kept")).to_have_text("9 / 9")
+    step(9, "#race-proof")
+    expect(loc("#race-lines .race-highlight")).to_contain_text("STEP T 42 1 42")
+    loc("#tour-back").click()
+    step(9, "#tour-next")
+    step(10, "#tour-next")
+    expect(loc("#lab-guide")).to_have_count(0)
+    expect(loc("#race-ide")).to_be_visible()
+    loc("#race-help").click()
+    expect(loc("#tour-count")).to_have_text("1 / 10")
+    page.keyboard.press("Escape")
+    expect(loc("#wt-tool")).to_be_visible()
+    expect(loc("#race-pass")).to_have_text("22 / 22")
+    page.close()
+    require(not errors, str(errors))
+    print("Both interactive tours replayed the original QNX cases offline. Exit restored the debugger.")
+
+
 def browser_check(browser, out, node):
     """Exercise file:// with a fresh profile. A missing or fetching asset fails CI."""
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -1267,6 +1390,7 @@ def browser_check(browser, out, node):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", required=True, type=Path)
+    parser.add_argument("--studio-site", type=Path, help="Also check the locally built static site")
     parser.add_argument("--chrome", default=shutil.which("google-chrome") or shutil.which("chromium"))
     args = parser.parse_args()
     node = shutil.which("node")
@@ -1285,6 +1409,9 @@ def main():
             keylab_check(browser, out, node)
             order_check(browser, out, node)
             anatomy_check(browser, out, node)
+            guided_check(browser)
+            if args.studio_site:
+                studio_check(browser, args.studio_site)
         finally:
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")

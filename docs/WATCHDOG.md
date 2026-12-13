@@ -14,6 +14,10 @@ The hosted build delta-encodes the five static meshes with `tools/pack_surfaces.
 
 ## Reproduce a stale pulse
 
+[Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race) walks through the case on the actual replay controls. **Inside** reveals the bones, muscles and vessels below the virtual display. Switch to **Wrist** for the outer surface or **Body** to locate the device. The close-up uses the [same coordinate frame](../web/BRAIN-CREDITS.txt) for the hand and interior structures. The display shows a simulated packet ID. No wrist measurements were taken.
+
+Use the highlighted button or **Show me**. **Back** revisits a step. **Exit** restores the previous case and breakpoints. **Finish** keeps the fixed check open in **Debug C**. For a disconnected walkthrough, open the [portable lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/organ-replay.html) from disk and select **Tour** next to **Signal integrity**. At the end choose **Try Debug C**. Neither route requires a running guest, a login or an API key.
+
 [Watch the 20-second fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1) or [start at the failing check](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending). Both requests ask for the same synthetic packet, 280. If the observer sees only a pending flag, the first pulse can wrongly trigger a warning for the second request. The two tickets distinguish the requests even though their replies carry the same value.
 
 1. In **Pulse race**, order 16 stops at step 4. The observer holds pulse 41. The handler has already closed 41 and opened 42. The pending flag is true.

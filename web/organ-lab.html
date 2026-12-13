@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/organ-wrist.css">
 <link rel="stylesheet" href="/organ-watchdog.css">
 <link rel="stylesheet" href="/organ-race.css">
+<link rel="stylesheet" href="/lab-tour.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
@@ -41,9 +42,27 @@
 </svg>
 <header>
   <a class="brand" href="/organ-lab"><img src="/app-icon.png" width="31" height="31" alt="">ECG Replay <b>Lab</b></a>
-  <nav aria-label="Workspaces"><a id="to-organs" href="/organ-lab" aria-current="page">Organ replay</a><a id="to-body" href="/organ-lab?view=body">Body replay</a><a id="to-sensors" href="/organ-lab?view=sensors">Sensor lab</a><a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a><button id="prio-launch" disabled>Priority lab</button><a href="/replay-studio">Regression studio</a><!--local-nav--></nav>
+  <nav aria-label="Workspaces">
+    <a id="to-organs" href="/organ-lab" aria-current="page" aria-label="Organ replay">
+      <span class="nav-long">Organ replay</span><span class="nav-short">Organs</span>
+    </a>
+    <a id="to-body" href="/organ-lab?view=body" aria-label="Body replay">
+      <span class="nav-long">Body replay</span><span class="nav-short">Body</span>
+    </a>
+    <a id="to-sensors" href="/organ-lab?view=sensors" aria-label="Sensor lab">
+      <span class="nav-long">Sensor lab</span><span class="nav-short">Sensors</span>
+    </a>
+    <a id="to-circuit" href="/organ-lab?view=circulation">Circulation</a>
+    <button id="prio-launch" disabled aria-label="Priority lab">
+      <span class="nav-long">Priority lab</span><span class="nav-short">Priority</span>
+    </button>
+    <a href="/replay-studio" aria-label="Regression studio">
+      <span class="nav-long">Regression studio</span><span class="nav-short">Studio</span>
+    </a>
+    <!--local-nav-->
+  </nav>
   <button id="bit-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5 2 12l6 7m8-14 6 7-6 7M14 3l-4 18"/></svg>One-bit test</button>
-  <button id="trace-launch" disabled><svg><use href="#inspect"/></svg><span>Trace inspector</span></button>
+  <button id="trace-launch" aria-label="Trace inspector" disabled><svg><use href="#inspect"/></svg><span>Trace<span class="trace-detail"> inspector</span></span></button>
   <a class="repo" href="https://github.com/jeerun/ECG-Replay-Lab" rel="noopener noreferrer" target="_blank">Source ↗</a>
 </header>
 <main>

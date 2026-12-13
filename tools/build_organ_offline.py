@@ -16,7 +16,7 @@ WEB = ROOT / "web"
 SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
-    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "signal-scan.bin", "lung-atlas.webp",
+    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
     "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
@@ -133,7 +133,7 @@ def render():
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "lab-tour.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
@@ -146,7 +146,8 @@ def render():
     page = page.replace('href="/organ-lab?view=circulation"', 'href="#view=circulation"')
     page = page.replace('href="/organ-lab"', 'href="#beat=404"')
     page = page.replace('href="/replay-studio', 'target="_blank" rel="noopener noreferrer" href="' + SITE + '/replay-studio')
-    page = replace_once(page, "Regression studio</a>", "Regression studio ↗</a>")
+    page = replace_once(page, "Regression studio</span>", "Regression studio ↗</span>")
+    page = replace_once(page, "Studio</span>", "Studio ↗</span>")
     for name in ("heart", "lung", "brain", "three"):
         path = "THREE-LICENSE.txt" if name == "three" else name+"-credits"
         credit = "THREE-LICENSE.txt" if name == "three" else name.upper()+"-CREDITS.txt"

@@ -446,7 +446,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
           raceScene(host,onOrbit){
             const parent=world.parentElement,next=world.nextSibling,saved=scene.savePose();
             raceOrbit=onOrbit;host.append(world);scene.reset();
-            return {draw:scene.render,release(){
+            return {draw:scene.render,savePose:scene.savePose,restorePose:scene.restorePose,release(){
               raceOrbit=null;parent.insertBefore(world,next);scene.reset();
               render(t>=linkEnd?ns:null);
               if(cam==="manual")scene.restorePose(saved);

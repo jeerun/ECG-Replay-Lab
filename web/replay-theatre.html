@@ -2,23 +2,36 @@
   <header class="theatre-head">
     <div><h1 id="theatre-title">Cerebral tracer replay</h1><p id="theatre-protocol"></p></div>
     <nav class="theatre-actions" aria-label="Study tools">
-      <button type="button" id="tour-start" aria-controls="study-tour" hidden>Quick tour</button>
+      <button type="button" id="tour-start" aria-controls="study-tour" aria-haspopup="dialog" hidden>Take a tour</button>
       <a href="#job-summary">CI evidence <span aria-hidden="true">↓</span></a>
       <a id="theatre-ask" href="#ask-replay" aria-controls="theatre-dock" aria-expanded="false">Ask this replay <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
 
-  <section id="study-tour" aria-labelledby="tour-title" hidden>
-    <div class="tour-info" aria-live="polite" aria-atomic="true">
-      <div><span id="tour-count"></span><h2 id="tour-title"></h2></div>
-      <p id="tour-note"></p>
+  <dialog id="study-tour" aria-labelledby="tour-menu-title" aria-describedby="tour-menu-note">
+    <div class="lg-menu-head"><h2 id="tour-menu-title">Take a tour</h2>
+      <button type="button" id="tour-dismiss" aria-label="Close tours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </div>
-    <div class="tour-tools">
-      <button type="button" id="tour-back">Back</button>
-      <button type="button" id="tour-next">Next</button>
-      <button type="button" id="tour-close" aria-label="End tour">×</button>
+    <p id="tour-menu-note">Try the highlighted controls or choose Show me.</p>
+    <div class="lg-options">
+      <button type="button" id="tour-study" autofocus>
+        <span class="lg-icon"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 19h5l3-7 4 13 4-19 3 11h7M3 24h6m14 0h6"/><circle cx="24" cy="10" r="2"/></svg></span>
+        <span><strong>Read the replay</strong><small>Compare the brain views, move the sample clock and trace a value to QNX.</small><span class="lg-count">8 steps · This study</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></svg>
+      </button>
+      <a id="tour-organs">
+        <span class="lg-icon"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 27S3 19 3 11.6C3 5.3 11 3 16 10c5-7 13-4.7 13 1.6C29 19 16 27 16 27ZM6.5 16H12l2-4 3 8 2-4h6"/></svg></span>
+        <span><strong>Explore three organs</strong><small>Inspect the heart, lungs and brain. Catch a stale sample behind a convincing display.</small><span class="lg-count">7 steps · Organ replay</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></svg>
+      </a>
+      <a id="tour-race">
+        <span class="lg-icon"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m10 10-6 6 6 6m12-12 6 6-6 6M19 6l-6 20"/></svg></span>
+        <span><strong>Debug a false alert</strong><small>Set a C breakpoint, rewind a QNX pulse and check the fix across 22 event orders.</small><span class="lg-count">10 steps · Pulse race</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></svg>
+      </a>
     </div>
-  </section>
+    <div class="lg-tail"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>Go at your own pace. Exit any time with Esc.</div>
+  </dialog>
   <div class="theatre-layout">
   <div class="theatre-console">
     <section id="theatre-alert" aria-label="Replay checks" hidden>

@@ -1,10 +1,4 @@
 /* Sensor lab uses the replay workspace's shared controls and typography. */
-#to-sensors{white-space:nowrap}
-header nav{flex-wrap:wrap;row-gap:0}
-@media(max-width:1240px){header{gap:18px}header nav{column-gap:16px}}
-@media(max-width:750px){header nav{column-gap:14px}}
-@media(max-width:565px){header nav{column-gap:13px}header nav a{font-size:12px;min-height:34px}}
-@media(max-width:399px){header nav{column-gap:10px}header nav a{font-size:11px}}
 .sn-theme{--sn-line:#284451;--sn-sub:#9ab5c4;--sn-warn:#ffab7c;--sn-panel:#0d202b}
 .sn-title{gap:14px}
 #sn-caption{color:#a6c6d6;font-size:12px}
@@ -313,8 +307,6 @@ header nav{flex-wrap:wrap;row-gap:0}
   #sn-jump{padding-inline:7px}
 }
 @media(max-width:385px){
-  header nav{column-gap:9px}
-  header nav a{min-height:32px}
   #sn-mobile .icon{width:28px}
   #sn-jump{gap:5px;font-size:11.5px;padding-inline:5px}
   #sn-destination,#sn-short-ms{font-size:10.5px}
@@ -324,9 +316,6 @@ header nav{flex-wrap:wrap;row-gap:0}
   #sn-scene .sn-pin{padding:4px 5px}
 }
 @media(max-width:340px){
-  #to-body,#to-organs{font-size:0;gap:0}
-  #to-body:after,#to-organs:after{font-size:11px;content:"Body"}
-  #to-organs:after{content:"Organs"}
   #sn-scene .sn-pin span{font-size:10px}
   #sn-scene .sn-pin.sn-error:after{width:11px;line-height:11px;font-size:10px;right:2px;bottom:5px}
 }

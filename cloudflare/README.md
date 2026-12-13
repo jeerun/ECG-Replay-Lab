@@ -8,13 +8,24 @@
 
 **Save offline lab** downloads the standalone viewer and saves the paused position locally. The static bundle includes only the organ viewer, atlas files, attributions and recorded studies. Rebuild it with `python3 tools/build_organ_offline.py`. The portable lab makes no API requests.
 
-The judge site also hosts two **recorded** QNX tracer studies. Both include a paired 3D atlas, a timeline, a four-step Quick tour, native measurement rows and downloadable evidence. It needs no connection to the developer's computer. Live QNX acquisition, the full Dashboard and importing other cases are available in the desktop app.
+The judge site also hosts two **recorded** QNX tracer studies. Both include a paired 3D atlas, a timeline, a guided replay, native measurement rows and downloadable evidence. It needs no connection to the developer's computer. Live QNX acquisition, the full Dashboard and importing other cases are available in the desktop app.
+
+## Guided routes
+
+The home page and the recorded studies offer **Take a tour**. The same menu opens with `?` outside a text field. Each step highlights a control in the app. Use the control itself or select **Show me**. No step submits a question to an AI provider.
+
+| Relative URL | Where it starts |
+| --- | --- |
+| `/?tour=menu` | Choose a walkthrough |
+| `/?tour=studio` | Inspect a regression and its worker logs |
+| `/organ-lab?tour=organs` | Explore three organs and test a stale sample |
+| `/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race` | Step through a false alert in C |
 
 ## Reviewing a run
 
 The demo, report text and replies in all AI modes use English only.
 
-1. Open **Quick tour**. At 5,840 ms the new gap is within budget but larger than the previous gap. Go to 6,160 ms and inspect the four QNX rows.
+1. Choose **Take a tour → Read the replay**. At 5,840 ms the new gap is within budget but larger than the previous gap. Go to 6,160 ms and inspect the four QNX rows.
 2. **Local AI** starts on the device. Ask “Why did this sample fail?” or “Which sample had the worst regression?”. Save the offline report if you need to leave the network.
 3. **My API key** is optional. Use it only if you trust the site operator. A submitted question sends your own OpenAI API key through the operator's Worker to OpenAI, along with the question, the recorded measurements and up to four previous exchanges. Usage is billed to your key. The app keeps the entered key in page memory. Clear it or switch modes to clear both the key and API conversation. Prefer a separate limited key.
 4. **Demo AI** lets anyone visiting the site use the operator’s OpenAI credits while enabled. It never switches to **My API key** automatically.

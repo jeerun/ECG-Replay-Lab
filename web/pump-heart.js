@@ -72,6 +72,46 @@ function bindLandmark(position, meshes) {
   return (frame,out)=>out.copy(position).addScaledVector(d0,frame.shortening).addScaledVector(d1,frame.twist);
 }
 
+// Smooth texture in the undeformed surface frame. These variations have no
+// physiological meaning and stay attached to each wall as the heart moves.
+const wallGrain=`
+ float myocardiumSeed(vec3 p){
+   p=fract(p*vec3(.1031,.1030,.0973));
+   p+=dot(p,p.yzx+33.33);
+   return fract((p.x+p.y)*p.z);
+ }
+ float wallNoise(vec3 p){
+   vec3 cell=floor(p);
+   vec3 a=fract(p);a=a*a*(3.-2.*a);
+   vec2 d=vec2(0.,1.);
+   return mix(
+     mix(mix(myocardiumSeed(cell),myocardiumSeed(cell+d.yxx),a.x),
+         mix(myocardiumSeed(cell+d.xyx),myocardiumSeed(cell+d.yyx),a.x),a.y),
+     mix(mix(myocardiumSeed(cell+d.xxy),myocardiumSeed(cell+d.yxy),a.x),
+         mix(myocardiumSeed(cell+d.xyy),myocardiumSeed(cell+d.yyy),a.x),a.y),a.z)-.5;
+ }
+`;
+
+// Apply the finish to this pump view only. The section sampler and its
+// archived source, vertex positions and motion stay identical.
+function finishTissue(material){
+  material.roughness=Math.max(.55,material.roughness);
+  material.clearcoat=Math.min(.19,material.clearcoat);
+  const applyAtlas=material.onBeforeCompile;
+  material.onBeforeCompile=(shader,renderer)=>{
+    applyAtlas.call(material,shader,renderer);
+    shader.fragmentShader=shader.fragmentShader
+      .replace("#include <common>","#include <common>\n"+wallGrain)
+      .replace("#include <color_fragment>",`#include <color_fragment>
+        vec3 baseP=localAnatomy*vec3(1.,.8,1.);
+        float macro=wallNoise(baseP*8.3);
+        float fine=wallNoise(baseP*84.)*(1.-smoothstep(.7,1.65,84.*length(fwidth(baseP))));
+        vec3 tint=vec3(.10,.17,.16)*macro+vec3(.13,.14,.11)*fine;
+        diffuseColor.rgb*=1.0+tint*(.55+.45*float(tissueType>.5));`);
+  };
+  material.customProgramCacheKey=()=>"pump-wall-finish-v1";
+}
+
 // Section caps use winding counts of the same posed ventricular/atrial walls.
 function capSurface(world,source,plane,order,capColor,showTexture) {
   const normals=[THREE.BackSide,THREE.FrontSide];
@@ -90,17 +130,21 @@ function capSurface(world,source,plane,order,capColor,showTexture) {
   mat.onBeforeCompile=s=>{
     s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 cutUV;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\ncutUV=position.xy;");
-    s.fragmentShader=s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 cutUV;")
+    s.fragmentShader=s.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 cutUV;\n"+wallGrain)
       .replace("#include <color_fragment>",`#include <color_fragment>
         float f=dot(cutUV,vec2(257.0,197.0))+3.0*sin(dot(cutUV,vec2(12.0,17.0)));
-        diffuseColor.rgb*=1.0+.074*sin(f)*(1.0-smoothstep(.9,2.8,fwidth(f))); ${showTexture ? `
+        diffuseColor.rgb*=1.0+.013*sin(f)*(1.0-smoothstep(.9,2.8,fwidth(f))); ${showTexture ? `
         vec2 p=cutUV;
-        float broad=sin(p.x*17.+sin(p.y*13.))*sin(p.y*11.-p.x*9.);
-        float strand=141.*(p.x+.26*p.y+.055*sin(6.3*p.y+2.1*p.x))+.9*sin(27.*p.x+16.*p.y);
-        float relief=.5+.5*sin(strand);
-        float visible=1.-smoothstep(1.1,3.2,fwidth(strand));
-        diffuseColor.rgb*=vec3(.95,.88,.86)*(1.+.075*broad-.082*visible*relief*relief);
-        diffuseColor.rgb+=vec3(.018,.012,.008)*visible*pow(1.-relief,4.);
+        float broad=wallNoise(vec3(p*9.,.2));
+        float angle=2.6*p.y-.75*p.x+.6*broad;
+        vec2 axis=vec2(cos(angle),sin(angle));
+        float u=dot(axis,p);
+        float v=dot(vec2(-axis.y,axis.x),p);
+        float bundle=wallNoise(vec3(16.*u,64.*v,.8));
+        float fiber=wallNoise(vec3(51.*u,235.*v,2.))*(1.-smoothstep(.5,2.,235.*fwidth(v)));
+        float cut=wallNoise(vec3(137.*p,2.1))*(1.-smoothstep(.55,1.95,137.*length(fwidth(p))));
+        diffuseColor.rgb*=vec3(.94,.85,.82)*(1.+.12*broad+.142*bundle+.15*fiber+.16*cut);
+        diffuseColor.rgb+=vec3(.022,.013,.011)*smoothstep(.19,.45,bundle);
       ` : ""}`);
   };
   mat.customProgramCacheKey=()=>showTexture?"pump-cut-fibres":"pump-cut";
@@ -233,6 +277,7 @@ function buildAnatomy(asset,options) {
     "left cardiac atrium":0xc58a75,"right cardiac atrium":0xae7a75,"interventricular septum":0xc59273};
   let capOrder=1;
   for(const mesh of surfaces){
+    finishTissue(mesh.material);
     mesh.material.clippingPlanes=[plane];
     if(colors[mesh.name]){capSurface(caps,mesh,plane,capOrder,colors[mesh.name],options.tissueTexture);capOrder++;}
   }

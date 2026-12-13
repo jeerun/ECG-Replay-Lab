@@ -17,7 +17,7 @@ body:has(#replay-theatre) .brand-bar #open-signal-flight{padding:0 10px;backgrou
 body:has(#opening[open]){overflow:hidden}
 #opening,#opening *{box-sizing:border-box}
 #opening{
-  --ice:#eafaff;--glow:#5af1d3;--muted:#a1c4d7;--line:#77abc737;--warm:#ffa978;
+  --ice:#eafaff;--glow:#9cdbc8;--muted:#a1c4d7;--line:#77abc737;--warm:#ffa978;
   --pad:clamp(30px,6vw,150px);--s:clamp(14px,1.04vw,22px);--type:"Segoe UI Variable Display","Segoe UI",Arial,sans-serif;
   --fixed:Consolas,"SFMono-Regular",monospace;
   margin:0;padding:0;border:0;border-radius:0;max-width:none;max-height:none;
@@ -47,7 +47,18 @@ body:has(#opening[open]){overflow:hidden}
 #opening #intro-skip{border-color:#486877a8;font-size:.94em;min-height:2.76em;gap:.62em;padding-inline:1em;background:#061929b0}
 #opening #intro-skip:hover,#opening button:hover{border-color:#7dacae;background:#143c49}
 #opening #intro-skip:focus:not(:focus-visible){outline:0}
-#opening #intro-flight{color:#04261f;background:#83f3d5;border-color:#a2ffe9}
+#opening #intro-tour{margin-left:auto;white-space:nowrap;min-height:2.76em;background:#163833eb;color:#bcf0e1;border-color:#548879;font-size:.94em;padding-inline:1em}
+#opening #intro-tour:hover{background:#29534f}
+@media(max-width:600px){
+  #opening .in-top{gap:7px}
+  #opening .in-tools{display:none}
+  #opening :is(#intro-tour,#intro-skip){padding-inline:8px;font-size:12px}
+}
+@media(max-width:365px){
+  #opening #intro-skip svg{display:none}
+  #opening .in-logo{font-size:10px;gap:5px}
+}
+#opening #intro-flight{color:#04261f;background:#a9e9d7;border-color:#c4f7e7}
 #opening #intro-flight:hover{background:#c6fff2;box-shadow:0 0 24px #66eec432}
 #opening :is(a,button):focus-visible{outline:2px solid #f4da96;outline-offset:4px}
 .in-enter{gap:10px}
@@ -72,7 +83,7 @@ body:has(#opening[open]){overflow:hidden}
 .in-wave{position:relative;width:clamp(155px,22vw,460px);margin-bottom:clamp(10px,2.5vh,40px)}
 #opening .in-wave svg{width:100%;height:auto;color:#439ca1;stroke-width:1.45;overflow:visible}
 .in-wave .in-glow{stroke:var(--glow);stroke-width:2.2;stroke-dasharray:11 104;stroke-dashoffset:11;
-  filter:drop-shadow(0 0 6px #1fffc3);animation:in-trace 1.72s cubic-bezier(.27,.54,.44,.87) both infinite}
+  animation:in-trace 1.72s cubic-bezier(.27,.54,.44,.87) both infinite}
 #opening h1{font:600 clamp(60px,min(7.75vw,13.2vh),178px)/.98 var(--type);letter-spacing:-.054em;word-spacing:.025em;
   margin:0 0 .49em -.045em;white-space:nowrap;color:#f2faff;animation:in-type .87s cubic-bezier(.12,.76,.33,1) both}
 #opening h1 span{color:#7df2d5}

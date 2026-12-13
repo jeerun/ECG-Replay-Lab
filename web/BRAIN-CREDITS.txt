@@ -27,3 +27,5 @@ python tools/prepare_brain.py build/isa_BP3D_4.0_obj_99.zip build/isa_element_pa
 
 
 Sensor lab uses the same BodyParts3D archive and coordinate frame. The additional skeletal, arterial, muscle, renal, hepatic, stomach and spleen landmarks in body-atlas.bin were selected by element name, decimated in groups and quantized to 1/16 mm. The surfaces are partial. The virtual straps, light effects and monitor locations are project illustrations. No peripheral measurement or organ-specific prediction is inferred from the geometry. Download the two inputs above into build/ and run python tools/prepare_manikin.py to rebuild the atlas.
+
+The hand and forearm in the wrist close-up are the connected distal surface from BodyParts3D element FJ2810, cropped in the same coordinate system as body-atlas.bin. The crop retains 5,303 vertices and 10,519 triangles at 1/16 mm precision in forearm.bin. The wristband follows five sections of the reference surface in the device frame. Its dimensions, clearance, virtual display, colours and shading are illustrative. Use the same two pinned downloads and run python tools/prepare_forearm.py to regenerate only this crop.

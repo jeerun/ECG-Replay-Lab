@@ -132,7 +132,10 @@ export function mountReplayDock(section, model) {
   }
   draw(Number(byId("theatre-range").value));
   document.addEventListener("replay:cursor", event => draw(event.detail.ms));
-  mountStudyTour(section, model, peak, seek, () => { if (!wide.matches) setOpen(false); });
+  addReplayLinks(section);
+  import("./replay-tour.js").then(({replayTour})=>replayTour({
+    model, peak, seek, reveal(){ if (!wide.matches) setOpen(false); }
+  })).catch(()=>{ byId("tour-start").hidden=true; });
   mountReplayAlerts(model, seek, question => {
     if (!input.value && !input.readOnly) input.value = question;
     activate();
@@ -216,86 +219,8 @@ function mountReplayAlerts(model, seek, showQuestion) {
   });
 }
 
-// The guide navigates the existing sample cursor. No server or AI request is made.
-function mountStudyTour(section, model, peak, seek, reveal) {
+function addReplayLinks(section) {
   const el = name => document.getElementById(name);
-  const tour = el("study-tour");
-  const start = el("tour-start"), back = el("tour-back"), next = el("tour-next");
-  const close = el("tour-close");
-  const {points, first, repeat} = model;
-  const opening = first ?? 0;
-  const sample = points[opening], extreme = points[peak];
-  const count = points.reduce((n,p) => n + Number(!p.budgetPass) + Number(!p.relativePass), 0);
-  const total = points.length * 2;
-  const matched = repeat && (repeat.compared_values - repeat.differing_values).toLocaleString("en-US");
-  const steps = [
-    {
-      target:section.querySelector(".theatre-layout"), index:opening,
-      title:"Compare two QNX runs",
-      note:"Both views use the same brain model. The numbers below show the tracer recorded for each input at " +
-        sample.ms + " ms. Drag either view to rotate both."
-    },
-    {
-      target:section.querySelector(".theatre-transport"), index:peak,
-      title:first === null ? "Check the last sample" : "Find the worst failure",
-      note:"At " + extreme.ms + " ms, the new gap must fit the budget and be no larger than the previous gap. " +
-        (first === null ? "Both checks pass across the entire chart." : "Orange marks show where a check failed.")
-    },
-    {
-      target:document.querySelector(".panel.native"), index:peak,
-      title:"Trace a value back to QNX",
-      note:"At " + extreme.ms + " ms, each highlighted value comes from a recorded QNX worker. " +
-        "The process ID and line number tell you where to find it."
-    },
-    {
-      target:el("job-summary"), index:opening,
-      title:"Read the test result",
-      note:(count ? count + " of " + total + " checks failed. " : "All " + total + " checks passed. ") +
-        (repeat ? matched + " of " + repeat.compared_values.toLocaleString("en-US") + " values matched on a separate run." :
-          "This control has no independent repeat. Open the regression case to compare.")
-    }
-  ];
-  let index = 0, saved = opening;
-  function writeStep() {
-    const step = steps[index], last = index === steps.length - 1;
-    el("tour-count").textContent = (index + 1) + " / " + steps.length;
-    el("tour-title").textContent = step.title;
-    el("tour-note").textContent = step.note;
-    back.disabled = !index;
-    next.textContent = last ? "Back to 3D" : "Next →";
-  }
-  function show(position) {
-    index = position;
-    reveal();
-    seek(steps[index].index);
-    tour.hidden = false;
-    steps[index].target.before(tour);
-    writeStep();
-    next.focus({preventScroll:true});
-    tour.scrollIntoView({block:"start"});
-  }
-  function finish() {
-    tour.hidden = true;
-    seek(saved);
-    start.focus({preventScroll:true});
-    section.scrollIntoView({block:"start"});
-  }
-  start.hidden = false;
-  start.addEventListener("click", () => {
-    if (tour.hidden) saved = Math.max(0, points.findIndex(p => p.ms === el("theatre-range").valueAsNumber));
-    show(0);
-  });
-  back.addEventListener("click", () => show(index - 1));
-  next.addEventListener("click", () => index === steps.length - 1 ? finish() : show(index + 1));
-  close.addEventListener("click", finish);
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !tour.hidden &&
-        !event.target.closest("input, canvas, #theatre-dock")) {
-      event.preventDefault();
-      finish();
-    }
-  });
-
   // Keep a short way back at both destinations of the AI citations.
   for (const anchor of [document.querySelector("main>.title>div"), el("native-heading").parentElement]) {
     const link = document.createElement("a");
@@ -304,7 +229,6 @@ function mountStudyTour(section, model, peak, seek, reveal) {
     link.textContent = "↑ Back to 3D";
     link.addEventListener("click", event => {
       event.preventDefault();
-      tour.hidden = true;
       section.focus({preventScroll:true});
       section.scrollIntoView({block:"start"});
     });

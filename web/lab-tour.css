@@ -1,0 +1,164 @@
+/* Shared controls for the guided tasks in the 3D studio and native replay. */
+button.lab-tour-start:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button.lab-tour-start svg,#lab-guide svg,#study-tour svg{display:block;width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#tour-start.lab-tour-start,#organ-tour.lab-tour-start,#wt-tool #race-help{
+  background:#143836;color:#90f8da;border:1px solid #3f8677;border-radius:6px;
+  padding:6px 11px;min-height:35px;font:600 13px/1.2 "Segoe UI",Arial,sans-serif
+}
+#tour-start.lab-tour-start:hover,#organ-tour.lab-tour-start:hover,#wt-tool #race-help:hover{background:#1b5048;border-color:#6ee8cf}
+#study-tour,#lab-guide{color-scheme:dark;color:#eaf4fa;font:400 14px/1.45 "Segoe UI",Arial,sans-serif;text-align:left;letter-spacing:normal}
+#lab-guide *,#study-tour *{box-sizing:border-box}
+#lab-guide [hidden],#study-tour [hidden],#wt-tool #race-help[hidden]{display:none!important}
+#lab-guide :is(button,a),#study-tour :is(button,a){
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  color:#deebf3;white-space:nowrap;text-decoration:none;cursor:pointer;
+  min-height:36px;width:auto;height:auto;padding:6px 12px;border:1px solid #3e5968;border-radius:6px;
+  font:600 13px/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:normal;background:#17303f
+}
+#lab-guide :is(button,a):hover:enabled,#study-tour button:hover{background:#244653}
+#lab-guide :is(button,a):focus-visible,#study-tour :is(button,a):focus-visible{outline:2px solid #b0fbea;outline-offset:3px}
+#lab-guide button:disabled{opacity:.42;cursor:default}
+#lab-guide{
+  position:fixed;inset:0;z-index:2147483000;pointer-events:none;
+  --accent:#9edacd;--lg-rule:#557581;--lg-dark:#122633
+}
+#lab-guide .lg-halo{
+  position:fixed;border:2px solid var(--accent);border-radius:9px;
+  box-shadow:0 0 0 200vmax #030b146b;
+}
+#lab-guide[data-context=true] .lg-halo{border:1px solid #91b0b63b}
+#lab-guide .lg-pin{position:fixed;border:2px solid var(--accent);border-radius:7px;box-shadow:0 0 0 1px #061723}
+#lab-guide .lg-card{
+  position:fixed;isolation:isolate;width:min(352px,100vw - 24px);max-height:calc(100dvh - 22px);
+  pointer-events:auto;background:var(--lg-dark);border:1px solid var(--lg-rule);
+  box-shadow:0 14px 56px #02070bb8,0 2px 9px #02070b40;
+  border-radius:12px;padding:13px 17px 16px;margin:0;color:#ecf6fa;overflow:visible
+}
+#lab-guide .lg-card:before{
+  content:"";position:absolute;width:11px;height:11px;background:var(--lg-dark);
+  border:1px solid var(--lg-rule);border-right:0;border-bottom:0;transform-origin:center;
+}
+#lab-guide[data-visible=false] .lg-card:before{display:none}
+#lab-guide .lg-card[data-side=top]:before{left:calc(var(--tip) - 7px);bottom:-6.5px;transform:rotate(225deg)}
+#lab-guide .lg-card[data-side=bottom]:before{left:calc(var(--tip) - 7px);top:-6.5px;transform:rotate(45deg)}
+#lab-guide .lg-card[data-side=right]:before{top:calc(var(--tip) - 7px);left:-6.5px;transform:rotate(-45deg)}
+#lab-guide .lg-card[data-side=left]:before{top:calc(var(--tip) - 7px);right:-6.5px;transform:rotate(135deg)}
+#lab-guide .lg-top,#lab-guide .lg-buttons,#lab-guide .lg-track{display:flex;align-items:center;gap:8px}
+#lab-guide .lg-top{font:600 12px/1.2 "Segoe UI",Arial,sans-serif;color:var(--accent)}
+#lab-guide #tour-count{font:12px/1.3 ui-monospace,Consolas,monospace;white-space:nowrap;color:#bfd4dd;margin-right:auto}
+#lab-guide #tour-close,#study-tour #tour-dismiss{background:transparent;border:0;color:#abc3ce;gap:4px;min-height:30px;padding:5px 7px;margin-right:-7px;font-size:12px}
+#lab-guide #tour-close:hover,#study-tour #tour-dismiss:hover{background:#294353;color:white}
+#lab-guide .lg-track{gap:4px;margin:7px 0 14px}
+#lab-guide .lg-track i{height:3px;flex:1;background:#2a4653;border-radius:1px}
+#lab-guide .lg-track [data-status=done]{background:#4c998c}
+#lab-guide .lg-track [data-status=here]{background:var(--accent)}
+#lab-guide #tour-title{font:650 19px/1.22 "Segoe UI",Arial,sans-serif;margin:0 0 7px;color:#f2fbff;letter-spacing:-.025em;text-wrap:balance}
+#lab-guide #tour-note{margin:0;color:#c6d8e2;font:14px/1.45 "Segoe UI",Arial,sans-serif;letter-spacing:0}
+#lab-guide .lg-buttons{margin-top:17px;justify-content:space-between}
+#lab-guide #tour-next{background:var(--accent);color:#042923;border-color:var(--accent);font-weight:650}
+#lab-guide #tour-next:hover{background:#c0f4e8}
+#lab-guide #tour-more{padding-inline:2px;background:transparent;color:var(--accent);border:0}
+#lab-guide #tour-more:hover{text-decoration:underline}
+#lab-guide #tour-back svg{transform:rotate(180deg)}
+#study-tour{
+  width:min(495px,100vw - 28px);max-width:none;max-height:calc(100dvh - 30px);
+  margin:auto;padding:22px;border-radius:14px;border:1px solid #3b5966;
+  background:#0c1e29;box-shadow:0 24px 90px #01060aca;overscroll-behavior:contain
+}
+#study-tour::backdrop{background:#010812aa;backdrop-filter:blur(4px)}
+#study-tour:not([open]){display:none}
+#study-tour .lg-menu-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#study-tour h2{margin:0;font-size:25px;font-weight:620;letter-spacing:-.04em;color:#edf8fc}
+#study-tour #tour-dismiss{width:35px;height:35px}
+#study-tour #tour-dismiss svg{width:22px;height:22px}
+#study-tour p{font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#b3cbd5;margin:4px 0 17px}
+#study-tour .lg-options{display:grid;gap:10px}
+#study-tour .lg-options :is(button,a){
+  display:grid;grid-template-columns:48px minmax(0,1fr) 16px;gap:13px;width:100%;
+  background:#122b38;text-align:left;padding:14px 15px;border-color:#304f60;white-space:normal;border-radius:9px
+}
+#study-tour .lg-options :is(button,a):hover{border-color:#74cbb9;background:#193b47}
+#study-tour .lg-icon{width:48px;height:48px;border:1px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:50%;display:grid;place-items:center;color:#84f6ce;background:#0b212a}
+#study-tour .lg-icon svg{width:30px;height:30px;stroke-width:1.45}
+#study-tour #tour-organs .lg-icon{color:#ffa17e;background:#271f24}
+#study-tour #tour-race .lg-icon{color:#c6b1ff;background:#1d2335}
+#study-tour strong{display:block;font-size:16px;font-weight:620;letter-spacing:-.01em;color:#effaff}
+#study-tour small{display:block;margin-top:4px;color:#b8ced9;font:13px/1.36 "Segoe UI",Arial,sans-serif}
+#study-tour .lg-options :is(a,button)>svg{color:#98bfcc}
+#study-tour .lg-count{margin-top:5px;font:11px/1.3 ui-monospace,Consolas,monospace;color:#88decb;display:block}
+#study-tour .lg-tail{color:#9fbbc8;display:flex;align-items:center;gap:9px;margin-top:17px;font-size:12px}
+#study-tour .lg-tail svg{color:#80dbc7}
+@media(max-width:650px){
+  #tour-start.lab-tour-start,#organ-tour.lab-tour-start,#wt-tool #race-help{padding:6px 9px;font-size:12px;gap:5px;min-height:35px}
+  #study-tour{padding:18px}
+  #study-tour .lg-options :is(button,a){padding:12px;gap:11px;grid-template-columns:39px 1fr 16px}
+  #study-tour .lg-icon{width:39px;height:39px}
+  #study-tour .lg-icon svg{width:25px;height:25px}
+  #study-tour strong{font-size:15px}
+  #lab-guide .lg-card{padding:10px 14px 13px}
+  #lab-guide .lg-buttons{margin-top:12px}
+  #lab-guide #tour-title{font-size:17px}
+  #lab-guide .lg-track{margin:6px 0 10px}
+}
+@media(max-width:380px){
+  #tour-start.lab-tour-start svg,#lab-guide #tour-back svg,#lab-guide #tour-next svg{display:none}
+  #tour-start.lab-tour-start{padding-inline:7px}
+  #lab-guide .lg-buttons{gap:5px}
+  #lab-guide :is(button,a){padding-inline:9px}
+  #study-tour{padding:14px}
+  #study-tour .lg-options :is(button,a){padding:10px;gap:9px;grid-template-columns:30px auto 14px}
+  #study-tour .lg-icon{border:0;background:transparent!important;width:30px;height:30px}
+}
+@media(min-width:981px) and (max-width:1150px){
+  /* Keep the card within one of the three adjacent organ columns. */
+  #lab-guide .lg-card{width:calc(33.33vw - 30px)}
+}
+@media(max-height:550px){
+  #lab-guide .lg-card{padding:8px 12px 11px;width:min(300px,100vw - 22px);overflow-y:auto}
+  #lab-guide .lg-track{margin:3px 0 8px}
+  #lab-guide #tour-title{font-size:16px;margin-bottom:4px}
+  #lab-guide #tour-note{font-size:13px;line-height:1.3}
+  #lab-guide .lg-buttons{margin-top:9px}
+  #lab-guide .lg-card:before{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  #study-tour[open],#lab-guide .lg-copy{animation:lg-open .2s ease-out}
+  @keyframes lg-open{from{opacity:.15;transform:translateY(5px)}}
+}
+@media print{#lab-guide,#study-tour,.lab-tour-start{display:none!important}}
+
+/* Keep the existing replay controls in their usual positions. */
+#wt-tool #race-help{margin:0 11px 0 0;min-height:33px;gap:6px}
+#wt-tool #race-guide{margin-right:8px}
+#organ-tour.lab-tour-start{min-height:32px;gap:5px;padding-inline:9px}
+.lab-top:has(#organ-tour){gap:9px;flex-wrap:wrap}
+@media(max-width:1240px){
+  .title:has(#organ-tour){flex-wrap:wrap}
+  .lab-top:has(#organ-tour) h1{white-space:nowrap}
+}
+@media(max-width:650px){
+  #wt-tool #race-help{padding-inline:7px;margin-right:6px;min-height:32px}
+  #wt-tool #race-guide{padding-inline:7px;margin-right:6px}
+  .lab-top:has(#organ-tour) h1{flex:0 1 auto}
+}
+@media(max-width:520px){
+  .lab-top:has(#organ-tour) #organ-tour{margin-left:auto}
+  .lab-top:has(#organ-tour) :is(#diff-launch,#op-launch){flex:1 0 40%;margin:0}
+  #wt-tool #race-help svg{display:none}
+}
+@media(max-width:380px){
+  #wt-tool.wt-race #wt-heading{font-size:16px}
+  #wt-tool.wt-race #race-guide{padding-inline:5px;gap:4px}
+  #wt-tool.wt-race #race-guide:before{display:none}
+}
+
+@media(max-width:540px){
+  .lab-top:has(#organ-tour):has(#op-launch:not([hidden])){
+    display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px
+  }
+  .lab-top:has(#organ-tour) :is(h1,#organ-tour){grid-row:1}
+  .lab-top:has(#organ-tour) h1{grid-column:1/3}
+  .lab-top:has(#organ-tour) #organ-tour{grid-column:2;justify-self:end}
+  .lab-top:has(#organ-tour) :is(#diff-launch,#op-launch){min-width:0;margin:0;justify-content:center}
+  .lab-top:has(#organ-tour) :is(#diff-launch,#op-launch) svg{display:none}
+}

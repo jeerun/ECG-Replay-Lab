@@ -2,6 +2,8 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
+**[Take a tour](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=menu)** · [Explore three organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs) · [Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race)
+
 **Can a busy display warn that it is stuck?** ECG Replay Lab follows a synthetic pressure sample from the heart to a virtual wrist display. Replay both QNX pulse receivers on the same request, choose a deadline and find the smallest set of requests that breaks it. The browser and Node.js check the same raw guest timestamps.
 
 **[Watch a stale alert turn into a passing C test in 20 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1)** · [Try the failing order](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending) · [Step back through C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33)
@@ -30,6 +32,12 @@ All signals and display faults are synthetic. The timings are recorded user-spac
 [Debug C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33) pauses on the recorded predicate. **Run** to the next check, then **Run back**. Save **VS Code kit** to carry this order, guest, step and breakpoint into the [offline debugger](docs/WATCHDOG.md#step-through-the-recording-in-vs-code).
 
 The [reproduction guide](docs/WATCHDOG.md#reproduce-a-stale-pulse) covers the 1- and 2-vCPU QNX runs, C export, VS Code diagnostics and JUnit. This separate experiment forces event order. It makes no claim about the cause of the measured delay on C.
+
+### Catch an old sample behind the same number
+
+[Explore three organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs). Stop at a valve event, compare both lung traces and move the plane through the brain. Then hold one heart sample for a single update. Both readings display **130.5**, but the timestamp is four milliseconds behind. **Restore & retest** checks that the displayed sample matches the record again. The model uses separate clocks for the cardiac pair and the lungs.
+
+[![Heart cutaway, airway surfaces and cerebral vessels beside their QNX replay traces.](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs)
 
 ### Trace the previous packet
 
@@ -170,7 +178,7 @@ node tools/check_organ_replay.mjs --observed evidence/organ-readouts.json
 
 ## Try it in a minute
 
-1. Open the [failing study](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) and select **Quick tour**. At 5,840 ms, both views stop on the first failure. Rotate one view or move the cut plane to inspect the same anatomy in both.
+1. Open the [failing study](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) and select **Take a tour → Read the replay**. Choose the highlighted control or **Show me**. The first failed check is at 5,840 ms. Rotate one view or move the cut plane to inspect the same anatomy in both.
 2. Under **Ask this replay**, choose **Local AI** and ask “Which QNX workers produced this sample?” Follow the citation to the four source rows. No key or account is required.
 3. Open the [passing control](https://ecg-replay-judges.ember-hosted-preview.workers.dev/replay-studio/control). Its 22 checks pass. This is a separate study with a different input window and budget.
 

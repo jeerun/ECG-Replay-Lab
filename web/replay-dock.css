@@ -174,35 +174,12 @@ body:has(#replay-theatre) .brand-bar a:hover {border-color:currentColor}
 .dock-brief a,.back-to-replay {color:#a3dfd4;text-underline-offset:3px;font-size:12px;white-space:nowrap}
 .back-to-replay {display:inline-block;padding-block:5px}
 #theatre-dock #ask-replay:has(#ask-api[aria-pressed=true],.ask-response:not([hidden])) .dock-brief {display:none}
-#tour-start {padding:8px 13px;background:#17303b;border-color:#486675;font-size:13px;white-space:nowrap}
-#tour-start:hover {border-color:var(--mint)}
-#study-tour:not([hidden]) {
-  display:flex;align-items:center;justify-content:space-between;gap:10px 24px;
-  scroll-margin-top:12px;margin:0 0 10px;padding:13px 16px;
-  border:1px solid #47756d;border-left:3px solid var(--mint);border-radius:5px;
-  background:#15312f;box-shadow:0 4px 12px #0002;
-}
-.theatre-console #study-tour:not([hidden]) {margin:0;border-radius:0}
-.tour-info>div,.tour-tools {display:flex;align-items:center;gap:10px}
-.tour-info h2 {font-weight:600;color:#edfffb;font-size:16px;letter-spacing:0}
-#tour-count {font:13px/1.25 var(--mono);color:var(--mint);white-space:nowrap}
-#tour-note {color:#d2e4e1;margin-top:4px;font-size:14px;max-width:84ch;line-height:1.5}
-.tour-tools {flex-shrink:0;gap:7px}
-.tour-tools button {min-height:36px;font-size:13px;white-space:nowrap;padding:6px 12px}
-#tour-next {color:#0b2423;background:#a2dfcf;border-color:#a2dfcf}
-#tour-close {
-  color:#bee4db;border-color:transparent;background:transparent;
-  font:20px/1 var(--mono);width:34px;padding-inline:0
-}
-#tour-close:hover {background:#284b48}
 @media (max-width:1169px) {
   .dock-brief {padding:12px}
   .dock-brief h3 {font-size:14px}
   #brief-summary {font-size:13px;margin-bottom:8px}
 }
 @media (max-width:850px) {
-  #study-tour:not([hidden]) {flex-direction:column;align-items:stretch}
-  .tour-tools {justify-content:flex-end}
   .theatre-actions {column-gap:9px}
 }
 @media (max-width:650px) {
@@ -213,22 +190,13 @@ body:has(#replay-theatre) .brand-bar a:hover {border-color:currentColor}
   body:has(#replay-theatre) .brand-bar a {font-size:12px;padding:5px 0}
   #theatre-dock #ask-api-key {font-size:16px}
   #tour-start,.theatre-actions a {font-size:12px}
-  #tour-start {padding:7px 9px}
   #theatre-ask,#tour-start,#theatre-dock-close {min-height:36px}
-  #study-tour:not([hidden]) {padding:10px;scroll-margin-top:4px}
-  .tour-tools {gap:4px}
-  .tour-tools button {padding:6px 9px}
-  #tour-note {font-size:13px}
-  .tour-info h2 {font-size:15px}
   .panel.native .section-head {flex-wrap:wrap}
   .panel.native .section-head span {order:2;flex:1 0 100%}
 }
 @media (max-width:380px) {
   .theatre-actions {gap:5px}
   .theatre-actions #theatre-ask {padding-inline:7px;gap:4px}
-  #tour-start {padding-inline:7px}
-  #study-tour:not([hidden]) {padding:8px}
-  .tour-tools button {padding-inline:6px}
 }
 @media (max-width:1169px) and (max-height:735px) {
   #theatre-dock .dock-gap {display:none}
@@ -236,5 +204,5 @@ body:has(#replay-theatre) .brand-bar a:hover {border-color:currentColor}
   #theatre-dock {max-height:90dvh}
 }
 @media print {
-  #study-tour:not([hidden]),.back-to-replay {display:none}
+  .back-to-replay {display:none}
 }

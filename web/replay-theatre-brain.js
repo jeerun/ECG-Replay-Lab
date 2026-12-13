@@ -42,15 +42,15 @@ function atlasMaterial(vessel) {
         // premultiplied when copied into the two registered 2D viewports.
         #if ARTERY
           float glint = pow(max(0.,dot(n,normalize(vec3(-.32,.4,1.)))),13.);
-          vec3 rgb = mix(vec3(.76,.13,.06),vec3(1.,.59,.28),key);
-          rgb *= (.65+.43*nearSide)*(.78+.22*vShade);
-          rgb += vec3(.45,.42,.33)*glint + vec3(.29,.13,.035)*rim;
+          vec3 rgb = mix(vec3(.62,.16,.12),vec3(.98,.53,.36),key);
+          rgb *= (.71+.33*nearSide)*(.84+.16*vShade);
+          rgb += vec3(.20,.16,.13)*glint + vec3(.10,.06,.04)*rim;
           gl_FragColor = vec4(rgb,1.);
         #else
-          float detail = (.58+.42*key)*vShade;
-          vec3 rgb = mix(vec3(.043,.11,.19),vec3(.24,.54,.65),detail);
-          rgb += vec3(.36,.53,.55)*rim;
-          float alpha = clamp(.42 + .24*detail + .27*rim,0.,1.);
+          float detail = (.49+.51*key)*vShade;
+          vec3 rgb = mix(vec3(.16,.135,.145),vec3(.68,.60,.55),detail);
+          rgb += vec3(.125,.13,.14)*rim;
+          float alpha = clamp(.57 + .21*detail + .14*rim,0.,1.);
           gl_FragColor = vec4(alpha*rgb,alpha);
         #endif
       }`
@@ -110,17 +110,17 @@ function paintVessels(ctx,parts,camera,w,h) {
         const i=4*j;
         if (artery) {
           const shine=Math.max(0,(-.24*nx+.37*ny+.898*nz)*inv)**22;
-          pixels[i]=169+105*light+95*shine;
-          pixels[i+1]=40+94*light+114*shine+30*rim;
-          pixels[i+2]=31+43*light+131*shine+9*rim;
+          pixels[i]=151+92*light+53*shine;
+          pixels[i+1]=41+80*light+50*shine+16*rim;
+          pixels[i+2]=30+55*light+48*shine+9*rim;
           pixels[i+3]=255;
         } else {
           const ao=(t*shades[a/3]+u*shades[b/3]+v*shades[c/3])/255;
-          const glow=(.27*light+rim)*ao;
-          pixels[i]=18+97*glow;
-          pixels[i+1]=52+185*glow;
-          pixels[i+2]=79+180*glow;
-          pixels[i+3]=121+112*glow;
+          const exposed=(.49+.51*light)*ao;
+          pixels[i]=41+132*exposed+32*rim;
+          pixels[i+1]=34+119*exposed+33*rim;
+          pixels[i+2]=37+103*exposed+36*rim;
+          pixels[i+3]=145+54*exposed+36*rim;
         }
       }
     }

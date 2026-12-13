@@ -12,6 +12,8 @@ import {orderCSV,orderJUnit,orderTest,orderTrace} from "../web/organ-order-tools
 import {compareScreens,readReferences,referenceFile} from "../web/organ-order-reference.js";
 import {caseSource,frameCase,frameDiffFile,readFrameProof} from "../web/organ-order-case.js";
 import {orderCTest} from "../web/organ-order-c.js";
+import {compareBuilds,buildDelta,readPatchProof,patchFile,revisionPatch,swapWitness,differentAt,shiftedPaint,swapSource} from "../web/organ-order-patch.js";
+import {patchKit} from "../web/organ-order-kit.js";
 import {packageOrder,unpackOrder} from "../web/organ-order-report.js";
 import {digest} from "../tools/probe_files.mjs";
 
@@ -457,4 +459,187 @@ test("CLI generates a bounded C replay and offline view without narrowing the su
     ...["0","001","1.5","721","36 "].map(n=>["--order",n,"--repro",f("test.c")])])
       assert.equal(run(cli,"--scenario","hold",...args).status,2,args.join(" "));
   assert.equal(run(cli,"--list","--frame-proof",path,"--reference",path).status,2);
+}));
+
+const compare=fileURLToPath(new URL("../tools/compare_frames.mjs",import.meta.url));
+const checked=await readReferences(runs,await read(referenceFile),digest);
+
+test("the applied patch reproduces two native builds and the held-out reply distinguishes them",async()=>{
+  const text=await read(patchFile),proved=await readPatchProof(runs,checked,text,digest);
+  assert.equal(revisionPatch(first),revisionPatch(second));
+  assert.ok(revisionPatch(first).includes("+    if (*bits == 7u && s->revision > r->visible.panel[0])"));
+  for(const [i,item] of proved.entries()){
+    assert.deepEqual(item.prefix.checks.map(c=>[c.renderer,c.limit,c.exit]),[
+      ["batch",5,0],["batch",6,1],["control",6,0]]);
+    assert.match(item.prefix.checks[1].stdout,/Reply 6 .*AAA vs BBB \| DIFF\n$/);
+    assert.equal(item.after.executable_sha256,checked[i].versioned.row.guest_elf_sha256);
+  }
+  await assert.rejects(readPatchProof(runs,checked,text+" ",digest));
+  for(const mutate of [
+    r=>r.runs.reverse(),
+    r=>r.runs[0].prefix.checks[0].stdout+="x",
+    r=>r.runs[1].prefix.checks[1].exit=0,
+    r=>r.runs[1].prefix.source_sha256=r.runs[0].prefix.source_sha256,
+    r=>r.runs[1].prefix.executable_sha256="x",
+    r=>r.runs[1].before.executable_sha256=r.runs[1].after.executable_sha256,
+    r=>r.runs[0].patch_sha256="0".repeat(64),
+    r=>r.runs[0].after.stdout="ok",
+    r=>r.runs[1].swap.checks[2].stdout=r.runs[1].swap.checks[1].stdout,
+    r=>r.runs[0].swap.checks.reverse(),
+    r=>r.runs[1].swap.source_sha256=r.runs[0].swap.source_sha256
+  ]){
+    const bad=JSON.parse(text);mutate(bad);
+    await assert.rejects(readPatchProof(runs,checked,JSON.stringify(bad),digest,null));
+  }
+});
+
+test("the last reply predicts every rollback, and one measured swap flips each result",()=>{
+  for(const [i,study] of runs.entries()){
+    const {batch,versioned}=checked[i];
+    const d=compareBuilds(study,batch.report,versioned.report,versioned);
+    assert.deepEqual(d.total,{matches:3960,fixed:360,regressed:0,unresolved:0,changedWrong:0});
+    assert.deepEqual(d.summary.before.pattern,{reply:6,revision:"A",orders:360});
+    assert.equal(d.summary.after.pattern,null);
+    assert.deepEqual(d.summary.before.byReply,[0,0,0,0,0,360]);
+    assert.equal(d.summary.after.screens,0);
+    assert.deepEqual(d.groups.map(g=>g.before),[120,120,120,0,0,0]);
+    assert.equal(new Set(d.groups.flatMap(g=>g.trials)).size,720);
+    assert.deepEqual(swapWitness(d.rows,36,"before"),{trial:35,left:5,right:6});
+    assert.equal(swapWitness(d.rows,36,"after"),null);
+    for(const item of d.rows){
+      const {trial,left,right}=swapWitness(d.rows,item.n,"before");
+      const swapped=[...item.order];
+      [swapped[left-1],swapped[right-1]]=[swapped[right-1],swapped[left-1]];
+      assert.equal(swapped.join(""),study.trials[trial-1].order);
+      assert.notEqual(!!d.rows[trial-1].fixed,!!item.fixed);
+      for(const j of [0,1,2,3,4,5]){
+        assert.equal(differentAt(item,"before",j),j===5&&item.order[5]<3);
+        assert.equal(differentAt(item,"after",j),false);
+      }
+    }
+    assert.throws(()=>compareBuilds(study,batch.report,checked[1-i].versioned.report,versioned));
+    assert.throws(()=>compareBuilds(study,batch.report,versioned.report,batch));
+  }
+});
+
+function moveFault(){
+  const before=holdOnePaint(first);
+  const changed=JSON.parse(observations(first,reports.versioned));
+  changed.trials[9].frames[4]="AAA";
+  return {before,after:readObservations(first,changed),side:"after"};
+}
+
+test("even two locally clean builds with equal scores can fix one screen and break another",async()=>{
+  const {before,after}=moveFault(),ref=checked[0].versioned;
+  assert.equal(before.passed,720);assert.equal(after.passed,720);
+  const d=compareBuilds(first,before,after,ref);
+  assert.deepEqual(d.total,{matches:4318,fixed:1,regressed:1,unresolved:0,changedWrong:0});
+  assert.equal(d.example.trial,10);assert.equal(d.first.fixed.trial,36);
+  assert.equal(d.summary.before.pattern,null);
+  assert.equal(d.summary.after.pattern,null);
+  const doc=JSON.parse(await buildDelta(first,before,after,ref,digest));
+  assert.deepEqual(doc.differences.map(f=>[f.trial,f.step,f.kind]),[[10,5,"regressed"],[36,5,"fixed"]]);
+  assert.equal(doc.after_frames_sha256,digest(observations(first,after)));
+  const wrong=JSON.parse(observations(first,before));
+  wrong.trials[35].frames[4]="BAA";
+  const other=compareBuilds(first,before,readObservations(first,wrong),ref);
+  assert.deepEqual(other.total,{matches:4319,fixed:0,regressed:0,unresolved:1,changedWrong:1});
+  assert.equal(other.first.changedWrong.trial,36);
+  assert.equal(other.example.after,"BAA");
+  const idle=compareBuilds(first,after,after,ref);
+  assert.equal(idle.total.unresolved,1);assert.equal(idle.total.changedWrong,0);
+});
+
+test("offline patch reports bind both builds and the selected side to the measured run",async()=>{
+  const base={tab:"patch",trial:10,step:5,filter:"any",driver:"c",against:"versioned"};
+  for(const p of [null,moveFault()]){
+    const obs=p?.[p.side]??null,view={...base,policy:p?"observed":"batch"};
+    const html=await packageOrder(template,first,view,obs,digest,checked,p);
+    const [,hash,text]=html.match(/data-digest="([0-9a-f]+)">([^<]+)</);
+    const opened=await unpackOrder(data,text,hash,runs,digest,checked);
+    assert.deepEqual(opened.view,view);
+    assert.deepEqual(opened.pair??null,p);
+    await assert.rejects(unpackOrder(data,text,hash,runs,digest));
+    const mutations=[d=>d.view.trial++,d=>d.view.step--,d=>d.view.against="panel",d=>d.view.policy="arrival"];
+    if(p)mutations.push(d=>d.frames.before.trials[35].frames[4]="BBB",d=>d.frames.side="before",
+      d=>d.frames.side="constructor",d=>d.frames.after.capture_sha256=second.hash);
+    for(const mutate of mutations){
+      const changed=JSON.parse(atob(text));mutate(changed);
+      const dirty=btoa(JSON.stringify(changed));
+      await assert.rejects(unpackOrder(data,dirty,digest(dirty),runs,digest,checked));
+    }
+  }
+});
+
+test("the comparison CLI exports the browser archive, gates the second build and rejects bad pairs",async()=>inTemp(async f=>{
+  const {before,after}=moveFault();
+  const left=f("one.json"),right=f("two.json"),other=f("other.json"),out=f("result.json");
+  await writeFile(left,observations(first,before));await writeFile(right,observations(first,after));
+  await writeFile(other,observations(second,reportFor(second,"batch")));
+  const args=["--before",left,"--after",right],zip=f("test.zip"),xml=f("after.xml");
+  const result=run(compare,...args,"--json",out,"--kit",zip,"--junit",xml);
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stdout,/1 fixed \| 1 regressed/);
+  assert.match(result.stdout,/First regressed \| order 10 reply 5/);
+  assert.match(await readFile(xml,"utf8"),/tests="720" failures="1"/);
+  assert.deepEqual(await readFile(zip),Buffer.from(await patchKit(first,checked[0],10,moveFault(),digest)));
+  for(const a of [["--before",left],["--run","2",...args],["--before",left,"--after",other],
+      [...args,"--order","0"],["--json",out],["--kit",zip],["--kit",f("x.txt")],["--html",f("x.html")]]){
+    assert.equal(run(compare,...a).status,2,a.join(" "));
+  }
+  assert.equal(await readFile(out,"utf8"),await buildDelta(first,before,after,checked[0].versioned,digest));
+  for(const [i,study] of runs.entries()){
+    const file=f("kit-"+i+".zip");
+    const demo=run(compare,"--run",String(i+1),"--kit",file);
+    assert.equal(demo.status,0,demo.stderr);
+    assert.match(demo.stdout,/360 fixed \| 0 regressed/);
+    assert.deepEqual(await readFile(file),Buffer.from(await patchKit(study,checked[i],36,null,digest)));
+    const ref=structuredClone(checked[i]);ref.versioned.row.source_sha256=first.hash;
+    await assert.rejects(patchKit(study,ref,36,null,digest));
+  }
+}));
+
+test("a one-swap witness requires matching histories, expected frame and wrong frame",async()=>{
+  const proof=await readPatchProof(runs,checked,await read(patchFile),digest);
+  for(const [i,study] of runs.entries()){
+    const pair=shiftedPaint(study),ref=checked[i].versioned;
+    assert.equal(pair.before.passed,720);assert.equal(pair.after.passed,720);
+    const d=compareBuilds(study,pair.before,pair.after,ref);
+    assert.deepEqual(d.adjacent,{fixed:36,regressed:34,step:5,left:4,right:5,wrong:"AAA",expected:"BBB"});
+    const source=swapSource(study,pair,ref);
+    assert.equal(digest(source),proof[i].swap.source_sha256);
+    assert.deepEqual(proof[i].swap.checks.map(c=>c.exit),[0,1,1,0]);
+    assert.match(proof[i].swap.checks[2].stdout,/Order 34 .*brain\/low:B .*DIFF/);
+    assert.equal(swapSource(study,{...pair,after:pair.before},ref),null);
+    for(const [step,word] of [[0,"BAA"],[4,"BBA"],[4,"BBB"]]){
+      const doc=JSON.parse(observations(study,pair.after));doc.trials[33].frames[step]=word;
+      assert.equal(swapSource(study,{...pair,after:readObservations(study,doc)},ref),null);
+    }
+    const view={tab:"patch",policy:"observed",scenario:"shift",step:5,trial:34,filter:"any",driver:"c",against:"versioned"};
+    const html=await packageOrder(template,study,view,pair.after,digest,checked,pair);
+    const [,hash,text]=html.match(/data-digest="([0-9a-f]+)">([^<]+)</);
+    const opened=await unpackOrder(data,text,hash,runs,digest,checked);
+    assert.deepEqual(opened.pair,pair);
+    const changed={...pair,before:pair.after};
+    await assert.rejects(packageOrder(template,study,view,pair.after,digest,checked,changed));
+    await assert.rejects(packageOrder(template,study,view,pair.after,digest,checked));
+  }
+});
+
+test("the moved delay fails CI despite equal totals and reproduces the QNX swap program",async()=>inTemp(async f=>{
+  const zip=f("swap.zip"),json=f("swap.json"),output=f("result.html"),base=f("template.html");
+  await writeFile(base,template);
+  const result=run(compare,"--scenario","shift","--run","2","--json",json,"--kit",zip,
+    "--template",base,"--html",output);
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stdout,/Swap replies 4 and 5 \| order 36 fixed, order 34 regressed/);
+  const pair=shiftedPaint(second);
+  assert.deepEqual(await readFile(zip),Buffer.from(await patchKit(second,checked[1],34,pair,digest)));
+  assert.equal(JSON.parse(await readFile(json,"utf8")).adjacent.step,5);
+  const [,hash,text]=(await readFile(output,"utf8")).match(/data-digest="([0-9a-f]+)">([^<]+)</);
+  const restored=await unpackOrder(data,text,hash,runs,digest,checked);
+  assert.equal(restored.view.scenario,"shift");assert.equal(restored.view.trial,34);
+  assert.deepEqual(restored.pair,pair);
+  assert.equal(run(compare,"--scenario","other").status,2);
+  assert.equal(run(compare,"--scenario","shift","--before",json,"--after",json).status,2);
 }));

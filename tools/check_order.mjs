@@ -8,9 +8,10 @@ import {compareScreens,readReferences,referenceFile} from "../web/organ-order-re
 import {orderCTest} from "../web/organ-order-c.js";
 import {caseSource,frameCase,frameDiffFile,readFrameProof} from "../web/organ-order-case.js";
 import {packageOrder} from "../web/organ-order-report.js";
+import {patchFile,readPatchProof} from "../web/organ-order-patch.js";
 import {argumentsFor,checkOutputs,digest,saveOutputs} from "./probe_files.mjs";
 
-const usage=`Usage: node tools/check_order.mjs --list [--receipt qnx.json | --reference native.json | --frame-proof checks.json]
+const usage=`Usage: node tools/check_order.mjs --list [--receipt qnx.json | --reference native.json | --frame-proof checks.json | --patch-proof patch.json]
        node tools/check_order.mjs --policy arrival|panel|batch|versioned [--test renderer.test.mjs]
        node tools/check_order.mjs --observed frames.json
        node tools/check_order.mjs --scenario hold --repro frame-repro.c
@@ -53,7 +54,7 @@ function print(report){
 async function main(args){
   if(args.length===1 && ["--help","-h"].includes(args[0])){console.log(usage);return 0;}
   const list=args[0]==="--list";
-  const opts=argumentsFor(list?args.slice(1):args,list?["--receipt","--reference","--frame-proof"]:
+  const opts=argumentsFor(list?args.slice(1):args,list?["--receipt","--reference","--frame-proof","--patch-proof"]:
     ["--policy","--observed","--scenario","--repro","--order","--run","--receipt","--junit","--test","--c-test","--against","--reference","--trace","--csv","--save","--html","--template"],usage);
   const get=k=>opts.get("--"+k);
   const policy=get("policy"),observed=get("observed"),receipt=get("receipt"),test=get("test"),native=get("c-test");
@@ -67,8 +68,8 @@ async function main(args){
       test&&(!policy || !test.endsWith(".test.mjs")) ||
       native&&(!policy || !native.endsWith(".c")) || save&&!save.endsWith(".json")))throw Error(usage);
   const against=get("against")||((repro||scenario)?"versioned":null),reference=get("reference");
-  const proof=get("frame-proof");
-  if(proof&&(receipt||reference)||against&&!policies.includes(against) || reference&&!list ||
+  const proof=get("frame-proof"),patch=get("patch-proof");
+  if(proof&&patch||(proof||patch)&&(receipt||reference)||against&&!policies.includes(against) || reference&&!list ||
      receipt&&(reference||against))throw Error(usage);
   const html=get("html"),template=get("template");
   if(!!html!==!!template || html&&!html.endsWith(".html"))throw Error(usage);
@@ -88,6 +89,8 @@ async function main(args){
     if(!receipt&&!reference){
       await readFrameProof(runs,nativeReports,proof?await local(proof):await read(frameDiffFile),digest,proof?null:undefined);
       console.log("QNX frame diff | "+(proof?"local":"bundled")+" | 2 C sources verified | 6 checks matched");
+      await readPatchProof(runs,nativeReports,patch?await local(patch):await read(patchFile),digest,patch?null:undefined);
+      console.log("QNX patch | "+(patch?"local":"bundled")+" | 6 prefix and 8 swap checks matched | 4 renderer executables verified");
     }
     for(const key of policies)print(reportFor(study,key));
     return 0;

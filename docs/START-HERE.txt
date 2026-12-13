@@ -94,6 +94,22 @@ that one failure with Node.js 22+ from a checkout.
 
 node tools/check_organ_replay.mjs --repro request.json
 
+Try the revision guard
+
+Open ECG-Organ-Replay.html and choose Patch lab. Select Play both.
+At reply 5 all three panels show B. At reply 6 the original C build
+accepts A again. The patched build keeps B. Select Apply guard or Undo
+guard to inspect one reply. Select MsgSend for the recorded QNX timing.
+
+Save patch kit exports renderer.c, revision.patch, both recorded outputs
+and the JUnit results. The same kit is in trace/orders/revision-guard.zip.
+Follow README.txt inside the kit to compile the before and after builds.
+
+Choose Same score. Both simulated builds miss one screen in 4,320. Select
+Fixed and New errors to see the delay move between orders 36 and 34.
+Swap 4 & 5 changes only the order of two replies. For the two short tests
+and their reference, see trace/orders/shifted-paint.zip.
+
 A single delayed update
 
 Open ECG-Organ-Replay.html, then Reply order and Host test. Choose Delay

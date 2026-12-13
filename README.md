@@ -4,7 +4,7 @@
 
 **Can a stale frame look correct?** At 404 ms the display reads **130.5 mmHg**. At 400 ms it reads exactly the same. ECG Replay Lab checks which sample a host application actually used, traces it to its QNX worker and turns the mismatch into a repeatable build test.
 
-**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Compare frames](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff) · [Reduce 10,000 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
+**[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)** · [Try a C fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch) · [Compare frames](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff) · [Reduce 10,000 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) · [Compare two fixes](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare) · [Follow a pulse in 3D](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Investigate a failed build](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Run locally](#run-it)
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
@@ -15,6 +15,10 @@
 [![The last lung reply switches the middle panel to A. Heart and brain still show B.](evidence/reply-order.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order)
 
 Select **Try frame + revision**. The same six replies now leave all three panels on B. A QNX 8 server and six clients ran **all 720 controlled reply orders twice**. Publishing every complete frame passes 360 orders. Checking the revision before publishing passes 720. These are synthetic, deliberately sequenced cases.
+
+**[Test a fix in Patch lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch).** The whole-frame renderer passes the first five replies of order 36. The sixth brings back A. Select **Apply guard** to see all 360 rollbacks disappear. **Save patch kit** exports the C source, a Git patch, the two recorded outputs and JUnit. [Rebuild and verify the patch](docs/REPLY-ORDER.md#test-a-c-change).
+
+**[Same score, different bug](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=shift).** Two simulated builds each match 4,319 of 4,320 screens. Swap replies 4 and 5. One build fixes order 36 and breaks order 34. [Compare your own builds](docs/REPLY-ORDER.md#compare-two-builds) or save the two five-reply tests in one C file.
 
 **What can a green build miss?** [Delay one update](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold). All 720 orders still pass the four display checks. Compare against the recorded C program on QNX and **one of 4,320 screens** differs. [Open Frame diff](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff). The host still shows **299.1 mL** on the left. The QNX C reference shows **143.9 mL**. Choose **Next reply** and the discrepancy disappears.
 

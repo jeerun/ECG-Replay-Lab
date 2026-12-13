@@ -446,7 +446,8 @@ export function mountFrameDiff(data,actions){
     if(key==="brain")setPlane();
     const custom=sides[0].select.querySelector('[value="observed"]');
     custom.hidden=custom.disabled=!options.custom;
-    custom.textContent=state.scenario==="hold"?"Delayed paint":"Your renderer";
+    custom.textContent=options.side?(options.side==="before"?"Before":"After"):
+      state.scenario==="hold"?"Delayed paint":"Your renderer";
     selection=words.map((word,j)=>{
       const revision=word[i],n=Number(revision==="B"),side=sides[j];
       side.select.value=j?reference.row.policy:state.policy;

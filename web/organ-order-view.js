@@ -1,5 +1,7 @@
 import {button,element,pressed} from "./organ-panel.js";
 import {mountFrameDiff} from "./organ-order-diff.js";
+import {mountPatch} from "./organ-order-patch-view.js";
+import {compareBuilds,patchFile,readPatchProof,shiftedPaint,shiftedTrial} from "./organ-order-patch.js";
 import {readFrameProof,frameDiffFile} from "./organ-order-case.js";
 import {orderFiles,panelNames,policies,policyNames,rules,defaultTrial,reportFor,readOrder,readObservations,
   orderSchema,screenSchema,holdOnePaint,observations,confirmOrders,closestChange,swap} from "./organ-order.js";
@@ -28,22 +30,28 @@ function parameters(p){
     return value;
   };
   const hold=p.get("scenario")==="hold";
-  if(p.has("scenario")&&!hold)throw Error("Unknown host scenario.");
-  const policy=p.get("policy")??(hold?"observed":"arrival"),trial=integer("trial",1,720,defaultTrial);
-  const step=integer("step",0,6,hold?5:6),tab=p.get("tab")??(hold?"host":"replay"),filter=p.get("filter")??"stale";
-  if(!(policies.includes(policy)||hold&&policy==="observed")||!orderTabs.includes(tab)||!Object.hasOwn(titles,filter))
+  const shifted=p.get("scenario")==="shift";
+  if(p.has("scenario")&&!hold&&!shifted||p.has("build")&&(!shifted||!["before","after"].includes(p.get("build"))))
+    throw Error("Unknown host scenario.");
+  const tab=p.get("tab")??(shifted?"patch":hold?"host":"replay"),patch=tab==="patch";
+  const policy=p.get("policy")??(shifted||hold?"observed":patch?"batch":"arrival");
+  const trial=integer("trial",1,720,shifted&&p.get("build")!=="before"?shiftedTrial:defaultTrial);
+  const step=integer("step",0,6,hold||shifted?5:6),filter=p.get("filter")??(shifted?"any":"stale");
+  if(!(policies.includes(policy)||(hold||shifted)&&policy==="observed")||!orderTabs.includes(tab)||!Object.hasOwn(titles,filter))
     throw Error("Invalid order options.");
-  const driver=p.get("driver")??"node";
+  const driver=p.get("driver")??(patch?"c":"node");
   if(!["node","c"].includes(driver))throw Error("Invalid test language.");
   const against=p.get("against")??"versioned";
   if(!policies.includes(against))throw Error("Invalid reference.");
+  if(patch&&(hold||step===0||against!=="versioned"||(shifted?policy!=="observed":!["batch","versioned"].includes(policy))))
+    throw Error("Choose either version of the QNX patch.");
   const organ=p.get("organ");
   if(p.has("organ")&&!panelNames.includes(organ))throw Error("Unknown organ.");
   const settings={};
   for(const [key,lo,hi] of [["layer",0,1],["tint",0,1],["zoom",0,1],["depth",-45,50]]){
     if(p.has(key))settings[key]=integer(key,lo,hi);
   }
-  return {policy,trial,step,tab,filter,...settings,...(organ?{organ}:{}),...(hold?{scenario:"hold"}:{}),...(driver==="c"?{driver}:{}),...(p.has("against")?{against}:{})};
+  return {policy,trial,step,tab,filter,...settings,...(organ?{organ}:{}),...(hold||shifted?{scenario:p.get("scenario")}:{}),...(driver==="c"?{driver}:{}),...(patch||p.has("against")?{against}:{})};
 }
 
 function verdict(record,step){
@@ -68,16 +76,60 @@ function verdict(record,step){
 export function mountOrder(data,panels,actions){
   const dialog=document.getElementById("reply-order");
   let referenceText,references,frameText,frameProof,pending,serial=0,study,custom,reports,local,state,timer,contrast,loading,fromReport;
+  let library,patchText,patchProof,pair;
   const plots=screenPlots(data,panels);
   const chart=orderMap(trial=>change({trial}));
   const message=text=>put("message",text);
   const diff=mountFrameDiff(data,{change,message,settings(patch){
     Object.assign(state,patch);if(!timer)stamp();
   },download:actions.download,stop(){stop();stamp();}});
+  function selectBuild(side){
+    if(pair){
+      pair={...pair,side};
+      reports.observed=custom=pair[side];state.policy="observed";
+    }else state.policy=side==="before"?"batch":"versioned";
+  }
+  const patchLab=mountPatch({data,change,message,download:actions.download,playBoth,
+    pause(){stop();stamp();},
+    choose(side,focus={}){selectBuild(side);change(focus);},
+    run(i){
+      if(i===study.capture)return;
+      if(state.scenario==="shift"){
+        const next=shiftedPaint(library[i],pair.side);
+        configure(library[i],{...state},next[next.side],next);
+      }else if(!pair)configure(library[i],{...state});
+    },
+    example(){
+      const next=shiftedPaint(study);
+      configure(study,parameters(new URLSearchParams("scenario=shift")),next.after,next);
+    },
+    reset(){startPatch(true);},
+    compare(docs){
+      const target=library.find(r=>docs.every(doc=>doc?.capture_sha256===r.hash));
+      if(!target)throw Error("No matching capture.");
+      const [before,after]=docs.map(d=>readObservations(target,d));
+      const {summary,example}=compareBuilds(target,before,after,references[target.capture].versioned);
+      const side=summary.after.screens?"after":"before",loaded={before,after,side};
+      configure(target,{tab:"patch",policy:"observed",driver:"c",filter:"any",against:"versioned",
+        trial:example?.trial??defaultTrial,step:example?.step??6},loaded[side],loaded);
+    }
+  });
+  function startPatch(reset=false){
+    if(!study||local)return;
+    if(!reset&&pair){
+      change({tab:"patch",against:"versioned",policy:"observed",step:state.step||6});return;
+    }
+    if(custom&&!reset&&state.scenario!=="hold")return;
+    const example=reset||state.scenario==="hold";
+    const step=!example&&["batch","versioned"].includes(state.policy)?state.step||6:6;
+    configure(study,{tab:"patch",trial:example?defaultTrial:state.trial,step,filter:"stale",
+      policy:!example&&state.policy==="versioned"?"versioned":"batch",driver:"c",against:"versioned"});
+  }
   const trial=()=>study.trials[state.trial-1];
   const result=()=>reports[state.policy].results[state.trial-1];
-  const link=()=>actions.locationFor(new URLSearchParams({test:"order",run:study.capture+1,...state}));
-  const canShare=()=>!local&&(!custom||state.scenario==="hold");
+  const link=()=>actions.locationFor(new URLSearchParams({test:"order",run:study.capture+1,...state,
+    ...(state.scenario==="shift"?{build:pair.side}:{})}));
+  const canShare=()=>!local&&(!custom||state.scenario==="hold"||state.scenario==="shift");
   function stamp(){
     if(!study||!dialog.open)return;
     if(fromReport&&!canShare())actions.stamp(actions.locationFor(new URLSearchParams("local")));
@@ -89,13 +141,16 @@ export function mountOrder(data,panels,actions){
     const word=step?r.frames[step-1]:"AAA";
     plots.show(study,word);
     const delayed=state.scenario==="hold"&&state.policy==="observed";
-    const [heading,why,ok]=delayed&&t.n===defaultTrial&&step===5?
+    const late=(delayed||state.scenario==="shift"&&state.policy==="observed")&&
+      r.frames[4]!==t.screens.versioned[4];
+    const [heading,why,ok]=late&&step===5?
       ["One update behind","All three B replies arrived. The host still shows A. QNX Frame + revision shows B.",false]:
-      delayed&&t.n===defaultTrial&&step===6?
+      late&&step===6?
       ["Back in sync","Both now show B. A final screen check alone would miss the delayed update.",true]:verdict(r,step);
     $("outcome").dataset.ok=String(ok);
     put("state",heading);put("why",why);
-    put("fix",delayed?"Show QNX frame":state.policy==="versioned"?
+    put("fix",pair&&state.policy==="observed"?"Show QNX frame":pair&&state.policy==="versioned"?"Show build":
+      delayed?"Show QNX frame":state.policy==="versioned"?
       (state.scenario==="hold"?"Show delay":"Compare each reply"):"Try frame + revision");
     put("progress",step+" / 6");
     $("seek").value=step;
@@ -104,7 +159,7 @@ export function mountOrder(data,panels,actions){
     for(const [i,b] of [...$("events").children].entries()){
       const id=t.order[i],issues=r.steps[i];
       const frame=r.frames[i];
-      b.dataset.bad=String(issues.length>0 || delayed&&t.n===defaultTrial&&i===4);
+      b.dataset.bad=String(issues.length>0 || late&&i===4);
       b.dataset.reached=String(i<step);
       b.title=label(id)+" → "+frame+(issues.length?" · "+issues.map(k=>rules[k]).join(", "):"");
       b.setAttribute("aria-label","Reply "+(i+1)+", "+b.title);
@@ -232,33 +287,47 @@ export function mountOrder(data,panels,actions){
     const tabButtons=[...$("tabs").children];
     const hold=state.scenario==="hold";
     dialog.dataset.tab=tab;
-    $("test").hidden=tab==="diff"||hold&&policy==="observed";
+    const patch=tab==="patch",paired=tab==="diff"||patch;
+    const available=!local&&(!custom||hold||!!pair);
+    $("test").hidden=paired||hold&&policy==="observed";
+    for(const id of ["op-files","op-kit"])document.getElementById(id).hidden=!patch;
+    document.getElementById("op-reset").hidden=true;
+    document.getElementById("op-equal").hidden=!patch||!!pair;
+    document.getElementById("od-patch").hidden=tab!=="diff"||!available;
+    document.getElementById("od-patch").textContent=pair?"Compare builds":"Test a fix";
+    $("open").hidden=patch;
     $("compare").hidden=local;
-    $("policies").hidden=tab==="diff";
-    $("example").hidden=tab==="diff";
+    $("policies").hidden=paired;
+    $("example").hidden=paired;
     document.getElementById("od-delay").hidden=tab!=="diff"||!!custom||hold;
     document.getElementById("od-grade").hidden=tab!=="diff";
-    $("junit").textContent=tab==="diff"?"Comparison JUnit":"JUnit";
-    $("origin").textContent=hold?"Simulated delay · Run "+(study.capture+1):local?"Local QNX capture":custom?"Local frames · Run "+(study.capture+1):"QNX 8.0 · Run "+(study.capture+1)+" · Synthetic";
+    $("junit").textContent=patch?(pair?.side==="after"||policy==="versioned"?"After JUnit":"Before JUnit"):
+      tab==="diff"?"Comparison JUnit":"JUnit";
+    $("origin").textContent=state.scenario==="shift"?"Simulated builds · Run "+(study.capture+1):pair?"Local builds · Run "+(study.capture+1):hold?"Simulated delay · Run "+(study.capture+1):local?"Local QNX capture":custom?"Local frames · Run "+(study.capture+1):"QNX 8.0 · Run "+(study.capture+1)+" · Synthetic";
     for(const el of tabButtons){
-      el.hidden=local&&el.dataset.tab==="diff";
+      el.hidden=local&&el.dataset.tab==="diff"||el.dataset.tab==="patch"&&!available;
       const active=tab===el.dataset.tab;pressed(el,active);
       $(el.dataset.tab).hidden=!active;
     }
-    if(tab!=="replay")plots.clear();
+    if(tab!=="replay"&&!patch)plots.clear();
     if(tab!=="diff")diff.clear();
+    if(!patch)patchLab.clear();
+    const holder=patch?document.getElementById("op-preview"):$("replay");
+    if($("models").parentNode!==holder)holder.prepend($("models"));
     for(const el of $("policies").children){
       const key=el.dataset.policy;
       el.hidden=!reports[key];
       if(el.hidden)continue;
-      if(key==="observed")el.firstChild.textContent=hold?"Delayed paint":names[key];
+      if(key==="observed")el.firstChild.textContent=pair?(pair.side==="before"?"Before":"After"):hold?"Delayed paint":names[key];
       const passed=reports[key].passed;
       el.lastChild.textContent=passed+" / 720 pass";
       el.dataset.pass=String(passed===720);pressed(el,key===policy);
     }
     $("number").value=state.trial;
     $("prev").disabled=state.trial===1;$("next").disabled=state.trial===720;
-    put("description",hold&&policy==="observed"?
+    put("description",pair&&policy==="observed"?
+      (state.scenario==="shift"?"Simulated late paint · ":"Local frames · ")+(pair.side==="before"?"Before":"After"):
+      hold&&policy==="observed"?
       "The host waits one extra reply before painting B in order 36.":guidance[policy]);
     $("copy").hidden=!canShare();
     $("test").disabled=policy==="observed";
@@ -267,6 +336,10 @@ export function mountOrder(data,panels,actions){
       state.driver==="c"?"Save one editable C11 / C++17 source file":"Save an editable Node.js renderer test";
     $("offline").hidden=!actions.template;
     if(tab==="replay")trialSummary();
+    if(patch){
+      const visible=patchLab.show({study,state,references,proof:patchProof,proofText:patchText,pair,playing:!!timer});
+      plots.show(study,visible);
+    }
     if(tab==="diff"){
       const report=reports[state.policy],reference=references[study.capture][state.against??"versioned"];
       const {changed,orders}=compareScreens(report,reference.report);
@@ -275,7 +348,7 @@ export function mountOrder(data,panels,actions){
       grade.dataset.ok=String(report.passed===720);
       put("description",changed===0?"All 4,320 screens match QNX C":
         changed===1?"1 mismatch in 4,320 screens":changed.toLocaleString("en-US")+" mismatches in "+orders+(orders===1?" order":" orders"));
-      diff.show({study,state,report,reference,custom,proof:frameProof[study.capture],proofText:frameText});
+      diff.show({study,state,report,reference,custom,side:pair?.side,proof:frameProof[study.capture],proofText:frameText});
     }
     if(tab==="map")map();
     if(tab==="timing"){
@@ -287,7 +360,7 @@ export function mountOrder(data,panels,actions){
     if(!timer)stamp();
   }
   function stop(){
-    if(timer){clearInterval(timer);timer=null;}
+    if(timer){clearInterval(timer);timer=null;patchLab.pause();}
     $("play").lastElementChild.textContent="Play";
     $("play").querySelector("use").setAttribute("href","#play");
     const b=document.getElementById("od-play");
@@ -301,6 +374,21 @@ export function mountOrder(data,panels,actions){
     if(state.tab==="timing"&&!state.step)state.step=1;
     draw();
     if(before!==state.tab)dialog.scrollTop=0;
+  }
+  // Both builds get the same six inputs at the same demonstration pace.
+  // Captured nanosecond clocks remain available from the MsgSend control.
+  function playBoth(){
+    if(timer){stop();stamp();return;}
+    message("");
+    let index=0;
+    const tick=()=>{
+      selectBuild(index<6?"before":"after");
+      state.step=index%6+1;
+      if(++index===12)stop();
+      draw();
+    };
+    timer=setInterval(tick,1000);
+    tick();
   }
   function play(){
     if(timer){stop();stamp();return;}
@@ -326,15 +414,19 @@ export function mountOrder(data,panels,actions){
         references=await readReferences(pair,referenceText);
         frameText=await actions.read(frameDiffFile);
         frameProof=await readFrameProof(pair,references,frameText);
+        patchText=await actions.read(patchFile);
+        patchProof=await readPatchProof(pair,references,patchText);
+        library=pair;
         return pair;
       }).catch(error=>{pending=null;throw error;});
     return pending;
   }
-  function configure(next,selection,recording=null){
+  function configure(next,selection,recording=null,comparison=null){
+    stop();message("");pair=comparison;
     $("evidence").hidden=true;$("details").setAttribute("aria-expanded","false");
     put("details","Inspect run");
     study=next;custom=recording;state=selection;local=study.capture<0;
-    if(state.tab==="diff"&&local)state.tab="host";
+    if((state.tab==="diff"||state.tab==="patch")&&local)state.tab="host";
     reports=Object.fromEntries(policies.map(p=>[p,reportFor(study,p)]));
     if(custom)reports.observed=custom;
     if(state.tab==="timing"&&state.step===0)state.step=1;
@@ -344,18 +436,18 @@ export function mountOrder(data,panels,actions){
   async function open(params=new URLSearchParams(),raw=null,embedded=null){
     const id=++serial;
     stop();actions.pause();plots.clear();diff.clear();message("");
-    const current=study,previous=state,recording=custom;
+    const current=study,previous=state,recording=custom,priorPair=pair;
     study=state=reports=custom=null;
     $("tabs").hidden=true;$("body").hidden=true;$("status").hidden=false;
     put("origin","QNX 8.0");put("status","Verifying 720 reply orders…");
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
     try{
-      let selected,observed=null,view=parameters(params);
+      let selected,observed=null,comparison=null,view=parameters(params);
       const doc=raw===null?null:JSON.parse(raw);
       if(embedded){
         const restored=await unpackOrder(data,embedded.textContent,embedded.dataset.digest,await bundled(),undefined,references);
-        selected=restored.study;observed=restored.custom;view=restored.view;
+        selected=restored.study;observed=restored.custom;view=restored.view;comparison=restored.pair;
       }else if(doc?.schema===orderSchema){
         selected=await readOrder(data,raw);
         if(selected.capture>=0)selected=(await bundled())[selected.capture];
@@ -370,15 +462,18 @@ export function mountOrder(data,panels,actions){
         if(raw!==null || params.has("run")&&!["1","2"].includes(params.get("run")))throw Error("Unknown order recording.");
         selected=(await bundled())[params.get("run")==="2"?1:0];
         if(view.scenario==="hold")observed=holdOnePaint(selected);
+        if(view.scenario==="shift"){
+          comparison=shiftedPaint(selected,params.get("build")??"after");observed=comparison[comparison.side];
+        }
       }
       if(serial!==id)return;
       fromReport=Boolean(embedded);
-      configure(selected,view,observed);
+      configure(selected,view,observed,comparison);
       if(embedded)document.title="Reply order report · ECG Replay Lab";
     }catch{
       if(serial!==id)return;
       if(current&&raw!==null){
-        configure(current,previous,recording);
+        configure(current,previous,recording,priorPair);
         message("Could not verify the selected file. The previous result is still open.");
         return;
       }
@@ -399,7 +494,11 @@ export function mountOrder(data,panels,actions){
     put("details",open?"Hide run":"Inspect run");
   };
   for(const el of $("driver").children)el.onclick=()=>change({driver:el.dataset.driver});
-  for(const el of $("tabs").children)el.onclick=()=>change({tab:el.dataset.tab});
+  for(const el of $("tabs").children)el.onclick=()=>{
+    if(el.dataset.tab==="patch"){if(state.tab!=="patch")startPatch();return;}
+    change({tab:el.dataset.tab});
+  };
+  document.getElementById("od-patch").onclick=()=>startPatch();
   for(const [key,name] of Object.entries(names)){
     const b=button("",()=>change({policy:key}));
     b.dataset.policy=key;b.append(element("span",name),element("strong",""));$("policies").append(b);
@@ -431,7 +530,7 @@ export function mountOrder(data,panels,actions){
   $("seek").oninput=e=>change({step:Number(e.target.value)});
   $("swap").onclick=()=>change({trial:swap(trial().order,4),step:6});
   $("fix").onclick=()=>change({policy:state.policy==="versioned"?
-    (state.scenario==="hold"?"observed":"arrival"):"versioned"});
+    (state.scenario==="hold"||pair?"observed":"arrival"):"versioned"});
   $("hold").onclick=()=>{
     if(local||custom&&state.scenario!=="hold")return;
     const next={tab:"host",run:study.capture+1,driver:state.driver??"node"};
@@ -474,10 +573,10 @@ export function mountOrder(data,panels,actions){
   $("offline").onclick=async()=>{
     if(!actions.template||loading)return;
     stop();if(state.tab==="diff")diff.resetSample();stamp();
-    const id=serial,capture=study,obs=custom,view={...state};
+    const id=serial,capture=study,obs=custom,view={...state},comparison=pair;
     loading=true;$("offline").disabled=true;message("Preparing your offline report…");
     try{
-      const file=await packageOrder(await actions.template(),capture,view,obs,undefined,references);
+      const file=await packageOrder(await actions.template(),capture,view,obs,undefined,references,comparison);
       if(id!==serial)return;
       actions.download(file,"Reply-order.html","text/html;charset=utf-8");
       message("Reopen Reply-order.html offline to verify this experiment.");
@@ -492,7 +591,7 @@ export function mountOrder(data,panels,actions){
   save("frames","frames.json","application/json",observations);
   $("junit").onclick=()=>{
     stop();stamp();
-    const reference=state.tab==="diff"?references[study.capture][state.against??"versioned"]:null;
+    const reference=["diff","patch"].includes(state.tab)?references[study.capture][state.against??"versioned"]:null;
     actions.download(orderJUnit(study,reports[state.policy],reference),reference?"comparison.xml":"reply-order.xml","application/xml");
   };
   save("csv","reply-order.csv","text/csv;charset=utf-8",orderCSV);
@@ -502,9 +601,12 @@ export function mountOrder(data,panels,actions){
     else actions.download(orderTest(study,state.policy),"renderer.test.mjs","text/javascript;charset=utf-8");
   };
   $("launch").disabled=false;$("launch").onclick=()=>open();
+  const launchPatch=document.getElementById("op-launch");
+  launchPatch.disabled=false;
+  launchPatch.onclick=()=>open(new URLSearchParams("tab=patch"));
   $("close").onclick=()=>dialog.close();
   dialog.addEventListener("close",()=>{
-    ++serial;stop();plots.clear();diff.clear(true);study=state=reports=custom=null;actions.stamp();
+    ++serial;stop();plots.clear();diff.clear(true);patchLab.clear();study=state=reports=custom=pair=null;actions.stamp();
   });
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&timer){stop();stamp();}});
   return {open};

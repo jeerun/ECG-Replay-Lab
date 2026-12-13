@@ -494,7 +494,7 @@ async function boot(){
     document.querySelector(".clock-note").hidden=true;
     document.querySelector("h1").textContent="Heart to brain";
     document.title="Circulation · ECG Replay Lab";
-    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;$("rd-launch").hidden=true;$("cm-launch").hidden=true;$("kl-launch").hidden=true;$("or-launch").hidden=true;
+    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;$("rd-launch").hidden=true;$("cm-launch").hidden=true;$("kl-launch").hidden=true;$("or-launch").hidden=true;$("op-launch").hidden=true;
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";

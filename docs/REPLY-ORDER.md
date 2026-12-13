@@ -10,6 +10,94 @@
 
 The frames are two synthetic screen revisions. Each panel uses its own model time. The physiology models generated the original rows in earlier runs. Here the QNX processes exchange those recorded rows. The browser renders their anatomy and waveforms.
 
+## Test a C change
+
+[Open Patch lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch). The starting renderer publishes any frame as soon as its three replies arrive. In order 36, B is ready at reply 5. At reply 6 the last lung reply completes A. A is valid but older, and the whole screen goes backwards.
+
+[![The whole-frame renderer matches the first five replies but fails on the sixth. The grid shows failures grouped by final reply.](../evidence/patch-lab.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch)
+
+- **Play both** shows the six replies before and after the change, at one second per reply. Select **Stop** to keep the current screen.
+- **Swap 5 & 6** opens recorded order 35. This time B completes last. Swap back to order 36.
+- **MsgSend** opens the measured IPC call for the selected client. **Frame diff** compares the selected screen with the QNX C reference.
+- **Apply guard** requires a newer revision as well as all three panels. It switches between recorded C runs. No compiler runs in your browser.
+- The six blocks group all 720 orders by the final reply. Each square represents one order. Choose any square or use the arrow keys in a block. In both captures, exactly the 360 orders ending in A fail before the change. Afterwards every screen matches.
+
+```diff
+-    if (*bits == 7u)
++    if (*bits == 7u && s->revision > r->visible.panel[0])
+         memset(r->visible.panel, s->revision, 3);
+```
+
+The three bits track the three panels within one revision. All visible panels share one revision in this renderer, so checking panel zero is sufficient. A and B are ordered identifiers in this two-frame experiment. A real renderer needs an ordering rule for its own revision IDs.
+
+Select **Save patch kit** to download the files, or generate the same ZIP from the repository. Use fresh output paths.
+
+```sh
+node tools/compare_frames.mjs --kit guard.zip --run 1
+python tools/verify_patch.py
+```
+
+The Python command exports two fresh kits from the repository, compiles them locally with a C11 compiler, applies the patch with Git and compares every screen with the recorded QNX C outputs. No external archive is executed. To step through a kit by hand, extract it and run these commands inside its directory.
+
+```sh
+cc -std=c11 frame-repro.c -o replay
+./replay --until 5
+./replay
+./replay --reference
+cc -std=c11 renderer.c -o before
+./before --save actual-before.json
+git -c core.autocrlf=false apply --no-index revision.patch
+cc -std=c11 renderer.c -o after
+./after --save actual-after.json
+```
+
+The small test for order 36 exits 0, 1 and 0 in sequence. The full test exits 1 before the change and 0 afterwards. The patch updates one condition and the adapter name, producing the exact bytes of `fixed.c`. The Git option preserves line endings for this command only. With a different selection, the short test uses the prefix through the first mismatch of that order, or all six replies if it matches.
+
+### Verify on a QNX guest
+
+With QNX SDP 8 active and a trusted QNX 8.0.0 x86pc guest, rebuild and execute the same programs from the checkout. Use `--ssh-config PATH` if needed.
+
+```sh
+python tools/verify_patch.py --qnx-ssh YOUR_GUEST --out new-patch.json
+node tools/check_order.mjs --list --patch-proof new-patch.json
+```
+
+The host checks the guest executable digest before each execution. The [included verification](../evidence/qnx-patch.json) records both builds, three prefix checks and four swap checks per capture. The verifier reconstructs the source, patch and terminal transcripts, and requires each full renderer to have the same ELF digest as the [archived C renderer](../evidence/qnx-renderers.json). A different compiler or SDK can change the ELF even if the screens agree. The replay checks display behavior on recorded sequences. The original [QNX experiment](QNX-TARGET.md#control-the-order-of-six-replies) measures IPC.
+
+## Compare two builds
+
+[Try Same score](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=shift). A host simulation delays one paint. Both builds pass all four local rules on 720 orders and both match exactly 4,319 of 4,320 reference screens. Only the location of the missing update changes.
+
+| Order | Reply 4 | Reply 5 | Before | After | QNX at reply 5 |
+|---|---|---|---|---|---|
+| 36 | Brain B | Lungs B | AAA | BBB | BBB |
+| 34 | Lungs B | Brain B | BBB | AAA | BBB |
+
+Select **Fixed** and **New errors** to replay the two failures. **Swap 4 & 5** keeps the selected build while changing the measured order. In both orders the first four screens match and the sixth recovers. The host finds this pair by searching for a single adjacent swap inside the delivered prefix. It requires identical prior screen histories, identical reference screens at the differing reply and the same erroneous screen in opposite builds. There may be no such pair for a different comparison.
+
+Open **Compare files** and select two `frames.json` recordings from the same bundled capture. The browser validates the order, panel letters and capture identity locally. A shared link is unavailable for local files. An **Offline report** from the hosted app embeds both observations, so share it only if you intend to share those data.
+
+```sh
+node tools/compare_frames.mjs --scenario shift --kit example.zip
+node tools/compare_frames.mjs --before before.json --after after.json --json changes.json --junit after.xml
+python tools/build_organ_offline.py
+node tools/compare_frames.mjs --before before.json --after after.json --template build/ECG-Organ-Replay.html --html review.html
+```
+
+The strict CI gate exits **0** if every screen of the second build matches the recorded versioned renderer, **1** for any remaining mismatch and **2** for invalid inputs or file errors. The simulated change intentionally exits 1. Each screen counts once as an unchanged match, a fix, a new error or an unresolved difference. `changedWrong` counts the subset of unresolved differences where the erroneous screen also changed.
+
+**Save comparison** includes observations, JUnit for each build, every differing callback, individual C replays for the selected order and, if a qualifying pair exists, `swap-repro.c`. No renderer source is imported. After extracting `example.zip`, run the following commands.
+
+```sh
+cc -std=c11 swap-repro.c -o swap
+./swap --until 4
+./swap --before
+./swap --after
+./swap --reference
+```
+
+The expected exits are 0, 1, 1 and 0. Before and after use embedded observations. The reference runs the revision-checked C adapter. Replace `deliver()` to exercise your renderer against the same two inputs.
+
 ## Isolate one failing check
 
 [Compare orders 36 and 35](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=map). Keep **Old at end** selected. Each square represents a measured order, left to right and then down. The outline marks the selection. A dot marks the closest order with the opposite result. The two highlighted rows in the comparison are the lung replies. Select either row to replay that exact step. Use the arrow keys on the grid to move one square or row.

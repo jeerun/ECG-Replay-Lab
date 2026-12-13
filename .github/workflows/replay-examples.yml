@@ -29,6 +29,9 @@ jobs:
           CC=cc CXX=c++ python3 -m unittest discover -s tests -p test_order_native.py -v
           python3 -m unittest discover -s tests -p test_qnx_order_sql.py
           node tools/check_order.mjs --list | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Apply the C patch and replay both builds and the adjacent swap on the host
+        run: CC=cc python3 tools/verify_patch.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - name: Scan the five recorded QNX workers for stale and clean frames
         run: |
           mkdir -p build

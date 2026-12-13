@@ -207,7 +207,7 @@ body:has(#replay-theatre) .brand-bar a:hover {border-color:currentColor}
 }
 @media (max-width:650px) {
   body:has(#replay-theatre) .brand {display:grid;grid-template-columns:auto auto;gap:3px 10px;padding-block:7px}
-  #ci-job-dashboard,#theatre-case-switch {justify-self:end}
+  #open-organ-lab,#ci-job-dashboard,#theatre-case-switch {justify-self:end}
   body:has(#replay-theatre) .brand-context {display:none}
   body:has(#replay-theatre) .brand-name {margin-right:auto}
   body:has(#replay-theatre) .brand-bar a {font-size:12px;padding:5px 0}

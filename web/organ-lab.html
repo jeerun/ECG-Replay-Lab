@@ -43,7 +43,8 @@
 <main>
   <div class="title">
     <div class="lab-heading"><div class="lab-top"><h1>Signal integrity</h1>
-      <button id="diff-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></svg>Compare builds</button></div><div class="status" id="status" role="status">Checking the recorded QNX waveforms…</div></div>
+      <button id="diff-launch" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></svg>Compare builds</button>
+      <button id="op-launch" disabled title="Try a C fix across 720 QNX reply orders"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4H5v16h3M16 4h3v16h-3M9 12h6M12 9v6"/></svg>Patch lab</button></div><div class="status" id="status" role="status">Checking the recorded QNX waveforms…</div></div>
     <div class="tools">
       <button id="toggle" class="primary" disabled><svg><use href="#play"/></svg><span>Play</span></button>
       <select id="speed" aria-label="Playback speed" title="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select>
@@ -670,7 +671,8 @@
     <span id="or-origin"></span>
     <div id="or-tabs" role="group" aria-label="Reply order view">
       <button data-tab="replay">Replay</button>
-      <button data-tab="diff">Frame diff</button>
+      <button data-tab="diff" aria-label="Frame diff"><span>Frame </span>diff</button>
+      <button data-tab="patch" aria-label="Patch lab">Patch<span> lab</span></button>
       <button data-tab="map" aria-label="720 orders">720<span> orders</span></button>
       <button data-tab="timing" aria-label="QNX timing"><span>QNX </span>timing</button>
       <button data-tab="host">Host test</button>
@@ -689,6 +691,10 @@
       <span id="od-grade" hidden></span>
       <span id="or-description"></span>
       <button id="od-delay" hidden>Try delayed paint</button>
+      <button id="od-patch" hidden>Test a fix</button>
+      <button id="op-equal" hidden>Same score</button>
+      <button id="op-reset" hidden>Example</button>
+      <button id="op-files" aria-expanded="false" aria-controls="op-import" hidden>Compare files</button>
       <button id="or-example" title="Return to the lung example"><svg><use href="#reset"/></svg>Order 36</button>
     </div>
 
@@ -710,6 +716,86 @@
       <div id="or-events" role="group" aria-label="Select a reply to see the screen after it arrives"></div>
       <div class="or-legend"><span id="or-after"></span><span>A is the starting frame. B is newer. Playback is slowed for inspection.</span></div>
     </div>
+
+    <section id="or-patch" hidden aria-label="Test a renderer change">
+      <div id="op-import" hidden>
+        <div>
+          <h3>Compare two builds</h3>
+          <p>Choose two frames.json files from the same bundled capture. Each file stays on this device.</p>
+        </div>
+        <label>Before<input id="op-left" type="file" accept=".json,application/json"></label>
+        <label>After<input id="op-right" type="file" accept=".json,application/json"></label>
+        <button id="op-load" class="primary" disabled>Compare</button>
+        <p id="op-warning" role="alert" hidden></p>
+      </div>
+      <div class="op-grid">
+        <div class="op-replay">
+          <div id="op-preview"></div>
+          <div id="op-steps" role="group" aria-label="Inspect each reply"></div>
+          <div class="op-caption">
+            <button id="op-play" title="Replay both builds at one second per reply"><svg><use href="#play"/></svg><span>Play both</span></button>
+            <button id="op-input" title="Inspect the selected IPC call"></button>
+            <button id="op-swap"></button><button id="op-diff">Frame diff</button>
+          </div>
+        </div>
+        <div class="op-edit">
+          <div class="op-head">
+            <span id="op-path">renderer.c</span><span id="op-build"></span>
+          </div>
+          <div id="op-source" aria-label="One condition changes in deliver">
+            <code id="op-old"></code>
+            <code id="op-new"></code>
+          </div>
+          <div id="op-file-summary" hidden>
+            <button id="op-to-fixed"><span>Fixed</span><b id="op-fixed"></b></button>
+            <button id="op-to-regressed"><span>New errors</span><b id="op-regressed"></b></button>
+            <button id="op-to-remain"><span>Still wrong</span><b id="op-remain"></b></button>
+          </div>
+          <div class="op-reading" role="status">
+            <h3 id="op-result"></h3>
+            <p id="op-reason"></p>
+            <div id="op-measure"><span id="op-metric"></span><b id="op-host"></b><span>QNX</span><b id="op-target"></b></div>
+          </div>
+          <div class="op-decision">
+            <button id="op-toggle" class="primary"></button>
+            <span id="op-impact"></span>
+          </div>
+          <div id="op-checks">
+            <div><span id="op-scope">First 5 replies</span><b id="op-five"></b></div>
+            <div><span>This order</span><b id="op-six"></b></div>
+            <div><span>All screens</span><b id="op-all"></b></div>
+          </div>
+        </div>
+      </div>
+      <div class="op-study">
+        <div class="op-head">
+          <h3 id="op-total"></h3>
+          <span id="op-pattern"></span>
+          <div id="op-runs" role="group" aria-label="Recorded QNX run"><button>Run 1</button><button>Run 2</button></div>
+        </div>
+        <div id="op-groups" role="group" aria-label="720 orders grouped by final reply"></div>
+        <div class="op-key"><span>Last reply · 120 orders per group</span><span>Matches</span><span>Differs</span><span id="op-selected"></span></div>
+      </div>
+      <details id="op-evidence">
+        <summary>QNX evidence and commands</summary>
+        <div class="op-evidence-body">
+          <div>
+            <h3 id="op-system"></h3>
+            <p id="op-method"></p>
+            <pre id="op-output"></pre>
+            <button id="op-record">Save QNX record</button>
+          </div>
+          <div>
+            <h3>Reproduce the check</h3>
+            <p id="op-export"></p>
+            <pre id="op-command"></pre>
+            <button id="op-changes">Save changes.json</button>
+            <button id="op-patch">Save revision.patch</button>
+            <button id="op-case" hidden>Save swap-repro.c</button>
+          </div>
+        </div>
+      </details>
+    </section>
 
     <div id="or-diff" hidden>
       <div class="od-workspace">
@@ -885,6 +971,7 @@ node tools/check_order.mjs --observed frames.json --against versioned</pre>
       <button id="or-open">Open JSON</button>
       <input hidden type="file" id="or-file" accept=".json,application/json">
       <button id="or-junit">JUnit</button>
+      <button id="op-kit" class="primary" hidden><svg><use href="#down"/></svg><span>Save patch kit</span></button>
       <button id="or-test" class="primary"><svg><use href="#down"/></svg><span id="or-download-name">Save Node test</span></button>
     </div>
     <div id="or-message" role="status"></div>

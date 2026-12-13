@@ -14,3 +14,4 @@ evidence/qnx-order.json text eol=lf
 evidence/qnx-order-repeat.json text eol=lf
 evidence/qnx-renderers.json text eol=lf
 evidence/qnx-frame-diff.json text eol=lf
+evidence/qnx-patch.json text eol=lf

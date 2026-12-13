@@ -69,7 +69,9 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-order-repeat.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-renderers.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-frame-diff.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-patch.json") + ":evidence",
         "--add-data", str(ROOT / "tools/check_order.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/compare_frames.mjs") + ":tools",
         "--add-data", str(ROOT / "evidence/qnx-keylab.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-keylab-repeat.json") + ":evidence",
         "--add-data", str(ROOT / "tools/check_keylab.mjs") + ":tools",
@@ -144,7 +146,7 @@ def bundle():
              "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
              "WebView2-SDK-LICENSE.txt", "WebView2-SDK-NOTICE.txt")]
     files += sorted(p for folder in ("backend","notices") for p in (APP/folder).rglob("*") if p.is_file())
-    for script in ("check_order.mjs", "check_keylab.mjs", "check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
+    for script in ("check_order.mjs", "compare_frames.mjs", "check_keylab.mjs", "check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
         launcher = APP / "tools" / script
         launcher.parent.mkdir(exist_ok=True)
         launcher.write_text(f'import "../backend/_internal/tools/{script}";\n', encoding="utf-8")
@@ -155,7 +157,7 @@ def bundle():
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
         files.append(example)
@@ -186,6 +188,15 @@ node tools/check_order.mjs --list
 node tools/check_order.mjs --policy versioned --test renderer.test.mjs --c-test renderer.c
 node renderer.test.mjs --save frames.json
 node tools/check_order.mjs --observed frames.json --against versioned
+
+Open Patch lab in Organ replay. Play both runs the same replies through the original
+and patched renderers. Apply guard keeps newer frames visible in all 720 orders.
+Select Same score to find a new failure even when the total number stays unchanged.
+The shift example deliberately exits 1. Choose new paths for the ZIP files.
+
+node tools/compare_frames.mjs --kit guard.zip
+node tools/compare_frames.mjs --scenario shift --kit shift.zip
+node tools/compare_frames.mjs --before before.json --after after.json --junit after.xml
 
 node tools/check_keylab.mjs --list
 node tools/check_keylab.mjs --fields pid,waveform,index --test key.test.mjs --full-test key.all.test.mjs

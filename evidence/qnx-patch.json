@@ -1,0 +1,148 @@
+{
+  "schema": "ecg-patch-verify/v1",
+  "system": "QNX 8.0.0 x86pc",
+  "runs": [
+    {
+      "run": 1,
+      "capture_sha256": "01ba02c1d35e4aa9d8e1bd98baaf907b5e9ce2e9404747c9dd048557934469d7",
+      "patch_sha256": "53e7533f8734cc2ad85b6d4c633a1c080b62dd166049f12588b8cef13ebe7730",
+      "prefix": {
+        "source_sha256": "94d32b700389eb8fbbff9a12e87cb244a779e213884a8b256e374661973b8ed8",
+        "executable_sha256": "f6256100763fced8b101167b902c3ec4a932bb999f4fb2aef70abef56d79211f",
+        "checks": [
+          {
+            "limit": 5,
+            "renderer": "batch",
+            "exit": 0,
+            "stdout": "Order 36 | batch vs recorded QNX versioned | 5 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\n"
+          },
+          {
+            "limit": 6,
+            "renderer": "batch",
+            "exit": 1,
+            "stdout": "Order 36 | batch vs recorded QNX versioned | 6 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\nReply 6 | lungs/symmetric:A | 540 ms | AAA vs BBB | DIFF\n"
+          },
+          {
+            "limit": 6,
+            "renderer": "control",
+            "exit": 0,
+            "stdout": "Order 36 | control vs recorded QNX versioned | 6 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\nReply 6 | lungs/symmetric:A | 540 ms | BBB vs BBB | match\n"
+          }
+        ]
+      },
+      "before": {
+        "policy": "batch",
+        "source_sha256": "625f5a8a4240a3400fcabca83dbd720cc05de7ea2ea8f6bedf4c7661264424f7",
+        "frames_sha256": "c4a319192a946e5a75c9145927690fab6936697df8a0bdfcb15fa27e0a6c722c",
+        "exit": 1,
+        "stdout": "First backward failure: order 10 step 6\nFirst stale failure: order 10 step 6\n360/720 pass | 0 mixed | 360 backward | 360 stale | 0 early\n",
+        "executable_sha256": "5760ed319cc5b7624bda44d42651b27f0acc6bb015e37cf94e8604908d1a4e92"
+      },
+      "after": {
+        "policy": "versioned",
+        "source_sha256": "1aab738722d5baf804c961404f6cb20c53057682e1d11fd16304066be0612ab9",
+        "frames_sha256": "5f918b9e0a63329c52c8b8f32286d485449ea9b79986a497f97fecc729fcd5da",
+        "exit": 0,
+        "stdout": "720/720 pass | 0 mixed | 0 backward | 0 stale | 0 early\n",
+        "executable_sha256": "9b6fe1a42c8c2e9574a659fd29fd9f2736ad078e6d2dd67f41afdc7aa3ccb51d"
+      },
+      "swap": {
+        "source_sha256": "afd89f9dc8a29117274469271083ca143af8cee8ef8babb654904879a7e8c8d5",
+        "executable_sha256": "ffb046fc8cc1744cf196fc552c6c5b2ca536f92ab30b0839ebe20728e073d235",
+        "checks": [
+          {
+            "args": "--until 4",
+            "exit": 0,
+            "stdout": "after | replies 1..4\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\n"
+          },
+          {
+            "args": "--before",
+            "exit": 1,
+            "stdout": "before | replies 1..5\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 36 | reply 5 | lungs/obstructed:B | AAA vs BBB | DIFF\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\nOrder 34 | reply 5 | brain/low:B | BBB vs BBB | match\n"
+          },
+          {
+            "args": "--after",
+            "exit": 1,
+            "stdout": "after | replies 1..5\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 36 | reply 5 | lungs/obstructed:B | BBB vs BBB | match\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\nOrder 34 | reply 5 | brain/low:B | AAA vs BBB | DIFF\n"
+          },
+          {
+            "args": "--reference",
+            "exit": 0,
+            "stdout": "reference | replies 1..5\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 36 | reply 5 | lungs/obstructed:B | BBB vs BBB | match\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\nOrder 34 | reply 5 | brain/low:B | BBB vs BBB | match\n"
+          }
+        ]
+      }
+    },
+    {
+      "run": 2,
+      "capture_sha256": "8ff574c6f36f027872d5da922513f632aacd51cda02bcfb7dc4d56324b4e1f5a",
+      "patch_sha256": "53e7533f8734cc2ad85b6d4c633a1c080b62dd166049f12588b8cef13ebe7730",
+      "prefix": {
+        "source_sha256": "828739ba7b62675d948aa6089c2bd7ba6dffcc2cef41599384d7a9ca013852b8",
+        "executable_sha256": "2a3eac128524088b63983b14f79dda4a4e29572affb65067475c56a3e29f0a50",
+        "checks": [
+          {
+            "limit": 5,
+            "renderer": "batch",
+            "exit": 0,
+            "stdout": "Order 36 | batch vs recorded QNX versioned | 5 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\n"
+          },
+          {
+            "limit": 6,
+            "renderer": "batch",
+            "exit": 1,
+            "stdout": "Order 36 | batch vs recorded QNX versioned | 6 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\nReply 6 | lungs/symmetric:A | 540 ms | AAA vs BBB | DIFF\n"
+          },
+          {
+            "limit": 6,
+            "renderer": "control",
+            "exit": 0,
+            "stdout": "Order 36 | control vs recorded QNX versioned | 6 replies\nReply 1 | heart:A | 400 ms | AAA vs AAA | match\nReply 2 | brain/high:A | 344 ms | AAA vs AAA | match\nReply 3 | heart:B | 404 ms | AAA vs AAA | match\nReply 4 | brain/low:B | 344 ms | AAA vs AAA | match\nReply 5 | lungs/obstructed:B | 540 ms | BBB vs BBB | match\nReply 6 | lungs/symmetric:A | 540 ms | BBB vs BBB | match\n"
+          }
+        ]
+      },
+      "before": {
+        "policy": "batch",
+        "source_sha256": "8823df031d4ac230fca83c9d9559ac69d8eb064b8b2ca9215aa11910379a0e9c",
+        "frames_sha256": "f155a63b22925f8b7bb59e02cafa7bcccb69c7de420be5a4cef1924f49f1cf41",
+        "exit": 1,
+        "stdout": "First backward failure: order 10 step 6\nFirst stale failure: order 10 step 6\n360/720 pass | 0 mixed | 360 backward | 360 stale | 0 early\n",
+        "executable_sha256": "3068ab304245370dae5b3f054c8101b4173b4c87d4e935c56a04a931796882cb"
+      },
+      "after": {
+        "policy": "versioned",
+        "source_sha256": "cfc2b6ec33569b2239c7134fbe45a29782a9e4ccd7aed6c308db1e2dbd2ca819",
+        "frames_sha256": "06a2d856be3447dc14a8664443beb3a957f924363cfae4922a22ab69e9f46680",
+        "exit": 0,
+        "stdout": "720/720 pass | 0 mixed | 0 backward | 0 stale | 0 early\n",
+        "executable_sha256": "433734ae3794b1dde4637d7436f7c8841f878dfe088b29b251d00afe510c5a0a"
+      },
+      "swap": {
+        "source_sha256": "4e7d01d0f9145f2e0f95f9c1e7caed824c573dd800f94f2a1aeb92fa88386cc7",
+        "executable_sha256": "a0ce38932e738ef0c9c9fdecb0071ba67f73b017bdac2550f0c5844c9d1271d4",
+        "checks": [
+          {
+            "args": "--until 4",
+            "exit": 0,
+            "stdout": "after | replies 1..4\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\n"
+          },
+          {
+            "args": "--before",
+            "exit": 1,
+            "stdout": "before | replies 1..5\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 36 | reply 5 | lungs/obstructed:B | AAA vs BBB | DIFF\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\nOrder 34 | reply 5 | brain/low:B | BBB vs BBB | match\n"
+          },
+          {
+            "args": "--after",
+            "exit": 1,
+            "stdout": "after | replies 1..5\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 36 | reply 5 | lungs/obstructed:B | BBB vs BBB | match\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\nOrder 34 | reply 5 | brain/low:B | AAA vs BBB | DIFF\n"
+          },
+          {
+            "args": "--reference",
+            "exit": 0,
+            "stdout": "reference | replies 1..5\nOrder 36 | reply 1 | heart:A | AAA vs AAA | match\nOrder 36 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 36 | reply 3 | heart:B | AAA vs AAA | match\nOrder 36 | reply 4 | brain/low:B | AAA vs AAA | match\nOrder 36 | reply 5 | lungs/obstructed:B | BBB vs BBB | match\nOrder 34 | reply 1 | heart:A | AAA vs AAA | match\nOrder 34 | reply 2 | brain/high:A | AAA vs AAA | match\nOrder 34 | reply 3 | heart:B | AAA vs AAA | match\nOrder 34 | reply 4 | lungs/obstructed:B | AAA vs AAA | match\nOrder 34 | reply 5 | brain/low:B | BBB vs BBB | match\n"
+          }
+        ]
+      }
+    }
+  ]
+}

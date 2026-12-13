@@ -153,10 +153,10 @@ int main(int argc, char **argv) {
 
 // Replay all three QNX commands in the verifier, independent of the C code.
 // Bind the displayed transcript to the exact source a user can download.
-function transcript(study,report,reference,args){
+export function prefixTranscript(study,report,reference,renderer,limit){
   const {actual,expected,prefix}=frameCase(study,report,reference,defaultTrial);
-  const control=args==="--reference",limit=args==="--until 4"?4:5;
-  const lines=["Order 36 | "+(control?"control":"delayed host")+" vs recorded QNX versioned | "+limit+" replies"];
+  const control=renderer==="control";
+  const lines=["Order 36 | "+renderer+" vs recorded QNX versioned | "+limit+" replies"];
   for(const [i,k] of [...prefix.slice(0,limit)].entries()){
     const {signal,shown}=study.rows[k],visible=control?expected[i]:actual[i];
     lines.push("Reply "+(i+1)+" | "+signal+":"+(k<3?"A":"B")+" | "+shown.time_ms+
@@ -180,7 +180,7 @@ export async function readFrameProof(studies,references,text,digest=sha256,expec
     for(const [j,args] of ["--until 4","","--reference"].entries()){
       const item=row.checks[j];
       check(sameKeys(item,{args:0,exit:0,stdout:0})&&item.args===args&&item.exit===Number(j===1)&&
-        item.stdout===transcript(study,report,reference,args),error);
+        item.stdout===prefixTranscript(study,report,reference,j===2?"control":"delayed host",j===0?4:5),error);
     }
   }
   return doc.runs;

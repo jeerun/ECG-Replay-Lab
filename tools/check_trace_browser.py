@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 from xml.etree import ElementTree
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -650,7 +651,7 @@ def order_check(browser, out, node):
     """Round-trip a real generated renderer on the disconnected host."""
     folder = out / "orders"
     folder.mkdir()
-    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json"):
+    for name in ("qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json"):
         shutil.copyfile(ROOT / "evidence" / name, folder / name)
     shutil.copyfile(ROOT / "tools/qnx_order.sql", folder / "qnx_order.sql")
     page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
@@ -827,6 +828,56 @@ def order_check(browser, out, node):
         loc("#or-close").click()
         loc("#case-file").set_input_files(folder / "frames.json")
         expect(loc("#or-state")).to_have_text("One complete frame")
+
+        loc("#or-close").click()
+        page.set_viewport_size({"width": 1366, "height": 768})
+        loc("#or-launch").click()
+        expect(loc("#or-state")).to_have_text("The lungs went backwards")
+        tab("patch")
+        expect(loc("#op-all")).to_have_text("3,960 / 4,320")
+        expect(loc("#op-groups i[data-bad=true]")).to_have_count(360)
+        expect(loc("#op-host")).to_have_text("299.1 mL")
+        expect(loc("#op-target")).to_have_text("143.9 mL")
+        loc("#op-swap").click()
+        expect(loc("#or-number")).to_have_value("35")
+        loc("#op-swap").click()
+        expect(loc("#or-number")).to_have_value("36")
+        loc("#op-toggle").click()
+        expect(loc("#op-all")).to_have_text("4,320 / 4,320")
+        expect(loc("#op-host")).to_have_text("143.9 mL")
+        loc("#op-input").click()
+        expect(loc("#or-calls button").last).to_have_attribute("aria-pressed", "true")
+        tab("patch")
+        compare = ROOT / "tools/compare_frames.mjs"
+        archive = folder / "revision-guard.zip"
+        run([compare, "--kit", archive])
+        require(download(page, "#op-kit") == archive.read_bytes(), "The GUI and CLI patch kits differ")
+        loc("#op-equal").click()
+        expect(loc("#op-pattern")).to_contain_text("36 and 34")
+        expect(loc("#op-fixed")).to_have_text("1")
+        expect(loc("#op-regressed")).to_have_text("1")
+        loc("#op-to-fixed").click()
+        expect(loc("#or-number")).to_have_value("36")
+        loc("#op-to-regressed").click()
+        expect(loc("#or-number")).to_have_value("34")
+        loc("#op-evidence summary").click()
+        require(download(page, "#op-record") == (folder / "qnx-patch.json").read_bytes(), "Wrong patch proof")
+        shifted = folder / "shifted-paint.zip"
+        run([compare, "--scenario", "shift", "--kit", shifted], 1)
+        require(download(page, "#op-kit") == shifted.read_bytes(), "Different swap cases")
+        with ZipFile(shifted) as z:
+            require(download(page, "#op-case") == z.read("swap-repro.c"), "Different C witness")
+            loc("#op-files").click()
+            for name, field in (("before", "left"), ("after", "right")):
+                path = Path(tmp) / ("shift-" + name + ".json")
+                path.write_bytes(z.read(name + ".json"))
+                loc("#op-" + field).set_input_files(path)
+            loc("#op-load").click()
+            expect(loc("#or-copy")).to_be_hidden()
+            expect(loc("#op-pattern")).to_contain_text("36 and 34")
+            require(download(page, "#or-junit") == z.read("after.xml"), "Different comparison JUnit")
+        page.set_viewport_size({"width": 320, "height": 640})
+        require(loc("#reply-order").evaluate("d => d.scrollWidth <= d.clientWidth"), "Patch lab overflows")
     page.close()
     require(not errors, str(errors))
     print("\n### Concurrent QNX clients\n")
@@ -836,7 +887,8 @@ def order_check(browser, out, node):
           "C/C++ and Node source. The held update passes all 720 rule checks. Comparison against the "
           "recorded C program detects exactly one difference in 4,320 screens at order 36, reply 5. "
           "The browser and CLI exported the same five-reply C test. The QNX transcript covers the "
-          "four-reply start, the delayed paint and the reference. Tests and traces are in trace/orders.")
+          "four-reply start, the delayed paint and the reference. Patch lab exported the same revision "
+          "guard and adjacent-swap C test as the CLI. Tests and traces are in trace/orders.")
 
 
 def browser_check(browser, out, node):

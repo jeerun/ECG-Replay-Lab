@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 from native.build import host_compiler
 from tools import capture_renderers
@@ -192,6 +193,43 @@ class NativeRenderer(unittest.TestCase):
         bad = self.dir / "invalid.json"
         self.cmd(2, self.compile(invalid), "--save", bad.name)
         self.assertFalse(bad.exists())
+
+    def check_patch_replays(self, cpp):
+        receipts = json.loads((ROOT / "evidence/qnx-patch.json").read_bytes())
+        for row in receipts["runs"]:
+            for scenario, key, name in (("guard", "prefix", "frame-repro"), ("shift", "swap", "swap-repro")):
+                with self.subTest(run=row["run"], scenario=scenario):
+                    kit = self.dir / f'{scenario}-{row["run"]}.zip'
+                    args = ["--scenario", "shift"] if scenario == "shift" else []
+                    self.cmd(int(scenario == "shift"), NODE, ROOT / "tools/compare_frames.mjs",
+                             "--run", str(row["run"]), "--kit", kit, *args)
+                    src = self.dir / (name + (".cpp" if cpp else ".c"))
+                    with ZipFile(kit) as archive:
+                        src.write_bytes(archive.read(name + ".c"))
+                    expected = row[key]
+                    self.assertEqual(capture_renderers.digest(src.read_bytes()), expected["source_sha256"])
+                    binary = self.compile(src, cpp)
+                    for check in expected["checks"]:
+                        if key == "swap":
+                            flags = check["args"].split()
+                        elif check["renderer"] == "control":
+                            flags = ["--reference"]
+                        else:
+                            flags = ["--until", "5"] if check["limit"] == 5 else []
+                        output = self.cmd(check["exit"], binary, *flags)
+                        self.assertEqual(output.replace("\r\n", "\n"), check["stdout"])
+                    for invalid in (("--until", "0"), ("--until", "05"), ("--until", "7"),
+                                    ("--until",), ("--reference", "--before")):
+                        self.cmd(2, binary, *invalid)
+                    if key == "swap":
+                        self.cmd(2, binary, "--until", "6")
+                        self.assertEqual(self.cmd(1, binary), self.cmd(1, binary, "--after"))
+
+    def test_patch_c11(self):
+        self.check_patch_replays(False)
+
+    def test_patch_cpp17(self):
+        self.check_patch_replays(True)
 
     def test_order_table_and_argument_validation(self):
         self.export("versioned")

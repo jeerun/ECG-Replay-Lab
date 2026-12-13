@@ -191,7 +191,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
     else if(t>0)loc.searchParams.set("flight",Math.round(t));
     if(immersive)loc.searchParams.set("stage","3d");
     if(cam!=="follow"&&cam!=="manual"&&(cam!=="wide"||t>0))loc.searchParams.set("focus",cam);
-    if(tools?.panel())loc.searchParams.set("panel",tools.panel());
+    tools?.location(loc.searchParams);
     return loc;
   }
   function stamp(){if(screen.open&&capture&&!anim&&!screen.classList.contains("wd-guiding"))replaceURL(link());}
@@ -352,9 +352,9 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
     if(selected)render(t>=linkEnd?ns:null);
     stamp();
   }
-  function openTool(name){
+  function openTool(name,query){
     if(!tools||!capture)return;
-    pause();guideRequest=false;tools.open(name);stamp();
+    pause();guideRequest=false;tools.open(name,query);stamp();
   }
   $("position").oninput=()=>{
     pause();t=finish*Number($("position").value)/10000;cam="follow";
@@ -449,7 +449,7 @@ export function watchdogView({data,tables,read,download,replaceURL,url,onBack}){
       cam=choose(query,"focus",Object.keys(cams),cam);
       guideRequest=query.get("guide")==="1"&&!query.has("panel");
       render(t>=linkEnd?ns:null);playLabel();stamp();checkReady();
-      if(["timer","evidence","kit","rules","report","proof"].includes(query.get("panel")))openTool(query.get("panel"));
+      if(["timer","evidence","kit","rules","report","proof"].includes(query.get("panel")))openTool(query.get("panel"),query);
     }catch(error){
       if(id!==serial)return;
       task=null;$("main").hidden=true;$("loading").hidden=false;

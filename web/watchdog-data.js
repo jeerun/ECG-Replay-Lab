@@ -156,3 +156,32 @@ export function explainWatchdog(capture,lane){
   return {schema:"ecg-watchdog-witness/v1",workload:deadlineProof(capture,lane),
     elapsed:deadlineProof(capture,lane,"elapsed")};
 }
+
+// Pair the same workload rather than subtracting CLOCK_MONOTONIC stamps
+// from different processes or boots. A row's zero is its own MsgReceive.
+export function compareWatchdog(baseline,candidate,lane,budget){
+  require(baseline.cases.length===64&&candidate.cases.length===64,"Expected two complete workloads.");
+  const source=({id,hash,binary})=>({id,recording_sha256:hash??null,elf_sha256:binary});
+  const key=t=>t.run+"/"+t.hold;
+  const right=new Map(candidate.cases.map(t=>[key(t),t]));
+  require(right.size===64,"A workload contains duplicate requests.");
+  function reading(trial){
+    const {pair,status,ok}=inspectTrial(trial,lane,budget);
+    const {alarm,wake,checked}=pair[lane];
+    return {case_line:trial.line,pulse_line:pair.line,closed_ns:trial.closed,pulse_received_ns:wake,
+      checked_ns:checked,returned_ns:trial.returned,alarm,status,ok};
+  }
+  const pairs=baseline.cases.map(left=>{
+    const other=right.get(key(left));
+    require(other&&other.id===left.id,"Recordings do not contain matching requests.");
+    right.delete(key(left));
+    const before=reading(left),after=reading(other);
+    return {id:left.id,run:left.run,hold_ms:left.hold,before,after,
+      closed_delta_ns:after.closed_ns-before.closed_ns,check_delta_ns:after.checked_ns-before.checked_ns,
+      change:before.ok===after.ok?"unchanged":before.ok?"regressed":"recovered"};
+  });
+  const count=kind=>pairs.filter(p=>p.change===kind).length;
+  return {schema:"ecg-watchdog-comparison/v1",baseline:source(baseline),candidate:source(candidate),
+    rule:"workload",lane,deadline_ms:budget,origin:"MsgReceive per request",
+    regressed:count("regressed"),recovered:count("recovered"),unchanged:count("unchanged"),pairs};
+}

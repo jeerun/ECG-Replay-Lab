@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
 import {digest} from "../tools/watchdog_io.mjs";
 import {parseWatchdog,verifyRepeat,bundledWatchdog,gradeWatchdog,inspectTrial,chooseDeadline,
-  budgets,sweep,deadlineProof,watchdogSource,recordLimit} from "../web/watchdog-data.js";
+  budgets,sweep,deadlineProof,compareWatchdog,watchdogSource,recordLimit} from "../web/watchdog-data.js";
 import {watchdogTrace,watchdogJUnit,watchdogFindings,watchdogSarif} from "../web/watchdog-report.js";
 import {sensorTables,reference} from "../web/organ-sensor-data.js";
 import {decodeRecordings} from "../web/organ-data.js";
@@ -140,6 +140,57 @@ test("one event stream maps diagnostics back to the original PULSE line",()=>{
   assert.equal(watchdogTrace(g).traceEvents.length,5+11*64);
 });
 
+test("compare aligned requests on their own MsgReceive clocks, with exact pulse references",()=>{
+  const delta=compareWatchdog(b,c,"separate",36);
+  assert.equal(delta.schema,"ecg-watchdog-comparison/v1");
+  assert.equal(delta.baseline.recording_sha256,b.hash);
+  assert.equal(delta.candidate.recording_sha256,c.hash);
+  assert.equal(delta.pairs.length,64);
+  assert.deepEqual([delta.regressed,delta.recovered,delta.unchanged],[4,0,60]);
+  assert.deepEqual(delta.pairs.filter(p=>p.change==="regressed").map(p=>p.id),[31,32,35,38]);
+  const w=delta.pairs[34];
+  assert.deepEqual([w.run,w.hold_ms,w.before.closed_ns,w.after.closed_ns,w.closed_delta_ns],
+    [9,25,25675126,106350885,80675759]);
+  assert.equal(w.after.checked_ns,106342180);
+  assert.equal(w.check_delta_ns,w.after.checked_ns-w.before.checked_ns);
+  assert.deepEqual([w.before.status,w.after.status],["quiet","extra"]);
+  assert.deepEqual([w.before.pulse_line,w.after.pulse_line],[313,313]);
+  const reversed=compareWatchdog(c,b,"separate",36);
+  assert.equal(reversed.recovered,4);assert.equal(reversed.pairs[34].closed_delta_ns,-80675759);
+  for(const lane of ["shared","separate"])for(const deadline of budgets){
+    const pairs=compareWatchdog(b,c,lane,deadline);
+    assert.equal(pairs.regressed-pairs.recovered,
+      gradeWatchdog(b,lane,deadline).passed-gradeWatchdog(c,lane,deadline).passed);
+    for(const {before,after} of pairs.pairs)for(const [row,capture] of [[before,b],[after,c]]){
+      const zero=BigInt(capture.lines[row.case_line-1].split(" ")[11]);
+      const pulse=capture.lines[row.pulse_line-1].split(" ");
+      assert.equal(pulse[1],String(deadline));
+      const index=lane==="shared"?3:6;
+      assert.equal(row.pulse_received_ns,Number(BigInt(pulse[index])-zero));
+      assert.equal(row.checked_ns,Number(BigInt(pulse[index+1])-zero));
+      assert.equal(row.alarm,pulse[index+2]==="1");
+    }
+  }
+});
+
+test("pairing is by workload, never by line offset, position or wall clock",()=>{
+  const plain={...parseWatchdog(rawC.split("\n").slice(2).join("\n")),id:"Local"};
+  plain.cases.reverse();
+  const result=compareWatchdog(b,plain,"separate",36);
+  assert.equal(result.candidate.recording_sha256,null);
+  assert.equal(result.candidate.elf_sha256,null);
+  assert.equal(result.pairs[34].after.pulse_line,311);
+  assert.equal(result.pairs[34].after.checked_ns,106342180);
+  assert.equal(compareWatchdog(b,b,"shared",24).unchanged,64);
+  const rows=plain.cases;
+  const bad=cases=>assert.throws(()=>compareWatchdog(b,{...plain,cases},"separate",36));
+  bad(rows.slice(1));bad([...rows.slice(1),rows[3]]);
+  bad([{...rows[0],id:2},...rows.slice(1)]);
+  bad([{...rows[0],hold:42},...rows.slice(1)]);
+  assert.throws(()=>compareWatchdog(b,c,"unknown",36));
+  assert.throws(()=>compareWatchdog(b,c,"separate",33));
+});
+
 test("the Linux and QNX binaries each compiled the exact same timer pair",()=>{
   const src=read("native/timer_layout.c"),sources=[src,nameTimerFields(src,"linux")];
   const systems=["Linux","QNX"],results=[["armed","armed"],["off","armed"]];
@@ -164,10 +215,15 @@ test("CLI returns independent failure and error codes and never overwrites outpu
     assert.equal(pass.status,0,pass.stderr);
     assert.match(readFileSync(join(root,"pair.xml"),"utf8"),/tests="128" failures="0"/);
     assert.equal(JSON.parse(readFileSync(join(root,"pass.json"))).deadline_ms,36);
-    const run=cli("--capture","C","--auto","--diagnostics","--proof","why.json","--sarif","c.sarif","--trace","run.json");
+    const run=cli("--capture","C","--auto","--diagnostics","--proof","why.json","--compare-b","delta.json","--sarif","c.sarif","--trace","run.json");
     assert.equal(run.status,1,run.stderr);
     assert.equal(run.stderr.match(/\[ECG213\]/g).length,4);
     assert.equal(JSON.parse(readFileSync(join(root,"why.json"))).elapsed.witness.length,2);
+    assert.match(run.stdout,/B to C \| 4 new failures/);
+    assert.deepEqual(JSON.parse(readFileSync(join(root,"delta.json"))),compareWatchdog(b,c,"separate",36));
+    assert.equal(cli("--compare-b","no.json").status,2);
+    assert.equal(cli("--capture","B","--compare-b","no.json").status,2);
+    assert.equal(existsSync(join(root,"no.json")),false);
     assert.equal(cli("--trace","two.json").status,2);
     assert.equal(cli("--auto","--deadline","36").status,2);
     assert.equal(cli("--lane","separate","--lane","shared").status,2);
@@ -176,6 +232,10 @@ test("CLI returns independent failure and error codes and never overwrites outpu
     assert.equal(existsSync(join(root,"new.xml")),false);
     writeFileSync(join(root,"my data.txt"),a.lines.slice(2).join("\n"));
     assert.equal(cli("--input","my data.txt","--auto").status,0);
+    assert.equal(cli("--input","my data.txt","--deadline","36","--compare-b","local.json").status,0);
+    const own=JSON.parse(readFileSync(join(root,"local.json")));
+    assert.equal(own.candidate.id,"Local");assert.equal(own.candidate.recording_sha256,null);
+    assert.equal(own.pairs[0].after.case_line,2);
     assert.equal(cli("--input","my data.txt","--lane","shared").status,1);
     assert.equal(cli("--input","my data.txt","--json","my data.txt").status,2);
   }finally{rmSync(root,{recursive:true,force:true});}

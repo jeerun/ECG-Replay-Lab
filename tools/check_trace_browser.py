@@ -892,7 +892,7 @@ def order_check(browser, out, node):
 
 
 def watchdog_check(page, folder, node):
-    """Replay three actual QNX recordings. Compare the witness byte for byte."""
+    """Replay three actual QNX recordings and compare both exports byte for byte."""
     loc = page.locator
     expect(loc("#wr-band-id")).to_have_text("Packet ID 00210")
     loc("#wr-flight").click()
@@ -921,14 +921,26 @@ def watchdog_check(page, folder, node):
     expect(loc("#wd-hold")).to_have_value("25")
     loc("#wd-next").click()
     expect(loc(".wt-cells")).to_have_count(1)
+    expect(loc("#wt-chart")).to_contain_text("80.676 ms longer")
+    loc("#wt-body").get_by_text("Compare all 64", exact=True).click()
+    expect(loc(".wt-pair-grid button")).to_have_count(64)
+    expect(loc(".wt-pair-grid .regressed")).to_have_count(4)
+    loc('.wt-pair-grid button[aria-label*="request 31."]').click()
+    expect(loc("#wt-chart")).to_contain_text("42.359 ms")
+    loc('.wt-pair-grid button[aria-label*="request 35."]').click()
+    expect(loc("#wt-chart")).to_contain_text("106.351 ms")
     loc("#wt-body").get_by_text("Actual duration", exact=True).click()
     expect(loc(".wt-cells")).to_have_count(2)
     path = folder / "witness.json"
-    proc = subprocess.run([node, ROOT / "tools/check_watchdog.mjs", "--capture", "C", "--auto", "--proof", path],
+    delta = folder / "comparison.json"
+    proc = subprocess.run([node, ROOT / "tools/check_watchdog.mjs", "--capture", "C", "--auto",
+                           "--proof", path, "--compare-b", delta],
                           cwd=ROOT, capture_output=True, encoding="utf-8", timeout=20)
     require(proc.returncode == 1, proc.stderr or proc.stdout)
     require(download(page, '#wt-body button:has-text("Save both proofs")') == path.read_bytes(),
             "Browser and CLI disagree about the minimum witness.")
+    require(download(page, '#wt-body button:has-text("Save comparison")') == delta.read_bytes(),
+            "Browser and CLI disagree about paired QNX timings.")
     loc(".wt-cells").last.locator("button").first.click()
     expect(loc("#wd-ms-12")).to_have_attribute("aria-pressed", "true")
     loc("#wd-to-return").click()

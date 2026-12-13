@@ -16,7 +16,7 @@ Use Node.js 22 or later. From the repository or the extracted `ECG-Watchdog` fol
 node tools/check_watchdog.mjs --capture A --lane shared --deadline 24 --diagnostics
 node tools/check_watchdog.mjs --capture A --lane separate --deadline 24
 node tools/check_watchdog.mjs --auto --junit pair.xml
-node tools/check_watchdog.mjs --auto --capture C --proof witness.json --trace c.trace.json --sarif c.sarif
+node tools/check_watchdog.mjs --auto --capture C --proof witness.json --compare-b diff.json --trace c.trace.json --sarif c.sarif
 ```
 
 The third command chooses a deadline on A and checks it on B. The last command **should fail**. The selected policy misses its target on a new recording. Keep `witness.json` and open `c.trace.json` with a Chrome trace-event viewer such as Perfetto. Times are relative to the first send on this guest. Open the repository or the extracted folder in VS Code and use **Tasks → Run Task** for the same workflow. A diagnostic opens the precise `PULSE` line. No package installation, guest, token or wearable is needed.
@@ -48,6 +48,14 @@ Switch **Explain sweep** to **Actual duration** for a second question. Demand an
 
 For each request the host sets one bit per rejected deadline. It keeps a shortest list of requests for each union of rejections. A full eight-bit mask proves the listed requests exclude all candidates. The algorithm uses at most 256 masks per request and preserves capture order for ties. It makes no claim about untested deadlines, other systems or the cause of the overshoot.
 
+## Compare the same request across runs
+
+[Compare all 64](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&hold=25&run=9&panel=proof&why=compare&pair=35) matches each run number and requested hold to guest B. The order rotates across runs. Each bar starts at its own `MsgReceive`. Its end marks the close of the pending interval. The ring marks the selected pulse check. Select a bar to replay that check, then open **Guest evidence** to inspect the source lines.
+
+At 36 ms the separate receiver changes from quiet to alert on four controls, requests 31, 32, 35 and 38. On request 35 the pending interval grows from 25.675126 to 106.350885 ms. This is a measured difference of 80.675759 ms. The two guest clocks have independent origins. These records cannot establish the cause of the delay.
+
+**Save comparison** writes the same 64 pairs as `--compare-b diff.json`. The report includes elapsed times in integer nanoseconds, the case and pulse lines and both verdicts. **Actual duration** changes the alternative proof only. The comparison always uses the original workload contract. In VS Code the **Challenge on repeat C** task prints the four changes and links directly to the new failures.
+
 ## Capture another guest
 
 With QNX SDP 8 configured on the host, compile `native/watchdog.c` and copy the resulting binary to a QNX 8 x86-64 guest. Run the second command there, then copy `run.txt` back to the host.
@@ -60,7 +68,7 @@ qcc -Vgcc_ntox86_64 -std=c11 -Wall -Wextra -Werror -O2 native/watchdog.c -o watc
 The [full repository](https://github.com/jeerun/ECG-Replay-Lab) also provides `python tools/capture_watchdog.py --qnx-ssh TARGET_ALIAS --out run.txt`. This uses a verified SSH alias and adds system and executable identity lines. Use `--ssh-config PATH` for a dedicated SSH config.
 
 ```sh
-node tools/check_watchdog.mjs --auto --input run.txt --sweep --json local.json --proof local-proof.json
+node tools/check_watchdog.mjs --auto --input run.txt --sweep --json local.json --proof local-proof.json --compare-b local-diff.json
 ```
 
 The local file does not influence deadline selection. Open it under **Guest evidence** to replay in the browser. Imported data is unverified, stays in memory and is omitted from shared links. A text transcript by itself cannot authenticate a machine.

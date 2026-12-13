@@ -53,7 +53,11 @@ jobs:
           (cd "$out" && node ../../tools/check_watchdog.mjs --input watchdog-c.txt --auto --junit repeat.xml --proof witness.json --trace repeat.trace.json --sarif repeat.sarif) | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
           test "$status" -eq 1
           test -s "$out/witness.json"
-          echo 'Expected repeat failure. See watchdog/witness.json and open ECG-Watchdog.zip in VS Code.' >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          node tools/check_watchdog.mjs --auto --capture C --compare-b "$out/comparison.json" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          test "$status" -eq 1
+          test -s "$out/comparison.json"
+          echo 'Expected repeat failure. See watchdog/comparison.json and watchdog/witness.json or inspect the PULSE lines in ECG-Watchdog.zip.' >> "$GITHUB_STEP_SUMMARY"
       - name: Check 720 reply orders on two QNX captures
         run: |
           python3 -m unittest discover -s tests -p test_capture_order.py

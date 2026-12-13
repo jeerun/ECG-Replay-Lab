@@ -13,7 +13,8 @@
 1. Try **Separate**. The shared handler misses all 16 stalls on guest A. A separate thread catches all 16 at 24 ms, with 29 unwanted alerts on the controls.
 2. Select **Tune on A**, then **Test on B**. The first passing choice, 36 ms, passes all 128 requests across two QNX 8 VMs.
 3. **Try repeat C**. The same binary on B's VM now passes 60 of 64. [Explain the sweep](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&lane=separate&deadline=36&vm=C&hold=25&run=9&panel=proof) reduces all eight deadline failures to request 35. Switch to **Actual duration** to see why requests 2 and 35 conflict.
-4. In **Developer kit**, save the raw records, Chrome trace events, diagnostics and JUnit. The [timer port check](docs/TIMER-PORT.md) also reproduces a real bug found while writing this probe.
+4. [Compare all 64 requests](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&run=9&hold=25&panel=proof&why=compare&pair=35). Four controls start warning in C. Select an orange cell and open either bar to see its pulse.
+5. In **Developer kit**, save the raw records, paired timings, Chrome trace events, diagnostics and JUnit. The [timer port check](docs/TIMER-PORT.md) also reproduces a real bug found while writing this probe.
 
 All signals and display faults are synthetic. The timings are recorded user-space observations on QNX. No patient data, physical band or scheduling guarantee is involved.
 

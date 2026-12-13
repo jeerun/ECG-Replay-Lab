@@ -567,6 +567,12 @@ export function cacheReducer(data,panels,actions){
     actions.download(g.text,"qnx-cache-run.json","application/json");
     note("Saved the original QNX run. Check it with python tools/capture_qnx_cache.py --verify qnx-cache-run.json");
   };
+  $("design").onclick=()=>{
+    clear();release();
+    actions.design(mode,shown.input.requests[1].signal.split("/")[0],()=>{
+      if(dialog.open){render();$("design").focus({preventScroll:true});}
+    });
+  };
   $("map").onclick=()=>{
     const input=shown.input,key=mode;
     dialog.addEventListener("close",()=>actions.explore(input,key),{once:true});

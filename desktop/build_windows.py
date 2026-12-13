@@ -65,6 +65,9 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-one-bit.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-cache-map.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-cache-brain.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-keylab.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-keylab-repeat.json") + ":evidence",
+        "--add-data", str(ROOT / "tools/check_keylab.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_cache_map.mjs") + ":tools",
         "--add-data", str(ROOT / "evidence/qnx-cache.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-cache-10k.json") + ":evidence",
@@ -136,18 +139,18 @@ def bundle():
              "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
              "WebView2-SDK-LICENSE.txt", "WebView2-SDK-NOTICE.txt")]
     files += sorted(p for folder in ("backend","notices") for p in (APP/folder).rglob("*") if p.is_file())
-    for script in ("check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
+    for script in ("check_keylab.mjs", "check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
         launcher = APP / "tools" / script
         launcher.parent.mkdir(exist_ok=True)
         launcher.write_text(f'import "../backend/_internal/tools/{script}";\n', encoding="utf-8")
         files.append(launcher)
-    for name in ("valve_timeline.sql", "qnx_recovery.sql", "qnx_priority.sql", "qnx_cache.sql"):
+    for name in ("valve_timeline.sql", "qnx_recovery.sql", "qnx_priority.sql", "qnx_cache.sql", "qnx_keylab.sql"):
         query = APP / "tools" / name
         shutil.copyfile(ROOT / "tools" / name, query)
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
         files.append(example)
@@ -169,7 +172,14 @@ Use Open test for a QNX run from examples. Use Perfetto with tools/qnx_cache.sql
 Choose Pair map to explore 474,609 ordered transitions. The four orange points in Brain with Text + time
 show two clock positions in both directions. Select a point and choose Replay pair to test it in isolation.
 
+Open Key lab and choose Add Waveform to fix 1,848 wrong pairs in the two-worker replay.
+Use Timing to inspect QNX replies. Export Perfetto and run tools/qnx_keylab.sql for the three intervals.
+Evidence offers a full Node suite with an editable cacheKey function. Choose 7-bit example to see a counter wrap.
+
 Optional commands for Node.js 22+ in this extracted directory
+node tools/check_keylab.mjs --list
+node tools/check_keylab.mjs --fields pid,waveform,index --test key.test.mjs --full-test key.all.test.mjs
+node --test key.test.mjs key.all.test.mjs
 node tools/check_cache_map.mjs --key time --widget brain --first-failure brain.json
 node tools/check_cache_map.mjs --key identity --junit map.xml
 node tools/replay_cache.mjs --verify examples/qnx-cache-10k.json --key text --readouts original.json

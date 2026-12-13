@@ -260,6 +260,12 @@ export function pairExplorer(data,panels,actions){
   $("prev").onclick=()=>jump(-1);
   $("next").onclick=()=>jump(1);
   $("swap").onclick=()=>select(point.x*plane.n+point.y);
+  $("design").onclick=()=>{
+    release();
+    actions.design(key,plane.widget,()=>{
+      if(dialog.open){select(point.position);$("design").focus({preventScroll:true});}
+    });
+  };
   $("open").onclick=()=>{
     release();
     actions.replay({input:point.input,mode:key},()=>{

@@ -14,12 +14,14 @@
 <link rel="stylesheet" href="/organ-compare.css">
 <link rel="stylesheet" href="/organ-reducer.css">
 <link rel="stylesheet" href="/organ-cache-view.css">
+<link rel="stylesheet" href="/organ-key-view.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
   <symbol id="compress" viewBox="0 0 24 24"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></symbol>
+  <symbol id="kl-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><path d="M13 12h9m-2 0v4m-4-4v3"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="4"/></symbol>
   <symbol id="step" viewBox="0 0 24 24"><path d="M7 5l7 7-7 7m10-14v14"/></symbol>
@@ -158,6 +160,7 @@
     <button id="save" disabled><svg><use href="#down"/></svg>Export test</button>
     <button id="rd-launch" disabled>Reduce 10k requests</button>
     <button id="cm-launch" disabled>Pair map</button>
+    <button id="kl-launch" disabled><svg aria-hidden="true"><use href="#kl-key"/></svg>Key lab</button>
     <button id="open" title="Open a test, readouts, cache sequence, pair map or QNX capture" disabled>Open test</button><input type="file" id="case-file" accept=".json,application/json" hidden></div>
     <a id="switch-view" href="/organ-lab?view=circulation">Follow a pulse in 3D <span aria-hidden="true">→</span></a><a href="/replay-studio?view=vessels">Trace a failed CI check <span aria-hidden="true">→</span></a>
   </div>
@@ -644,6 +647,185 @@
     </div>
   </div>
 </dialog>
+<dialog id="keylab" aria-labelledby="kl-title">
+  <div class="proof-title">
+    <h2 id="kl-title" autofocus tabindex="-1">Key lab</h2>
+    <span id="kl-origin">QNX 8.0.0</span>
+    <div id="kl-tabs" role="group" aria-label="Key lab view">
+      <button data-view="replay" aria-controls="kl-replay">Replay</button>
+      <button data-view="matrix" aria-controls="kl-matrix">32 keys</button>
+      <button data-view="timing" aria-controls="kl-timing">Timing</button>
+      <button data-view="proof" aria-controls="kl-proof">Evidence</button>
+    </div>
+    <button class="icon" id="kl-close" aria-label="Close Key lab"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="kl-status" role="status">Checking the QNX runs…</p>
+  <div id="kl-body" hidden>
+    <div class="kl-builder">
+      <strong>Cache key</strong>
+      <div id="kl-fields" role="group" aria-label="Fields to compare">
+        <button data-bit="4">Worker PID</button>
+        <button data-bit="8">Waveform</button>
+        <button data-bit="16">Row</button>
+        <button data-bit="2">Time</button>
+        <button data-bit="1">Display</button>
+      </div>
+      <div class="kl-presets">
+        <button id="kl-reset" title="Use just the worker PID and sample time">Reset</button>
+        <button id="kl-fix" title="Use the worker PID, waveform SHA-256 and row">Use sample identity</button>
+      </div>
+    </div>
+    <div class="kl-score" role="status" aria-atomic="true">
+      <div><span>Original workers</span><strong id="kl-original"></strong><span id="kl-original-size"></span></div>
+      <div><span>Two replay workers</span><strong id="kl-expanded"></strong><span id="kl-expanded-size"></span></div>
+      <div><span>Focused tests</span><strong id="kl-score"></strong><span id="kl-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+    </div>
+    <div id="kl-replay">
+      <div class="kl-demo">
+        <div class="kl-head">
+          <h3 id="kl-case"></h3>
+          <span id="kl-clock"></span>
+          <button id="kl-play" aria-pressed="false"><svg><use href="#play"/></svg><span>Play</span></button>
+        </div>
+        <div class="kl-scenes">
+          <div id="kl-model">
+            <div id="kl-stage" class="stage"></div>
+            <div class="kl-model-tag"><span id="kl-source"></span><b id="kl-value"></b></div>
+          </div>
+          <div class="kl-measure">
+            <div id="kl-binding"><strong id="kl-result"></strong><span id="kl-badge"></span></div>
+            <p id="kl-why"></p>
+            <div class="kl-pair">
+              <div><span>Requested</span><b id="kl-target"></b></div>
+              <div><span>Returned</span><b id="kl-bound"></b></div>
+            </div>
+            <div class="kl-legend"><span id="kl-metric"></span><span>First</span><span>Next</span></div>
+            <canvas id="kl-wave" role="img" aria-label="First and next signals from the original recordings"></canvas>
+          </div>
+        </div>
+        <div class="kl-scrub">
+          <input id="kl-time" type="range" aria-label="Explore sample time" min="0" step="1">
+          <button id="kl-back">Test point</button>
+        </div>
+      </div>
+      <div class="kl-suite">
+        <h3>Change one thing</h3>
+        <p>Switch a signal, worker or sample. An exact repeat should reuse the cache.</p>
+        <div id="kl-tests" role="group" aria-label="Reproduce a focused test"></div>
+        <div id="kl-advice"><p id="kl-hint"></p><button id="kl-add"></button></div>
+      </div>
+    </div>
+    <div id="kl-matrix" hidden>
+      <div class="kl-head">
+        <h3>Wrong bindings per key</h3>
+        <div id="kl-scope" role="group" aria-label="Key matrix sources">
+          <button data-scope="recorded">Original</button><button data-scope="expanded">Replay</button>
+        </div>
+      </div>
+      <p id="kl-detail"></p>
+      <table id="kl-grid">
+        <caption>Pick a cell to combine the row and column fields</caption>
+        <thead><tr><th scope="col">Fields</th><th scope="col">Neither</th><th scope="col">Worker PID</th><th scope="col">Wave<wbr>form</th><th scope="col">PID + wave<wbr>form</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="kl-summary"><span id="kl-minimum"></span><div>
+        <button id="kl-collision">First collision</button><button id="kl-return">Replay this key →</button>
+      </div></div>
+    </div>
+    <div id="kl-timing" hidden>
+      <div class="kl-head">
+        <h3>QNX round trips</h3>
+        <span id="kl-percentiles"></span>
+        <div id="kl-captures" role="group" aria-label="Choose a timing capture">
+          <button data-run="0">Run 1</button><button data-run="1">Run 2</button>
+        </div>
+      </div>
+      <div id="kl-inspector">
+        <div class="kl-plot">
+          <div class="kl-axis"><span>Worker A</span><span>Worker B</span><span>µs · log scale</span></div>
+          <canvas id="kl-latency" role="img" aria-label="Round trips by waveform. Click a point or move the reply slider to inspect."></canvas>
+          <input id="kl-call" type="range" aria-label="Select QNX reply" min="1" step="1">
+        </div>
+        <div class="kl-stat">
+          <div class="kl-readout"><strong id="kl-duration"></strong><b id="kl-number"></b></div>
+          <span id="kl-process"></span><span id="kl-record"></span>
+          <div id="kl-breakdown" aria-hidden="true"><i></i><i></i><i></i></div>
+          <dl>
+            <div><dt>Send to receive</dt><dd id="kl-deliver"></dd></div>
+            <div><dt>Receive to reply</dt><dd id="kl-service"></dd></div>
+            <div><dt>Reply to return</dt><dd id="kl-resume"></dd></div>
+          </dl>
+        </div>
+      </div>
+      <div id="kl-jump" role="group" aria-label="Inspect a reply">
+        <button id="kl-first"></button><button id="kl-next"></button>
+        <button id="kl-slowest">Slowest</button><button id="kl-other"></button>
+        <button id="kl-export-timing"><svg><use href="#down"/></svg>Perfetto</button>
+      </div>
+      <p id="kl-timing-note">2,270 synchronous calls, in capture order. The chart measures IPC on this VM. The cache sweep runs separately in memory.</p>
+    </div>
+    <div id="kl-proof" hidden>
+      <div class="kl-head">
+        <h3>QNX message log</h3>
+        <div id="kl-runs" role="group" aria-label="Choose QNX recording">
+          <button data-run="0">Run 1</button><button data-run="1">Run 2</button>
+        </div>
+      </div>
+      <p id="kl-verification"></p>
+      <div class="kl-threads">
+        <div id="kl-first-worker"></div>
+        <div id="kl-next-worker"></div>
+      </div>
+      <p id="kl-details"></p>
+      <pre id="kl-raw"></pre>
+      <pre id="kl-command"></pre>
+      <div class="kl-summary"><span>Measured IPC and in-memory pair checks are counted separately.</span>
+        <div><button id="kl-trace">Perfetto</button><button id="kl-receipt">QNX run</button></div>
+      </div>
+      <div class="kl-summary kl-complete">
+        <span>Testing a custom key? Edit <code>cacheKey</code> to check all 2,373,045 pairs offline with Node.js.</span>
+        <div><button id="kl-wrap">7-bit example</button><button id="kl-full"><svg><use href="#down"/></svg>Full Node suite</button></div>
+      </div>
+    </div>
+    <div id="kl-pair" hidden>
+      <div class="kl-head">
+        <h3 id="kl-pair-title">Compare samples</h3>
+        <span id="kl-pair-origin"></span>
+      </div>
+      <div class="kl-contrast">
+        <div id="kl-pair-model">
+          <div class="stage" id="kl-pair-stage"></div>
+          <div class="kl-model-tag"><span id="kl-pair-metric"></span><b id="kl-pair-value"></b></div>
+          <div id="kl-pair-side"></div>
+        </div>
+        <div class="kl-samples">
+          <div class="kl-readouts" role="group" aria-label="Display a recorded sample">
+            <button id="kl-left"></button><button id="kl-right"></button>
+          </div>
+          <div class="kl-legend"><span id="kl-pair-field"></span><span>First</span><span>Next</span></div>
+          <canvas id="kl-pair-wave" role="img" aria-label="The two samples on their recorded waveforms"></canvas>
+          <table id="kl-changes" aria-label="Fields compared in the first and next samples">
+            <thead><tr><th>Field</th><th>First</th><th>Next</th></tr></thead><tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="kl-explanation">
+        <div><strong id="kl-insight"></strong><p id="kl-pair-reason"></p></div>
+        <button id="kl-flip">Alternate samples</button>
+      </div>
+    </div>
+    <div id="kl-actions">
+      <button id="kl-copy"><svg><use href="#link"/></svg>Copy link</button>
+      <button id="kl-portable" hidden title="Save a standalone HTML copy with this exact key, view and sample">Offline</button>
+      <span id="kl-context"></span>
+      <button id="kl-exit-pair" class="primary" hidden>Compare keys →</button>
+      <button id="kl-xml">JUnit</button>
+      <button id="kl-save" class="primary"><svg><use href="#down"/></svg>Save Node test</button>
+    </div>
+    <p id="kl-message" role="status" hidden></p>
+    <input id="kl-address" readonly hidden aria-label="Key lab link">
+  </div>
+</dialog>
 <dialog id="cache-map" aria-labelledby="cm-title">
   <div class="proof-title">
     <h2 id="cm-title" autofocus tabindex="-1">Pair map</h2>
@@ -713,6 +895,7 @@
           <pre id="cm-command"></pre>
         </details>
         <div>
+          <button id="cm-design">Key lab</button>
           <button id="cm-xml">JUnit</button>
           <button id="cm-file">QNX map</button>
         </div>
@@ -826,6 +1009,7 @@
       </div>
       <div class="rd-tools">
         <button id="rd-map">Pair map</button>
+        <button id="rd-design">Key lab</button>
         <details id="rd-details">
           <summary>QNX evidence &amp; CLI</summary>
           <p id="rd-method"></p>

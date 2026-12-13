@@ -105,6 +105,65 @@ Choose **Open JSON** in the inspector or drop a readouts file on the Organ repla
 
 A local capture is never silently replaced by a corrected trace. **Try cache example** starts a separate run and **Back to file** returns to the capture. Only exact matches, one-step holds and a verified 1× → 4× lung routing substitution have a corresponding lab action. A text-only change, unknown source, future sample or larger time shift stays inspectable without inventing a cause or offering an approximate replay.
 
+## Key lab
+
+[Open Key lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab). Each widget caches one sample. For each ordered pair, the first request fills the slot. The next one reuses it when every selected field matches. A wrong binding means the slot came from a different worker, waveform or row.
+
+1. Start with **Worker PID** and **Time**. The original five recordings each have a different PID. All 474,609 within-widget pairs pass. On replay, either of two QNX workers can return any waveform. The same key now confuses **1,848** pairs out of 1,898,436.
+2. At 540 ms both lung signals show **299.1 mL** on the right. The requested left volume is **143.9 mL**, but the cache still holds **299.1 mL**. **Play** or scrub to inspect neighboring samples. **Test at 540 ms** restores this case. The four regression tests always use their fixed points.
+3. Select **Add Waveform**. The key now separates the signals. Try **New worker** and remove **Worker PID** to see an identical brain sample change producers. **Use sample identity** restores PID, waveform and row.
+4. **32 keys** combines the row fields with the column fields. Switch between **Original** and **Replay**. Select a failing cell and **First collision** to compare the first pair a full scan would flag. The phone layout abbreviates large counts in cells. The totals above give exact counts.
+5. Choose **Offline** on the hosted site to download a standalone HTML copy that opens at the current selection. **Copy link** carries only the bundled experiment and view settings. Opening a local recording disables these two actions.
+
+### Test an application key
+
+From the checkout with Node.js 22 or later, choose new output names. No packages are required. The first two test invocations for PID and time intentionally fail.
+
+```sh
+node tools/check_keylab.mjs --list
+node tools/check_keylab.mjs --fields pid,time_ms --test focused.test.mjs --full-test sweep.test.mjs --junit focused.xml
+node --test focused.test.mjs
+node --test sweep.test.mjs
+node tools/check_keylab.mjs --fields pid,waveform,index --full-test identity.test.mjs
+node --test identity.test.mjs
+```
+
+A clean key exits 0. The CLI returns 1 for an observed collision and 2 for invalid input or output. Use `--fields none` to model one constant key. `--list` reports all combinations. The fields are `text` (one decimal), `time_ms`, `pid`, `waveform` (SHA-256) and `index` (zero-based row). Pairs never cross widget boundaries.
+
+**Save Node test** exports four cases. **JUnit** describes the same cases and includes the total number of wrong replay pairs. **Evidence → Full Node suite** exports the standalone six-test sweep, one test per widget and scenario. Replace `cacheKey(sample)` with your application's deterministic string function. Run the file directly with `node --test`. Only run code you trust.
+
+For example, change `sample.index` to `sample.index % 128` in the identity key. The four focused cases still pass. The full sweep catches 166 incorrect original heart pairs alone. [Compare rows 0 and 128](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab&run=1&capture=3daa2b630a3fe98a&pair=replay.1.257) or choose **Evidence → 7-bit example**. Select **Alternate samples** to inspect the two poses.
+
+Failures from a bundled sweep include a link for the first collision in each affected group. It encodes the run, a prefix of its output digest and two one-based ordinals. Original ordinals count input rows. Replay ordinals count replies. The viewer verifies the recording, checks both ordinals and displays the two stored samples. It cannot verify the developer's custom function. No function or custom key value is sent to the site. A new local recording has no public replay link.
+
+### Why four tests work here
+
+Each of the 32 keys is a subset of five equality checks. For any two distinct samples, a key collides if every field it uses agrees. Over these windows there are three maximal sets of agreeing fields. Each needs a distinct witness. Removing any one of these three tests lets at least one failing key through.
+
+| Test | First and next QNX replies | Fields that still agree |
+| --- | --- | --- |
+| New waveform | 477 and 979 | Display, time, PID, row |
+| New worker | 2,021 and 2,022 | Display, time, waveform, row |
+| Next row | 201 and 203 | Display, PID, waveform |
+| Exact repeat | 2,021 twice | All five |
+
+The last test is a positive control that uses one stored reply twice. The host verifies the four verdicts against the full sweep for all 32 subsets on each load. Six keys pass both scenarios. The two smallest are PID + waveform + row and PID + waveform + time. Row and time identify one another on each uniform sampling grid here. Other sampling schedules, cache designs or transformations need separate tests.
+
+### Inspect QNX timing
+
+[Go to the slowest reply of run 1](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab&tab=timing&call=1253). **Timing** plots each call in capture order on a logarithmic scale. Click a dot, use the reply slider or compare the other worker at the same row. **First** and **Next** return to the current test samples. P50 and P99 use nearest ranks over 2,270 round trips in the selected run.
+
+[Run 1](../evidence/qnx-keylab.json) and [run 2](../evidence/qnx-keylab-repeat.json) used separate processes on **one QNX 8.0.0 x86pc VM**. Each replay worker served all 1,135 rows. Each run recorded 2,270 synchronous exchanges. Afterward the [native controller](../native/keylab_target.c) evaluated 32 keys for 2,373,045 ordered pairs in memory, or 75,937,440 key comparisons per run. [Python](../tools/capture_keylab.py) groups projected tuples independently. [JavaScript](../web/organ-keylab.js) counts field agreement patterns. Both check the guest totals.
+
+```sh
+python tools/capture_keylab.py --verify evidence/qnx-keylab.json
+python tools/capture_keylab.py --verify evidence/qnx-keylab-repeat.json
+node tools/check_keylab.mjs --fields pid,waveform,index --trace keylab.trace.json
+trace_processor_shell query --format csv -f tools/qnx_keylab.sql keylab.trace.json
+```
+
+The optional last command uses Perfetto Trace Processor. [The SQL query](../tools/qnx_keylab.sql) joins two process tracks per request, checks durations and reports all three intervals in nanoseconds. The controller timestamps the call around `MsgSend`. The worker timestamps completion of `MsgReceive` and the instant before `MsgReply`. These user-space intervals include any scheduling delays. They characterize these executions only. For another run, [capture a new target recording](QNX-TARGET.md#run-two-replay-workers).
+
 ## Pair map
 
 [Open the brain map](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map) or choose **Pair map** in the offline lab. The horizontal axis selects the first request, the vertical axis the second. The edge profiles use the original pressures or volumes in sample order. Blue marks equal one-decimal labels. The mint diagonal repeats the same source row. Orange marks a different row returned under the selected key.

@@ -501,10 +501,21 @@ def cache_map_check(page, out, node):
             "Pair map export differs")
     require(download(page, "#cm-xml") == (folder / "brain-time.xml").read_bytes(), "Map gate differs")
     require(download(page, "#cm-save") == (folder / "brain.json").read_bytes(), "Brain requests differ")
+    loc("#cm-design").click()
+    expect(loc("#kl-result")).to_have_text("Wrong worker", timeout=15000)
+    loc("#kl-close").click()
+    expect(loc("#cm-stage #brain-scene canvas:visible").first).to_be_visible()
     loc("#cm-open").click()
     expect(loc("#rd-finding")).to_have_text("Fail · Wrong worker")
     require(download(page, "#rd-receipt") == (folder / "qnx-cache-brain.json").read_bytes().replace(b"\r\n", b"\n"),
             "Independent QNX pair capture differs")
+    loc("#rd-design").click()
+    expect(loc("#kl-result")).to_have_text("Wrong worker")
+    loc("#kl-fix").click()
+    expect(loc("#kl-result")).to_have_text("Correct sample")
+    loc("#kl-close").click()
+    expect(loc("#rd-stage #brain-scene canvas:visible").first).to_be_visible()
+    expect(loc("#rd-finding")).to_have_text("Fail · Wrong worker")
     loc("#rd-close").click()
     loc("#cm-next").click()
     expect(loc("#cm-position")).to_contain_text("756 ms")
@@ -526,6 +537,113 @@ def cache_map_check(page, out, node):
     print("The browser and CLI matched 474,609 pair records. "
           "Text gives 9,260 incorrect bindings. Adding time leaves 506. Sample identity passes all pairs. "
           "A separate QNX process reproduced the first brain collision at 344 ms.")
+
+
+def keylab_check(browser, out, node):
+    """Compare browser exports, the host CLI, and actual standalone Node test results."""
+    folder = out / "keylab"
+    folder.mkdir()
+    for name in ("qnx-keylab.json", "qnx-keylab-repeat.json"):
+        shutil.copyfile(ROOT / "evidence" / name, folder / name)
+
+    page = browser.new_page(offline=True, accept_downloads=True, reduced_motion="reduce",
+                            viewport={"width": 1366, "height": 768})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+    page.set_default_timeout(20000)
+    page.goto(LAB.as_uri() + "#test=keylab")
+    loc = page.locator
+    expect(loc("#kl-expanded")).to_have_text("1,848 wrong", timeout=15000)
+    expect(loc("#kl-original")).to_have_text("0 wrong")
+    expect(loc("#kl-stage #lungs-scene canvas:visible").first).to_be_visible()
+    expect(loc("#kl-bound")).to_have_text("299.1 mL")
+    expect(loc("#kl-target")).to_have_text("143.9 mL")
+
+    shutil.copyfile(ROOT / "tools/qnx_keylab.sql", folder / "qnx_keylab.sql")
+    trace = folder / "keylab.trace.json"
+    with tempfile.TemporaryDirectory() as temp:
+        for name, fields, code in (("pid-time", "pid,time_ms", 1), ("identity", "pid,waveform,index", 0)):
+            if not code:
+                loc("#kl-fix").click()
+                expect(loc("#kl-expanded")).to_have_text("0 wrong")
+                expect(loc("#kl-bound")).to_have_text("143.9 mL")
+            js, xml = folder / (name + ".test.mjs"), folder / (name + ".xml")
+            full = folder / (name + ".all.test.mjs")
+            args = [node, str(ROOT / "tools/check_keylab.mjs"), "--fields", fields,
+                    "--test", str(js), "--full-test", str(full), "--junit", str(xml)]
+            if code:
+                args.extend(["--trace", str(trace)])
+            job = subprocess.run(args, capture_output=True, encoding="utf-8")
+            require(job.returncode == code, job.stderr or job.stdout)
+            require(download(page, "#kl-save") == js.read_bytes(), "Different standalone test")
+            require(download(page, "#kl-xml") == xml.read_bytes(), "Different Key lab JUnit")
+            run = subprocess.run([node, "--test", "--test-reporter=tap", js.name],
+                                 cwd=folder, capture_output=True, encoding="utf-8")
+            require(run.returncode == code and "# tests 4" in run.stdout and f"# fail {code}" in run.stdout,
+                    run.stdout or run.stderr)
+            loc('#kl-tabs [data-view="proof"]').click()
+            require(download(page, "#kl-full") == full.read_bytes(), "Different complete suite")
+            all_rows = subprocess.run([node, "--test", "--test-reporter=tap", full.name],
+                                      cwd=folder, capture_output=True, encoding="utf-8")
+            require(all_rows.returncode == code and "# tests 6" in all_rows.stdout
+                    and f"# fail {2*code}" in all_rows.stdout, all_rows.stdout or all_rows.stderr)
+            if code:
+                links = [s.strip() for s in all_rows.stdout.splitlines() if s.strip().startswith("https://")]
+                require(len(links) == 2 and links[0].endswith("pair=replay.423.925")
+                        and links[1].endswith("pair=replay.1427.1849"), "Missing the first failing sample pairs")
+            loc('#kl-tabs [data-view="replay"]').click()
+        loc('#kl-tabs [data-view="timing"]').click()
+        expect(loc("#kl-number")).to_have_text("#979")
+        loc("#kl-slowest").click()
+        expect(loc("#kl-duration")).to_have_text("971.489 µs")
+        require(download(page, "#kl-export-timing") == trace.read_bytes(), "Different QNX timing export")
+        repeat = Path(temp) / "repeat.trace.json"
+        subprocess.run([node, str(ROOT / "tools/check_keylab.mjs"), "--fields", "pid,waveform,index",
+                        "--receipt", str(folder / "qnx-keylab-repeat.json"), "--trace", str(repeat)],
+                       capture_output=True, check=True)
+        loc('#kl-captures [data-run="1"]').click()
+        require(download(page, "#kl-export-timing") == repeat.read_bytes(), "Different repeat timing export")
+        shutil.copyfile(repeat, folder / "keylab-repeat.trace.json")
+    loc("#kl-slowest").click()
+    expect(loc("#kl-number")).to_have_text("#989")
+    expect(loc("#kl-duration")).to_have_text("645.683 µs")
+    loc('#kl-tabs [data-view="proof"]').click()
+    require(download(page, "#kl-receipt") == (folder / "qnx-keylab-repeat.json").read_bytes(), "Different run")
+    loc('#kl-tabs [data-view="matrix"]').click()
+    expect(loc('#kl-grid button[data-pass="true"]')).to_have_count(6)
+    loc('#kl-scope [data-scope="recorded"]').click()
+    expect(loc('#kl-grid button[data-pass="true"]')).to_have_count(18)
+    loc('#kl-grid button[data-key="0"]').click()
+    page.set_viewport_size({"width": 320, "height": 650})
+    require(loc("#keylab").evaluate("el => el.scrollWidth <= el.clientWidth"), "Key matrix overflows")
+    loc("#kl-collision").click()
+    expect(loc("#kl-pair-title")).to_have_text("Heart · Compare samples")
+    require(loc("#keylab").evaluate("el => el.scrollWidth <= el.clientWidth"), "Collision replay overflows")
+    loc("#kl-exit-pair").click()
+    loc('#kl-tabs [data-view="proof"]').click()
+    loc("#kl-wrap").click()
+    expect(loc("#kl-pair-side")).to_contain_text("512 ms")
+    loc("#kl-left").click()
+    expect(loc("#kl-pair-side")).to_contain_text("0 ms")
+    page.set_viewport_size({"width": 1366, "height": 768})
+    for link, widget in zip(links, ("Lungs", "Brain")):
+        # Open the exact exported link parameters on the disconnected host.
+        page.goto(LAB.as_uri() + "#" + link.split("?", 1)[1])
+        expect(loc("#kl-pair-title")).to_have_text(widget + " · Compare samples", timeout=15000)
+        expect(loc("#kl-pair-stage canvas:visible").first).to_be_visible()
+        loc("#kl-left").click()
+        expect(loc("#kl-left")).to_have_attribute("aria-pressed", "true")
+    loc("#kl-close").click()
+    loc("#case-file").set_input_files(folder / "qnx-keylab.json")
+    expect(loc("#kl-origin")).to_have_text("Unpinned local capture", timeout=15000)
+    expect(loc("#kl-copy")).to_be_hidden()
+    page.close()
+    require(not errors, str(errors))
+    print("\n### Cache keys on two QNX workers\n")
+    print("Two QNX captures agree on all 32 keys. PID and time miss 1,848 replay pairs. "
+          "Adding waveform identity fixes this recording. The exported Node tests, JUnit and CLI agree. "
+          "The trace/keylab directory includes the failing PID + time example and passing sample identity.")
 
 
 def browser_check(browser, out, node):
@@ -623,6 +741,7 @@ def main():
                                      args=["--disable-background-networking", "--enable-unsafe-swiftshader"])
         try:
             browser_check(browser, out, node)
+            keylab_check(browser, out, node)
         finally:
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")

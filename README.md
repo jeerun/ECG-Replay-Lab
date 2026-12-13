@@ -8,6 +8,16 @@
 
 [![QNX replay with a cutaway heart, translucent lungs and cerebral vessels](evidence/organ-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
 
+## What changes when a QNX worker serves two signals?
+
+[Open Key lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab). A cache keyed by worker PID and time passes all 474,609 original pairs. When each replay worker serves all five signals, the same key returns **1,848 wrong samples**. At 540 ms the right lung still reads 299.1 mL. The wrong frame has 299.1 mL on the left where the requested signal has 143.9 mL.
+
+[![Key lab shows the left volume mismatch and two QNX workers. A developer can change the key and export a Node test.](evidence/keylab.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab)
+
+Select **Add Waveform**. Check **32 keys** for the six combinations that pass these recordings. **Save Node test** exports four focused tests. **Evidence → Full Node suite** lets you edit the key function and check every pair. Its failure links open the two recorded samples in 3D.
+
+[Compare rows 0 and 128](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab&run=1&capture=3daa2b630a3fe98a&pair=replay.1.257) · [Inspect QNX reply #1,253](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab&tab=timing&call=1253) · [Run the CLI, inspect timing and verify the evidence](docs/ORGAN-REPLAY.md#key-lab)
+
 ## Which inputs does the cache confuse?
 
 [Open the pair map](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map). Every point is a pair of requests tested on QNX. Start on the highlighted orange point in **Brain**. At 344 ms two different workers both display **84.4 mmHg**. Choose **Replay pair** to see a separate QNX process reproduce the failure, then **Try sample identity**.
@@ -149,6 +159,7 @@ The [manual workflow](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows
 | Component | Responsibility |
 | --- | --- |
 | [QNX 8.0.0 target](docs/QNX-TARGET.md) | Native processes run the experiments and return measurements with process identities. The [ECG receiver](native/qnx.c) uses message passing and monotonic timer pulses to detect stale packets and silence. |
+| [Key lab](tools/check_keylab.mjs) | Two QNX workers return 2,270 replies per run. The [native controller](native/keylab_target.c) checks the keys in memory. Python and JavaScript independently recompute the counts. |
 | [Host verifier](replay_ci_job.py) | The host checks recorded output, rebuilds assertions, compares independent runs and exports a portable review. [Replay bundle format](paired_ci_bundle.py) |
 | [Review interface](docs/WORKBENCH.md) | The graph, worker output and 3D views share a sample clock. Local AI answers from the report. Optional [hosted AI](cloudflare/README.md) explains the measurements. The verifier determines each verdict. |
 

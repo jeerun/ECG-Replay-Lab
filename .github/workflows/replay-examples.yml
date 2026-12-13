@@ -18,9 +18,11 @@ jobs:
           persist-credentials: false
       - name: Check offline answers, replay warnings and verified evidence selection
         run: |
-          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs cloudflare/policy.test.mjs
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs cloudflare/policy.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
           python3 -m unittest discover -s tests -p test_organ_portable.py
+          python3 -m unittest discover -s tests -p test_capture_keylab.py
+          python3 -m unittest discover -s tests -p test_qnx_keylab_sql.py
       - name: Scan the five recorded QNX workers for stale and clean frames
         run: |
           mkdir -p build

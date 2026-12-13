@@ -6,6 +6,8 @@ import {traceInspector} from "./organ-inspector.js";
 import {maxTraceBytes,sequenceSchema} from "./organ-trace.js";
 import {pairExplorer} from "./organ-cache-view.js";
 import {mapSchema} from "./organ-cache-map.js";
+import {mountKeyLab} from "./organ-key-view.js";
+import {keySchema} from "./organ-keylab.js";
 import {cacheReducer} from "./organ-reducer.js";
 import {guestSchema} from "./organ-cache-guest.js";
 import {workerTest} from "./organ-routing.js";
@@ -26,7 +28,7 @@ if(offline)window.addEventListener("hashchange",()=>location.reload());
 const circuitMode=query.get("view")==="circulation";
 const start=parsePosition(query);
 if(circuitMode)start.fault=null;
-let circuit,traces,bits,recovery,priority,pairs,reducer,explorer;
+let circuit,traces,bits,recovery,priority,pairs,reducer,explorer,keylab;
 let data,state=start,playing=false,raf=0,active=start.fault||"heart",focus=null,wasTested=!!start.fault;
 let pulseStart,breathStart,anchor,speed=Number($("speed").value),revision=0;
 const inspect=evidencePanel(save,circuitMode);
@@ -90,7 +92,7 @@ function replaceURL(url){
   if(offline)ownHash=location.hash;
 }
 function stamp(){
-  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open || $("build-diff").open || $("reduce").open || $("cache-map").open)return;
+  if(!data || playing || $("routing").open || $("trace").open || $("bit").open || $("ipc").open || $("priority").open || $("build-diff").open || $("reduce").open || $("cache-map").open || $("keylab").open)return;
   const url=currentURL();
   replaceURL(url);
   url.searchParams.delete("fault");
@@ -270,6 +272,7 @@ async function loadFile(file,readoutsOnly=false){
       traces.load(payload);
       return;
     }
+    if(payload?.schema===keySchema)return keylab.open(new URLSearchParams(),raw);
     if(payload?.schema===mapSchema)return explorer.open(new URLSearchParams(),raw);
     if(payload?.schema===sequenceSchema)return reducer.local({input:payload});
     if(payload?.schema===guestSchema)return reducer.local({raw});
@@ -352,6 +355,8 @@ async function wire(){
     $("ipc-launch").onclick=()=>recovery();
     $("bit-launch").onclick=()=>bits();
     $("bit-launch").disabled=false;
+    keylab=mountKeyLab(data,panels,{...experiment,template:$("portable")?offlineTemplate:null});
+    experiment.design=keylab.design;
     reducer=cacheReducer(data,panels,{...experiment,explore:(...args)=>explorer.fromPair(...args)});
     explorer=pairExplorer(data,panels,{...experiment,replay:reducer.local});
     pairs=buildComparison(data,panels,{
@@ -395,6 +400,7 @@ async function wire(){
         $("error").hidden=false;
       }
     }
+    if(query.get("test")==="keylab")keylab.open(query);
     if(query.get("test")==="map")explorer.open(query);
     if(query.get("test")==="reduce")reducer.start(query);
     if(query.get("test")==="compare")pairs.start(query);
@@ -481,7 +487,7 @@ async function boot(){
     document.querySelector(".clock-note").hidden=true;
     document.querySelector("h1").textContent="Heart to brain";
     document.title="Circulation · ECG Replay Lab";
-    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;$("rd-launch").hidden=true;$("cm-launch").hidden=true;
+    $("test").hidden=true;$("open").hidden=true;$("trace-launch").hidden=true;$("bit-launch").hidden=true;$("ipc-launch").hidden=true;$("prio-launch").hidden=true;$("diff-launch").hidden=true;$("rd-launch").hidden=true;$("cm-launch").hidden=true;$("kl-launch").hidden=true;
     $("to-organs").removeAttribute("aria-current");$("to-circuit").setAttribute("aria-current","page");
     $("save").lastChild.nodeValue="Export curves";
     $("switch-view").textContent="Open three organs →";

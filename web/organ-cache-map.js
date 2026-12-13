@@ -18,10 +18,15 @@ const grids={
 export const widgets=Object.keys(grids);
 const validSHA=s=>typeof s==="string" && /^[a-f0-9]{64}$/.test(s);
 
-function grid(data,widget,offset){
+export function gridReadings(data,widget){
   const [sources,rows,step]=grids[widget];
   const requests=sources.flatMap(signal=>Array.from({length:rows},(_,i)=>({signal,requested_ms:i*step})));
-  const readings=resolveSequence(data,{schema:sequenceSchema,requests});
+  return resolveSequence(data,{schema:sequenceSchema,requests});
+}
+
+function grid(data,widget,offset){
+  const [sources,rows,step]=grids[widget];
+  const readings=gridReadings(data,widget);
   const n=readings.length;
   return {widget,readings,n,rows,offset,step,sources,mask:new Uint8Array(n*n),
     failures:{text:[],time:[],identity:[]}};

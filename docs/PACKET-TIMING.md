@@ -35,6 +35,12 @@ For a first run, select **Get CMake example → How to create your first test fi
 
 **Save report** creates a printable HTML summary with no scripts or external assets. **Test results** saves the display logs, receipts, JUnit XML per build, Markdown for code review, a machine-readable verdict and the HTML. A paired check includes `changes.csv` with all mismatches. Share only with the owners of those logs.
 
+### Match the test executable
+
+After rebuilding a library, an old report can still show a pass. In **My results**, select **Check program** and choose the test executable produced by that build. Use the linked CTest program, for example `ecg_screen_rollover` or `ecg_screen_rollover.exe`. A different build, a different test or a stripped copy can have a different SHA-256.
+
+The browser hashes the selected program locally. It never runs the file, uploads it or adds it to the report. A mismatch pauses exports. Choose the right file or remove the optional check to review just the logs. The HTML marks individual matches and the JSON exposes `program_verified` per build. A match means the file digest agrees with the receipt. It cannot authenticate the receipt or establish which machine ran the program.
+
 ### Check the same output in CI
 
 Run these commands from a checkout or the [extracted CMake example](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip) with Node.js 22.12+ and new output filenames.
@@ -50,6 +56,38 @@ The expected exits are 0, 1 and 0. The second command identifies CSV line 20001,
 For a real project point `--ctest` and optionally `--after` at your build receipts with adjacent CSVs of the same stem. For a run of `tools/check_receiver.py` use `node tools/review_build.mjs --receiver host-check/receiver.json --input examples/packet-timing/bug.csv`. The command reads logs and regenerates the C test in memory. It never executes a program from the results directory.
 
 The verifier checks each output CSV byte for byte, rebuilds `test_receiver.c` from the numeric arrivals and limit, scores every decision and compares the verdicts. Keep CSV line endings unchanged. If the original capture included a prior display column, the outputs alone cannot prove its input hash. Use **Verification details → Check original CSV** or `--input` to verify the canonical input. The platform and program digests are claims in the receipt. These files are unsigned, so establish their origin through your own CI or rerun the tests on a trusted target.
+
+For CTest, `--program` verifies the single program, the After program in a comparison or the QNX program in a cross-platform check. Use `--other-program` for Before or Host. Supply either or both files, up to 128 MiB each. The reviewer exits 2 before writing any report if the specified program fails to match. Python receiver tests normally keep only the program digests.
+
+### Check builds in GitHub Actions
+
+Use the [build check action](../actions/build-check/action.yml) after running the tests or retrieving the results into your workspace. This example expects a JSON and CSV pair from each CTest build, one original capture and the two linked test executables. It requires Node.js 22.12+ and Bash. All paths are relative to the workspace.
+
+```yaml
+- name: Check this host and QNX build
+  id: display
+  uses: jeerun/ECG-Replay-Lab/actions/build-check@440b9c9e8da0ea8b945d96888b7f733c5c648e3d
+  with:
+    ctest: runs/host/host.json
+    after: runs/target/qnx.json
+    input: tests/rollover.csv
+    require: host-qnx
+    program: runs/target/ecg_screen_rollover
+    other-program: runs/host/ecg_screen_rollover
+- name: Read the display verdict
+  if: always() && steps.display.outputs.reports != ''
+  env:
+    REPORTS: ${{ steps.display.outputs.reports }}
+  run: cat "$REPORTS/review.json"
+```
+
+- **Require both platforms** with `require: host-qnx`. Two host builds or a missing QNX result stop the job. Use `require: qnx` when a single QNX result is enough. The same options work with `--require` on the CLI.
+- **Compare versions** by supplying two CTest receipts from the same platform. The second build must pass. For a host and QNX pair the order is irrelevant and both must pass.
+- **Review a Python run** by replacing `ctest` and `after` with `receiver: runs/receiver.json`. Keep the matching `host.csv` and optional `qnx.csv` next to it. Omit program paths when the binaries are unavailable. The report distinguishes recorded digests from checked files.
+
+The action returns `verdict` (`pass`, `fail` or `invalid`), `gate`, `line`, `programs-matched` and `reports`. For a valid review it writes `review.md` to the job summary and saves HTML, Markdown and JSON in the runner’s temporary directory. A display failure still produces these files. With `input` the first failing row is annotated in the capture. Invalid results do not produce reports. The summary can contain packet IDs and digests. Use synthetic or approved test inputs.
+
+The [project workflow](../.github/workflows/replay-examples.yml) builds a fresh Linux CTest executable, compares its output to a recorded QNX run, and checks that a different executable cannot produce a passing report. See [the packet action](#github-actions) if you only have CSV logs.
 
 ## Run the same receiver on a host and QNX
 

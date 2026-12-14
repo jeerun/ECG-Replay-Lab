@@ -16,7 +16,7 @@ In [Build check](https://ecg-replay-lab.pages.dev/?view=simulation&panel=deliver
 
 Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthetic CSVs and checks them against the [recorded hashes](evidence/qnx-receiver-limit.json). **Get C test** downloads the code and inputs. To run a fresh test, [connect your receiver or a QNX guest](docs/PACKET-TIMING.md#run-the-same-receiver-on-a-host-and-qnx).
 
-**[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Get a printable report and the first failing line locally. The [same check runs in CI](docs/PACKET-TIMING.md#review-test-results). No guest is required to recheck saved results.
+**[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Select **Check program** to catch a passing report left over from another build. The browser compares the test executable’s SHA-256 with its receipt locally. [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#check-builds-in-github-actions) and require results from both the host and QNX. No guest is needed to recheck saved results.
 
 ### Test your own receiver
 

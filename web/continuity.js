@@ -138,7 +138,8 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(batch.identity!==motionSlot.dataset.digest)throw Error("Unexpected embedded motion capture.");
   }
   let autoWalk=!auto&&query.get("walk")==="1";
-  const caseLink=autoWalk||query.get("fault")==="1";
+  let caseGuide=autoWalk?query.get("guide")!=="0":query.get("guide")==="1",resumeGuide=0;
+  const caseLink=autoWalk||query.get("fault")==="1"||(caseGuide&&!query.has("ns"));
   let organ=auto||paired||camera==="film"?null:caseLink?"R":
     Object.hasOwn(organNames,query.get("inspect"))?query.get("inspect"):null;
   let unsafe=!!(organ==="R"&&caseLink&&query.get("guard")!=="1");
@@ -149,6 +150,9 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     id="E";position=run.workers.E.bySeq.get(lead?179:routeFrame)?.received??focus();
     if(!query.has("camera"))camera="lungs";
   }else autoWalk=false;
+  caseGuide=caseGuide&&organ==="R"&&id==="E"&&camera==="lungs"&&
+    run.workers.E.bySeq.has(179)&&run.workers.E.bySeq.has(routeFrame)&&
+    position>=run.workers.E.bySeq.get(179).received&&position<=run.workers.E.bySeq.get(routeFrame).received;
   const cameraOrgan=key=>({heart:"H",valve:"H",brain:"B",section:"B",lungs:"LR".includes(organ)?organ:"R"})[key];
   const heading=document.querySelector(".ct-title h1");
   const modeName=()=>{
@@ -219,6 +223,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
       camera,wall:peel,depth,inside:+reveal,rate:speed,tree:Object.values(tissues).map(Number).join(""),...film.state()});
     if(organ){
       u.searchParams.set("inspect",organ);
+      if(caseGuide)u.searchParams.set("guide","1");
       if(organ==="R"&&frameAt(run,id,position)?.seq===routeFrame&&unsafe)u.searchParams.set("fault","1");
     }
     return u;
@@ -307,9 +312,12 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     }
     const root=$("shell");
     const canSelect=!paired&&camera!=="film"&&!touring;
-    scene.enablePicker(canSelect,{pins:!!organ&&!walk});
+    if(caseGuide&&(organ!=="R"||camera!=="lungs"||paired||id!=="E"))caseGuide=false;
+    const brief=caseGuide?"on":"off";
+    if(root.dataset.guide!==brief)root.dataset.guide=brief;
+    scene.enablePicker(canSelect,{pins:!!organ&&(!walk||caseGuide)});
     if(organ){
-      inspector.paint({batch,organ,unsafe:unsafe&&f.seq===routeFrame&&organ==="R",study,run,f,id,hold,walk});
+      inspector.paint({batch,organ,unsafe:unsafe&&f.seq===routeFrame&&organ==="R",study,run,f,id,hold,walk,guide:caseGuide,resume:resumeGuide});
       root.dataset.policy=unsafe&&f.seq===routeFrame?"sequence":"route";
     }else delete root.dataset.policy;
     root.dataset.stream=id;root.dataset.frame=f.seq;root.dataset.stage=stage;root.dataset.hold=String(hold);
@@ -447,10 +455,13 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   }
   function stop(){
     $("after").hidden=true;
-    autoWalk=false;walk=0;
+    autoWalk=false;walk=0;resumeGuide=0;
     auto=false;playing=touring=looping=false;previous=null;chapter=-1;cancelAnimationFrame(raf);playback();
   }
-  function pause(){stop();paint();sync();}
+  function pause(){
+    const keep=caseGuide&&walkMs<8870?walk||resumeGuide:0;
+    stop();resumeGuide=keep;paint();sync();
+  }
   function seek(value,observation=null){
     preferred=observation;
     if(playing||auto||autoWalk)stop();
@@ -678,12 +689,23 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
       return;
     }
     if(e.target.matches("input,select,textarea")||e.target.closest("#ct-scene"))return;
+    if(caseGuide){
+      if(e.key===" "&&!e.target.closest("button,a")){e.preventDefault();guidePlay();}
+      if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+        e.preventDefault();
+        const stage=Number(document.getElementById("mv-guide").dataset.step);
+        const target=clamp(stage+(e.key==="ArrowLeft"?-1:1),1,3);
+        guideAction(target);
+        document.getElementById("mv-steps").children[target-1].focus({preventScroll:true});
+      }
+      return;
+    }
     if(e.key===" "&&!e.target.closest("button,a")){e.preventDefault();playing?pause():play();}
     else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(e.key==="ArrowLeft"?-1:1);}
   });
   function leaveInspector(){
     if(!organ)return;
-    organ=null;unsafe=false;lastSeq=null;modeName();
+    organ=null;unsafe=false;caseGuide=false;lastSeq=null;modeName();
   }
   function choose(next,picked=false){
     stop();
@@ -700,14 +722,38 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   function policy(useSequence){
     stop();unsafe=useSequence;lastSeq=null;paint();sync();
   }
-  function trial(){
+  function guideAction(step){
+    stop();
+    caseGuide=step!==-1;
+    if(caseGuide){
+      const selected=organ==="R"&&id==="E"?frameAt(run,id,position)?.seq:null;
+      const keep=!step&&selected>=179&&selected<routeFrame&&camera==="lungs";
+      if(!step)step=selected===routeFrame?(unsafe?2:3):1;
+      if(!run.workers.E.bySeq.has(179)||!run.workers.E.bySeq.has(routeFrame)){
+        study=original;run=study.runs[0];info();
+      }
+      organ="R";id="E";unsafe=step===2;modeName();
+      if(!keep)position=run.workers.E.bySeq.get(step===1?179:routeFrame).received;
+      if(!tissues.lobes){tissues.lobes=true;treeState();}
+      if(camera!=="lungs")pose("lungs",false);
+    }
+    lastSeq=null;paint();sync();
+  }
+  function guidePlay(){
+    if(walk){pause();return;}
+    if(resumeGuide){
+      walk=resumeGuide;resumeGuide=0;playing=true;previous=null;
+      playback();paint();raf=requestAnimationFrame(tick);
+    }else trial(true);
+  }
+  function trial(manualStart=false){
     if(walk){pause();return;}
     stop();id="E";
     if(!run.workers.E.bySeq.has(routeFrame)){
       study=original;run=study.runs[0];info();
     }
     organ="R";unsafe=false;modeName();
-    const moving=!reduced()&&run.workers.E.bySeq.has(179);
+    const moving=(manualStart||!reduced())&&run.workers.E.bySeq.has(179);
     position=run.workers.E.bySeq.get(moving?179:routeFrame).received;
     if(!tissues.lobes){tissues.lobes=true;treeState();}
     if(paired)setPair(false,"lungs");
@@ -728,7 +774,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(organ){stop();leaveInspector();paint();sync();}
     else choose(cameraOrgan(camera)??"H");
   };
-  inspector=mountMotionInspector({data,offline,offlineTemplate,bundled:motion,download,pause,choose,focus:pose,trial,policy,valve,
+  inspector=mountMotionInspector({data,offline,offlineTemplate,bundled:motion,download,pause,choose,focus:pose,trial,policy,valve,guideAction,guidePlay,
     jump:receipt=>{stop();lastSeq=null;unsafe=false;seek(receipt.received);},
     replace:value=>{batch=value;lastSeq=null;modeName();paint();sync();}});
   modeName();

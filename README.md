@@ -6,11 +6,13 @@
 
 ### Can the wrong process return the right frame number?
 
-**[Trace a QNX fault in 9 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1)** · [Pause at the rejection](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1) · [Reproduce it on the host](docs/ORGAN-INSPECTOR.md)
+**[Trace a QNX fault in 9 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1)** · [Read the case at your own pace](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&guide=1) · [Pause at the rejection](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1) · [Reproduce it on the host](docs/ORGAN-INSPECTOR.md)
 
 The test router sends one right lung request to the left worker. Both replies say **frame 300**. A sequence check alone would put **213.34 mL** on screen. The C application checks the endpoint, rejects the reply and retries on the right connection for **340.16 mL**.
 
-[![A simulated right lung, both volume values and the QNX send, blocked thread, receive and reply at frame 300.](evidence/qnx-motion.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1)
+[![Case guide showing the simulated lungs and the two replies to frame 300.](evidence/qnx-case-guide.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&guide=1)
+
+Select **Wrong reply** and **Retry** to switch between the two results. **Full trace** opens the [message timeline](evidence/qnx-motion.png) at that frame.
 
 * **QNX 8** ran a router and four workers in an isolated VM. The capture contains 1,681 synchronous transactions. Choose **Step through C** to follow the request from the channel selection to the guard. Select **Retry** to compare the same event on the other connection.
 * **The host** verifies the inputs, receipts and kernel events, then renders the synthetic motion. Select an organ in [Overview](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&inspect=H&camera=both) to inspect its process. **Debug Copilot** links questions to evidence and works offline.

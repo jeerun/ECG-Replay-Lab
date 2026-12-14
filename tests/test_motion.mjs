@@ -9,6 +9,7 @@ import {digest} from "../tools/watchdog_io.mjs";
 import {decodeRecordings} from "../web/organ-data.js";
 import {verifyContinuity,frameAt,continuityRows} from "../web/continuity-data.js";
 import {motionFile,motionHash,motionSourceHash,verifyMotion,poseAt,organOrder,routeFrame} from "../web/motion-data.js";
+import {guideState} from "../web/motion-guide.js";
 import {motionSummary,motionCSV,motionTrace,motionJUnit,motionSteps,motionSarif} from "../web/motion-report.js";
 import {displayPose,fitMotion,compareBases,driveHeart,thoracicPose} from "../web/motion-scene.js";
 import {valveStudy,valveCheck,valveCSV,valveJUnit} from "../web/motion-valve.js";
@@ -40,6 +41,25 @@ function replaceTX(doc,t,n,patch){
   a[n]=patch;
   doc.stdout=doc.stdout.replace(s,a.join(" "));
 }
+
+test("case guide compares two verified replies and identifies the displayed sender",()=>{
+  const stages=[guideState(batch,179,false),guideState(batch,routeFrame,true),guideState(batch,routeFrame,false)];
+  assert.deepEqual(stages.map(r=>r.step),[1,2,3]);
+  for(const {rows,difference} of stages){
+    assert.equal(difference,"126.82");
+    assert.deepEqual(rows.map(r=>[r.name,r.pid,r.value,r.result,r.line]),[
+      ["Left lung",bad.w.pid,"213.34","Rejected",bad.trace.start.line],
+      ["Right lung",fixed.w.pid,"340.16","Accepted",fixed.trace.start.line]]);
+    assert.equal(rows[0].ratio,21334/34016);
+    assert.equal(rows[1].ratio,1);
+  }
+});
+test("a new recording supplies its own process IDs and trace lines to the guide",()=>{
+  const alternate=t=>({...t,w:{...t.w,pid:t.w.pid+100},trace:{...t.trace,start:{line:t.trace.start.line+80}}});
+  const g=guideState({rejected:alternate(bad),retry:alternate(fixed)},routeFrame,true);
+  assert.equal(g.rows[0].pid,bad.w.pid+100);
+  assert.equal(g.rows[1].line,fixed.trace.start.line+80);
+});
 
 test("motion source, all displayed inputs, identities and kernel receipts agree",()=>{
   assert.equal(batch.identity,motionHash);

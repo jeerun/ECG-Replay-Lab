@@ -2,6 +2,12 @@
 
 [Run the nine-second case](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1) or [pause on the rejected reply](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1). These are synthetic inputs for testing display software. The host replays recorded QNX activity. The anatomy, motion and flow shading are illustrative and have no clinical calibration.
 
+## Start with the case guide
+
+[Open the paused guide](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&guide=1). Start with **Wrong reply**, then select **Retry**. The two bars compare the model’s volume change at frame 300. Select either bar to put that reply on the 3D model. The time under **What QNX did** is the kernel interval for the selected message.
+
+**Pause** and **Continue** control the nine-second replay. The left and right arrow keys move between the three steps. **Full trace** opens the technical view on the same frame. Choose **Case guide** to return.
+
 ## Follow the request
 
 1. Select **Step through C → Endpoint**. In this capture, channel 1 exists in two different processes. Compare **Rejected** and **Retry**. The connection ID and server PID both change.

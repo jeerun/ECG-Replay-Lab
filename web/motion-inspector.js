@@ -2,6 +2,7 @@ import {organNames,organOrder,routeFrame,maxMotion,verifyMotion,motionHash} from
 import {motionSummary,motionCSV,motionJUnit,motionTrace,motionSteps,motionSarif,pinMotion} from "./motion-report.js";
 import {mountPhaseLoop} from "./motion-loop.js";
 import {compareBases,plotBases} from "./motion-scene.js";
+import {mountGuide} from "./motion-guide.js";
 import {mountMotionCopilot} from "./motion-copilot.js";
 
 const $=id=>document.getElementById("mv-"+id);
@@ -22,6 +23,7 @@ const layout=`
 <section id="mv-dock" class="ct-panel" aria-label="QNX organ inspector" hidden>
   <div class="mv-head">
     <div class="mv-organs" role="group" aria-label="Inspect a worker">${organButtons}</div>
+    <button type="button" id="mv-case-guide" aria-controls="mv-guide">Case guide</button>
     <button type="button" id="mv-fault" title="Play an injected wrong-worker request on QNX">Trace a fault</button>
   </div>
   <div id="mv-instrument">
@@ -351,7 +353,7 @@ function openProof(page,c,focus){
   if(mark)pre.scrollTop=Math.max(0,mark.offsetTop-pre.clientHeight*.46);
 }
 
-export function mountMotionInspector({data,offline,offlineTemplate,bundled,download,pause,choose,focus,trial,policy,replace,jump,valve}){
+export function mountMotionInspector({data,offline,offlineTemplate,bundled,download,pause,choose,focus,trial,policy,replace,jump,valve,guideAction,guidePlay}){
   const host=document.querySelector(".ct-console");
   host.insertAdjacentHTML("beforeend",layout);
   document.getElementById("ct-shell").insertAdjacentHTML("beforeend",proofLayout);
@@ -394,6 +396,7 @@ export function mountMotionInspector({data,offline,offlineTemplate,bundled,downl
   const phase=mountPhaseLoop({data,download,pause,jump});
   const copilot=mountMotionCopilot({offline,proof,trial,policy});
   $("ask").onclick=()=>{pause();copilot.open(c);};
+  const simple=mountGuide({change:guideAction,run:guidePlay,inspect:proof,ask:()=>$("ask").click()});
   $("close").onclick=()=>$("proof").close();
   for(const el of $("pages").children)el.onclick=()=>{
     const page=el.dataset.mvPage;
@@ -452,7 +455,7 @@ export function mountMotionInspector({data,offline,offlineTemplate,bundled,downl
   };
   return {
     attach(m){lungs=m;profile();},
-    hide(){dock.hidden=true;last=null;},
+    hide(){simple.hide();dock.hidden=true;last=null;},
     proof,
     paint(state){
       dock.hidden=false;
@@ -460,7 +463,7 @@ export function mountMotionInspector({data,offline,offlineTemplate,bundled,downl
       const incident=k==="R"&&f.seq===routeFrame;
       const t=incident&&unsafe?batch.rejected:batch.poses[f.seq][k];
       c={...state,incident,t};
-      const key=[batch.identity,k,f.seq,study.identity,state.id,hold,walk,unsafe,state.run.name].join("/");
+      const key=[batch.identity,k,f.seq,study.identity,state.id,hold,walk,unsafe,state.run.name,state.guide,state.resume].join("/");
       if(last===key)return;
       last=key;
       dock.dataset.organ=k;
@@ -471,7 +474,7 @@ export function mountMotionInspector({data,offline,offlineTemplate,bundled,downl
       for(const pin of pins)pressed(pin,pin.dataset.organ===k);
       text("metric",measures[k]);text("value",cent(t.value));text("unit",units[k]);
       text("rate",rates[k]);text("flow",cent(t.rate)+" mL/s");
-      text("trend-label",incident?"Expected "+cent(batch.retry.value)+" · received "+cent(batch.rejected.value):"QNX input · "+organNames[k].toLowerCase());
+      text("trend-label",incident?"First "+cent(batch.rejected.value)+" · retry "+cent(batch.retry.value):"QNX input · "+organNames[k].toLowerCase());
       text("frame",(hold?"Held · ":"")+asSeq(f.seq)+" · "+(f.seq/50).toFixed(2)+" s");
       text("parent","PID "+batch.pid);text("pid","PID "+t.w.pid);
       text("channel","COID "+t.w.coid);text("dest",organNames[t.via]+" · ch "+t.w.channel);
@@ -487,8 +490,8 @@ export function mountMotionInspector({data,offline,offlineTemplate,bundled,downl
         const delta=cent(batch.retry.value-batch.rejected.value);
         text("headline",unsafe?"Same frame, wrong lung":"Right worker confirmed");
         text("context",unsafe?
-          "The router used the left channel. A frame check alone would show "+delta+" mL too little.":
-          "The app rejected PID "+batch.rejected.w.pid+" and retried on the right channel. "+delta+" mL restored.");
+          "The left lung replied. Checking only the frame would show "+delta+" mL too little.":
+          "The app rejected the left reply and retried. The difference was "+delta+" mL.");
       }else if(walk){
         text("headline","Follow the right lung request");
         text("context","At frame 300 the test router will send it to the left worker once.");
@@ -497,9 +500,10 @@ export function mountMotionInspector({data,offline,offlineTemplate,bundled,downl
         text("context","The last delivered pose stays on screen. The motion index has not advanced.");
       }else{
         text("headline",organNames[k]+" · worker matched");
-        text("context","QNX delivered this request to the expected PID. Select an organ or trace the wrong channel at #300.");
+        text("context","QNX delivered the request to the expected process. Select another organ or trace a fault.");
       }
-      profile();phase(c);plot(c);lanes(t);
+      simple.paint(c);
+      if(!state.guide){profile();phase(c);plot(c);lanes(t);}
     }
   };
 }

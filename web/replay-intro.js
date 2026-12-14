@@ -35,7 +35,7 @@ const markup=`<dialog id="opening" aria-labelledby="intro-name">
   </div>
   <div class="in-bottom">
     <div class="in-enter"><button id="intro-studio">Enter studio</button>
-      <a id="intro-flight" href="/organ-lab?view=continuity&amp;walk=1" title="Watch a 9-second QNX routing test">Trace a QNX fault
+      <a id="intro-flight" href="/organ-lab?view=continuity&amp;walk=1" title="Follow one QNX message in three steps">9-second demo
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg></a>
     </div>
     <span>Simulated data path · Recorded QNX timing</span>

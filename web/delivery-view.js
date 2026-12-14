@@ -380,9 +380,9 @@ function mount(dialog,{template},proof,embedded,read){
     const changed=log&&(log.run.gate!==source.gate||log.run.budget!==source.budget);
     const status=source.native?(log.info?"Ran on QNX "+log.info.os:"Ran in host C"):local?(active?"Live in this browser":"Browser capture"):
       isExample()||source.recorded?"Recorded on QNX "+log.info.os:log?(log.info?"Imported QNX log":"Imported host log"):"Your CSV";
-    const agreement=source.native?" · Guard agrees on "+run.rows.length.toLocaleString("en-US")+(run.rows.length===1?" arrival":" arrivals"):
+    const agreement=!source.matched||!run?"":source.native?" · Guard agrees on "+run.rows.length.toLocaleString("en-US")+(run.rows.length===1?" arrival":" arrivals"):
       run.rows.length===1?" · Decision matched":" · All "+run.rows.length+" decisions matched";
-    set("status",status+(changed?" · Recalculated locally":source.matched?agreement:""));
+    set("status",status+(changed?" · Recalculated locally":agreement));
     show("inject",!!active);show("pause",!!active);show("again",local&&!active);
     $("inject").disabled=injected&&!!active;
     setInject(active&&injected?"In flight…":"Inject delay");

@@ -154,6 +154,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   treeState();
   const film=filmViewer({data,read,query,sync,onReady:()=>{if(camera==="film")readyState();},download,
     show:()=>{pause();tools.open("film");},
+    showScan:()=>{pause();tools.open("scan");},
     compare:(ns=peakBreath())=>{
       stop();position=ns;priorCamera="film";
       setPair(!!gap,"film");paint();sync();
@@ -614,6 +615,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   scene.expose(peel);scene.setReveal(reveal);on($("reveal"),reveal);
   info();setPair(paired,camera);paint();playback();readyState();
   if(query.get("test")==="projection"){stop();tools.open("film");}
+  else if(query.get("test")==="scan"){stop();tools.open("scan");}
   else if(query.get("test")==="timer"){stop();tools.open("phase");}
   else if(kernel&&!auto)requestAnimationFrame(fitKernel);
 }

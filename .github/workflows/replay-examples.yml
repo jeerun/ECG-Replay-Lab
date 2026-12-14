@@ -89,7 +89,9 @@ jobs:
           node tools/check_projection.mjs --at peak --max-pixel-delta 0 --out "$out/film-gap" || status=$?
           test "$status" -eq 1
           node tools/check_projection.mjs --at rejoin --max-pixel-delta 0 --out "$out/film-match"
+          node tools/check_projection.mjs --scan --max-pixel-delta 8 --max-duration-ms 960.129356 --out "$out/duration-limit"
           echo '### Publisher exit on QNX 8.0' >> "$GITHUB_STEP_SUMMARY"
+          echo 'At a brightness tolerance of 8, the reconstructed displays disagree for 960.129356 ms. The exact limit passes. Open trace/continuity/Duration.html to examine the 960 ms failure and a later difference after the screens first match.' >> "$GITHUB_STEP_SUMMARY"
           echo 'The display comparison rejects the held frame and accepts the first common backup sample. See continuity/film-gap and continuity/film-match for PNGs, brightness profiles, digests and JUnit.' >> "$GITHUB_STEP_SUMMARY"
           echo 'K and T pass the receipt check. Requiring zero SEND blocks across all data publishers fails both original recordings. It passes on the shifted repeat T2. Open trace/continuity/Send-block.html to compare the kernel records.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Two expected failures reproduce lost samples under polling and late arrivals on recording B. Both pulse recordings have complete frame sequences. Open continuity/recording-A.zip or continuity/recording-B.zip for the raw receipts, C probe, trace, CSV and JUnit.' >> "$GITHUB_STEP_SUMMARY"
@@ -227,6 +229,10 @@ jobs:
           build/trace-venv/bin/python -m pip install --disable-pip-version-check playwright==1.65.3
           python3 tools/build_judge_site.py
           build/trace-venv/bin/python tools/check_trace_browser.py --studio-site build/judge-site/public --chrome "$(command -v google-chrome)" --out-dir build/replay-examples/trace | tee -a "$GITHUB_STEP_SUMMARY"
+          root=build/replay-examples
+          for file in duration.png intervals.csv; do
+            cmp "$root/continuity/duration-limit/$file" "$root/trace/continuity/scan/$file"
+          done
       - name: Upload the checked offline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

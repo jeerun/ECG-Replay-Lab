@@ -2,6 +2,7 @@
 // them on the host. Both surfaces use the same settings and pixel coordinates.
 import {$,put,number} from "./continuity-display.js";
 import {surfaceBytes} from "./organ-assets.js";
+import {durationReview} from "./continuity-scan.js";
 import {frameAt,displayImpact} from "./continuity-data.js";
 import {projectionFile,projectionSize as N,windows,unpackProjection,projectionPhase,
   projectionEngine,filmDifference,differenceRGB,filmProfile,rejoined,pixelGate} from "./projection.js";
@@ -44,7 +45,7 @@ function status(a,b,index){
   return [x+", "+y,"Pulse "+a[index],"Poll "+b[index],"Δ "+signed(a[index]-b[index])].join("   ·   ");
 }
 
-export function filmViewer({data,read,query,sync,onReady,compare,show,download}){
+export function filmViewer({data,read,query,sync,onReady,compare,show,showScan,download}){
   const lens={zoom:[2,3].includes(+query.get("zoom"))?+query.get("zoom"):1,x:0,y:0};
   const films={E:surface("E",lens),P:surface("P",lens),D:surface("D",lens)};
   const style={bones:query.get("bones")!=="0",
@@ -313,6 +314,7 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,download})
         <input id="ct-limit" type="number" step="1" min="0" max="255" placeholder="off" aria-describedby="ct-rule">
         <output id="ct-fresult" for="ct-limit" role="status"></output>
         <button id="ct-fxml" type="button">JUnit</button>
+        <button id="ct-run-scan" type="button">Scan recording →</button>
       </div>
       <p id="ct-rule">Test the largest brightness difference at this instant. Set 0 for an exact match or clear to skip.</p>
       <h3>Target time per layer</h3>
@@ -332,6 +334,7 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,download})
         <button id="ct-proj-json">QNX record</button>
         <a href="https://github.com/jeerun/ECG-Replay-Lab/blob/main/native/projection.c" target="_blank" rel="noopener">C source ↗</a>
       </div>`;
+    $("run-scan").onclick=showScan;
     const field=$("limit");
     field.value=allowance??"";
     function gate(){
@@ -389,5 +392,10 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,download})
     style.window="standard";style.bones=true;lens.zoom=1;anchor=center;
     probe=null;subtract=true;last={};compare();controls();
   }
-  return {update,reset,state,snapshot,proof,inspectGap,status:()=>result?"yes":err?"error":"loading"};
+  const scan=durationReview({load,pixels,style,query,download,inspect:(ns,index)=>{
+    $("drawer").close();
+    probe=index;subtract=true;lens.zoom=1;anchor=center;
+    compare(ns);controls();readout();
+  }});
+  return {update,reset,state,snapshot,proof,inspectGap,scan,status:()=>result?"yes":err?"error":"loading"};
 }

@@ -239,6 +239,7 @@ From this folder, run node tools/check_continuity.mjs --recording B to reproduce
 Select Kernel in the monitor to inspect a real QNX SEND wait and compare the timer experiment.
 Open X-ray, select Subtract and then First match to compare two synthetic screens at the same recorded instant.
 Run node tools/check_projection.mjs --at peak --max-pixel-delta 0 --html Film-gap.html to save the expected failure. With --at rejoin and a new output name, the exact-pixel check passes.
+Run node tools/check_projection.mjs --scan --max-pixel-delta 8 --max-duration-ms 960 --html Duration.html to review all receipt intervals. The example exceeds its budget by 129.356 microseconds.
 Add --html delay.html to open a new offline report at the slowest frame of the early run. The template is bundled.
 In Wrist replay, choose Follow signal for the QNX display watchdog. Compare receivers, tune on A, test on B and try the one-vCPU repeat C.
 In Pulse race, open Debug C to step through a recorded retry or save a VS Code case. Reproduce with node tools/check_race.mjs --guard pending (expected exit 1), then --guard both (exit 0).

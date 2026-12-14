@@ -12,6 +12,8 @@ import {recordings,verifyContinuity,displayImpact,frameAt} from "../web/continui
 import {projectionEngine,projectionFile,projectionPhase,unpackProjection,filmProfile,
   filmDifference,differenceRGB,rejoined,pixelGate,projectionHash} from "../web/projection.js";
 
+import {displayIntervals,scanProjection,scanCSV,scanGate,scanReport,durationRGB,parseMilliseconds,milliseconds} from "../web/projection-scan.js";
+
 const file=name=>fileURLToPath(new URL("../"+name,import.meta.url));
 const read=name=>readFileSync(file("evidence/"+name),"utf8").replaceAll("\r\n","\n");
 const text=read(projectionFile),packed=readFileSync(file("web/projection.bin"));
@@ -157,4 +159,146 @@ test("pixel checks are inclusive and the pinned HTML reopens the same settings",
   const q=new URLSearchParams(decodeURIComponent(pinned[1]));
   assert.deepEqual([q.get("camera"),q.get("compare"),q.get("subtract"),q.get("ns"),q.get("pixel"),
     q.get("pixel_limit"),q.get("test")],["film","1","1","6001180957","188008","93","projection"]);
+});
+
+test("all receipt boundaries are represented once even when deliveries share a timestamp",async()=>{
+  for(const name of Object.keys(recordings)){
+    for(const r of (await study(name)).runs){
+      const pieces=displayIntervals(r);
+      assert.equal(pieces[0].ns,r.workers.M.frames[0].received);
+      assert.equal(pieces.at(-1).until,r.end);
+      const unique=new Set(["E","P"].flatMap(id=>r.workers[id].frames.map(f=>f.received)));
+      assert.equal(pieces.length,unique.size);
+      for(const [index,piece] of pieces.entries()){
+        assert.ok(piece.until>piece.ns);
+        if(index)assert.equal(pieces[index-1].until,piece.ns);
+        assert.equal(piece.a,frameAt(r,"E",piece.until-1));
+        assert.equal(piece.b,frameAt(r,"P",piece.until-1));
+      }
+    }
+  }
+});
+
+test("a different frame can render identically and several pixels must not multiply the elapsed time",async()=>{
+  const shared={id:"M",seq:0,received:10};
+  const worker=(id,events)=>{
+    const frames=[shared,...events.map(([seq,received])=>({id,seq,received}))];
+    return {frames,first:frames[1],bySeq:new Map(frames.map(f=>[f.seq,f]))};
+  };
+  const E=worker("E",[[1,20],[2,30],[3,5000000030],[4,5000000050]]);
+  const P=worker("P",[[3,5000000030],[4,5000000051]]);
+  const fixture={workers:{E,P},end:5000000060};
+  const pixels=f=>{
+    const out=new Uint8Array(512*512);
+    if(f.seq===2||f.seq===4)out.set([8,9,9]);
+    return out;
+  };
+  const seen=[];
+  const scan=await scanProjection(fixture,pixels,{limit:8,progress:(n,total)=>seen.push([n,total])});
+  assert.deepEqual(seen.at(-1),[6,6]);
+  assert.equal(scan.summary.over_intervals,2);
+  assert.equal(scan.summary.over_ns,5000000001);
+  assert.equal(scan.summary.longest_ns,5000000000);
+  assert.equal(scan.summary.after_match_ns,1);
+  assert.equal(scan.rows[1].over,0);
+  assert.equal(scan.rows[2].over,2);
+  assert.equal(scan.rows[2].index,1);
+  assert.equal(scan.rows[scan.post].start_ns,5000000050);
+  assert.deepEqual([...scan.time.slice(0,3)],[0,5000000001,5000000001]);
+  assert.equal(scan.when[1],2);
+  assert.equal(scan.index,1);
+  const equal=await scanProjection(fixture,pixels,{limit:9});
+  assert.equal(equal.summary.over_ns,0);
+  assert.equal(equal.summary.max_pixel_xy,null);
+  assert.equal(equal.first,-1);assert.equal(equal.widest,-1);assert.equal(equal.post,-1);
+  await assert.rejects(scanProjection(fixture,pixels,{limit:-1}));
+  await assert.rejects(scanProjection(fixture,()=>[]),/films/);
+  await assert.rejects(scanProjection(fixture,pixels,{progress:()=>{throw Error("cancel");}}),/cancel/);
+});
+
+test("the whole-run result integrates short disagreements after frame 301",async()=>{
+  const cache=new Map();
+  const pixels=f=>{
+    if(!cache.has(f.seq))cache.set(f.seq,draw(f));
+    return cache.get(f.seq);
+  };
+  const scan=await scanProjection(run,pixels);
+  const s=scan.summary;
+  assert.equal(s.intervals,539);assert.equal(s.over_intervals,167);
+  assert.equal(s.over_ns,963002232);
+  assert.equal(s.after_match_ns,2996628);
+  assert.equal(s.longest_ns,960005604);
+  assert.equal(s.first_match_ns,6021311374);
+  assert.equal(s.touched_pixels,111942);
+  assert.deepEqual(s.max_pixel_xy,[311,358]);
+  assert.equal(scan.rows[scan.first].start_ns,5061305770);
+  assert.equal(scan.rows[scan.widest].over,100261);
+  assert.equal(scan.rows[scan.post].start_ns,6281162670);
+  assert.equal(scan.time[scan.index],962094082);
+  const scan8=await scanProjection(run,pixels,{limit:8});
+  assert.equal(scan8.summary.over_ns,960129356);
+  assert.equal(scan8.summary.after_match_ns,182176);
+  assert.equal(scan8.summary.over_intervals,59);
+  assert.equal(scan8.summary.touched_pixels,33629);
+  assert.deepEqual(scan8.summary.max_pixel_xy,[230,288]);
+  // Independent pixel totals from the actual raster samples at each arrival.
+  for(const index of [0,1,188008,scan.index,scan8.index,512*512-1]){
+    const spans=displayIntervals(run).filter(p=>p.a.seq!==p.b.seq);
+    const total=spans.reduce((sum,p)=>sum+(Math.abs(pixels(p.a)[index]-pixels(p.b)[index])>8?p.until-p.ns:0),0);
+    assert.equal(scan8.time[index],total);
+    assert.ok(scan.time[index]>=total);
+  }
+  const map=durationRGB(scan8,b);
+  const px=scan8.index*4;
+  assert.deepEqual([...map.slice(px,px+4)],[255,111,66,255]);
+  assert.equal(map[0],map[1]);assert.equal(map[1],map[2]);
+  assert.equal(scanCSV(scan8).trim().split("\n").length,540);
+  const options={study:await study("A"),run,style:{window:"standard",bones:true},planesHash:manifest.planes_sha256};
+  const off=scanReport(scan8,{...options,budget:null});
+  assert.equal(off.pass,null);assert.match(off.xml,/skipped="1"/);
+  assert.equal(scanReport(scan8,{...options,budget:960129355}).pass,false);
+  assert.equal(scanReport(scan8,{...options,budget:960129356}).pass,true);
+  assert.throws(()=>scanGate(scan8,{recording:"x",which:"early",budget:0}));
+});
+
+test("CLI parses decimal milliseconds into exact integer nanoseconds",()=>{
+  for(const value of ["0","0.000001","0.1","960.129356","16000"])assert.equal(milliseconds(parseMilliseconds(value)),value);
+  for(const value of ["","-1","1e2","01",".2","16001","1.0000001","NaN","true",null])assert.equal(parseMilliseconds(value),null);
+  for(const opts of [["--max-duration-ms","2"],["--scan","--at","peak"],["--scan","--ns","500"],
+    ["--scan","--row","1"],["--scan","--max-duration-ms","1.0000001"],["--scan","--max-duration-ms","1e-6"]])
+    assert.equal(tool(...opts).status,2,opts.join(" "));
+});
+
+test("offline duration reports pin the scan and export a repeatable failure",t=>{
+  const base=mkdtempSync(join(tmpdir(),"ecg-intervals-"));
+  t.after(()=>rmSync(base,{recursive:true,force:true}));
+  const out=join(base,"whole"),page=join(base,"test.html"),template=join(base,"template.html");
+  const header='<html data-offline-start=""><meta name="projection-record" content="'+projectionHash+'">';
+  const args=["--scan","--max-pixel-delta","8","--max-duration-ms","960","--html",page,"--template",template,"--out",out];
+  writeFileSync(template,header);
+  assert.equal(tool(...args).status,2);
+  writeFileSync(template,header+'<meta name="projection-scan" content="1"></html>');
+  const failure=tool(...args);
+  assert.equal(failure.status,1,failure.stderr);
+  assert.match(failure.stdout,/FAIL.*960\.129356 ms/);
+  const query=new URLSearchParams(decodeURIComponent(readFileSync(page,"utf8").match(/data-offline-start="([^"]+)"/)[1]));
+  assert.equal(query.get("test"),"scan");
+  assert.equal(query.get("scan_limit"),"8");
+  assert.equal(query.get("duration_ms"),"960");
+  const get=k=>readFileSync(join(out,k),"utf8");
+  const r=JSON.parse(get("result.json"));
+  assert.equal(r.schema,"ecg-projection-scan/v1");
+  assert.equal(r.pass,false);
+  assert.equal(r.summary.over_ns,960129356);
+  assert.equal(get("intervals.csv").trim().split("\n").length,540);
+  assert.match(get("result.junit.xml"),/failures="1"/);
+  const sums=get("SHA256SUMS");
+  assert.equal(sums.trim().split("\n").length,4);
+  for(const line of sums.trim().split("\n")){
+    const [hash,name]=line.split("  ");
+    assert.equal(hash,digest(readFileSync(join(out,name))));
+  }
+  const match=tool("--scan","--case","late","--max-pixel-delta","16","--max-duration-ms","0");
+  assert.equal(match.status,0,match.stderr);
+  assert.match(match.stdout,/PASS.*total 0 ms/);
 });

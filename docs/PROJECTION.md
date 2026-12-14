@@ -21,6 +21,36 @@ A screen can look plausible while it holds an old frame. In recording A, the pri
 
 These counts use the default window with bones visible. A matching image does not establish that every intermediate frame arrived. The [continuity check](CONTINUITY.md) tests sequence loss, lateness and kernel timing separately.
 
+## Scan the full recording
+
+[Run scan](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960) tests how long the two images disagree across a recording, including differences after their first match. The QNX supervisor timestamps each receipt. The host models two displays that update immediately and hold each sample. A physical display can refresh more slowly. This check measures a reconstructed signal history and makes no claim about visible flicker.
+
+[![Display differences across QNX recording A. The map shows time above a brightness limit of eight at each pixel. The chart links the largest area to frames 300 and 252.](../evidence/qnx-duration.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960)
+
+1. Open **QNX evidence → Run scan**. The grayscale backdrop is the polling image at the largest affected area. The color at each pixel shows accumulated time above the selected limit. The legend rescales for each result. Choose **Longest** for the pixel with the highest total.
+2. Select a point or use the arrow keys. The selection jumps to the first interval with the largest brightness change at that pixel. Use **Inspect pair** to open the corresponding signed difference in the monitor.
+3. Choose **After match** to see the longest individual interval over the limit after the first shared backup sample. [This later pair](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960&ns=6941982697&scan_pixel=234577) lasted 18.747 µs. The pulse path held frame 346 while the polling path already had 347. At (81, 458), brightness was 99 and 111. The difference was −12.
+4. Adjust **Allowed time** to rerun the gate instantly. Clear the field to measure without a pass/fail decision. **Copy link** pins the recording, time limits, interval, pixel and display settings. Only bundled recordings have public links.
+
+In A, early exit, the first sample arrives at 1,364,739 ns. The replay ends at 8,400,000,000 ns. The host partitions this span at each distinct receipt timestamp. Each interval includes its start and excludes its end. A shared primary message counts once. When both sequences match, the verified sample table and identical display settings guarantee identical images. For other intervals the host checks all 262,144 pixels. The interval counts once if even one absolute difference is strictly greater than the brightness limit.
+
+| Allowed absolute brightness change | Intervals over limit out of 539 | Time over limit | Longest continuous stretch | Time over limit after first match |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 167 | 963.002232 ms | 960.005604 ms | 2.996628 ms |
+| 8 | 59 | 960.129356 ms | 959.947180 ms | 0.182176 ms |
+| 16 | 47 | 939.833504 ms | 939.833504 ms | 0 ms |
+
+The example limits illustrate how to test software. They carry no clinical meaning. Nanosecond comparisons preserve recorded values without implying nanosecond clock accuracy.
+
+```sh
+node tools/check_projection.mjs --scan --max-pixel-delta 8 --max-duration-ms 960 --out scan-fail
+node tools/check_projection.mjs --scan --max-pixel-delta 8 --max-duration-ms 960.129356 --out scan-pass
+```
+
+The first command returns 1. The second returns 0 because the budget includes its boundary. Use new output directories. The CLI and browser export the same `intervals.csv`, `result.json` and `result.junit.xml`. The CLI adds `duration.png` and `SHA256SUMS`. Each CSV row identifies a pair by both sequence numbers, original transcript lines and the half-open interval of receipt times. The JSON `index` is a zero-based, row-major pixel address of the first maximum in that interval, or null for identical images.
+
+The scan defaults to a zero brightness tolerance. Without `--max-duration-ms` the result is measured only, the JUnit test is skipped and the process exits 0 on success. The duration accepts up to six decimal places in milliseconds. For offline review, build the portable viewer and add `--html Duration.html` to either command. The viewer verifies the planes and recomputes the scan when opened.
+
 ## Run a visual regression check
 
 Use Node 22 or later. No npm dependencies or target connection are needed. Choose new output directories. The first command deliberately exits 1 and the second exits 0.

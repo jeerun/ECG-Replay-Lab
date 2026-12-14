@@ -4,6 +4,7 @@ CI-only integration check. The product and the Node verifier do not import
 Playwright. Build ECG-Organ-Replay.html first and choose a new output folder.
 """
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -1404,6 +1405,54 @@ def continuity_check(browser, out, node):
     loc("#ct-film-rejoin").click()
     loc("#ct-render").click()
     expect(loc("#ct-fresult")).to_have_text("PASS 0 ≤ 0")
+
+    # A matching final sample cannot erase the duration of earlier mismatches.
+    scan = folder / "scan"
+    scan_html = folder / "Duration.html"
+    check_scan = subprocess.run([node, ROOT / "tools/check_projection.mjs", "--scan", "--max-pixel-delta", "8",
+                                 "--max-duration-ms", "960", "--out", scan, "--html", scan_html, "--template", LAB],
+                                capture_output=True, encoding="utf-8", timeout=75)
+    require(check_scan.returncode == 1, check_scan.stderr or check_scan.stdout)
+    loc("#ct-run-scan").click()
+    expect(loc("#ct-scan-total")).to_have_text("963.002 ms", timeout=45000)
+    expect(loc("#ct-scan-after")).to_have_text("2.997 ms")
+    require(page.evaluate("document.querySelector('#ct-proof').scrollWidth <= document.querySelector('#ct-proof').clientWidth + 1"),
+            "Duration results overflow the drawer")
+    page.goto(scan_html.as_uri())
+    expect(loc("#ct-scan-total")).to_have_text("960.129 ms", timeout=45000)
+    expect(loc("#ct-scan-verdict")).to_have_attribute("data-check", "fail")
+    for button, name in [("csv", "intervals.csv"), ("json", "result.json"), ("junit", "result.junit.xml")]:
+        require(download(page, "#ct-scan-" + button) == (scan / name).read_bytes(),
+                f"Browser and CLI disagree on scan {name}")
+    same_map = loc("#ct-scan-map").evaluate("""async (map, data) => {
+        const bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], {type: "image/png"}));
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(image, 0, 0);
+        image.close();
+        const rgba = c => c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+        const expected = rgba(canvas);
+        return canvas.width === map.width && canvas.height === map.height &&
+            rgba(map).every((v, i) => v === expected[i]);
+    }""", base64.b64encode((scan / "duration.png").read_bytes()).decode("ascii"))
+    require(same_map, "Browser duration pixels differ from the CLI PNG")
+    loc("#ct-scan-ms").fill("960.129355")
+    expect(loc("#ct-scan-verdict")).to_have_attribute("data-check", "fail")
+    loc("#ct-scan-ms").fill("960.129356")
+    expect(loc("#ct-scan-verdict")).to_have_attribute("data-check", "pass")
+    loc("#ct-scan-ms").fill("invalid")
+    expect(loc("#ct-scan-junit")).to_be_disabled()
+    loc("#ct-scan-ms").fill("")
+    loc("#ct-scan-hot").click()
+    expect(loc("#ct-scan-point")).to_have_text("(230, 288)")
+    loc("#ct-scan-later").click()
+    expect(loc("#ct-scan-pair")).to_contain_text("Pulse #346")
+    loc("#ct-scan-open").click()
+    expect(loc("#ct-idP")).to_have_text("#347")
+    expect(loc("#ct-film-readout")).to_contain_text("Δ -12")
     page.close()
     require(not errors, str(errors))
 
@@ -1574,6 +1623,8 @@ def main():
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")
     print("Open `trace/continuity/Frame-delay.html` to examine QNX recording B at frame 279.")
     print("Open `trace/continuity/Film-gap.html` to reproduce the held-frame pixel failure offline.")
+    print("Open `trace/continuity/Duration.html` to inspect the 960 ms failure. "
+          "The browser and CLI agreed on every interval and every duration map pixel.")
     print("Open `trace/continuity/Send-block.html` to compare QNX thread states before and after a timer change.")
     print("Open `trace/recovery/Recovery-report.html` to replay the QNX worker exit.")
     print("Open `trace/priority/Priority-report.html` to compare QNX priority inheritance under load.")

@@ -14,6 +14,10 @@ At 5.361273782 s in recording A, two displays would show opposite valve states. 
 4. Switch to [recording B](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest). The pulse path received every frame. **Timing** locates frame 279, which arrived 45.079465 ms after its scheduled time. The pre-send timestamp accounts for 45.068409 ms of that interval. The remaining 11.056 µs includes the path to the receiver's timestamp. The observations alone cannot explain what delayed the sender.
 5. In **CI check**, change the loss and delay limits. Select a failed run to reopen the relevant frame. Export a PNG at the current camera pose, or save the transcripts, source, hashes and test results for another developer.
 
+### Compare the images
+
+Select **X-ray** at the largest lung gap, or use **Compare pixels** at the end of the guided replay. [Open the signed difference](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1) and select **First match**. Both paths now show frame 301. The [visual regression check](PROJECTION.md) exports these two states and verifies three identical sets of native depth planes, recorded separately from IPC timing.
+
 ## Where QNX ends and the host begins
 
 The [C probe](../native/continuity.c) runs on a QNX 8.0.0 x86 guest. The web app needs no guest connection. It reconstructs the two displays from the guest's recorded user-space timestamps.

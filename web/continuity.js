@@ -4,6 +4,7 @@ import {sourceDebug} from "./continuity-debug.js";
 import {kernelInspector,kernelStart} from "./continuity-inspector.js";
 import {attachKernel,kernelCatalog,maxKernel} from "./continuity-kernel.js";
 import {continuityFile,repeatFile,recordings,verifyContinuity,displayImpact,frameAt,stageAt,compareFrame,period,slots} from "./continuity-data.js";
+import {filmViewer} from "./continuity-film.js";
 import {continuityScene} from "./continuity-scene.js";
 import {$,put,template,icon,cameras,number,shortTime,ms,sec,graphDisplay,delayDisplay} from "./continuity-display.js";
 import {continuityTools,sequenceView} from "./continuity-tools.js";
@@ -108,12 +109,14 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   const start=()=>run.workers.M.frames[0].received;
   const focus=()=>run.workers.E.frames.filter(f=>f.received>=run.workers.E.first.received&&
     f.received<run.workers.P.first.received).reduce((p,f)=>p&&p.samples[0]>=f.samples[0]?p:f,null)?.received??mid(run);
+  const peakBreath=()=>displayImpact(run).peak[3]?.ns??gap?.ns??focus();
   if(!Number.isSafeInteger(position)||position<start()||position>run.end){
     if(kernel){
       const next=query.get("trace")==="wake"?{id,ns:run.workers[id].check.received}:kernelStart(run,id);
       id=next.id;position=next.ns;
     }else position=paired?gap.ns:timing?run.workers[id].peak.received:ipc?run.workers[id].check.received:focus();
   }
+  if(paired&&!kernel&&query.get("camera")==="film"&&!query.has("ns"))position=peakBreath();
   let camera=Object.hasOwn(cameras,query.get("camera"))?query.get("camera"):paired?gap.camera:"both";
   let peel=query.has("wall")?Number(query.get("wall")):53;
   if(!Number.isInteger(peel)||peel<0||peel>100)peel=53;
@@ -149,6 +152,16 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     tissues[key]=!tissues[key];treeState();sync();
   };
   treeState();
+  const film=filmViewer({data,read,query,sync,onReady:()=>{if(camera==="film")readyState();},download,
+    show:()=>{pause();tools.open("film");},
+    compare:(ns=peakBreath())=>{
+      stop();position=ns;priorCamera="film";
+      setPair(!!gap,"film");paint();sync();
+      if(matchMedia("(max-width:800px)").matches&&!$("viewer").classList.contains("ct-expanded"))
+        $("viewer").scrollIntoView({block:"center"});
+    }
+  });
+  const filmContext=()=>({run,id,ns:position,paired,gap});
   const graph=graphDisplay(study,seek);
   const delays=delayDisplay(seq=>{
     const f=run.workers[id].bySeq.get(seq);
@@ -163,7 +176,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   function url(){
     const u=new URL("/organ-lab",offline?publicHost:location.origin);
     u.search=new URLSearchParams({view:"continuity",recording:study.recording,panel:panel(),compare:+paired,case:run.name,ns:position,stream:id==="E"?"pulse":"poll",
-      camera,wall:peel,depth,inside:+reveal,rate:speed,tree:Object.values(tissues).map(Number).join("")});
+      camera,wall:peel,depth,inside:+reveal,rate:speed,tree:Object.values(tissues).map(Number).join(""),...film.state()});
     return u;
   }
   function sync(){
@@ -240,7 +253,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(lastSeq!==f.seq){
       lastSeq=f.seq;
       const frame=bodyFrame(data,{ms:f.seq*20,arm:"high",preset:"obstructed",mode:"time",flow:false});
-      scene.update(frame);
+      if(camera!=="film")scene.update(frame);
       put("seq",number(f.seq));put("sample",sec(f.seq*period)+" model");
       const [a,b,l,r]=f.samples.map(n=>(n/100).toFixed(1));
       put("value0",a);put("value1",b);put("value2","L "+l);put("right","R "+r);
@@ -262,6 +275,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     on($("gap"),paired);
     $("gap").title=paired?"Restore the single anatomy view":"Freeze both displays at the same QNX time";
     if(paired)paintPair(ns);
+    if(camera==="film")film.update(filmContext());
     put("time",sec(position));put("relative",ns===run.mark?"Exit marker":
       shortTime(Math.abs(ns-run.mark))+(ns<run.mark?" before exit":" after exit"));
     $("position").value=position;
@@ -299,26 +313,32 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     graph(run,id,ns);
   }
   function pose(next,animate=true){
+    const wasFilm=camera==="film",projection=next==="film";
     camera=next;
     const chest=next==="both"||next==="chest",cut=next==="section";
-    const go=animate&&!reduced()&&!paired;
+    const go=animate&&!reduced()&&!paired&&!wasFilm;
     mirroring=true;
     try{
-      for(const item of paired?[scene,peer]:[scene]){
+      if(!projection)for(const item of paired?[scene,peer]:[scene]){
         if(cut)item.setSection({axis:"coronal",offset:depth},{animate:go});
         else item.setView(next,{animate:go});
       }
     }finally{mirroring=false;}
-    if(paired)paintPair(position);
+    film.update(projection?filmContext():null,true);
+    if(wasFilm&&!projection){
+      lastSeq=lastPeer=null;
+      paint();
+    }else if(paired)paintPair(position);
     for(const el of tabs)on(el,el.dataset.ctCamera===next);
     $("peel-label").hidden=$("peel").hidden=$("open").hidden=!chest&&!cut;
     $("peel").min=cut?-45:0;$("peel").max=cut?50:100;$("peel").value=cut?depth:peel;
     put("peel-label",cut?"Section depth":"Chest window");put("open",cut?depth+" mm":peel+"%");
     $("trees").hidden=next!=="lungs";
-    $("loop").hidden=(chest||cut||next==="lungs")&&!paired;
-    $("reveal").hidden=cut||next==="valve"||next==="lungs";
+    $("loop").hidden=(chest||cut||next==="lungs"||projection)&&!paired;
+    $("reveal").hidden=cut||next==="valve"||next==="lungs"||projection;
     put("reveal",chest?"Airways":next==="heart"?"Chambers":"Vessels");
     $("viewer").dataset.view=next;
+    if(wasFilm||projection)readyState();
     sync();
   }
   function preparePair(){
@@ -344,12 +364,12 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     for(const path of paths){
       const item=frames[path];
       const f=bodyFrame(data,{ms:item.seq*20,arm:"high",preset:"obstructed",mode:"time",flow:false});
-      if(path!==id&&lastPeer!==item.seq){peer.update(f);lastPeer=item.seq;}
+      if(camera!=="film"&&path!==id&&lastPeer!==item.seq){peer.update(f);lastPeer=item.seq;}
       put("id"+path,number(item.seq));
       const type=camera==="valve"?(f.heart.aortic_open?"Valve open":"Valve closed"):
-        camera==="brain"||camera==="section"?"Cerebral bed":camera==="lungs"?"L / R ΔV":camera==="chest"?"Left lung":"Aortic pressure";
+        camera==="brain"||camera==="section"?"Cerebral bed":camera==="lungs"||camera==="film"?"L / R ΔV":camera==="chest"?"Left lung":"Aortic pressure";
       const value=camera==="valve"?f.heart.aortic_ml_s.toFixed(1)+" mL/s":
-        camera==="lungs"?item.samples.slice(2).map(v=>(v/100).toFixed(1)).join(" / ")+" mL":
+        camera==="lungs"||camera==="film"?item.samples.slice(2).map(v=>(v/100).toFixed(1)).join(" / ")+" mL":
         camera==="chest"?(item.samples[2]/100).toFixed(1)+" mL":
         (item.samples[camera==="brain"||camera==="section"?1:0]/100).toFixed(1)+" mmHg";
       put("type"+path,type);put("read"+path,value);
@@ -369,12 +389,14 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     $("shell").dataset.transport=touring?"incident":looping?"loop":playing?"playing":"paused";
   }
   function stop(){
+    $("after").hidden=true;
     auto=false;playing=touring=looping=false;previous=null;chapter=-1;cancelAnimationFrame(raf);playback();
   }
   function pause(){stop();paint();sync();}
   function seek(value,observation=null){
     preferred=observation;
     if(playing||auto)stop();
+    $("after").hidden=true;
     position=Math.round(clamp(value,start(),run.end));paint();sync();
   }
   function step(direction){
@@ -388,7 +410,15 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(touring){
       elapsed+=dt;
       if(elapsed>=guided[chapter][0]){
-        if(chapter===guided.length-1){pause();return;}
+        if(chapter===guided.length-1){
+          pause();
+          const {E,P}=run.workers;
+          put("summary","Missed · Pulse "+E.missed+" / Poll "+P.missed);
+          $("show-film").hidden=!gap;
+          $("show-kernel").title=study.kernel?"Open this recording’s QNX events":"Open recording K, a separate instrumented run";
+          $("after").hidden=false;
+          return;
+        }
         elapsed-=guided[chapter++][0];
         ipc=chapter>=1&&chapter<=3;code=chapter===3;
         if(chapter===4&&gap){priorCamera=camera;setPair(true,gap.camera);}
@@ -417,6 +447,14 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     playback();paint();raf=requestAnimationFrame(tick);
   }
   function readyState(){
+    if(camera==="film"){
+      const status=film.status();
+      ready=status==="yes";$("loading").hidden=ready;
+      if(!ready)put("loading",status==="error"?"Projection unavailable. Select another view or retry X-ray.":"Checking QNX projection…");
+      $("viewer").dataset.ready=status;
+      if((ready||status==="error")&&auto&&!document.hidden)play(true);
+      return;
+    }
     const sets=(paired?[$("scene"),$("peer")]:[$("scene")]).map(el=>el.dataset);
     const failed=sets.some(set=>set.anatomy==="error"||set.overview==="unavailable"||set.section==="error");
     ready=sets.every(set=>["fallback","ready"].includes(set.anatomy)&&set.overview==="ready"&&set.section!=="loading")&&!failed;
@@ -452,7 +490,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     sync();
   };
   $("enlarge").onclick=()=>enlarge(!$("viewer").classList.contains("ct-expanded"));
-  $("reset").onclick=()=>pose(camera);
+  $("reset").onclick=()=>camera==="film"?film.reset():pose(camera);
   $("reveal").onclick=()=>{scene.setReveal(reveal=!reveal);peer?.setReveal(reveal);on($("reveal"),reveal);sync();};
   $("play").onclick=()=>playing?pause():play();
   $("demo").onclick=()=>touring?pause():play(true);
@@ -464,11 +502,23 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(kernel){
       const next=kernelStart(run,id);position=next.ns;id=next.id;
     }else position=paired?gap.ns:timing?run.workers[id].peak.received:ipc?run.workers[id].check.received:focus();
-    if(keep)setPair(paired,paired?gap.camera:priorCamera);
+    if(keep&&camera==="film"){
+      if(!kernel)position=peakBreath();
+      setPair(paired,"film");
+    }else if(keep)setPair(paired,paired?gap.camera:priorCamera);
     seek(position);
   }
   $("case").onchange=()=>selectRun($("case").value);
   $("recording").onchange=()=>{study=studies[$("recording").value];selectRun(run.name);};
+  $("show-film").onclick=()=>film.inspectGap();
+  $("show-kernel").onclick=()=>{
+    const change=!study.kernel;
+    if(change)study=traced;
+    kernel=true;timing=ipc=code=false;
+    selectRun(run.name);
+    if(change)notify("Recording K · Separate QNX kernel capture. The original recording remains in the selector.");
+    fitKernel();
+  };
   $("kbutton").onclick=()=>{
     stop();timing=ipc=code=false;kernel=!kernel;
     if(kernel&&!study.kernel){
@@ -499,8 +549,10 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   };
   $("gap").onclick=()=>{
     stop();
-    if(paired)setPair(false,priorCamera);
-    else if(gap){
+    if(paired)setPair(false,camera==="film"?"film":priorCamera);
+    else if(camera==="film"&&gap){
+      position=peakBreath();priorCamera=camera;setPair(true,"film");
+    }else if(gap){
       priorCamera=camera;kernel=timing=ipc=false;position=gap.ns;id="P";
       setPair(true,gap.camera);
     }
@@ -511,7 +563,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     try{await navigator.clipboard.writeText(url().href);notify("Replay link copied. It opens on this QNX timestamp.");}
     catch{notify("Copy this replay link: "+url().href,0);}
   };
-  tools=continuityTools({data,download,offlineTemplate,original,traced,shifted,verifyRecheck,query,
+  tools=continuityTools({data,download,film,offlineTemplate,original,traced,shifted,verifyRecheck,query,
     current:()=>({study,run,id,ns:position,query:url().searchParams.toString(),link:study.bundled?url().href:null}),
     jump:(path,ns)=>{id=path;seek(ns);},
     investigate:target=>{
@@ -534,11 +586,12 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
       notify(study.bundled?"Bundled recording restored.":"Imported locally. The structure and payloads match. Origin is not authenticated.");
     },
     card:()=>{
-      const projections={[id]:scene.snapshot(1440,paired?1:1.63)};
-      if(paired)projections[id==="E"?"P":"E"]=peer.snapshot(1440,1);
+      const other=id==="E"?"P":"E";
+      const projections={[id]:camera==="film"?film.snapshot(id):scene.snapshot(1440,paired?1:1.63)};
+      if(paired)projections[other]=camera==="film"?film.snapshot(other):peer.snapshot(1440,1);
       return incidentCard({study,run,id,ns:position,camera,projections,data});
     },
-    snapshot:()=>scene.snapshot(1970,1)
+    snapshot:()=>camera==="film"?film.snapshot(id,true):scene.snapshot(1970,1)
   });
   $("delta").onclick=()=>{pause();tools.open("impact");};
   $("trace").onclick=()=>{pause();tools.open("events");};
@@ -560,6 +613,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   });
   scene.expose(peel);scene.setReveal(reveal);on($("reveal"),reveal);
   info();setPair(paired,camera);paint();playback();readyState();
-  if(query.get("test")==="timer"){stop();tools.open("phase");}
+  if(query.get("test")==="projection"){stop();tools.open("film");}
+  else if(query.get("test")==="timer"){stop();tools.open("phase");}
   else if(kernel&&!auto)requestAnimationFrame(fitKernel);
 }

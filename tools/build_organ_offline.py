@@ -16,8 +16,8 @@ WEB = ROOT / "web"
 SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
-    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "pulmonary.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "projection.bin", "pulmonary.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -130,6 +130,9 @@ def render():
     loader = replace_once(BOOTSTRAP, "__ARCHIVE_DIGEST__", hashlib.sha256(compressed).hexdigest())
     page = (WEB / "organ-lab.html").read_text(encoding="utf-8")
     page = replace_once(page, '<html lang="en">', '<html lang="en" data-offline-start="">')
+    film = hashlib.sha256(base64.b64decode(files["qnx-projection.json"][1])).hexdigest()
+    page = replace_once(page, '<meta charset="utf-8">',
+                        f'<meta charset="utf-8">\n<meta name="projection-record" content="{film}">')
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')

@@ -48,3 +48,6 @@ evidence/qnx-continuity-offset-repeat.json text eol=lf
 evidence/qnx-kernel-traced-repeat.json text eol=lf
 evidence/qnx-kernel-offset-repeat.json text eol=lf
 evidence/qnx-continuity-offset.json text eol=lf
+evidence/qnx-projection.json text eol=lf
+web/projection.bin binary
+native/projection.c text eol=lf

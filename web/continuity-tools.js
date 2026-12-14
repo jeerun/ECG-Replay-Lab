@@ -9,7 +9,7 @@ const json=v=>JSON.stringify(v,null,2)+"\n";
 const offset=ns=>!ns?"0 ms":(ns<0?"−":"+")+ms(Math.abs(ns),6);
 const row=(name,value)=>"<div><span>"+name+"</span><b>"+value+"</b></div>";
 const stamp=ns=>ms(ns,6);
-const panelNames={events:"Handoff",frames:"Frames",impact:"Impact",phase:"Timer test",gate:"CI check",files:"Files"};
+const panelNames={events:"Handoff",frames:"Frames",impact:"Impact",film:"Projection",phase:"Timer test",gate:"CI check",files:"Files"};
 const safeSource="https://github.com/jeerun/ECG-Replay-Lab/blob/main/native/continuity.c";
 
 function cExcerpt(study,phrase,count=2){
@@ -504,6 +504,7 @@ export function continuityTools(options){
       if(name==="events")eventsTab(body,ctx,go);
       if(name==="frames")frameTab(body,ctx,go,seq);
       if(name==="impact")impactTab(body,ctx,options,close);
+      if(name==="film")options.film.proof(body,ctx,close);
       if(name==="phase"){
         const phase=document.createElement("div");
         body.replaceChildren(phase);

@@ -15,13 +15,18 @@ export const ms=(ns,d=2)=>(ns/1e6).toFixed(d)+" ms";
 export const shortTime=ns=>ns<1e6?(ns/1e3).toFixed(1)+" µs":ms(ns,2);
 export const sec=(ns,d=3)=>(ns/1e9).toFixed(d)+" s";
 const path=id=>id==="E"?"QNX pulse":"1 s poll";
-export const cameras={both:"Overview",chest:"Chest",heart:"Heart",valve:"Valve",lungs:"Lungs",brain:"Brain",section:"Section"};
+export const cameras={both:"Overview",chest:"Chest",heart:"Heart",valve:"Valve",lungs:"Lungs",brain:"Brain",section:"Section",film:"X-ray"};
 export const template=`
 <div id="ct-shell">
   <div class="ct-bar">
     <div class="ct-title">
       <h1>Stream failover</h1>
       <p><i></i><span id="ct-origin">Recorded on QNX 8.0</span> <span>·</span> 50 Hz <span>·</span> Synthetic signals</p>
+    </div>
+    <div id="ct-after" role="group" aria-label="Inspect this handoff" hidden>
+      <span id="ct-summary" role="status"></span>
+      <button id="ct-show-film" type="button" title="Compare synthetic projections at the largest right lung volume gap">Compare pixels</button>
+      <button id="ct-show-kernel" type="button">Kernel trace</button>
     </div>
     <div class="ct-actions">
       <label class="ct-timing">Recording
@@ -43,6 +48,24 @@ export const template=`
       <div id="ct-stage">
         <div id="ct-scene"></div>
         <div id="ct-peer" hidden></div>
+        <div id="ct-film" hidden>
+          <div id="ct-film-title">
+            <span>Synthetic<span class="ct-film-long"> projection</span></span>
+            <b id="ct-film-state">512 × 512</b>
+            <button id="ct-film-zoom" type="button" title="Zoom around the selected pixel. Drag the image to pan.">1×</button>
+            <button id="ct-film-rejoin" type="button" hidden>First match →</button>
+          </div>
+          <div id="ct-film-grid">
+            ${["E","P","D"].map(k=>`<div class="ct-film-cell" hidden>
+              <div class="ct-film-fit">
+                <canvas id="ct-film-${k}" width="512" height="512" tabindex="0" role="img"
+                  aria-label="${k==="D"?"Pulse minus poll":k==="P"?"Polling":"Pulse"} synthetic projection. Click to probe, use arrow keys to move, press Escape to clear."></canvas>
+                <span class="ct-film-r">R</span><span class="ct-film-l">L</span><i hidden></i>
+              </div>
+            </div>`).join("")}
+          </div>
+          <output id="ct-film-readout"></output>
+        </div>
         <div id="ct-paired" hidden>
           <div class="ct-peer-names" role="group" aria-label="Follow a display">
             <button type="button" data-ct-path="E">QNX pulse <b id="ct-idE"></b></button>
@@ -69,6 +92,14 @@ export const template=`
           <button type="button" data-ct-tree="airways">Airways</button>
           <button type="button" data-ct-tree="arteries">Arteries</button>
           <button type="button" data-ct-tree="veins">Veins</button>
+        </div>
+        <div id="ct-film-tools" hidden role="group" aria-label="Projection controls">
+          <button type="button" id="ct-bones" title="Include the two skeletal groups">Bones</button>
+          <select id="ct-window" aria-label="Film contrast" title="Film contrast">
+            <option value="standard">Standard</option><option value="lung">Lung</option><option value="soft">Soft</option>
+          </select>
+          <button type="button" id="ct-subtract" title="Subtract polling brightness from pulse brightness">Subtract</button>
+          <button type="button" id="ct-render" aria-haspopup="dialog" title="Inspect the QNX projection runs and pixel profile">QNX proof</button>
         </div>
         <button type="button" id="ct-reveal">Airways</button>
         <button type="button" id="ct-reset" title="Reset camera" aria-label="Reset camera">${icon("reset")}</button>

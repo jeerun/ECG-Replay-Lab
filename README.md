@@ -12,6 +12,8 @@ A publisher exits after frame 252. One supervisor watches the same QNX connectio
 
 [![Stream failover in QNX monitor. Linked chest, heart and brain with pressure, ventilation and two measured recovery paths.](evidence/qnx-monitor.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity)
 
+**[See which pixels go stale](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1)**. In a separate job, QNX projected 70 depth planes. Two QNX runs and a host build agree on every byte. At the largest right lung volume gap in recording A, the synthetic screens differ at 100,261 pixels. Choose **First match** to see the count fall to zero. [Run the visual check in CI](docs/PROJECTION.md).
+
 **[Catch a blocked send in the QNX kernel](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&camera=lungs)**. Of 539 data messages in the first instrumented run, one enters SEND before REPLY. Compare #300 with #299. Then [move the poll by 10 ms](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&camera=lungs&test=timer). The same count hides a wait on a different publisher. Select **Check repeat** to inspect the next two captures. [Reproduce the kernel checks](docs/CONTINUITY.md#inspect-the-kernel-recordings).
 
 **Would a zero-loss check catch a late frame?** Run `node tools/check_continuity.mjs --recording B` with Node 22+. Both pulse runs deliver 420 of 420. The 20 ms timing check still fails. Add `--max-delay-ms off` to test loss alone. A [standalone HTML report](docs/CONTINUITY.md#repeat-the-check-offline) opens directly at the delayed sample with its C source and raw timestamps.

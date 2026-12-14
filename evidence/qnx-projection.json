@@ -1,0 +1,99 @@
+{
+  "schema": "ecg-qnx-projection/v1",
+  "system": "QNX 8.0.0 x86pc",
+  "clock": "CLOCK_MONOTONIC",
+  "source_sha256": "6b5dc33dcb988957da95e37eb931183250d1eb54557acdd96b359d2070c8a609",
+  "elf_sha256": "c898eb1ba5825e7fd8c8f143ff134b483e482efa43509f6458904b2a9ecbc078",
+  "mesh_sha256": "1b5351d007c8055ddcbc7e8dd038937925df137fbb6d6cc9f3ba9874ae30ab21",
+  "mesh_bytes": 19021420,
+  "width": 512,
+  "height": 512,
+  "model_pitch_mm": 0.72,
+  "layers": [
+    {
+      "name": "surface",
+      "vertices": 18015,
+      "triangles": 34730,
+      "phases": 1,
+      "elapsed_ns": 45579932,
+      "repeat_ns": 38729237
+    },
+    {
+      "name": "skeleton",
+      "vertices": 55416,
+      "triangles": 100976,
+      "phases": 1,
+      "elapsed_ns": 36265572,
+      "repeat_ns": 28230404
+    },
+    {
+      "name": "muscle",
+      "vertices": 288773,
+      "triangles": 383146,
+      "phases": 1,
+      "elapsed_ns": 110021429,
+      "repeat_ns": 94667918
+    },
+    {
+      "name": "mediastinum",
+      "vertices": 4148,
+      "triangles": 7386,
+      "phases": 1,
+      "elapsed_ns": 7271224,
+      "repeat_ns": 6493833
+    },
+    {
+      "name": "ribs",
+      "vertices": 85611,
+      "triangles": 166633,
+      "phases": 9,
+      "elapsed_ns": 375095834,
+      "repeat_ns": 315246794
+    },
+    {
+      "name": "diaphragm",
+      "vertices": 28259,
+      "triangles": 54309,
+      "phases": 9,
+      "elapsed_ns": 184458031,
+      "repeat_ns": 160435136
+    },
+    {
+      "name": "heart",
+      "vertices": 35224,
+      "triangles": 62770,
+      "phases": 9,
+      "elapsed_ns": 141530388,
+      "repeat_ns": 147369528
+    },
+    {
+      "name": "lung",
+      "vertices": 14193,
+      "triangles": 26368,
+      "phases": 13,
+      "elapsed_ns": 181442327,
+      "repeat_ns": 202012093
+    },
+    {
+      "name": "airways",
+      "vertices": 39763,
+      "triangles": 66466,
+      "phases": 13,
+      "elapsed_ns": 202609229,
+      "repeat_ns": 196136241
+    },
+    {
+      "name": "vessels",
+      "vertices": 41569,
+      "triangles": 71346,
+      "phases": 13,
+      "elapsed_ns": 242742675,
+      "repeat_ns": 263174706
+    }
+  ],
+  "planes_sha256": "301a9861db0b8ef4479a911190013dd20cd532f49016b7a61b1c60740d4fc578",
+  "repeat_sha256": "301a9861db0b8ef4479a911190013dd20cd532f49016b7a61b1c60740d4fc578",
+  "host_sha256": "301a9861db0b8ef4479a911190013dd20cd532f49016b7a61b1c60740d4fc578",
+  "pack_sha256": "bc94733cf738b915bd69c69acc639d81b07dd42d176b195243838d2e62b90d36",
+  "pack_bytes": 1303386
+}

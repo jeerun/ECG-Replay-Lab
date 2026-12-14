@@ -3,6 +3,7 @@
 Run from the checkout, with NumPy and the same two BodyParts3D v4.0 inputs
 as tools/prepare_brain.py. See web/BRAIN-CREDITS.txt for attribution.
 """
+from contextlib import contextmanager
 import hashlib
 from itertools import product
 import struct
@@ -109,7 +110,9 @@ def pack(z, lookup, paths, center, layers, magic, output):
     print(output, len(data), hashlib.sha256(data).hexdigest())
 
 
-def main():
+@contextmanager
+def reference_atlas():
+    """Pin the inputs and coordinate origin shared by both 3D and projection views."""
     archive = ROOT / "build/isa_BP3D_4.0_obj_99.zip"
     table = ROOT / "build/isa_element_parts.txt"
     confirm(archive, ZIP_SHA)
@@ -124,6 +127,11 @@ def main():
         paths = {Path(n).stem: n for n in z.namelist() if n.endswith(".obj")}
         cortex = np.concatenate([load_obj(z, paths[e])[0] for e in sorted(brain)])
         center = (cortex.min(axis=0) + cortex.max(axis=0)) / 2
+        yield z, lookup, paths, center
+
+
+def main():
+    with reference_atlas() as (z, lookup, paths, center):
         pack(z, lookup, paths, center, LAYERS, b"RIB1", "thorax.bin")
         pack(z, lookup, paths, center, PULMONARY, b"PUL2", "pulmonary.bin")
 

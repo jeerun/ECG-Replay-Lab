@@ -8,7 +8,7 @@ const ink="#f1f8fa",muted="#aec3ce",grid="#284652",dark="#081722";
 const hues={E:"#7ce6c8",P:"#ffbf79"};
 const names={E:"QNX pulse",P:"1 s poll"};
 const panels={both:"Overview",chest:"Chest",heart:"Heart",valve:"Aortic valve",
-  lungs:"Lungs",brain:"Cerebral vessels",section:"Coronal section"};
+  lungs:"Lungs",film:"Synthetic projection",brain:"Cerebral vessels",section:"Coronal section"};
 const metrics=["Aortic pressure","Cerebral bed pressure","Left lung ΔV","Right lung ΔV"];
 const streams=["E","P"];
 const mono='Consolas, "Liberation Mono", monospace';
@@ -51,7 +51,7 @@ export function incidentCard({study,run,id,ns,camera,projections,data}){
     g.drawImage(p,x+(w-dw)/2,y+(height-dh)/2,dw,dh);
     const model=bodyFrame(data,{ms:f.seq*20,arm:"high",preset:"obstructed",mode:"time",flow:false});
     const label=camera==="valve"?(model.heart.aortic_open?"Open":"Closed")+"   "+model.heart.aortic_ml_s.toFixed(1)+" mL/s":
-      camera==="lungs"||camera==="chest"?"L / R   "+reading(f,2)+" / "+reading(f,3)+" mL":
+      camera==="film"||camera==="lungs"||camera==="chest"?"L / R   "+reading(f,2)+" / "+reading(f,3)+" mL":
       camera==="brain"||camera==="section"?"Cerebral bed   "+reading(f,1)+" mmHg":"Aorta   "+reading(f,0)+" mmHg";
     text(label,x+27,996,31,tone,640,false,false,w-48);
     text("Age at cursor   "+ms(ns-f.received,3),x+27,1052,25,muted,480,false,true,w-48);

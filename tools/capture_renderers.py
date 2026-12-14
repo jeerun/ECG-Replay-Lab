@@ -67,7 +67,8 @@ def check_run(raw, program, source, expected, policy):
     }
 
 
-def on_guest(ssh, folder, source, exe, command):
+def compile_qnx(folder, source, exe):
+    """Cross-build one trusted, self-contained renderer in an isolated directory."""
     env = qnx_environment()
     qcc = Path(env["QNX_HOST"]) / "usr/bin" / ("qcc.exe" if os.name == "nt" else "qcc")
     child_env = env.copy()
@@ -81,6 +82,11 @@ def on_guest(ssh, folder, source, exe, command):
                    cwd=ROOT, check=True, env=child_env, timeout=60)
     binary = (ROOT / exe).read_bytes()
     require_qnx_program("renderer", binary)
+    return binary
+
+
+def on_guest(ssh, folder, source, exe, command):
+    binary = compile_qnx(folder, source, exe)
     script = command.replace("EXPECTED_DIGEST", digest(binary))
     raw = subprocess.run([*ssh, script], input=binary, capture_output=True,
                          check=True, cwd=ROOT, timeout=30).stdout

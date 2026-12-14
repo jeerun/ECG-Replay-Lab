@@ -4,6 +4,17 @@ QNX 8.0.0  ·  Developer Tooling & Host Tools
 Extract this ZIP before opening a report. The reports work in a browser
 without a network connection, an API key, a QNX installation or a server.
 
+Trace one wrong worker
+
+Open trace/continuity/Wrong-worker.html and select Step through C.
+Choose Receive and switch between Rejected and Retry. Both replies
+have the same frame number. The server PID changes. Close the dialog
+and choose Check & retry to restore the right lung value. Debug Copilot
+can open the supporting trace lines without a network connection.
+
+Select Valve, then Valve check. The two screens disagree for 239.944 ms
+in recording A. Choose Compare in 3D to see the two poses side by side.
+
 Start with the QNX monitor
 
 Open ECG-Organ-Replay.html and select QNX monitor, then Replay incident.

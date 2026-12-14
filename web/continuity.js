@@ -1,4 +1,7 @@
-import {bodyFrame} from "./organ-body-data.js";
+import {mountValveAudit} from "./motion-valve.js";
+import {mountMotionInspector} from "./motion-inspector.js";
+import {motionFile,motionHash,organNames,routeFrame,verifyMotion,maxMotion} from "./motion-data.js";
+import {displayPose} from "./motion-scene.js";
 import {incidentCard} from "./continuity-card.js";
 import {sourceDebug} from "./continuity-debug.js";
 import {kernelInspector,kernelStart} from "./continuity-inspector.js";
@@ -52,7 +55,8 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     const [app,trace]=await Promise.all([read(recordings[profile][0]),read(kernelCatalog[profile][0])]);
     return attachKernel(await verifyContinuity(app,data,{profile}),trace);
   }
-  const [original,repeat,traced,shifted]=await Promise.all([
+  const [motion,original,repeat,traced,shifted]=await Promise.all([
+    read(motionFile).then(text=>verifyMotion(text,data)),
     read(continuityFile).then(text=>verifyContinuity(text,data)),
     read(repeatFile).then(text=>verifyContinuity(text,data,{repeat:true})),
     instrumented("K"),instrumented("T")
@@ -126,14 +130,49 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   let looping=false;
   let guided=[],chapter=-1,elapsed=0,lastSeq=null,alertTimer,ready=false,tools;
   let auto=query.get("demo")==="1";
+  let batch=motion,inspector,walk=0,walkMs=0;
+  const motionSlot=offline&&document.getElementById("motion-import");
+  if(motionSlot?.textContent){
+    if(motionSlot.textContent.length>maxMotion*1.34)throw Error("Oversized motion capture.");
+    batch=await verifyMotion(atob(motionSlot.textContent),data,{bundled:false});
+    if(batch.identity!==motionSlot.dataset.digest)throw Error("Unexpected embedded motion capture.");
+  }
+  let autoWalk=!auto&&query.get("walk")==="1";
+  const caseLink=autoWalk||query.get("fault")==="1";
+  let organ=auto||paired||camera==="film"?null:caseLink?"R":
+    Object.hasOwn(organNames,query.get("inspect"))?query.get("inspect"):null;
+  let unsafe=!!(organ==="R"&&caseLink&&query.get("guard")!=="1");
+  if(organ&&caseLink){
+    // Start loading on the first delivered pose, before revealing the fault.
+    const lead=autoWalk&&!reduced()&&run.workers.E.bySeq.has(179);
+    if(lead)unsafe=false;
+    id="E";position=run.workers.E.bySeq.get(lead?179:routeFrame)?.received??focus();
+    if(!query.has("camera"))camera="lungs";
+  }else autoWalk=false;
+  const cameraOrgan=key=>({heart:"H",valve:"H",brain:"B",section:"B",lungs:"LR".includes(organ)?organ:"R"})[key];
+  const heading=document.querySelector(".ct-title h1");
+  const modeName=()=>{
+    const active=!!organ;
+    $("shell").dataset.motion=active?"on":"off";
+    heading.textContent=active?"QNX organ inspector":"Stream failover";
+    document.title=active?"QNX organ inspector · ECG Replay Lab":"QNX stream failover · ECG Replay Lab";
+    put("organs",active?"Signal monitor":"Organ inspector");on($("organs"),active);
+    $("demo").querySelector("span").textContent=active?"Show failover":"Replay incident";
+    $("organs").title=active?"Return to the stream failover monitor":"Select an organ to inspect its QNX messages";
+    $("copy").disabled=!study.bundled||active&&batch.identity!==motionHash;
+    if(!active)inspector?.hide();
+  };
   let peer,lastPeer=null,mirroring=false,priorCamera="both";
-  const manual=()=>{if(touring)pause();};
+  const manual=()=>{if(touring||walk)pause();};
   function mirror(target,pose){
     if(!target||!paired||mirroring)return;
     mirroring=true;
     try{target.applyPose(pose);}finally{mirroring=false;}
   }
-  const scene=continuityScene($("scene"),manual,p=>mirror(peer,p));
+  const scene=continuityScene($("scene"),manual,p=>mirror(peer,p),item=>{
+    if($("viewer").classList.contains("ct-expanded"))enlarge(false);
+    choose(item,true);
+  },lungs=>inspector?.attach(lungs));
   const treeButtons=all("tree");
   const mask=/^(?!0000)[01]{4}$/.test(query.get("tree"))?query.get("tree"):"1111";
   const tissues=Object.fromEntries(treeButtons.map((b,i)=>[b.dataset.ctTree,mask[i]==="1"]));
@@ -178,10 +217,14 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     const u=new URL("/organ-lab",offline?publicHost:location.origin);
     u.search=new URLSearchParams({view:"continuity",recording:study.recording,panel:panel(),compare:+paired,case:run.name,ns:position,stream:id==="E"?"pulse":"poll",
       camera,wall:peel,depth,inside:+reveal,rate:speed,tree:Object.values(tissues).map(Number).join(""),...film.state()});
+    if(organ){
+      u.searchParams.set("inspect",organ);
+      if(organ==="R"&&frameAt(run,id,position)?.seq===routeFrame&&unsafe)u.searchParams.set("fault","1");
+    }
     return u;
   }
   function sync(){
-    if(!playing&&!touring&&(study.bundled||embedded?.textContent))replaceURL(url());
+    if(!playing&&!touring&&(!organ||batch.identity===motionHash)&&(study.bundled||embedded?.textContent))replaceURL(url());
   }
   function fitKernel(){
     if(!kernel||!matchMedia("(max-width:800px)").matches||$("viewer").classList.contains("ct-expanded"))return;
@@ -199,7 +242,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     const first=run.workers.E,second=run.workers.P;
     $("case").value=run.name;$("speed").value=String(speed);
     $("position").max=run.end;$("position").min=start();
-    $("copy").disabled=!study.bundled;
+    $("copy").disabled=!study.bundled||!!organ&&batch.identity!==motionHash;
     $("recording").querySelector('[value="local"]').hidden=!studies.local;
     for(const key of ["K2","T2"])$("recording").querySelector('[value="'+key+'"]').hidden=!studies[key];
     $("recording").value=study.recording;
@@ -253,7 +296,8 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     const hold=selected.missed>0&&ns>=run.mark&&ns<selected.first.received&&ns>=(run.last+1)*period;
     if(lastSeq!==f.seq){
       lastSeq=f.seq;
-      const frame=bodyFrame(data,{ms:f.seq*20,arm:"high",preset:"obstructed",mode:"time",flow:false});
+      if(f.seq!==routeFrame||organ!=="R")unsafe=false;
+      const frame=displayPose(data,organ?batch:motion,f.seq,!!organ&&unsafe);
       if(camera!=="film")scene.update(frame);
       put("seq",number(f.seq));put("sample",sec(f.seq*period)+" model");
       const [a,b,l,r]=f.samples.map(n=>(n/100).toFixed(1));
@@ -262,6 +306,12 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
       put("breath",frame.lung.left_ml_s+frame.lung.right_ml_s>0?"Inspiration":"Expiration");
     }
     const root=$("shell");
+    const canSelect=!paired&&camera!=="film"&&!touring;
+    scene.enablePicker(canSelect,{pins:!!organ&&!walk});
+    if(organ){
+      inspector.paint({batch,organ,unsafe:unsafe&&f.seq===routeFrame&&organ==="R",study,run,f,id,hold,walk});
+      root.dataset.policy=unsafe&&f.seq===routeFrame?"sequence":"route";
+    }else delete root.dataset.policy;
     root.dataset.stream=id;root.dataset.frame=f.seq;root.dataset.stage=stage;root.dataset.hold=String(hold);
     for(const el of selectors)on(el,el.dataset.ctPath===id);
     $("held").hidden=!hold;
@@ -277,7 +327,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     $("gap").title=paired?"Restore the single anatomy view":"Freeze both displays at the same QNX time";
     if(paired)paintPair(ns);
     if(camera==="film")film.update(filmContext());
-    put("time",sec(position));put("relative",ns===run.mark?"Exit marker":
+    put("time",sec(position));put("relative",organ?pathName(id)+" · "+number(f.seq):ns===run.mark?"Exit marker":
       shortTime(Math.abs(ns-run.mark))+(ns<run.mark?" before exit":" after exit"));
     $("position").value=position;
     $("position").setAttribute("aria-valuetext",sec(position,6)+", "+pathName(id)+", frame "+f.seq);
@@ -315,6 +365,9 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   }
   function pose(next,animate=true){
     const wasFilm=camera==="film",projection=next==="film";
+    if(organ&&(projection||paired))leaveInspector();
+    const role=cameraOrgan(next);
+    if(organ&&role&&role!==organ){organ=role;unsafe=false;lastSeq=null;}
     camera=next;
     const chest=next==="both"||next==="chest",cut=next==="section";
     const go=animate&&!reduced()&&!paired&&!wasFilm;
@@ -335,11 +388,13 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     $("peel").min=cut?-45:0;$("peel").max=cut?50:100;$("peel").value=cut?depth:peel;
     put("peel-label",cut?"Section depth":"Chest window");put("open",cut?depth+" mm":peel+"%");
     $("trees").hidden=next!=="lungs";
+    $("valve-test").hidden=next!=="valve"&&next!=="heart";
     $("loop").hidden=(chest||cut||next==="lungs"||projection)&&!paired;
     $("reveal").hidden=cut||next==="valve"||next==="lungs"||projection;
     put("reveal",chest?"Airways":next==="heart"?"Chambers":"Vessels");
     $("viewer").dataset.view=next;
     if(wasFilm||projection)readyState();
+    if(inspector&&!paired&&!touring)paint();
     sync();
   }
   function preparePair(){
@@ -364,7 +419,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(!frames.E||!frames.P)return;
     for(const path of paths){
       const item=frames[path];
-      const f=bodyFrame(data,{ms:item.seq*20,arm:"high",preset:"obstructed",mode:"time",flow:false});
+      const f=displayPose(data,motion,item.seq);
       if(camera!=="film"&&path!==id&&lastPeer!==item.seq){peer.update(f);lastPeer=item.seq;}
       put("id"+path,number(item.seq));
       const type=camera==="valve"?(f.heart.aortic_open?"Valve open":"Valve closed"):
@@ -383,20 +438,22 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     $("play").innerHTML=icon(playing?"pause":"play");
     $("play").setAttribute("aria-label",playing?"Pause":"Play");
     $("play").title=(playing?"Pause":"Play")+" (Space)";
-    $("demo").querySelector("span").textContent=touring?"End replay":"Replay incident";
+    $("demo").querySelector("span").textContent=touring?"End replay":organ?"Show failover":"Replay incident";
     $("demo").querySelector("use").setAttribute("href",touring?"#pause":"#play");
-    $("speed").disabled=touring||looping;
+    $("speed").disabled=touring||looping||!!walk;
+    $("speed").value=walk?"1":looping?"0.25":String(speed);
     on($("loop"),looping);put("loop",looping?"Stop loop":"Loop handoff · ¼×");
     $("shell").dataset.transport=touring?"incident":looping?"loop":playing?"playing":"paused";
   }
   function stop(){
     $("after").hidden=true;
+    autoWalk=false;walk=0;
     auto=false;playing=touring=looping=false;previous=null;chapter=-1;cancelAnimationFrame(raf);playback();
   }
   function pause(){stop();paint();sync();}
   function seek(value,observation=null){
     preferred=observation;
-    if(playing||auto)stop();
+    if(playing||auto||autoWalk)stop();
     $("after").hidden=true;
     position=Math.round(clamp(value,start(),run.end));paint();sync();
   }
@@ -408,7 +465,16 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   function tick(now){
     if(!playing)return;
     const dt=previous===null?0:Math.max(0,Math.min(170,now-previous));previous=now;
-    if(touring){
+    if(walk){
+      walkMs+=dt;
+      if(walk===1){
+        const i=179+Math.min(121,Math.floor(walkMs/20));
+        position=run.workers.E.bySeq.get(i)?.received??position;
+        if(walkMs>=2420){walk=2;unsafe=true;lastSeq=null;}
+      }
+      if(walk===2&&walkMs>=6120){walk=3;unsafe=false;lastSeq=null;}
+      if(walkMs>=8870){pause();return;}
+    }else if(touring){
       elapsed+=dt;
       if(elapsed>=guided[chapter][0]){
         if(chapter===guided.length-1){
@@ -438,7 +504,9 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     paint();raf=requestAnimationFrame(tick);
   }
   function play(guide=false){
-    stop();playing=true;touring=guide;
+    stop();
+    if(guide)leaveInspector();
+    playing=true;touring=guide;
     if(guide){
       kernel=timing=ipc=code=false;chapter=elapsed=0;position=guided[0][1];id="E";
       if(paired)setPair(false,priorCamera);
@@ -463,6 +531,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(!ready)put("loading",failed?"3D reference unavailable. The recorded signals are still available.":"Loading 3D anatomy…");
     $("viewer").dataset.ready=ready?"yes":failed?"error":"loading";
     if((ready||failed)&&auto&&!document.hidden)play(true);
+    else if((ready||failed)&&autoWalk&&!document.hidden)trial();
   }
   new MutationObserver(readyState).observe($("scene"),{attributes:true,
     attributeFilter:["data-anatomy","data-overview","data-section"]});
@@ -474,7 +543,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     $("enlarge").innerHTML=icon(value?"compress":"expand");
     for(const el of document.querySelectorAll("header,.ct-bar,.ct-console,footer"))el.inert=value;
   }
-  for(const el of tabs)el.onclick=()=>{if(touring)pause();pose(el.dataset.ctCamera);};
+  for(const el of tabs)el.onclick=()=>{if(touring||walk)pause();pose(el.dataset.ctCamera);};
   for(const el of all("focus"))el.onclick=()=>{if(touring)pause();pose(el.dataset.ctFocus);};
   for(const el of selectors)el.onclick=()=>{
     if(touring)stop();
@@ -497,7 +566,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   $("demo").onclick=()=>touring?pause():play(true);
   $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
   function selectRun(name){
-    stop();const keep=paired;
+    stop();leaveInspector();const keep=paired;
     kernel=kernel&&Boolean(study.kernel);
     run=study.runs[name==="late"?1:0];lastSeq=null;info();
     if(kernel){
@@ -544,12 +613,12 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   $("position").oninput=()=>seek(+$("position").value);
   $("loop").onclick=()=>{
     if(looping){pause();return;}
-    stop();position=run.mark-215000000;
+    stop();leaveInspector();position=run.mark-215000000;
     if(!paired&&gap){priorCamera=camera;setPair(true,camera);}
     looping=playing=true;playback();paint();raf=requestAnimationFrame(tick);
   };
   $("gap").onclick=()=>{
-    stop();
+    stop();leaveInspector();
     if(paired)setPair(false,camera==="film"?"film":priorCamera);
     else if(camera==="film"&&gap){
       position=peakBreath();priorCamera=camera;setPair(true,"film");
@@ -568,7 +637,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     current:()=>({study,run,id,ns:position,query:url().searchParams.toString(),link:study.bundled?url().href:null}),
     jump:(path,ns)=>{id=path;seek(ns);},
     investigate:target=>{
-      stop();lastSeq=null;
+      stop();leaveInspector();lastSeq=null;
       if(target.study)study=target.study;
       kernel=Boolean(target.kernel&&study.kernel);
       run=study.runs.find(r=>r.name===target.case);info();
@@ -596,7 +665,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   });
   $("delta").onclick=()=>{pause();tools.open("impact");};
   $("trace").onclick=()=>{pause();tools.open("events");};
-  $("inspect").onclick=()=>{pause();tools.open(timing?"frames":"events");};
+  $("inspect").onclick=()=>{if(organ)inspector.proof("tx");else{pause();tools.open(timing?"frames":"events");}};
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden&&playing)pause();
     else if(!document.hidden)readyState();
@@ -605,16 +674,69 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector("dialog[open]"))return;
     if(e.key==="Escape"){
       if($("viewer").classList.contains("ct-expanded")){enlarge(false);$("enlarge").focus();}
-      else if(touring)pause();
+      else if(touring||walk)pause();
       return;
     }
     if(e.target.matches("input,select,textarea")||e.target.closest("#ct-scene"))return;
     if(e.key===" "&&!e.target.closest("button,a")){e.preventDefault();playing?pause():play();}
     else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(e.key==="ArrowLeft"?-1:1);}
   });
+  function leaveInspector(){
+    if(!organ)return;
+    organ=null;unsafe=false;lastSeq=null;modeName();
+  }
+  function choose(next,picked=false){
+    stop();
+    if(paired)setPair(false,camera==="film"?"both":camera);
+    if(camera==="film")pose("both",false);
+    if(next!==organ)unsafe=false;
+    organ=next;lastSeq=null;modeName();
+    const isolated=cameraOrgan(camera);
+    if(!picked&&isolated&&isolated!==next)pose(({H:"heart",B:"brain",L:"lungs",R:"lungs"})[next]);
+    paint();sync();
+    if(picked&&matchMedia("(max-width:800px)").matches)
+      document.getElementById("mv-dock").scrollIntoView({block:"nearest"});
+  }
+  function policy(useSequence){
+    stop();unsafe=useSequence;lastSeq=null;paint();sync();
+  }
+  function trial(){
+    if(walk){pause();return;}
+    stop();id="E";
+    if(!run.workers.E.bySeq.has(routeFrame)){
+      study=original;run=study.runs[0];info();
+    }
+    organ="R";unsafe=false;modeName();
+    const moving=!reduced()&&run.workers.E.bySeq.has(179);
+    position=run.workers.E.bySeq.get(moving?179:routeFrame).received;
+    if(!tissues.lobes){tissues.lobes=true;treeState();}
+    if(paired)setPair(false,"lungs");
+    else pose("lungs",false);
+    walkMs=0;walk=moving?1:0;playing=moving;unsafe=!moving;lastSeq=null;
+    playback();paint();
+    if(moving)raf=requestAnimationFrame(tick);else sync();
+  }
+  const audit=mountValveAudit({download,pause,compare:ns=>{
+    stop();id="E";position=ns;
+    if(!paired)priorCamera=camera;
+    setPair(true,"valve");paint();sync();
+    if(matchMedia("(max-width:800px)").matches)$("viewer").scrollIntoView({block:"center"});
+  }});
+  const valve=()=>audit(study,run,organ?batch:motion,!!gap);
+  $("valve-test").onclick=valve;
+  $("organs").onclick=()=>{
+    if(organ){stop();leaveInspector();paint();sync();}
+    else choose(cameraOrgan(camera)??"H");
+  };
+  inspector=mountMotionInspector({data,offline,offlineTemplate,bundled:motion,download,pause,choose,focus:pose,trial,policy,valve,
+    jump:receipt=>{stop();lastSeq=null;unsafe=false;seek(receipt.received);},
+    replace:value=>{batch=value;lastSeq=null;modeName();paint();sync();}});
+  modeName();
   scene.expose(peel);scene.setReveal(reveal);on($("reveal"),reveal);
   info();setPair(paired,camera);paint();playback();readyState();
-  if(query.get("test")==="projection"){stop();tools.open("film");}
+  if(query.get("test")==="valve"){
+    stop();pose("valve",false);audit(study,run,organ?batch:motion,!!gap);
+  }else if(query.get("test")==="projection"){stop();tools.open("film");}
   else if(query.get("test")==="scan"){stop();tools.open("scan");}
   else if(query.get("test")==="timer"){stop();tools.open("phase");}
   else if(kernel&&!auto)requestAnimationFrame(fitKernel);

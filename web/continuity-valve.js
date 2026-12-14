@@ -25,14 +25,15 @@ export function cuspShape(pos,i,k,u,r,a,arch,radius,z,w,h,open){
   pos.setXYZ(i,w*x,h*y,h*height);
 }
 
-function grain(material,scale,leaf){
+function grain(material,scale,leaf,field){
   const prior=material.onBeforeCompile;
   material.onBeforeCompile=function(shader,renderer){
     prior.call(material,shader,renderer);
-    const coords=leaf?"varying vec2 fibers;\n":"";
-    shader.vertexShader=coords+"varying vec3 tissuePos;\n"+shader.vertexShader.replace("#include <begin_vertex>",
-      "#include <begin_vertex>\ntissuePos=position*"+scale.toFixed(5)+";"+(leaf?"fibers=uv;":""));
-    shader.fragmentShader=coords+`
+    if(!leaf)shader.uniforms.valveFlow=field;
+    const coords=leaf?"varying vec2 fibers;\n":"varying vec3 bore;\n";
+    shader.vertexShader=coords+(leaf?"":"attribute vec3 lumen;\n")+"varying vec3 tissuePos;\n"+shader.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\ntissuePos=position*"+scale.toFixed(5)+";"+(leaf?"fibers=uv;":"bore=lumen;"));
+    shader.fragmentShader=coords+(leaf?"":"uniform vec2 valveFlow;\n")+`
       varying vec3 tissuePos;
       float fleck(vec3 p){
         p=fract(p*vec3(.1031,.11369,.13787));
@@ -75,6 +76,23 @@ function grain(material,scale,leaf){
     if(!leaf)shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`
       float occlusion=1.-smoothstep(.009,.148,vColor.r);
       outgoingLight=mix(outgoingLight,vec3(.010,.0011,.0008)+.50*diffuseColor.rgb,occlusion*.997);
+      // Depth layers in the reconstructed lumen. The material travels with
+      // the integrated recorded flow, not a frame timer or random animation.
+      float fluid=(1.-smoothstep(.58,.94,length(bore.xy)))*smoothstep(5.8,10.8,-bore.z);
+      if(fluid>.001&&valveFlow.y>0.){
+        vec2 p0=bore.xy;
+        float phase=valveFlow.x*.15;
+        float swirl=.25*phase+.92*dot(p0,p0);
+        vec2 v=mat2(cos(swirl),sin(swirl),-sin(swirl),cos(swirl))*p0;
+        float core=1.-smoothstep(.15,.95,length(v));
+        vec3 parcel=vec3(4.*v,.28*bore.z-phase*(.33+core*.67));
+        float ripple=tissueNoise(parcel);
+        float eddy=tissueNoise(1.84*parcel+1.33*ripple);
+        float grain=tissueNoise(5.3*parcel+2.*eddy);
+        float body=clamp(.58+.48*ripple+.40*eddy+.28*grain,.16,1.);
+        vec3 red=mix(vec3(.026,.0014,.002),vec3(.24,.015,.012),body*body);
+        outgoingLight=mix(outgoingLight,red*(.43+.46*core),fluid*sqrt(valveFlow.y));
+      }
       #include <opaque_fragment>
     `);
   };
@@ -106,7 +124,7 @@ export function detailedValve(info){
   const {axis,center,width,height,leaf,gpu}=info;
   const u=new THREE.Vector3(0,0,1).addScaledVector(axis,-axis.z).normalize();
   const v=axis.clone().cross(u),profile=contour(info,u,v);
-  const verts=[],colors=[],indices=[],pulse=[],q=new THREE.Vector3();
+  const verts=[],colors=[],indices=[],pulse=[],bore=[],q=new THREE.Vector3();
   const n=152,spans=5;
   let lineCount;
   for(let i=0;i<n;i++){
@@ -136,6 +154,7 @@ export function detailedValve(info){
       r+=deep*smooth(r,0,.87)*(.018*fiber+.034*three);
       q.copy(center).addScaledVector(u,r*x*width).addScaledVector(v,r*y*height).addScaledVector(axis,z);
       verts.push(q.x,q.y,q.z);
+      bore.push(r*x,r*y,z);
       const drift=(1-smooth(Math.abs(z),5,12))*smooth(Math.abs(t-7),.5,6)*r;
       q.copy(u).multiplyScalar(x).addScaledVector(v,y).multiplyScalar(.17*drift);
       pulse.push(q.x,q.y,q.z);
@@ -162,7 +181,11 @@ export function detailedValve(info){
   for(const item of leaf.group.children[0].children)if(item.geometry.type==="TorusGeometry"){
     item.material.color.setHex(0xb68166);item.material.roughness=.68;
   }
-  if(gpu)grain(material,1,false);
+  const flowField={value:new THREE.Vector2()};
+  if(gpu){
+    geometry.setAttribute("lumen",new THREE.Float32BufferAttribute(bore,3));
+    grain(material,1,false,flowField);
+  }
   leaf.group.traverse(item=>{
     if(!item.isMesh||!item.geometry.hasAttribute("color"))return;
     const m=item.material;
@@ -171,6 +194,6 @@ export function detailedValve(info){
     if(gpu)grain(m,width/.108,true);
   });
   const mesh=new THREE.Mesh(geometry,material);
-  mesh.userData.tintRGB=true;
+  mesh.userData.tintRGB=true;mesh.userData.flowField=flowField;
   return mesh;
 }

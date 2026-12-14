@@ -62,7 +62,18 @@ function lobeMaterial(i,outline=false){
           #endif
           vec3 color=lobeLight(source,n,open,tone*.17)+vec3(.06,.05,.05)*side;
           float alpha=mix(.95,.32+.14*key+.12*air+.24*rim,open);
-          alpha=mix(alpha,.20+.15*key+.055*air+.40*rim,isolate*open);
+          // Oblique rays pass through more tissue near the pleural edge.
+          // Retain a transparent window over the bronchi and shade the poles.
+          if(isolate*open>.5){
+            float polar=smoothstep(47.,109.,abs(source.y+7.));
+            float outer=smoothstep(79.,128.,abs(source.x));
+            float deep=max(polar,outer);
+            float veil=.248+.13*key+.048*air+.31*rim;
+            float grain=lobuleNoise(.24*source+.47*lobuleNoise(.09*source));
+            alpha=clamp(veil+.153*deep+.06*grain,.16,.87);
+            color=mix(color,lobeLight(source,n,.18,tone*.17),.26+.19*deep);
+            color+=vec3(.039,.023,.016)*grain+.048*gloss;
+          }
           gl_FragColor=vec4(color,alpha);
         #else
           float dist=length(source-vec3(-3.,27.,-2.));
@@ -156,6 +167,10 @@ export function bodyLayers(project){
       const pulse=smooth(220,670,heart.time_ms);
       uniforms.wave.value=(pulse*422-28)*.093;
       uniforms.strength.value=flow?clamp((heart.aortic_ml_s/460+sample.inflow_ml_s/28)*.82,.13,1):0;
+      if(current.motion){
+        const {B,H}=current.motion;
+        uniforms.strength.value=.029+.205*H.rate/40100+.081*(B.a+B.b+B.c)/30000;
+      }
       for(const m of shells)if(!cut)m.visible=whole||chest||view==="brain";
       if(gpu&&whole){
         for(const m of brain){

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { selectAccess, prepare, answer } from "./policy.mjs";
+import { selectAccess, prepare, answer, prepareDebug, answerDebug } from "./policy.mjs";
 import studies from "./studies.json";
 
 // Keep the v1 binding compatible with existing deployments. No new calls read
@@ -30,9 +30,10 @@ async function readJSON(message, max) {
 async function replay(request, env, url) {
   const status = url.pathname === "/api/replay-ai/status" && request.method === "GET";
   const ask = url.pathname === "/api/replay-ai/ask" && request.method === "POST";
-  if (!status && !ask) return error(404, "Unknown replay request.");
+  const debug = url.pathname === "/api/replay-ai/debug" && request.method === "POST";
+  if (!status && !ask && !debug) return error(404, "Unknown replay request.");
   if (url.search || (url.protocol !== "https:" && !["127.0.0.1","localhost"].includes(url.hostname)) ||
-      (ask && request.headers.get("Origin") !== url.origin) ||
+      ((ask || debug) && request.headers.get("Origin") !== url.origin) ||
       (request.headers.has("Sec-Fetch-Site") && request.headers.get("Sec-Fetch-Site") !== "same-origin")) {
     return error(403, "Open the replay directly to use this feature.");
   }
@@ -46,7 +47,7 @@ async function replay(request, env, url) {
     return error(415, "Expected JSON.");
   }
   const question = await readJSON(request, 32768);
-  const prepared = prepare(studies, question);
+  const prepared = debug ? prepareDebug(question) : prepare(studies, question);
   if (!prepared) return error(400, "Choose a recorded sample and a short question.");
   const send = choice => fetch("https://api.openai.com/v1/responses", {
     method:"POST", redirect:"manual", signal:AbortSignal.timeout(25000),
@@ -72,7 +73,12 @@ async function replay(request, env, url) {
     }
     return error(502, "OpenAI is unavailable. Try later or use Local AI.");
   }
-  const result = answer(await readJSON(upstream, 131072), prepared.times, selected, studies[question.study].panels);
+  const data = await readJSON(upstream, 131072);
+  if (debug) {
+    const topics = answerDebug(data, selected);
+    return topics ? json(topics) : error(502, "The selected evidence could not be verified. Try Local AI.");
+  }
+  const result = answer(data, prepared.times, selected, studies[question.study].panels);
   if (!result || result.answer.includes(key)) return error(502, "The reply could not be verified. Try Local AI.");
   return json(result);
 }

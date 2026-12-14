@@ -3,7 +3,7 @@ import * as THREE from "./three.module.js";
 import {OrbitControls} from "./OrbitControls.js";
 import {readBrainAtlas} from "./brain-scene.js";
 import {createCardiacScene} from "./cardiac-scene.js";
-import {leafletAssembly} from "./pump-heart.js";
+import {aorticOpening,leafletAssembly} from "./pump-heart.js";
 import {createCirculationRaster} from "./circulation-raster.js";
 
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -348,7 +348,7 @@ export function createCirculationScene(host,presentation={}){
     if(!cranial)return;
     const shorten=presentation.shortening?.(value)??clamp((131-h.lv_ml)/74,0,1.13);
     for(const mesh of heartMeshes){mesh.morphTargetInfluences[0]=shorten;mesh.morphTargetInfluences[1]=shorten*.85;}
-    aorticLeaf.update(h.aortic_open ? .27+.70*Math.sqrt(clamp(h.aortic_ml_s/510,0,1)):0);
+    aorticLeaf.update(aorticOpening(h));
     mitralLeaf.update(h.mitral_open ? .27+.70*Math.sqrt(clamp(h.mitral_ml_s/320,0,1)):0);
     const drive=clamp((q-4)/22,0,1);
     cranial.material.emissiveIntensity=.06+.6*drive;

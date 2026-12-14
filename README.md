@@ -4,6 +4,18 @@
 
 **[Take a tour](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=menu)** · [Explore three organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs) · [Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race)
 
+### Can the wrong process return the right frame number?
+
+**[Trace a QNX fault in 9 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1)** · [Pause at the rejection](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1) · [Reproduce it on the host](docs/ORGAN-INSPECTOR.md)
+
+The test router sends one right lung request to the left worker. Both replies say **frame 300**. A sequence check alone would put **213.34 mL** on screen. The C application checks the endpoint, rejects the reply and retries on the right connection for **340.16 mL**.
+
+[![A simulated right lung, both volume values and the QNX send, blocked thread, receive and reply at frame 300.](evidence/qnx-motion.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1)
+
+* **QNX 8** ran a router and four workers in an isolated VM. The capture contains 1,681 synchronous transactions. Choose **Step through C** to follow the request from the channel selection to the guard. Select **Retry** to compare the same event on the other connection.
+* **The host** verifies the inputs, receipts and kernel events, then renders the synthetic motion. Select an organ in [Overview](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&inspect=H&camera=both) to inspect its process. **Debug Copilot** links questions to evidence and works offline.
+* **Run the regression** with `node tools/check_motion.mjs --policy sequence` (expected exit 1) and `node tools/check_motion.mjs --policy route` (exit 0). [Export SARIF, JUnit or an offline replay](docs/ORGAN-INSPECTOR.md#run-the-checks).
+
 ### What does a display show when its publisher exits?
 
 **[Replay a QNX handoff in 23 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&demo=1)** · [Step through C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=source) · [Inspect frame 279](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest) · [Reproduce the experiment](docs/CONTINUITY.md)
@@ -11,6 +23,8 @@
 A publisher exits after frame 252. One supervisor watches the same QNX connection two ways. The disconnect pulse lets the app resume at **253**. The next one-second poll resumes at **301**. [Compare the valves](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&compare=1) to see a display holding a closed valve while the other shows it open. The timing comes from QNX 8 guests. The anatomy and signals are synthetic.
 
 [![Stream failover in QNX monitor. Linked chest, heart and brain with pressure, ventilation and two measured recovery paths.](evidence/qnx-monitor.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity)
+
+**[Check the two valve displays](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=valve&compare=1&test=valve)**. The displays disagree on open versus closed for **239.944 ms** in recording A. Select **Compare in 3D** to inspect frames 268 and 252 at the same receipt time. [Test the boundary in CI](docs/ORGAN-INSPECTOR.md#compare-what-reached-the-screen).
 
 **[See which pixels go stale](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1)**. In a separate job, QNX projected 70 depth planes. Two QNX runs and a host build agree on every byte. At the largest right lung volume gap in recording A, the synthetic screens differ at 100,261 pixels. Choose **First match** to see the count fall to zero. [Run the visual check in CI](docs/PROJECTION.md).
 

@@ -19,3 +19,13 @@ https://creativecommons.org/licenses/by/4.0/
 Source mesh: https://cdn.humanatlas.io/digital-objects/ref-organ/blood-vasculature-female/v1.3/assets/3d-vh-f-blood-vasculature.glb
 
 ECG Replay Lab selected 29 co-registered vessel surfaces near the heart, including the coronary vessels, proximal caval segments, pulmonary vessels, and thoracic aorta. Coordinates share the heart conversion's translation, uniform scale and rounding. The application supplies its own vessel materials.
+
+The organ inspector uses the same registered reference meshes. ECG Replay Lab
+derived heart-light.bin from the heart geometry using 96 projection directions
+for each of two exposure settings. The derived vertex visibility data retains
+the source CC BY 4.0 attribution. Script available in tools/bake_heart_light.mjs.
+
+The valve detail, its curved leaflets, the flow shading and the projected
+free-edge diagram are authored illustrations anchored to the atlas. The
+display check compares software states on a recorded timeline. The geometric
+opening fraction is a rendering quantity and has no clinical calibration.

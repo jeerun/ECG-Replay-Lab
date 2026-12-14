@@ -21,6 +21,14 @@ The home page and the recorded studies offer **Take a tour**. The same menu open
 | `/organ-lab?tour=organs` | Explore three organs and test a stale sample |
 | `/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race` | Step through a false alert in C |
 
+## Debug Copilot in the organ inspector
+
+Open the [nine-second routing case](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1) and select **Debug Copilot**. Local AI classifies a question in the browser. All modes obtain their numbers, line references and links from the same verified in-memory captures.
+
+The public inspector offers two optional remote modes on its configured HTTPS origin. Each question uses `POST /api/replay-ai/debug`. Its JSON contains the question, organ code and replay state. Imported files, raw trace lines and earlier questions stay on the host. Remote processing uses the same billing selection and model configuration as the studio. **My API key** sends a single request through the operator’s Worker with the key in its authorization header. The inspector clears the field at submission. Only use this mode with an operator you trust.
+
+The Worker accepts one or two predefined evidence topics from OpenAI. The browser checks this selection again. Failure switches visibly to the local classifier. Questions can contain sensitive information, so omit credentials and personal details. The offline inspector has no remote mode. See the [evidence checks](../docs/ORGAN-INSPECTOR.md).
+
 ## Reviewing a run
 
 The demo, report text and replies in all AI modes use English only.

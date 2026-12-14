@@ -1253,10 +1253,101 @@ def studio_check(browser, root):
     print("The regression and control studio tours passed against local files. No API calls.")
 
 
+def motion_check(browser, folder, node):
+    """The same receipts must fail and pass in the CLI and a disconnected browser."""
+    html = folder / "Wrong-worker.html"
+    failed = folder / "Wrong-worker.xml"
+    finding = folder / "Wrong-worker.sarif"
+    accepted = folder / "Route-checked.xml"
+    command = [node, ROOT / "tools" / "check_motion.mjs"]
+    reject = subprocess.run([*command, "--policy", "sequence", "--template", LAB,
+                             "--html", html, "--junit", failed, "--sarif", finding], capture_output=True, timeout=35)
+    require(reject.returncode == 1, reject.stderr or reject.stdout)
+    subprocess.run([*command, "--policy", "route", "--junit", accepted], check=True,
+                   capture_output=True, timeout=35)
+    page = browser.new_page(offline=True, accept_downloads=True, viewport={"width": 1366, "height": 768},
+                            reduced_motion="reduce")
+    loc = page.locator
+    errors = []
+    page.set_default_timeout(30000)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+    try:
+        page.goto(html.as_uri())
+        expect(loc("#ct-viewer")).to_have_attribute("data-ready", "yes", timeout=30000)
+        expect(loc("#ct-seq")).to_have_text("#300")
+        expect(loc("#mv-dock")).to_have_attribute("data-verdict", "rejected")
+        expect(loc("#mv-value")).to_have_text("213.34")
+        expect(loc("#mv-mm")).to_have_text("3.56 mm shift", timeout=30000)
+        loc("#mv-profile").click()
+        expect(loc("#mv-measure")).to_contain_text("3.56 model mm")
+        loc("#mv-section-tx").click()
+        expect(loc("#mv-lines")).to_contain_text("TX 300 R L")
+        expect(loc("#mv-lines")).to_contain_text("TX 300 R R")
+        loc('[data-mv-page="export"]').click()
+        require(download(page, "#mv-junit") == failed.read_bytes(), "Sequence policy CLI and UI disagree")
+        require(download(page, "#mv-sarif") == finding.read_bytes(), "Source findings differ")
+        loc('[data-mv-page="step"]').click()
+        expect(loc("#mv-snippet mark")).to_contain_text("inject ? LEFT : k")
+        loc("#mv-hop button").filter(has_text="Receive").click()
+        expect(loc("#mv-observation")).to_contain_text("pid:938012")
+        loc("#mv-next-tx").click()
+        expect(loc("#mv-observation")).to_contain_text("pid:938013")
+        loc("#mv-evidence").click()
+        expect(loc("#mv-lines mark")).to_contain_text("L16567")
+        loc('[data-mv-page="step"]').click()
+        loc("#mv-prior-tx").click()
+        loc("#mv-hop button").filter(has_text="Check").click()
+        expect(loc("#mv-why")).to_contain_text("126.82 mL")
+        loc("#mv-next-step").click()
+        expect(loc("#mv-snippet mark")).to_contain_text("retry")
+        page.keyboard.press("ArrowLeft")
+        expect(loc("#mv-stepper")).to_have_attribute("data-step", "Check")
+        loc("#mv-close").click()
+        loc("#mv-guard").click()
+        expect(loc("#mv-dock")).to_have_attribute("data-verdict", "retried")
+        expect(loc("#mv-value")).to_have_text("340.16")
+        loc("#mv-export").click()
+        require(download(page, "#mv-junit") == accepted.read_bytes(), "Route policy CLI and UI disagree")
+        loc("#mv-close").click()
+        loc("#mv-ask").click()
+        expect(loc('#mv-ai-source [data-mode="demo"]')).to_be_hidden()
+        loc("#mv-ai-input").fill("What went wrong?")
+        loc("#mv-ai-send").click()
+        expect(loc("#mv-ai-result")).to_contain_text("126.82 mL")
+        loc(".mv-cites button").filter(has_text="Trace L16556").first.click()
+        expect(loc("#mv-lines mark")).to_contain_text("16556")
+        loc("#mv-close").click()
+        loc('[data-mv-organ="B"]').click()
+        expect(loc("#mv-dock")).to_have_attribute("data-organ", "B")
+        loc("#ct-organs").click()
+        expect(loc("#ct-waves")).to_be_visible()
+        loc('[data-ct-camera="valve"]').click()
+        loc("#ct-valve-test").click()
+        expect(loc("#mv-v-pulse-state")).to_contain_text("42.34%")
+        expect(loc("#mv-v-verdict")).to_have_text("FAIL")
+        loc("#mv-v-limit").fill("239943")
+        expect(loc("#mv-v-verdict")).to_have_text("FAIL")
+        loc("#mv-v-limit").fill("239944")
+        expect(loc("#mv-v-verdict")).to_have_text("PASS")
+        target = folder / "Valve-check.json"
+        subprocess.run([node, ROOT / "tools" / "check_valve_delivery.mjs", "--budget-us", "239944",
+                        "--json", target], check=True, capture_output=True, timeout=35)
+        require(download(page, "#mv-v-json") == target.read_bytes(), "Valve display CLI and UI disagree")
+        loc("#mv-v-jump").click()
+        expect(loc("#ct-idE")).to_have_text("#268")
+        expect(loc("#ct-idP")).to_have_text("#252")
+        require(not errors, "Offline QNX motion errors: " + str(errors[:2]))
+    finally:
+        page.close()
+    print("Open `trace/continuity/Wrong-worker.html` to replay a rejected QNX reply and its retry offline.")
+
+
 def continuity_check(browser, out, node):
     """An offline CI failure should open at the same frame as the web evidence."""
     folder = out / "continuity"
     folder.mkdir()
+    motion_check(browser, folder, node)
     html = folder / "Frame-delay.html"
     result = folder / "delay.xml"
     check = ROOT / "tools" / "check_continuity.mjs"

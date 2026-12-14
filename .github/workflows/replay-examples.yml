@@ -62,11 +62,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/test_continuity.mjs tests/test_projection.mjs
+          node --test tests/test_continuity.mjs tests/test_projection.mjs tests/test_motion.mjs
+          python3 -m unittest discover -s tests -p test_motion.py -v
           python3 -m unittest discover -s tests -p test_projection.py -v
           python3 -m unittest discover -s tests -p test_continuity.py -v
           out=build/continuity
           mkdir -p "$out"
+          status=0
+          node tools/check_motion.mjs --policy sequence --junit "$out/motion-sequence.xml" \
+            --json "$out/motion-fault.json" --sarif "$out/motion-fault.sarif" || status=$?
+          test "$status" -eq 1
+          node tools/check_motion.mjs --policy route --junit "$out/motion-route.xml" \
+            --json "$out/motion-route.json" --sarif "$out/motion-route.sarif" --trace "$out/motion.trace.json" --csv "$out/motion.csv"
+          status=0
+          node tools/check_valve_delivery.mjs --budget-us 239943 --junit "$out/valve-below.xml" || status=$?
+          test "$status" -eq 1
+          node tools/check_valve_delivery.mjs --budget-us 239944 --junit "$out/valve-check.xml" --csv "$out/valve-intervals.csv"
+          node tools/check_valve_delivery.mjs --case late --budget-us 0
+          echo 'QNX organ routing · frame 300. The sequence check accepts a wrong worker. The endpoint check rejects it and retries. Inspect trace/continuity/Wrong-worker.html offline.' >> "$GITHUB_STEP_SUMMARY"
           node tools/check_continuity.mjs --recording A --kit "$out/recording-A.zip" --junit "$out/pulse.xml"
           status=0
           node tools/check_continuity.mjs --recording A --policy poll --junit "$out/poll.xml" || status=$?

@@ -19,3 +19,10 @@ Rebuild the projected assets from the checkout with Python, NumPy and Pillow
 python tools/prepare_lung_atlas.py build/hra-lung.glb
 
 The continuity monitor also uses the registered lobes for its synthetic frontal projection. ECG Replay Lab sampled the deformed 3D surfaces at thirteen positions, combined them with separately attributed elements (see BRAIN-CREDITS.txt) and integrated the resulting depth planes on QNX. See docs/PROJECTION.md.
+
+In the QNX organ inspector, ECG Replay Lab fits the lower envelopes to the
+diaphragm, applies three displacement fields per side and computes coronal
+intersections from the resulting lobe triangles. Fitting, the tissue shader
+and the compared displacement are illustrative. The second airway and
+vascular reference in the isolated view uses the separate BodyParts3D
+attribution in BRAIN-CREDITS.txt.

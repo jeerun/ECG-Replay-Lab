@@ -20,11 +20,11 @@ const thread=/^t:0x([a-f0-9]{8}) CPU:00 THREAD +:(TH(?:READY|RUNNING|REPLY|SEND|
 const comm=/^t:0x([a-f0-9]{8}) CPU:00 COMM +:(SND_MESSAGE|REC_MESSAGE|REPLY_MESSAGE|SND_PULSE_DEA|SND_PULSE_EXE|REC_PULSE) +(tid:1|(?:scoid|rcvid):0x[0-9a-f]{8}) pid:(\d{1,10})$/;
 const integrity=/^[0-9a-f]{64}$/;
 const reason="QNX kernel excerpt failed verification. ";
-function parseRows(raw,run){
+export function parseKernelRows(raw,run,limit=1100000){
   const actors=new Map([[run.pid,"S"],...Object.values(run.workers).map(w=>[w.pid,w.id])]);
   let hz,cpu,upper=null,initial,previous,number=0,packets=0;
   const events=[];
-  need(raw.endsWith("\n")&&raw.length<=1100000,reason+"Incomplete listing.");
+  need(raw.endsWith("\n")&&raw.length<=limit,reason+"Incomplete listing.");
   for(const entry of raw.slice(0,-1).split("\n")){
     const i=entry.indexOf(" "),n=entry.slice(0,i),row=entry.slice(i+1);
     const valid=(ok,msg)=>need(ok,reason+"Line "+number+". "+msg);
@@ -71,7 +71,7 @@ function parseRows(raw,run){
 }
 
 function correlate(raw,run){
-  const {events,hz,packets}=parseRows(raw.events,run);
+  const {events,hz,packets}=parseKernelRows(raw.events,run);
   const fail=msg=>reason+run.name+" exit. "+msg;
   const rows=Object.values(run.workers).flatMap(w=>w.frames.filter(f=>f.id===w.id)).sort((a,b)=>a.line-b.line);
   const transactions=[],arms={},frames=new Map(),sockets=new Map(),queued=[];

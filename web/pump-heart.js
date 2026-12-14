@@ -154,6 +154,11 @@ function capSurface(world,source,plane,order,capColor,showTexture) {
   cap.renderOrder=order+.1;cap.onAfterRender=r=>r.clearStencil();world.add(cap);
 }
 
+// Shared by the 3D view and the projected free-edge check.
+export function aorticOpening(frame){
+  return frame.aortic_open ? .27+.70*Math.sqrt(clamp(frame.aortic_ml_s/510,0,1)):0;
+}
+
 // Separate illustrative membranes are anchored at the captured valve location.
 // Outer hinge points stay fixed; free edges move downstream and towards the annulus.
 export function leafletAssembly(center,axis,upHint,n,width,height,detail=false,shape=null) {
@@ -198,14 +203,15 @@ export function leafletAssembly(center,axis,upHint,n,width,height,detail=false,s
   }
   let previous=-1;
   return {group,update(open){
-    if(Math.abs(previous-open)<.003)return;
+    // A recorded shape must depend only on its sample, including after seeking.
+    if(shape?previous===open:Math.abs(previous-open)<.003)return;
     previous=open;
     for(let k=0;k<n;k++){
       const g=leaves[k].geometry, pos=g.attributes.position;
       for(let i=0;i<=across;i++){
         const u=i/across,theta=(k+u)*Math.PI*2/n+.18, arch=Math.sin(Math.PI*u);
         for(let j=0;j<=radial;j++){
-          const r=j/radial,inner=.008+open*(.79-.14*arch);
+          const r=j/radial,inner=shape&&open===0?0:.008+open*(.79-.14*arch);
           const radius=inner+(1-inner)*r;
           const z=(1-r)*height*(.18*arch+open*(.75+.18*arch))+.11*height*Math.sin(r*Math.PI)*arch;
           // Add curvature between boundaries without moving the free edge,

@@ -32,8 +32,9 @@ export const template=`
       <label class="ct-timing">Recording
         <select id="ct-recording"><option value="A">A · 1 vCPU</option><option value="B">B · 2 vCPU</option><option value="K">K · Trace</option><option value="T">T · +10 ms</option><option value="K2" hidden>K2 · Trace</option><option value="T2" hidden>T2 · +10 ms</option><option value="local" hidden>Imported</option></select>
       </label>
+      <button type="button" id="ct-organs" aria-pressed="false" title="Select an organ to inspect its QNX messages">Organ inspector</button>
       <button type="button" id="ct-demo" class="primary">${icon("play")}<span>Replay incident</span></button>
-      <button type="button" id="ct-inspect">${icon("inspect")}<span>QNX evidence</span></button>
+      <button type="button" id="ct-inspect" aria-label="QNX evidence">${icon("inspect")}<span>QNX evidence</span></button>
       <button type="button" id="ct-copy" aria-label="Copy replay link" title="Copy replay link">${icon("link")}</button>
     </div>
   </div>
@@ -88,6 +89,7 @@ export const template=`
         <input id="ct-peel" type="range" min="0" max="100" step="1" value="52">
         <output id="ct-open" for="ct-peel">52%</output>
         <button type="button" id="ct-loop" title="Repeat just the handoff at one quarter speed">Loop handoff · ¼×</button>
+        <button type="button" id="ct-valve-test" title="Compare the displayed valve states during failover" aria-haspopup="dialog" hidden>Valve check ↗</button>
         <div id="ct-trees" role="group" aria-label="Pulmonary reference layers" hidden>
           <button type="button" data-ct-tree="lobes">Lobes</button>
           <button type="button" data-ct-tree="airways">Airways</button>
@@ -333,7 +335,8 @@ function master(run,ns){
   const {c,w,h}=model,x=t=>7+(w-14)*t/run.end,y=Math.floor(h*.5);
   c.fillStyle="#28404b";c.fillRect(7,y-2,w-14,4);
   c.fillStyle="#79d8c0";c.fillRect(7,y-2,x(ns)-7,4);
-  c.fillStyle="#dc9958";c.fillRect(x(run.mark),y-2,x(run.workers.P.first.received)-x(run.mark),4);
+  const motion=$("shell").dataset.motion==="on";
+  if(!motion){c.fillStyle="#dc9958";c.fillRect(x(run.mark),y-2,x(run.workers.P.first.received)-x(run.mark),4);}
   c.font=textStyle;c.textAlign="center";c.textBaseline="top";
   for(let i=0;i<=8;i++){
     if(w<390&&i%2)continue;
@@ -341,9 +344,9 @@ function master(run,ns){
     rule(c,k,y+4,k,y+7,"#698793");
     c.fillStyle="#9fbbc7";c.fillText(i+(i===0?" s":""),i?k:12,y+8);
   }
-  const start=x(run.mark);
+  const start=x(motion?run.workers.E.bySeq.get(300)?.received??6e9:run.mark);
   rule(c,start,y-9,start,y+5,"#fcc18a",1.4);
-  c.fillStyle="#ffc987";c.fillText("Exit",start,0);
+  c.fillStyle="#ffc987";c.fillText(motion?"Fault #300":"Exit",start,0);
 }
 
 export function graphDisplay(study,seek){
@@ -355,8 +358,10 @@ export function graphDisplay(study,seek){
   const canvas=$("signals"),tip=$("tooltip");
   function draw(){
     if(!run)return;
-    view=waveGraph(run,id,ns,ranges,drag?hold:null);
-    for(const k of ["E","P"])laneGraph(run,k,ns);
+    if($("shell").dataset.motion!=="on"){
+      view=waveGraph(run,id,ns,ranges,drag?hold:null);
+      for(const k of ["E","P"])laneGraph(run,k,ns);
+    }
     master(run,ns);
   }
   const observer=new ResizeObserver(draw);

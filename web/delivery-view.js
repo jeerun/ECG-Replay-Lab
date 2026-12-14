@@ -350,7 +350,7 @@ function mount(dialog,{template},proof,embedded){
     const changed=log&&(log.run.gate!==source.gate||log.run.budget!==source.budget);
     const status=source.native?(log.info?"Ran on QNX "+log.info.os:"Ran in host C"):local?(active?"Live in this browser":"Browser capture"):
       isExample()||source.recorded?"Recorded on QNX "+log.info.os:log?(log.info?"Imported QNX log":"Imported host log"):"Your CSV";
-    set("status",status+(changed?" · Recalculated locally":source.matched?" · All "+run.rows.length+" decisions matched":""));
+    set("status",status+(changed?" · Recalculated locally":source.matched?(run.rows.length===1?" · Decision matched":" · All "+run.rows.length+" decisions matched"):""));
     show("inject",!!active);show("pause",!!active);show("again",local&&!active);
     $("inject").disabled=injected&&!!active;
     setInject(active&&injected?"In flight…":"Inject delay");
@@ -613,7 +613,7 @@ function mount(dialog,{template},proof,embedded){
   $("save").onclick=()=>{
     if(!run||!applyBudget())return;
     stop();render();
-    set("export-summary",run.gate+" check · "+run.rows.length+" packets · "+ms(run.budget)+" limit");
+    set("export-summary",run.gate+" check · "+run.rows.length+(run.rows.length===1?" packet · ":" packets · ")+ms(run.budget)+" limit");
     set("command","cc -O2 -std=c11 delivery.c -o delivery\n"+deliveryCommand(run)+"\necho $?");
     set("exit","Expected exit "+Number(!run.pass)+(run.pass?" (pass).":" (failed check).")+" Exit 2 means the input or run was invalid.");
     show("log",!!source.log);show("min-export",!run.pass);

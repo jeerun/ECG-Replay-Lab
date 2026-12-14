@@ -94,7 +94,20 @@ def evaluate(folder, name, arrivals, observed, ms, html, ssh=None):
     if run.returncode != status:
         raise ValueError("The frozen test and the independent display check did not agree.")
     report = json.loads((output / f"{name}.json").read_bytes())
-    print(f"{name.upper()}   {report['display_mismatches']} display mismatches in {report['packets']} arrivals")
+    failures, total = report["display_mismatches"], report["packets"]
+    issue = "mismatch" if failures == 1 else "mismatches"
+    count = "arrival" if total == 1 else "arrivals"
+    print(f"{name.upper()}   {failures:,} display {issue} in {total:,} {count}")
+    first = report["first"]
+    if first:
+        expected = first["expected_sequence"]
+        actual = first["displayed_sequence"]
+        print(f"  CSV line {first['csv_line']}, packet {first['sequence']}, "
+              f"expected {expected if expected is not None else 'blank'}, "
+              f"displayed {actual if actual is not None else 'blank'}")
+        new = report.get("comparison", {}).get("first_new")
+        if new and new["csv_line"] != first["csv_line"]:
+            print(f"  First new mismatch at CSV line {new['csv_line']}, packet {new['sequence']}")
     return {"program_sha256": program, "csv_sha256": digest(data), "pass": not status,
             "display_mismatches": report["display_mismatches"]}, data
 
@@ -161,9 +174,13 @@ def check(source, out, receiver=None, ssh=None, budget=100000, html=False):
             receipt["first_difference"] = first_difference(reference, actual)
             receipt["pass"] = host["pass"] and target["pass"] and receipt["same_display"]
             if receipt["same_display"]:
-                print(f"All {len(arrivals)} display decisions match between the host and QNX.")
+                print(f"Host and QNX agree on {len(arrivals):,} of {len(arrivals):,} display decisions.")
+                if not receipt["pass"]:
+                    print("Both builds fail the display check.")
             else:
-                print("Host and QNX first differ at CSV line", receipt["first_difference"]["csv_line"])
+                diff = receipt["first_difference"]
+                print(f"Host and QNX first differ at CSV line {diff['csv_line']}, "
+                      f"host {diff['host']}, QNX {diff['qnx']}")
         (reports / "receiver.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="ascii")
         out.mkdir()
         for file in reports.iterdir():

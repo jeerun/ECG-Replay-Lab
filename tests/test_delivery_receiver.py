@@ -67,12 +67,23 @@ class ReceiverTests(unittest.TestCase):
         (self.work / "ours.h").write_text(
             "static int receive_packet(uint32_t seq, uint64_t s, uint64_t r, uint64_t b, uint32_t *shown)\n"
             "{(void)s; (void)r; (void)b; *shown = seq; return 1;}\n", encoding="ascii")
-        self.run_cli("--receiver", "ours.h", "--budget-us", "3", status=1)
+        message = self.run_cli("--receiver", "ours.h", "--budget-us", "3", status=1)
+        self.assertIn(b"1 display mismatch in 3 arrivals", message)
+        self.assertIn(b"CSV line 4, packet 1, expected 0, displayed 1", message)
         report = json.loads((self.out / "receiver.json").read_bytes())
         self.assertFalse(report["pass"] or report["previous_display"])
         self.assertEqual(report["host"]["display_mismatches"], 1)
         self.assertFalse((self.out / "host-changes.csv").exists())
         self.assertEqual(ElementTree.parse(self.out / "host.xml").getroot().get("failures"), "1")
+
+    def test_new_issue_gets_a_separate_line_even_if_a_previous_issue_remains(self):
+        self.input.write_bytes(check.DISPLAY + b"\n0,0,200000,0\n1,201000,202000,1\n2,203000,204000,2\n")
+        (self.work / "blank.h").write_text(
+            "static int receive_packet(uint32_t seq, uint64_t s, uint64_t r, uint64_t b, uint32_t *shown)\n"
+            "{(void)s; (void)r; (void)b; *shown = seq; return seq == 0;}\n", encoding="ascii")
+        result = self.run_cli("--receiver", "blank.h", status=1)
+        self.assertIn(b"CSV line 2, packet 0, expected blank, displayed 0", result)
+        self.assertIn(b"First new mismatch at CSV line 3, packet 1", result)
 
     def test_bad_settings_and_invalid_receiver_never_publish_a_pass(self):
         self.run_cli("--budget-us", "0", status=2)

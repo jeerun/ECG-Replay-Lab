@@ -83,7 +83,7 @@ async function main(){
     [minimal&&args["--repro"],minimal&&args["--repro"]?reducedKit(run,code):null]]);
   if(log)console.log((ex?"Bundled":"Imported")+" "+(log.info?"QNX "+log.info.os:"host")+
     " log checked"+(changed?" · new settings evaluated on the host":"")+".");
-  console.log((report.pass?"PASS":"FAIL")+" · "+gate+" · "+report.packets+" packets · "+report.rejected+
+  console.log((report.pass?"PASS":"FAIL")+" · "+gate+" · "+report.packets+(report.packets===1?" packet · ":" packets · ")+report.rejected+
     " held · p95 "+report.p95_us+" us · limit "+report.budget_us+" us");
   if(run.observed)console.log("Display mismatches: "+report.display_mismatches);
   if(pair){

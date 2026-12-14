@@ -187,7 +187,7 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
       const fileName=side?names[k]||"Saved "+k+" trace":"Choose "+k+" file";
       set(k+"-name",fileName);
       $(k).title=fileName;
-      set(k+"-count",side?side.input.rows.length+" packets":"");
+      set(k+"-count",side?side.input.rows.length+(side.input.rows.length===1?" packet":" packets"):"");
       $(k).disabled=!!demo;
     }
     $("diff-budget").disabled=!!demo;
@@ -233,7 +233,7 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
       set("diff-source","Host vs QNX · Saved files");
       set("diff-title",count?"Host and QNX differ on "+count+(count===1?" arrival":" arrivals"):
         r.after_mismatches?"Identical output. Both builds fail.":"Both builds match the guard");
-      set("diff-note",r.packets+" shared arrivals. "+(count?"First difference at CSV line "+(first+2)+".":
+      set("diff-note",r.packets+(r.packets===1?" shared arrival. ":" shared arrivals. ")+(count?"First difference at CSV line "+(first+2)+".":
         r.after_mismatches?"Both builds display the same incorrect result on the highlighted rows.":
         "Every decision agrees on both platforms."));
       set("diff-privacy","Platform labels come from the saved test. Both logs are scored locally.");

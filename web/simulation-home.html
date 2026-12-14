@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0a151d">
+<meta name="description" content="Follow seven simulated signals from a beating heart to the wrist. Replay a bad sample and inspect its recorded QNX 8 messages.">
+<title>Simulation · ECG Replay Lab</title>
+<link rel="icon" href="/app-icon.png">
+<link rel="stylesheet" href="/simulation-home.css">
+<script type="module" src="/simulation-entry.js"></script>
+</head>
+<body class="sm-page">
+<div id="sm-welcome" class="sm-app">
+  <div class="sm-head">
+    <a class="sm-brand" href="/anatomy"><img src="/app-icon.png" width="34" height="34" alt=""><span>ECG Replay <b>Lab</b></span></a>
+    <a class="sm-tour" id="sm-start" href="?tour=quick"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg>Take a tour</a>
+  </div>
+  <div class="sm-preflight">
+    <span class="sm-preflight-scan" id="sm-scan"></span>
+    <p id="sm-preflight" role="status">Opening simulation…</p>
+    <noscript>Enable JavaScript to replay the QNX recordings.</noscript>
+    <a id="sm-rescue" hidden href="/replay-studio">Open regression studio</a>
+  </div>
+</div>
+</body>
+</html>

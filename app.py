@@ -25,7 +25,9 @@ ASSETS = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/
           "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript"),
           "/simulation": ("simulation.html", "text/html"), "/simulation.css": ("simulation.css", "text/css"),
           "/simulation.js": ("simulation.js", "text/javascript")}
-ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
+ASSETS.update({"/anatomy": ("simulation-home.html", "text/html"),
+               "/simulation-home.css": ("simulation-home.css", "text/css"),
+               "/organ-lab": ("organ-lab.html", "text/html"),
                "/organ-lab.css": ("organ-lab.css", "text/css"),
                "/organ-bit.css": ("organ-bit.css", "text/css"),
                "/organ-recovery.css": ("organ-recovery.css", "text/css"),
@@ -54,7 +56,9 @@ ASSETS.update({"/organ-lab": ("organ-lab.html", "text/html"),
                "/forearm.bin": ("forearm.bin", "application/octet-stream"),
                "/signal-scan.bin": ("signal-scan.bin", "application/octet-stream"),
                "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
-for asset in ("organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
+for asset in ("simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
+              "simulation-plots.js", "simulation-scene.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
+              "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
               "organ-cache-guest.js", "organ-cache-view.js", "organ-cache-map.js", "organ-order.js", "organ-order-tools.js", "organ-order-c.js", "organ-order-reference.js", "organ-order-case.js", "organ-order-diff.js", "organ-order-patch.js", "organ-order-kit.js", "organ-order-patch-view.js", "organ-order-wrap.js", "organ-order-wrap-c.js", "organ-order-wrap-proof.js", "organ-order-wrap-tools.js", "organ-order-wrap-view.js", "organ-body.js", "organ-body-data.js", "organ-body-tools.js", "organ-body-layers.js", "organ-body-plots.js", "organ-body-image.js", "organ-body-template.js", "organ-sensors.js", "organ-sensor-data.js", "organ-sensor-tools.js", "organ-sensor-policy.js", "organ-sensor-guard.js", "organ-wrist-data.js", "organ-wrist-view.js",
@@ -268,6 +272,9 @@ def hosted_ci_report(route):
     nav = (b'<a id="ci-job-dashboard" href="/">Dashboard</a>'
            b'<a id="ci-job-offline" href="' + offline + b'" download>Save offline report</a>')
     if studio:
+        report = report.replace(b'<span class="brand-name">', b'<a id="open-simulation" class="brand-name" href="/anatomy" title="Back to simulation">', 1)
+        report = report.replace(b'<span>ECG Replay <b>Lab</b></span></span>',
+                                b'<span>ECG Replay <b>Lab</b><small>&larr; Simulation</small></span></a>', 1)
         nav = (b'<a id="open-continuity" href="/organ-lab?view=continuity&amp;walk=1" title="Watch one misrouted message and inspect the QNX trace">QNX inspector</a>'
                b'<a id="open-signal-flight" href="/organ-lab?view=sensors&amp;replay=watchdog">Signal flight</a>'
                b'<button type="button" id="play-opening" hidden>Play intro</button>'
@@ -371,10 +378,10 @@ def public_asset(route):
             if name == "display-refresh.html":
                 body = body.replace(b"<!--receiver-clock-->", b'<a href="/receiver-clock">Receiver clock</a>')
             if name == "index.html":
-                body = body.replace(b"<!--replay-studio-->", b'<a id="qnx-monitor-link" href="/organ-lab?view=continuity">'
+                body = body.replace(b"<!--replay-studio-->", b'<a id="qnx-monitor-link" class="station-tool" href="/organ-lab?view=continuity">'
                                     b'<span><strong>QNX monitor</strong><small>Frame delay and stream failover</small></span>'
-                                    b'<b aria-hidden="true">&#8599;</b></a><a href="/organ-lab"><span><strong>Organ replay</strong><small>Heart, lungs and brain</small></span><b aria-hidden="true">&#8599;</b></a>'
-                                    b'<a id="replay-studio-link" href="/replay-studio">'
+                                    b'<b aria-hidden="true">&#8599;</b></a><a class="station-tool" href="/organ-lab"><span><strong>Organ replay</strong><small>Heart, lungs and brain</small></span><b aria-hidden="true">&#8599;</b></a>'
+                                    b'<a id="replay-studio-link" class="station-tool" href="/replay-studio">'
                                     b'<span><strong>Cerebral replay studio</strong><small>3D &middot; QNX evidence &middot; Take a tour</small></span>'
                                     b'<b aria-hidden="true">&#8599;</b></a>')
                 body = body.replace(b"<!--pressure-residual-->", b'<a class="text-button" href="/frame-budget?raceCost=19000&amp;raceAt=500959089#fb-pressure-residual">Pressure residuals</a>')

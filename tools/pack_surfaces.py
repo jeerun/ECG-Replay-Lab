@@ -1,4 +1,4 @@
-"""Lossless transport for the five largest static meshes in the hosted lab.
+"""Lossless transport for the anatomical meshes in the hosted lab.
 
 Store consecutive differences by coordinate, split into byte planes and then
 gzip. Preserve all headers, metadata, ordering and original number spellings.
@@ -13,7 +13,8 @@ import re
 import struct
 
 SURFACES = ("body-atlas.bin", "lung-surfaces.bin", "brain-anatomy.json",
-            "circulation-context.json", "heart-anatomy.json")
+            "circulation-context.json", "heart-anatomy.json", "thorax.bin",
+            "pulmonary.bin", "forearm.bin")
 ARRAY = re.compile(rb'"(positions|faces|indices)":(?:\[([\d.,e+-]+)\]|"([A-Za-z0-9+/=]+)")')
 NEGATIVE_ZERO = -(1 << 23)
 
@@ -37,20 +38,31 @@ class MeshStream:
             self.payload.extend((n >> shift) & 255 for n in delta)
 
     def mesh(self, data):
-        lungs = data.startswith(b"ELM1")
-        if not lungs and not data.startswith(b"MAN1"):
+        tag = data[:4]
+        layers = {b"ELM1": 9, b"MAN1": 8, b"RIB1": 5, b"PUL2": 3, b"ARM1": 1}.get(tag)
+        if layers is None:
             raise ValueError("Unsupported mesh header")
-        cursor = 4 if lungs else 8
+        short = tag in (b"ELM1", b"ARM1")
+        if not short and struct.unpack_from("<I", data, 4)[0] != layers:
+            raise ValueError("Unexpected layer count")
+        cursor = 4 if short else 8
+        light_bytes = 0
         self.literal(data[:cursor])
-        for _ in range(9 if lungs else 8):
-            size = 8 if lungs else 20
+        for _ in range(layers):
+            size = 8 if short else 20
             self.literal(data[cursor:cursor + size])
             cursor += size
             vertices, faces = struct.unpack_from("<II", data, cursor - 8)
-            fields = [(6 * vertices, 6), (faces, 1)] if lungs else [(3 * vertices, 3), (3 * faces, 1)]
+            if tag == b"PUL2":
+                light_bytes += vertices
+            fields = [(6 * vertices, 6), (faces, 1)] if tag == b"ELM1" else [(3 * vertices, 3), (3 * faces, 1)]
             for count, stride in fields:
                 self.series("words", struct.unpack_from(f"<{count}H", data, cursor), stride)
                 cursor += count * 2
+        if light_bytes:
+            # Pulmonary mesh lighting is an independent byte per vertex.
+            self.literal(data[cursor:cursor + light_bytes])
+            cursor += light_bytes
         if cursor != len(data):
             raise ValueError("Unexpected mesh size")
 

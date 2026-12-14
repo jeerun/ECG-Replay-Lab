@@ -1,5 +1,15 @@
 # Signal alignment
 
+## Start with the simulation
+
+[Open the replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) and choose **Take a tour** or press **?**. **Next** steps through the chest, vessel, brain section, wrist and QNX evidence. **Auto-play** demonstrates the controls and stops on the final evidence. Interacting with the model stops the automatic steps. **Escape** closes a dialog or ends the tour and restores the original view. The [automatic walkthrough](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=play) starts in manual mode when reduced motion is enabled.
+
+On the local dashboard, choose **3D replay**. Use **All tools → Dashboard** to go back. On the hosted site, **All tools → Save offline replay** verifies the viewer and saves the selected camera, signal, model time, section and trace panel in one HTML file. The saved file runs without a server. A copied link opens the same selection online.
+
+Drag to orbit the model. The two step buttons move the cursor by 4 ms. Select a waveform to focus its source. **Heart close-up → Aortic valve** follows the state of the valve on the reference beat. **Blood flow → Side view** opens an illustrative vessel. The host integrates the recorded aortic flow curve and adds a small drift to position the cells. Cell size, speed and the vessel geometry are illustrative. They do not estimate oxygen, measure blood velocity or predict a clinical event. If WebGL is unavailable, the viewer labels its simplified rendering. Timing checks remain available.
+
+## Follow a wrist ID
+
 [Inspect a simulated 98% reading](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&display=pairs) · [Compare the clean run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&mode=clean&display=pairs) · [Follow the frozen aorta](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&ms=1244&channel=heart)
 
 At 6.720 s the host sees **seven valid packets and only four valid pairs**. The percentage is right. Its foreign key identifies the wrong wrist sample.
@@ -70,6 +80,36 @@ At 6.720 s in the [fault recording](../evidence/qnx-signal-links.json), stdout l
 The kernel evidence identifies message delivery and reply order. The C guard makes the acceptance decision. The recorded sender IDs differ from the historical source PIDs inside the waveform packets. The host reconstructs all packets and results separately and binds every receive ID to a send, sender blocking state, receive and reply. It checks line order, cycle counters, trace buffers, elapsed times and the pinned recording digest.
 
 The guest runs the logical test as quickly as possible. Kernel intervals use trace cycles from that run. They are independent of model time and browser playback speed. The values describe this capture only. No deadline guarantee is implied.
+
+## Inspect the kernel timing
+
+[Pause on the wrong wrist ID](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&mode=faults&ms=6720&panel=trace). Choose **Replay IPC**. **Both** shows eight selected events in kernel order. Select **Sensors** or **Optical** to zoom to one exchange. In this optical exchange, 48.463 µs elapsed from send to receive and 0.337 µs from receive to reply. The monitor rejected the wrist ID. Those timings are observations from that run.
+
+[![Optical exchange with receive line, cycle timing and the two measured intervals.](../evidence/qnx-simulation-ipc.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&mode=faults&ms=6720&panel=trace)
+
+The time axis starts at the first selected send. Each zoom starts at that stream’s own send. The event buttons advance in recorded order at a readable pace. The omitted count covers unselected events in that interval. Where the two streams update at different times, the optical row keeps the timestamp of its own publication.
+
+Choose **Perfetto JSON** to export the entire displayed run. The host writes the same JSON from the command line with Node.js 22 or newer.
+
+```sh
+node tools/check_signal_links.mjs --mode faults --trace faults.trace.json
+node tools/check_signal_links.mjs --mode clean --trace clean.trace.json
+```
+
+Each file includes 8,800 recorded events and 2,200 derived send-to-reply spans. Use **Inspect trace** in the lab to inspect the packet fields and original log lines. Open the [Chrome JSON trace in Perfetto](https://perfetto.dev/docs/getting-started/other-formats#chrome-json-format) and run this query against the fault file.
+
+```sql
+SELECT name, round(dur / 1e3, 3) AS duration_us,
+       extract_arg(arg_set_id, 'args.wrist_id') AS wrist_id,
+       extract_arg(arg_set_id, 'args.expected_wrist_id') AS expected_id,
+       extract_arg(arg_set_id, 'args.checks.oxygen') AS verdict
+FROM slice
+WHERE category = 'QNX.IPC'
+  AND extract_arg(arg_set_id, 'args.model_ms') = 6720
+ORDER BY ts
+```
+
+The optical row reports `490`, `560` and `Wrong ID`. The clean file reports `560`, `560` and `Match`. Both rows carry the link decision for this tick. Only the optical row carries the wrist identifiers.
 
 ## Regression test
 

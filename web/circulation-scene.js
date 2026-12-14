@@ -327,7 +327,7 @@ export function createCirculationScene(host,presentation={}){
         mesh.material.transparent=open;mesh.material.opacity=open ? .22:1;mesh.material.depthWrite=!open;mesh.renderOrder=open?6:0;
       }
     }
-    layers?.paint?.({overview,view,reveal,cut,current,visible:overviewVisible,gpu:!!gpu});
+    layers?.paint?.({overview,view,reveal,cut,current,visible:overviewVisible,gpu:!!gpu,target:orbit.target});
     drawProjection(isolation);
     layers?.project?.(camera,view,width,height);
     for(let i=0;i<labels.length;i++){

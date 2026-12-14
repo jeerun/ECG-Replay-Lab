@@ -1,7 +1,7 @@
 import {startScan} from "./signal-scan.js";
 
-// The plain public entry point plays a single, skippable shot. Explicit
-// studio routes, shared cases and the desktop shell go straight to the tool.
+// The simulation is the public entry point. Keep the optional skippable
+// film available in the studio, including previously shared intro links.
 const button=document.getElementById("play-opening");
 const trace="M0 34 H47 C52 34 55 26 60 26 S68 34 72 34 H86 L92 43 101 3 111 65 120 34 H141 C151 34 156 16 168 16 S182 34 196 34 H325";
 const markup=`<dialog id="opening" aria-labelledby="intro-name">

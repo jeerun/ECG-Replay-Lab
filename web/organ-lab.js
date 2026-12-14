@@ -530,6 +530,10 @@ function guidedOrgans(){
 
 async function boot(){
   const startRead=decodeRecordings(readRecording);
+  if(query.get("view")==="simulation"){
+    const {mountSimulation}=await import("./simulation-view.js");
+    return mountSimulation(startRead,query,{read:readRecording,offline});
+  }
   if(query.get("view")==="continuity"){
     const [recordings,{mountContinuity}]=await Promise.all([startRead,import("./continuity.js")]);
     return mountContinuity(recordings,query,{read:readRecording,download,replaceURL,offline,

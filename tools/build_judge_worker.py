@@ -43,7 +43,7 @@ def main():
                                      "  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n", encoding="utf-8")
     from tools.build_judge_site import ASSETS
     expected = set(ASSETS) | {"organ-lab.html", "HEART-CREDITS.txt", "LUNG-CREDITS.txt",
-                              "index.html", "replay-studio.html", "replay-studio/control.html",
+                              "index.html", "anatomy.html", "replay-studio.html", "replay-studio/control.html",
                               "brain-credits.html", "BRAIN-CREDITS.txt", "_headers",
                               "downloads/replay-ci-job.html", "downloads/replay-ci-control.html",
                               "downloads/organ-replay.html", "downloads/packet-debugger.zip",

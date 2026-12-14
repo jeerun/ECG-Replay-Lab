@@ -1189,6 +1189,116 @@ def anatomy_check(browser, out, node):
           "Open the three self-contained reports in `trace/anatomy`.")
 
 
+def simulation_check(browser, route, errors):
+    """The home screen, guided tour and offline evidence export require no account."""
+    for width, height in ((1280, 720), (390, 844)):
+        page = browser.new_page(viewport={"width": width, "height": height}, offline=True,
+                                reduced_motion="reduce", accept_downloads=True)
+        page.route("**/*", route)
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        loc = page.locator
+        page.goto("https://replay.test/")
+        app = loc("#sm-app")
+        expect(app).to_have_attribute("data-ready", "true", timeout=30000)
+        expect(app).to_have_attribute("data-playing", "false")
+        expect(app).to_have_attribute("data-mode", "clean")
+        expect(app).to_have_attribute("data-camera", "chest")
+        expect(loc("#sm-tour")).to_be_in_viewport(ratio=.98)
+        expect(loc("#sm-fault")).to_be_in_viewport(ratio=.98)
+        expect(loc("#sm-scene")).to_have_attribute("data-overview", "ready", timeout=35000)
+        expect(loc("#sm-loading")).to_be_hidden(timeout=35000)
+        expect(loc("#sm-links")).to_have_text("5/5 linked")
+        expect(loc("#sm-rows button")).to_have_count(7)
+        require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Home screen overflow")
+        original = app.get_attribute("data-ms")
+        loc("#sm-tour").click()
+        for step, camera in enumerate(("chest", "vessel", "brain", "wrist", "wrist"), start=1):
+            expect(app).to_have_attribute("data-step", str(step))
+            expect(app).to_have_attribute("data-camera", camera)
+            expect(loc("#sm-guide-next")).to_be_in_viewport()
+            if step == 1:
+                loc("#sm-auto").click()
+                expect(loc("#sm-auto")).to_have_attribute("aria-pressed", "true")
+                loc("#sm-detail").click()
+                expect(loc("#sm-auto")).to_have_attribute("aria-pressed", "false")
+            if step == 2:
+                expect(loc("#sm-vessel canvas")).to_be_visible()
+                loc("#sm-detail").click()
+                expect(app).to_have_attribute("data-detail", "true")
+                expect(loc("#sm-rate")).to_contain_text("mL/s")
+            if step == 3:
+                expect(loc("#sm-scene")).to_have_attribute("data-section", "ready", timeout=25000)
+                loc("#sm-cut").press("ArrowRight")
+                expect(loc("#sm-offset")).to_have_text("4 mm")
+            if step == 4:
+                expect(loc("#sm-value-6")).to_have_text("Held")
+                expect(loc("#sm-value-6")).to_be_in_viewport()
+            if step == 5:
+                expect(loc("#sm-tags")).to_be_in_viewport()
+                expect(loc("#sm-tags")).to_contain_text("#490")
+            loc("#sm-trace" if step == 4 else "#sm-guide-next").click()
+        expect(loc("#sm-guide")).to_be_hidden()
+        expect(app).to_have_attribute("data-ms", original)
+        expect(app).to_have_attribute("data-camera", "chest")
+        loc("#sm-detail").click()
+        loc("#sm-valve").click()
+        expect(loc("#sm-title")).to_have_text("Aortic valve")
+        loc("#sm-fault").click()
+        expect(app).to_have_attribute("data-ms", "6720")
+        expect(loc("#sm-links")).to_have_text("4/5 linked")
+        expect(loc("#sm-ipc-1")).to_contain_text("48.800 µs")
+        loc("#sm-messages").click()
+        expect(loc("#sm-k-raw")).to_contain_text("L16345")
+        loc("#sm-k-next").click()
+        expect(loc("#sm-k-raw")).to_contain_text("THSEND")
+        loc("#sm-k-steps button").last.click()
+        expect(loc("#sm-k-raw")).to_contain_text("L16516")
+        loc("#sm-k-sensors").click()
+        expect(loc("#sm-k-end")).to_have_text("1.909 µs")
+        expect(loc("#sm-k-raw")).to_contain_text("L16516")
+        expect(loc("#sm-k-steps button")).to_have_count(4)
+        expect(loc("#sm-k-track-1")).to_be_hidden()
+        loc("#sm-k-optical").click()
+        expect(loc("#sm-k-end")).to_have_text("48.800 µs")
+        expect(loc("#sm-k-raw")).to_contain_text("L16345")
+        loc("#sm-k-both").click()
+        expect(loc("#sm-k-end")).to_have_text("49.186 µs")
+        if width == 1280:
+            events = json.loads(download(page, "#sm-k-export"))["traceEvents"]
+            require(sum(e["ph"] == "X" for e in events) == 2200, "Missing exported IPC spans")
+            require(sum(e["ph"] == "i" for e in events) == 8800, "Missing exported kernel events")
+        page.keyboard.press("Escape")
+        expect(loc("#sm-ipc")).to_be_hidden()
+        loc("#sm-compare").click()
+        expect(app).to_have_attribute("data-ms", "6720")
+        expect(loc("#sm-links")).to_have_text("5/5 linked")
+        expect(loc("#sm-tags")).not_to_contain_text("#490")
+        loc("#sm-compare").click()
+        if width == 1280:
+            loc("#sm-tools").click()
+            saved = download(page, "#sm-offline")
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory, "Simulation.html")
+                path.write_bytes(saved)
+                copy = browser.new_page(offline=True, reduced_motion="reduce")
+                copy.on("pageerror", lambda exc: errors.append(str(exc)))
+                copy.on("request", lambda r: errors.append(r.url[:100]) if r.url.startswith(("http:", "https:")) else None)
+                copy.goto(path.as_uri())
+                expect(copy.locator("#sm-app")).to_have_attribute("data-ready", "true", timeout=30000)
+                expect(copy.locator("#sm-app")).to_have_attribute("data-ms", "6720")
+                expect(copy.locator("#sm-tags")).to_contain_text("#490")
+                copy.close()
+        loc("#sm-inspect").click()
+        expect(loc("#sl-dialog")).to_be_visible(timeout=30000)
+        expect(loc("#sl-raw")).to_contain_text("SND_MESSAGE")
+        page.keyboard.press("Escape")
+        loc("a.brand").click()
+        expect(loc("#sm-tour")).to_be_visible(timeout=30000)
+        page.close()
+    require(not errors, str(errors))
+    print("The simulation, tour, eight-event IPC view and pinned offline replay passed on desktop and mobile.")
+
+
 def studio_check(browser, root):
     """Fulfil studio requests from a local build with all external access disabled."""
     root = root.resolve()
@@ -1208,6 +1318,7 @@ def studio_check(browser, root):
             return
         request_route.fulfill(path=asset)
 
+    simulation_check(browser, route, errors)
     for control in (False, True):
         page = browser.new_page(offline=True, reduced_motion="reduce",
                                 viewport={"width": 390 if control else 1440, "height": 844})

@@ -2,7 +2,19 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
-**[Take a tour](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=menu)** · [Explore three organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs) · [Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race)
+**[Open the simulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)** · [Take a tour](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=quick) · [Watch the walkthrough](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=play) · [Inspect the wrist fault](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&mode=faults&ms=6720&panel=trace)
+
+ECG Replay Lab lets developers reproduce display errors from recorded QNX messages. The browser checks the recordings and puts seven synthetic signals, a 3D model and the message trace on one replay timeline. The [five-step tour](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=quick) starts in the top right. No installation, account or API key is needed.
+
+[![Heart and lungs beside seven waveforms at 1.976 seconds in the simulation workspace.](evidence/qnx-simulation.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)
+
+1. Select **Replay fault**. The replay stops at 6.720 s. The oxygen packet says 98% and points to the wrong wrist sample. The monitor holds the reading.
+2. Choose **Replay IPC → Optical** to see the send, wait, receive and reply recorded by QNX. **Compare clean** checks the same tick against the control run.
+3. [Reproduce the result from the command line](docs/SIGNAL-LINKS.md#inspect-the-kernel-timing) or use **All tools → Save offline replay** to keep the selected view in a single HTML file.
+
+The C monitor ran in a QNX 8.0 x86-64 VM. The host animates a reference model from saved data. All signals are synthetic and intended for software tests only.
+
+[More tours](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=menu) · [Explore three organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs) · [Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race)
 
 ### Can the wrong process return the right frame number?
 

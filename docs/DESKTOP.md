@@ -2,6 +2,8 @@
 
 Extract the entire `ECG-Replay-Lab-Windows-x64.zip` archive, open the **ECG Replay Lab** folder and double-click **ECG Replay Lab.exe**. Keep the adjacent DLLs and `backend` folder together. The app runs under your Windows account and listens on a loopback port selected at startup. Closing the window ends that session and its monitor connection.
 
+From the Dashboard choose **3D replay → Take a tour**. **Replay fault** pauses at a wrong wrist ID. Use **Replay IPC** to inspect the QNX messages and **All tools → Dashboard** to return to the console. This workspace always uses the [recorded test runs](SIGNAL-LINKS.md), even when a live target is configured for the console.
+
 Use x64 Windows with .NET Framework 4.8 or later and the Microsoft Edge WebView2 Runtime. The packaged app was tested on Windows x64 build 26300 with runtime 158.0.4370.61. Python and the host monitor are bundled. The desktop executable is unsigned. On a managed device, use your organization's software approval process if application control blocks launch.
 
 Open **Simulation studio** on the Dashboard for a guided replay with heart and brain anatomy, model waveforms, EEG review and native process timings. The packaged archive supports offline replay. [Studio controls](STUDIO.md)

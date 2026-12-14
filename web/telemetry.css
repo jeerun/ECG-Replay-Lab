@@ -50,10 +50,10 @@ main{margin:auto;padding:0}.station{display:grid;grid-template-columns:minmax(0,
 #ask-replay-link {color:#b3ecdc;font-weight:600}
 #ask-replay-link small {font-size:10px;font-weight:400;border-inline-start:1px solid #54746e;padding-inline-start:6px;color:#b0ccc5}
 
-#replay-studio-link {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#19333b;color:#dff6ed;border-block:1px solid #47666d;text-decoration:none}
-#replay-studio-link strong,#replay-studio-link small {display:block}
-#replay-studio-link strong {font-size:14px} #replay-studio-link small {color:#b6cecf;font-size:11px;margin-top:1px}
-#replay-studio-link:hover,#replay-studio-link:focus-visible {background:#26434a}
+.station-rail .station-tool {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#19333b;color:#dff6ed;border-bottom:1px solid #395661;text-decoration:none}
+.station-rail .station-tool :is(strong,small) {display:block}
+.station-rail .station-tool strong {font-size:14px} .station-rail .station-tool small {color:#b6cecf;font-size:11px;margin-top:1px}
+.station-rail .station-tool:is(:hover,:focus-visible) {background:#26434a}
 
 /* Use the available console width, excluding the bench rail. */
 #workbench {container: console / inline-size}
@@ -100,10 +100,19 @@ main{margin:auto;padding:0}.station{display:grid;grid-template-columns:minmax(0,
 }
 #workbench .heading .studio-shortcut:is(:hover,:focus-visible) {background:#305a53}
 #workbench .heading :is(a,button):focus-visible {outline:2px solid #97efff;outline-offset:2px}
+@container console (width > 710px) {
+  #workbench .heading {grid-template-columns:repeat(20,minmax(0,1fr))}
+  #workbench .desk-title {grid-column:span 7}
+  #workbench .session-info {grid-column:span 3}
+  #workbench .heading .rounds-shortcut {grid-column:span 4}
+  #workbench .heading :is(.studio-shortcut,#preset-run) {grid-column:span 5}
+}
+#workbench .heading .rounds-shortcut[href="/anatomy"] {color:#8de2cb;font-weight:650}
 @container console (max-width: 710px) {
   #workbench .heading {padding:10px 12px;gap:6px 8px}
   #workbench .desk-title, #workbench .session-info, #workbench .heading .rounds-shortcut,
   #workbench .heading #preset-run {grid-column:span 6}
+  #workbench .heading .rounds-shortcut[href="/anatomy"] {grid-column:1/-1}
   #workbench .session-info {padding:0}
   #workbench .desk-title h1 {font-size:21px}
   #workbench .heading :is(.rounds-shortcut,#preset-run) {min-height:40px}
@@ -155,7 +164,7 @@ main{margin:auto;padding:0}.station{display:grid;grid-template-columns:minmax(0,
   .station-rail :is(.qnx-timing-nav,.studio-links) {grid-column:1/-1}
 }
 @media (max-width:580px) {
-  .station-rail :is(.preview-panel,.circulation-shortcut,#replay-studio-link) {grid-column:1/-1;grid-row:auto}
+  .station-rail :is(.preview-panel,.circulation-shortcut,.station-tool) {grid-column:1/-1;grid-row:auto}
 }
 
 /* Receiver alerts stay in the signal path, above the two traces. */

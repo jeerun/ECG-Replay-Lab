@@ -142,7 +142,7 @@ def render():
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "signal-link.css", "lab-tour.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "signal-link.css", "lab-tour.css", "simulation-home.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
@@ -155,6 +155,7 @@ def render():
     page = page.replace('href="/organ-lab?view=continuity"', 'href="#view=continuity"')
     page = page.replace('href="/organ-lab?view=body"', 'href="#view=body"')
     page = page.replace('href="/organ-lab?view=circulation"', 'href="#view=circulation"')
+    page = page.replace('href="/anatomy"', 'href="#view=simulation"')
     page = page.replace('href="/organ-lab"', 'href="#beat=404"')
     page = page.replace('href="/replay-studio', 'target="_blank" rel="noopener noreferrer" href="' + SITE + '/replay-studio')
     page = replace_once(page, "Regression studio</span>", "Regression studio ↗</span>")

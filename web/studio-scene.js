@@ -41,14 +41,15 @@ function cameraRig({camera,orbit,host,schedule,onManualCamera}) {
     camera.lookAt(orbit.target);camera.updateProjectionMatrix();orbit.update();
     trip=null;host.dataset.camera="steady";schedule();
   }
-  function move(from,to,{animate=true}={}) {
+  function move(from,to,{animate=true,contextField=0}={}) {
     trip=null;
     const q=new THREE.Quaternion().setFromRotationMatrix(rotationMatrix.lookAt(to.position,to.target,to.up));
     const distance=from.target.distanceTo(to.target),angle=from.rotation.angleTo(q);
     const endField=(camera.top-camera.bottom)/to.zoom;
     const fieldChange=Math.abs(Math.log(endField/from.field));
     trip={from,to,rotation:q,started:performance.now(),duration:Math.min(1260,540+distance*1.32+angle*80),
-      distance:to.position.distanceTo(to.target),context:Math.min(.42,distance/820)};
+      distance:to.position.distanceTo(to.target),context:Math.min(.42,distance/820),
+      overview:Math.max(0,distance-220)*contextField};
     if (!animate || reducedMotion() || (distance<.01 && angle<.003 && fieldChange<.003)) {finish();return;}
     // Preserve the current apparent size on the first frame after a preset change.
     camera.zoom=(camera.top-camera.bottom)/from.field;camera.updateProjectionMatrix();
@@ -72,7 +73,8 @@ function cameraRig({camera,orbit,host,schedule,onManualCamera}) {
     camera.up.copy(up.lengthSq()>.001?up.normalize():yUp);
     // Pull back slightly while travelling between organs so the branching arch
     // and cervical arteries remain readable during the change of field.
-    const field=from.field*Math.pow(base/to.zoom/from.field,ease)*(1+trip.context*Math.sin(Math.PI*ease)**2);
+    const field=from.field*Math.pow(base/to.zoom/from.field,ease)*(1+trip.context*Math.sin(Math.PI*ease)**2)
+      +trip.overview*Math.sin(Math.PI*t)**2;
     camera.zoom=base/field;camera.updateProjectionMatrix();schedule();
   }
   function cancel(manual=false) {

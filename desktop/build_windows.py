@@ -224,7 +224,10 @@ def bundle():
 
 Extract the entire folder, then open ECG Replay Lab.exe.
 
-Open Organ replay on the Dashboard to inspect the recorded QNX experiments.
+On the Dashboard select 3D replay, then Take a tour. Choose Auto-play for the walkthrough.
+Use Replay fault to stop at 6.720 s. Select Replay IPC and Optical to inspect the timing.
+All tools > Dashboard returns to the console. The 3D replay uses saved QNX recordings.
+Open Organ replay on the Dashboard to inspect the other recorded QNX experiments.
 In QNX monitor, choose Organ inspector and Trace a fault. Open Base detail at frame 300, then Check & retry.
 Select an organ to see its QNX worker. Debug Copilot uses local evidence and works offline.
 With Node, run node tools/check_motion.mjs --policy sequence --html Wrong-worker.html to save the expected failure.
@@ -233,6 +236,7 @@ In Signal alignment, select Pairs to see which wrist ID the simulated oxygen pac
 Follow a frozen sample, then compare the individual and linked checks. Open QNX trace to see both publishers.
 Run node tools/check_signal_links.mjs --policy fields --display pairs --html Signal-links.html for the expected failure.
 Run node tools/check_signal_links.mjs --policy linked to verify the linked checks.
+Run node tools/check_signal_links.mjs --trace signals.trace.json to inspect the fault run in Perfetto.
 Open Valve in the QNX monitor and select Valve check to compare both displays.
 The same check runs with node tools/check_valve_delivery.mjs --budget-us 239944.
 Choose QNX recovery, then Mark missing and Retry request. Compare Worker exit with Timeout.

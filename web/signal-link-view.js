@@ -1,9 +1,9 @@
 import {createStudioScene} from "./studio-scene.js";
 import {manikinMeshes,manikinLayers} from "./organ-manikin.js";
 import {bodyFrame} from "./organ-body-data.js";
-import {sensorSource,sensorTables,sensorParams,human,full} from "./organ-sensor-data.js";
-import {linkFile,verifyLinks,linkPosition,linkParams,channels,events,joins,eventAt,sourceMs,
-  relationAt,latestGood,opticalAt,linkOf,blocked,step,endMs,PREROLL,BINDING,UPSTREAM} from "./signal-link-data.js";
+import {sensorSource,sensorTables,sensorParams} from "./organ-sensor-data.js";
+import {linkFile,verifyLinks,linkPosition,linkParams,channels,events,joins,eventAt,describe,
+  relationAt,opticalAt,linkOf,blocked,step,endMs,BINDING} from "./signal-link-data.js";
 import {names,plotRows,charts} from "./signal-link-plot.js";
 import {pairLayout,pairView,copyLags} from "./signal-link-pairs.js";
 import {evidenceDialog,setupProof} from "./signal-link-proof.js";
@@ -113,60 +113,6 @@ const layout=`<section id="sl-lab" aria-labelledby="sl-title">
   </div>
   ${evidenceDialog}
 </section>`;
-
-function describe(rows,r,k){
-  const result=r.results[linkOf[k]],bad=blocked(result),peer=relationAt(r,k);
-  const a=r.seen[k],expected=r.expected[k],at=sourceMs(r.ms,k);
-  const info=(title,text,one,x,two,y)=>({title,text,one,x,two,y,peer});
-  if(result===PREROLL)return info("Waiting for history","The source falls before the start of the replay. Wait for a complete pair.",
-    "Source time",sec(k===6?-48:at),"First pair",sec(k===6?84:channels[k].lag));
-  if(k===6){
-    const {o,ref}=r;
-    if(!o.valid){
-      const last=latestGood(rows,r.ms,6);
-      return info("Wrist contact lost","The quality flag is off. The last valid percentage stays hidden until a new valid packet arrives.",
-        "Last good sample",last===null?"None":sec(last),"Time since then",last===null?"—":(r.ms-last)+" ms");
-    }
-    const delta=(ref.wristId-o.wristId)*12;
-    const message=result===BINDING?
-      ["Right value, wrong beat","The oxygen reading matches the expected "+o.pct+"%. Its wrist ID is one beat ("+delta+"\u00a0ms) too old."]:
-      result===UPSTREAM?["Wrist check failed","The oxygen packet is valid on its own. Its wrist source failed, so the pair is withheld."]:
-      ["Oxygen tag matches","The simulated "+o.pct+"% reading is tied to the wrist at "+sec(peer.ms)+". Newer wrist updates can arrive in between."];
-    return info(...message,"Wrist ID received","#"+o.wristId,"Wrist ID expected","#"+ref.wristId);
-  }
-  if(k===4||k===5){
-    const ch=channels[k],name=k===4?"wrist":"ankle";
-    const src=rows[at/step]?.seen[1];
-    if(!a)return info("Ankle packet missing","A new ankle packet was due. The old value is hidden to keep it from looking current.",
-      "Expected ID","#"+expected.seq,"Last good sample",sec(latestGood(rows,r.ms,k)));
-    if(r.masks[k])return info("One beat late","The "+name+" value still reads "+human(a.q)+" mmHg. The sample ID is "+((expected.seq-a.seq)*ch.step)+" ms behind.",
-      "Received ID","#"+a.seq,"Expected ID","#"+expected.seq);
-    if(result===UPSTREAM)return info("Aorta update missing","The "+name+" packet passed its own checks. Its aortic source was frozen "+ch.lag+" ms upstream.",
-      "Aorta ID received","#"+src.seq,"Expected ID","#"+(at/4));
-    return info("Delayed copy matches","The "+name+" loopback repeats an aortic sample after "+ch.lag+" ms. This is a software delay.",
-      "Aorta at "+sec(at),human(src.q)+" mmHg",names[k]+" at "+sec(at+ch.lag),human(a.q)+" mmHg");
-  }
-  if(k===2||k===3){
-    const l=r.seen[2],b=r.seen[3],slot=r.masks[2]?2:3;
-    if(!bad)return info("Both lungs in step","Left and right volume changes share a breath sample. Together they add up to "+human(l.q+b.q)+" mL.",
-      "Left lung",human(l.q)+" mL","Right lung",human(b.q)+" mL");
-    const s=r.seen[slot],ref=r.expected[slot];
-    if(s.slot!==slot)return info("Left and right swapped","The total still looks correct. Each channel came from the other side, so the pair is withheld.",
-      "Left received","Right lung","Right received","Left lung");
-    if(s.row!==ref.row)return info("Breath clock drift","Both sides used a 5.04 s reset. The breathing model repeats every 5.00 s.",
-      "Received row","#"+s.row,"Expected row","#"+ref.row);
-    return info("One bit changed","The right volume is off by 0.00000001 mL. A rounded display hides the test fault.",
-      "Received mL",full(s.q),"Expected mL",full(ref.q));
-  }
-  if(bad){
-    if(r.masks[0])return info("Wrong brain source","The brain pressure came from a different test worker. It cannot be paired with this aortic sample.",
-      "Received PID",String(r.seen[0].pid),"Expected PID",String(r.expected[0].pid));
-    return info("Aorta stopped updating","The aortic packet is "+(r.ms-r.seen[1].seq*4)+" ms old. Follow it to see which readings depend on it.",
-      "Aorta ID received","#"+r.seen[1].seq,"Expected ID","#"+r.expected[1].seq);
-  }
-  return info("Same beat phase","Both channels are at "+r.seen[0].row*4+" ms in an 840 ms beat. Their pressures can differ.",
-    "Aorta",human(r.seen[1].q)+" mmHg","Brain",human(r.seen[0].q)+" mmHg");
-}
 
 function anatomy(data){
   const host=$("scene"),reduced=matchMedia("(prefers-reduced-motion: reduce)");

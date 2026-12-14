@@ -17,6 +17,8 @@ from tools.build_watchdog_workspace import workspace as watchdog_workspace
 
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
+    "simulation-home.css", "simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
+    "simulation-plots.js", "simulation-scene.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
@@ -210,7 +212,12 @@ def build_site():
                          '<script type="module" src="/organ-lab.js">')
     files["organ-lab.html"] = organ.encode("utf-8")
     files["brain-credits.html"] = credits(files)
-    files["index.html"] = files["replay-studio.html"] = studio("/replay-studio", files)
+    home = public_asset("/anatomy")[0].decode("utf-8")
+    home = replace_once(home, "<head>", '<head>\n<meta name="hosted-replay" content="1">')
+    home = replace_once(home, 'href="/anatomy"', 'href="/"')
+    home = replace_once(home, "</head>", f'<meta name="simulation-pack" content="{digest}">\n</head>')
+    files["index.html"] = files["anatomy.html"] = home.encode("utf-8")
+    files["replay-studio.html"] = studio("/replay-studio", files)
     files["replay-studio/control.html"] = studio("/replay-studio/control", files)
     for relative, data in files.items():
         path = PUBLIC / relative

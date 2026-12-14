@@ -54,6 +54,7 @@ class DeliveryTests(unittest.TestCase):
         self.cli("--example", "bug", "--kit", "test.zip", "--junit", "review.xml", "--json", "summary.json", expected=1)
         with ZipFile(self.folder / "test.zip") as z:
             self.assertEqual(set(z.namelist()), {"delivery.c", "record.c", "record.mjs", "packet-recorder.mjs",
+                                                 "replay.c", "replay.mjs", "receiver.h",
                                                  "START HERE.txt", "LICENSE", "packets.csv", "expected.json", "delivery.xml", "input-log.txt"})
             self.assertEqual(z.read("delivery.c"), C.read_bytes().replace(b"\r\n", b"\n"))
             self.assertEqual(z.read("LICENSE"), (ROOT / "LICENSE").read_text(encoding="utf8").encode())
@@ -63,6 +64,18 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(ElementTree.fromstring(z.read("delivery.xml")).attrib["failures"], "1")
             self.assertIn(b"DELIVERY 1 QNX", z.read("input-log.txt"))
             z.extractall(self.folder)
+        native = self.compile("replay")
+        receipt = json.loads((ROOT / "evidence/qnx-delivery.json").read_bytes())["receiver"]
+        for name, expected in receipt["files"].items():
+            self.assertEqual(hashlib.sha256((self.folder / name).read_bytes()).hexdigest(), expected)
+        for name, opts, data in [("bug", ("--unfiltered",), BUG), ("safe", (), SAFE),
+                                 ("regressed", ("--stuck",), SAFE.replace(b"185000,73", b"185000,72"))]:
+            lines = receipt["runs"][name].split("\n", 2)
+            self.assertEqual(lines[:2], ["SYSTEM QNX 8.0.0 x86pc", "ELF " + receipt["elf_sha256"]])
+            self.assertEqual(lines[2].encode(), data)
+            self.assertEqual(self.call(native, *opts).replace(b"\r\n", b"\n"), data)
+            self.assertEqual(self.call("node", "replay.mjs", *opts), data)
+        self.call(native, "--unknown", expected=2)
         self.assertEqual(self.call("node", "record.mjs"), BUG)
         self.assertEqual(self.call(self.compile("record")).replace(b"\r\n", b"\n"), BUG)
         probe = self.compile("delivery")
@@ -87,6 +100,51 @@ class DeliveryTests(unittest.TestCase):
             self.assertFalse((self.folder / "wrong.json").exists())
         path.write_bytes(path.read_bytes().replace(b" 5 72 ", b" 0 71 "))
         self.cli(*args, data=SAFE, expected=2)
+
+    def test_replay_exercises_local_receiver_code_and_handles_blanks_and_wrap(self):
+        data = HEADER + b"4294967295,0,300000\n4294967295,300001,300002\n0,300003,300004\n0,300003,300005\n"
+        self.cli("--input", "-", "--kit", "wrap.zip", data=data, expected=1)
+        with ZipFile(self.folder / "wrap.zip") as z:
+            z.extractall(self.folder)
+        expected = FOUR + b"4294967295,0,300000,-\n4294967295,300001,300002,4294967295\n0,300003,300004,0\n0,300003,300005,0\n"
+        exe = self.compile("replay")
+        self.assertEqual(self.call(exe).replace(b"\r\n", b"\n"), expected)
+        self.assertEqual(self.call("node", "replay.mjs"), expected)
+        header, module = self.folder / "receiver.h", self.folder / "replay.mjs"
+        header.write_text(header.read_text().replace("return screen.valid;", "return 0;"))
+        module.write_text(module.read_text().replace("return last?.seq??null;", "return null;"))
+        blanks = FOUR + b"".join(line + b",-\n" for line in data.splitlines()[1:])
+        self.assertEqual(self.call(self.compile("replay")).replace(b"\r\n", b"\n"), blanks)
+        self.assertEqual(self.call("node", "replay.mjs"), blanks)
+        self.cli("--input", "-", "--check", "display", data=blanks, expected=1)
+
+    def test_build_comparison_keeps_the_candidate_gate_and_checks_every_arrival(self):
+        earlier = self.folder / "prior build.csv"
+        earlier.write_bytes(BUG)
+        args = ["--before", earlier, "--input", "-", "--changes", "changes.csv",
+                "--json", "review.json", "--junit", "review.xml", "--repro", "fail.zip"]
+        for bad, options in [(SAFE.replace(b"39000", b"39001"), ()), (SAFE, ("--check", "transport")),
+                             (HEADER + b"1,1,2\n", ())]:
+            self.cli(*args, *options, data=bad, expected=2)
+            for path in ("changes.csv", "review.json", "review.xml", "fail.zip"):
+                self.assertFalse((self.folder / path).exists())
+        regressed = SAFE.replace(b"185000,73", b"185000,72")
+        message = self.cli(*args, data=regressed, expected=1)
+        self.assertIn(b"First new mismatch at CSV line 5", message)
+        report = json.loads((self.folder / "review.json").read_bytes())
+        self.assertFalse(report["pass"])
+        self.assertEqual(report["check"], "display")
+        self.assertEqual(report["comparison"]["first_new"]["csv_line"], 5)
+        self.assertEqual(report["comparison"]["first_fixed"]["csv_line"], 4)
+        self.assertEqual((self.folder / "changes.csv").read_text().splitlines()[1:],
+                         ["4,71,71,72,72,fixed", "5,73,73,72,73,new"])
+        self.assertEqual(ElementTree.parse(self.folder / "review.xml").getroot().get("failures"), "1")
+        with ZipFile(self.folder / "fail.zip") as z:
+            self.assertEqual(z.read("packets.csv"), FOUR + b"73,180000,185000,72\n")
+        self.cli("--input", "-", "--before", earlier, "--json", "fixed.json", data=SAFE)
+        self.assertTrue(json.loads((self.folder / "fixed.json").read_bytes())["pass"])
+        self.cli("--input", "-", "--changes", "missing.csv", data=SAFE, expected=2)
+        self.assertFalse((self.folder / "missing.csv").exists())
 
     def test_native_demo_is_measured_and_demo_failure_is_expected(self):
         exe = self.build()

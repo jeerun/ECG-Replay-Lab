@@ -49,6 +49,8 @@ export function shell({offline,hosted}){
       <div class="sm-menu" id="sm-menu" hidden>
         <a href="${alignment}">Signal alignment <span>Compare seven inputs</span></a>
         <a href="${organ}view=continuity">QNX monitor <span>Inspect messages and timing</span></a>
+        <a id="sm-compare-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=compare" aria-haspopup="dialog">Compare builds <span>Find a new display error</span></a>
+        <a id="sm-file-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=file" aria-haspopup="dialog">Test a CSV <span>Open your packet timings</span></a>
         <a id="sm-rule-entry" href="${offline?"#":"?"}view=simulation&amp;panel=trial" aria-haspopup="dialog">Wrist test <span>Compare four C rules on QNX</span></a>
         <a href="${organ}view=body">Body replay <span>Follow the heart and lung clocks</span></a>
         <a href="${organ}view=sensors">Sensor lab <span>Check each source</span></a>

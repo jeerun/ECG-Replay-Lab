@@ -14,12 +14,15 @@
 | --- | --- |
 | Create a delay now | [Run live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) → **Inject delay**. Compare a screen that uses every arrival with the guarded result. |
 | See why a fix works | [QNX example](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bug) → **Compare fix**. Both receivers get the same late packet. Only the screen that keeps #72 passes. |
+| Catch a regression with an unchanged error count | [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=compare). The first version fails on line 4. A change fixes that line and misses #73 on line 5. Select **Try corrected build** or [use two files from your application](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files). |
 | Check an application | [Open file](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=file) → **Get C & JS recorders** or load a CSV. **Export test** offers a buildable C test, JUnit XML and an offline replay. |
 | Automate a release check | [Add the GitHub Action](docs/PACKET-TIMING.md#github-actions) or [run the CLI](docs/PACKET-TIMING.md#add-a-regression-check). The first failing CSV line is reported. |
 
 [![A browser capture replayed on QNX. Packet 16 arrived after 20 and was held. The host and guest agree on all 20 decisions.](evidence/qnx-delivery-live.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bridge)
 
 In this [browser-to-QNX run](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bridge), the packet was **281.5 ms** old. The native check took **1.288 µs** for that request and reply. Select **View IPC** for the two processes and their decision. [Run on your guest](docs/PACKET-TIMING.md#run-on-a-qnx-guest) to measure a new exchange. The public site keeps uploaded files in the browser.
+
+**[Receiver kit](docs/PACKET-TIMING.md#compare-two-builds)** replays identical arrivals through C or JavaScript. Replace one function with the code that decides what your screen will display. All three example behaviors ran on QNX. The recorded outputs match Windows C and Node.js for every arrival.
 
 **Reduce to 2 packets** keeps #20 and the late #16, then proves that the failure still occurs from an empty receiver. [Save a C regression test](docs/PACKET-TIMING.md#isolate-the-first-failure) with those two rows and their original line numbers. The other 18 arrivals stay out of the small ZIP.
 

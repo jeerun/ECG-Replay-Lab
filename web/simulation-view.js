@@ -116,6 +116,10 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     }
   }
   $("live").onclick=()=>liveTest();
+  for(const key of ["compare","file"])$(key+"-entry").onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();liveTest(new URLSearchParams({case:key}));
+  };
   const trialDialog=$("trial");
   let openTest,returnTest,attempt=0;
   async function testFix(params){

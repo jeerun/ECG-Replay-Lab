@@ -2,7 +2,7 @@
 import {sha256} from "./organ-data.js";
 
 export const deliveryFile="qnx-delivery.json";
-export const deliveryHash="0d8f32aae44e3bc374f74ab12fb6945a7d59e9679b2ef66879494474cd1aed1d";
+export const deliveryHash="69ec059c46048e0a44bdd5a89ee64fd8a141023a586bb698b612f764ac76e9cb";
 export const wasm="AGFzbQEAAAABDAFgB39/fn9+fn4BfwMCAQAEBQFwAQEBBQMBABAGCQF/AUGAgMAACwcbAgZtZW1vcnkCAA5kZWxpdmVyeV9mbGFncwAACkwBSgEBfyAFIAR9IAZWIQcCQCAARQ0AAkAgAyABRw0AIAdBAnIPCwJAIAMgAWtBf0oNACAHQQRyDwsgB0EIciAHIAQgAlQbIQcLIAcL";
 
 export const LATE=1,REPEAT=2,REORDERED=4,TIME_REVERSED=8;
@@ -221,13 +221,80 @@ export function matchDeliveryLog(run,log){
   return log;
 }
 
+// Compare what two receivers displayed for the same replay. Packet identity
+// includes both clock readings and arrival position, even across wrap or repeats.
+export function displayInput(raw){
+  const log=raw.startsWith("DELIVERY ")||raw.startsWith("SYSTEM ")?parseDeliveryLog(raw):null;
+  const input=log?.run??parsePackets(raw);
+  need(input.observed,"Both builds need a displayed_sequence column. Record the screen after each arrival.");
+  return {input,log,raw:log?.raw??packetCSV(input)};
+}
+
+export function compareDisplays(before,after,limit){
+  const budget=limit??after.log?.run.budget??before.log?.run.budget??defaultBudget;
+  const baseline=runDelivery(before.input,budget,"display"),candidate=runDelivery(after.input,budget,"display");
+  const length=baseline.rows.length;
+  need(length===candidate.rows.length,"Different lengths. Before has "+length+" arrivals and after has "+
+    candidate.rows.length+". Replay the same packets in both builds.");
+  const groups={new:[],remaining:[],fixed:[],changed:[]};
+  for(let i=0;i<length;i++){
+    const a=baseline.rows[i],b=candidate.rows[i];
+    const field=a.seq!==b.seq?"sequence":a.sent!==b.sent?"sent_us":a.received!==b.received?"received_us":"";
+    need(!field,"CSV line "+(i+2)+" has a different "+field+". Replay the same arrivals. Only displayed_sequence may change.");
+    if(a.wrong&&b.wrong)groups.remaining.push(i);
+    else if(a.wrong)groups.fixed.push(i);
+    else if(b.wrong)groups.new.push(i);
+    if(a.wrong||b.wrong)groups.changed.push(i);
+  }
+  function detail(i){
+    if(i==null)return null;
+    const a=baseline.rows[i],b=candidate.rows[i];
+    const status=b.wrong?(a.wrong?"remaining":"new"):a.wrong?"fixed":"correct";
+    return {csv_line:i+2,sequence:a.seq,before:a.shown,after:b.shown,expected:b.expected,status};
+  }
+  const report={schema:"ecg-display-comparison/v1",packets:length,budget_us:budget,
+    before_mismatches:baseline.mismatches.length,after_mismatches:candidate.mismatches.length,
+    new_mismatches:groups.new.length,fixed:groups.fixed.length,remaining:groups.remaining.length,
+    first_new:detail(groups.new[0]),first_fixed:detail(groups.fixed[0]),first_remaining:detail(groups.remaining[0])};
+  const selected=groups.new[0]??groups.remaining[0]??groups.fixed[0]??0;
+  return {report,groups,detail,selected,before,after,baseline,candidate,budget};
+}
+
+export function displayChanges(pair){
+  const header="csv_line,sequence,before,after,expected,status\n";
+  return header+pair.groups.changed.map(i=>{
+    const r=pair.detail(i);
+    return [r.csv_line,r.sequence,serial(r.before),serial(r.after),serial(r.expected),r.status].join(",")+"\n";
+  }).join("");
+}
+
+// Portable reports retain numeric traces only. A decimal length prefix keeps
+// both native logs unambiguous without including paths or application names.
+const pairHeader="DISPLAY PAIR 1\n";
+export const maxEmbedded=2*maxFile+64;
+export function displayPairText({before,after,budget}){
+  return pairHeader+budget+" "+before.raw.length+"\n"+before.raw+after.raw;
+}
+export function savedDisplayPair(raw){
+  if(!raw.startsWith(pairHeader))return null;
+  const pos=raw.indexOf("\n",pairHeader.length);
+  need(pos>pairHeader.length&&pos<pairHeader.length+22);
+  const fields=raw.slice(pairHeader.length,pos).split(" ");
+  need(fields.length===2);
+  const budget=integer(fields[0],maxBudget),n=integer(fields[1],maxFile);
+  const a=displayInput(raw.slice(pos+1,pos+1+n)),b=displayInput(raw.slice(pos+1+n));
+  const pair=compareDisplays(a,b,budget);
+  need(displayPairText(pair)===raw,"Invalid saved comparison.");
+  return pair;
+}
+
 export async function deliveryProof(raw,digest=sha256){
   const text=raw.replaceAll("\r\n","\n");
   need(text.length<32000&&await digest(text)===deliveryHash,"Could not verify the bundled QNX run.");
   const obj=JSON.parse(text);
   need(obj.schema==="ecg-delivery/v1"&&await digest(obj.source)===obj.source_sha256);
   const records={};
-  for(const name of ["demo","safe","bug","bridge"]){
+  for(const name of ["demo","safe","bug","bridge","regressed"]){
     const log=parseDeliveryLog(obj[name==="bridge"?"browser":name]);
     need(log.info?.elf===obj.elf_sha256);
     records[name]=log;
@@ -238,7 +305,17 @@ export async function deliveryProof(raw,digest=sha256){
   need(demo.kind==="demo"&&demo.run.rejected.join(",")==="2,4,6"&&demo.run.gate==="transport");
   need(safe.run.pass&&!bug.run.pass&&safe.run.gate==="display"&&bug.run.gate==="display"&&
     packetCSV({...safe.run,observed:false})===packetCSV({...bug.run,observed:false}));
-  return {records,source:obj.source,sourceHash:obj.source_sha256};
+  const change=compareDisplays(displayInput(bug.raw),displayInput(records.regressed.raw));
+  need(change.report.first_new?.csv_line===5&&change.report.first_fixed?.csv_line===4&&
+    change.report.after_mismatches===1&&records.regressed.run.gate==="display");
+  const receiver=obj.receiver;
+  need(receiver.schema==="ecg-receiver/v1"&&/^[0-9a-f]{64}$/.test(receiver.elf_sha256));
+  need(receiver.files["delivery.c"]===obj.source_sha256);
+  for(const k of ["bug","regressed","safe"]){
+    need(receiver.runs[k]==="SYSTEM QNX 8.0.0 x86pc\nELF "+receiver.elf_sha256+"\n"+packetCSV(records[k].run),
+      "The receiver output differs from the QNX monitor input.");
+  }
+  return {records,source:obj.source,sourceHash:obj.source_sha256,receiver};
 }
 
 // Only metadata or a parsed text log is embedded. Uploaded content never
@@ -252,15 +329,15 @@ export function deliveryParams(run,index=run.failures[0]??0){
 export async function embedDelivery(page,raw,digest=sha256){
   need(page.split(dataTag).length===2&&
     page.includes('<meta name="delivery-record" content="'+deliveryHash+'">'),"Build a new portable viewer.");
-  need(typeof raw==="string"&&raw.length<=maxFile&&/^[\x20-\x7e\n]+$/.test(raw));
+  need(typeof raw==="string"&&raw.length<=(raw.startsWith(pairHeader)?maxEmbedded:maxFile)&&/^[\x20-\x7e\n]+$/.test(raw));
   const signature=await digest(raw);
   need(/^[a-f0-9]{64}$/.test(signature));
   return page.replace(dataTag,'<script id="delivery-import" type="application/octet-stream" data-digest="'+
     signature+'">'+btoa(raw)+'</script>');
 }
-export async function pinDelivery(page,run,raw,digest=sha256){
+export async function pinDelivery(page,run,raw,digest=sha256,index){
   const slot='data-offline-start=""';
   need(page.split(slot).length===2,"Use the original portable viewer.");
-  const s=encodeURIComponent(deliveryParams(run).toString());
+  const s=encodeURIComponent(deliveryParams(run,index).toString());
   return embedDelivery(page.replace(slot,'data-offline-start="'+s+'"'),raw,digest);
 }

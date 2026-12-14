@@ -11,6 +11,13 @@ Choose Compare fix. The second screen held 72 and passes. View IPC
 shows which QNX process checked the packet. Browser test starts a new
 stream without a network. Select Inject delay to stop at a late arrival.
 
+Open packet-timing/Display-comparison.html to inspect a regression.
+Both versions fail once. The error moved from CSV line 4 to line 5.
+Choose Receiver kit to test those arrivals with your own code.
+In the kit, replace receive_packet in receiver.h or receive in replay.mjs.
+Save a CSV from each version. Compare builds checks the two displays
+row by row and rejects a different sequence or timestamp.
+
 Extract packet-timing/bug.zip to try the C and JavaScript recorders.
 Open file accepts a CSV or result.txt. Export test saves JUnit XML,
 the current CSV and a runnable test kit. Check result.txt compares

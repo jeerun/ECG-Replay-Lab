@@ -14,6 +14,58 @@ A monitor shows the latest value it receives. When packet 71 arrives after 72, s
 
 The [3D anatomy and wrist study](SIGNAL-LINKS.md#test-a-wrist-fix) use recorded synthetic signals. The live test creates fresh local messages. QNX examples in the public viewer are saved runs. On a configured local installation, **Run on QNX** executes a new native test.
 
+## Compare two builds
+
+Choose **All tools → Compare builds** or open the [QNX comparison](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=compare). One mismatch on both builds can hide a new failure. Select a CSV line to follow an arrival, or select **1 new** and **1 fixed** to jump between the two changes.
+
+| CSV line | Packet | Before | After the first fix | Corrected |
+| --- | --- | --- | --- | --- |
+| 2 | 70 | 70 | 70 | 70 |
+| 3 | 72 | 72 | 72 | 72 |
+| 4 | 71, late | **71** | 72 | 72 |
+| 5 | 73 | 73 | **72** | 73 |
+
+The first receiver displays every arrival. The second freezes on its first hold. **Try corrected build** keeps 72 just for the late packet and accepts 73. **Inspect packet → View IPC** opens the recorded QNX request for that row. The display is a simulated receiver decision. The monitor receives only the sequence and the two timestamps.
+
+### Run the input through your code
+
+Select **Receiver kit**, extract it and choose one of the following options. These examples write files in the current directory. Use a fresh folder. Run the commands in a shell with byte-preserving redirection.
+
+```sh
+cc -std=c11 -O2 replay.c -o replay
+./replay --unfiltered > before.csv
+./replay --stuck > regressed.csv
+./replay > after.csv
+```
+
+For an x86-64 QNX 8.0 guest use `qcc -Vgcc_ntox86_64 -std=c11 -O2 replay.c -o replay` on the SDP host and run the binary in your test guest. The [recorded output](../evidence/qnx-delivery.json) under `receiver` contains a single QNX executable digest, the source hashes and all three runs. The same evidence file contains separate monitor exchanges for each output. The [tests](../tests/test_delivery.py) compile the exported C code and compare each screen value with the guest and Node.js.
+
+For Node.js 22.12 or later, use these equivalent commands with no package installation.
+
+```sh
+node replay.mjs --unfiltered > before.csv
+node replay.mjs --stuck > regressed.csv
+node replay.mjs > after.csv
+```
+
+1. Replace `receive_packet` in `receiver.h` or `receive` in `replay.mjs` with the receiver logic under test. Each call gets the sequence, send and arrival times, and the limit in microseconds. Return what the application displays after handling the packet. See the callback for blank and error handling.
+2. Build and run **without example flags** once for each version, with separate output filenames. Start each replay from an empty receiver. The fixture passes the same arrival metadata to both versions. It never passes the old screen values or the answers to the callback.
+3. Open [Use my files](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files). Select or drop one CSV on each side and check the time limit. Four-column native logs are also accepted. The viewer scores both displays locally at the selected limit. **Changes CSV** includes every row where either display differed from the guard. **Offline comparison** on the hosted site keeps both traces and the selected packet in one HTML file.
+4. Select **Inspect packet** to open the candidate at that line and export or recheck it. Use **Back to comparison** to return. A display test only passes when every candidate row matches. A fixed row never cancels a new mismatch.
+
+The first three columns must match exactly in receive order. Two independent live runs usually have different timestamps. Replay one capture through both versions for this comparison. Export a new kit to change the input. The arrivals are embedded in `replay.c` and `replay.mjs`. There are no sleeps or network calls. This tests deterministic receiver decisions. Use the separate native timing test for IPC measurements.
+
+### Compare in a build
+
+From the repository, the first check should exit 1 and flag line 5. The second should exit 0. The optional `--html` output requires a fresh portable viewer as shown [below](#add-a-regression-check).
+
+```sh
+node tools/check_delivery.mjs --before examples/packet-timing/bug.csv --input examples/packet-timing/regressed.csv --changes changes.csv --json comparison.json
+node tools/check_delivery.mjs --before examples/packet-timing/bug.csv --input examples/packet-timing/safe.csv --junit corrected.xml
+```
+
+`--before` selects the display check. Both inputs must include the observed display. The same limit applies to both. A mismatched input exits 2 before writing reports. The JSON `comparison` section counts new, fixed and remaining mismatches, with the first CSV line of each kind. JUnit, the optional reproduction ZIP and the exit code still describe the candidate. Keep reports within your team.
+
 ## Capture your own stream
 
 Choose **Open file → Get C & JS recorders**. The ZIP includes the standalone C11 test, a C recorder example, a JavaScript module, a Node example and a failing trace. No account, npm package or API key is needed. Keep application measurements and personal identifiers out of these files.
@@ -173,7 +225,7 @@ node tools/check_delivery.mjs --input examples/packet-timing/safe.csv --check di
 node tools/check_delivery.mjs --input examples/packet-timing/browser.csv --result examples/packet-timing/qnx-result.txt
 ```
 
-Use `--input -` to read stdin, `--input result.txt` for a native result, or `--example bug|safe|demo|bridge` for a bundled run. `--result` checks a separate native receipt against the full CSV and the effective settings. Selecting a different budget when replaying a standalone log computes a new host result. Existing output files are preserved.
+Use `--input -` to read stdin, `--input result.txt` for a native result, or `--example bug|safe|demo|bridge|regressed` for a bundled run. `--result` checks a separate native receipt against the full CSV and the effective settings. Selecting a different budget when replaying a standalone log computes a new host result. Existing output files are preserved.
 
 | Exit | Meaning |
 | --- | --- |
@@ -201,6 +253,8 @@ After checkout and Node setup, run the [composite action](../action.yml) in your
 ```
 
 The example pins a tested release of the check. Replace `tests/receiver.csv` with the relative path to the file generated by your application test.
+
+To compare builds, add `before: tests/previous.csv` next to `trace` and keep `check: display`. Write both CSVs by replaying the same input. The optional outputs `introduced`, `fixed` and `first-new-line` expose changes. The summary and annotations identify a new mismatch even if an older mismatch remains. With `kit: 'true'`, a comparison also writes `changes.csv`.
 
 The [project workflow](../.github/workflows/replay-examples.yml) uses `uses: ./` to test this checkout. Paths are relative to the consuming workspace. The optional `result` accepts a log from `delivery.c`. The action returns `verdict`, `line` and `reports`, writes `junit.xml` and `result.json` in a temporary folder, and annotates the first failure. Invalid input exits 2. Only `kit: 'true'` writes `test.zip` with the full trace. A failed run with that option also produces `repro.zip` with the minimized input and C regression test. Reports and workflow logs can still contain packet metadata. The action has no upload step and requires no API key.
 

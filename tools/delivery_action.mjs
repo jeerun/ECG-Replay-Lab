@@ -33,6 +33,8 @@ async function check(){
   budgetUS(env.ECG_BUDGET);
   const root=await realpath(env.GITHUB_WORKSPACE);
   const trace=await file(root,env.ECG_TRACE);
+  const before=env.ECG_BEFORE?await file(root,env.ECG_BEFORE):null;
+  if(before&&env.ECG_CHECK!=="display")throw Error("Comparisons require the display check.");
   const native=env.ECG_NATIVE?await file(root,env.ECG_NATIVE):null;
   const dir=await mkdtemp(join(env.RUNNER_TEMP,"ecg-delivery-"));
   const report=join(dir,"result.json");
@@ -41,13 +43,17 @@ async function check(){
     throw Error("Use a packet CSV with the expected header.");
   const args=[cli,"--input","-","--check",env.ECG_CHECK,"--budget-ms",env.ECG_BUDGET,
     "--json",report,"--junit",join(dir,"junit.xml")];
+  if(before){
+    args.push("--before",before.path);
+    if(env.ECG_KIT==="true")args.push("--changes",join(dir,"changes.csv"));
+  }
   if(native)args.push("--result",native.path);
   if(env.ECG_KIT==="true")args.push("--kit",join(dir,"test.zip"),"--repro",join(dir,"repro.zip"));
   const result=spawnSync(process.execPath,args,{input,timeout:45000,encoding:"utf8",windowsHide:true});
   if(result.status!==0&&result.status!==1){
     // Only fixed CLI input diagnostics are safe to echo. Do not include paths or file contents.
     const detail=result.stderr?.trim()||"";
-    if(/^(Line \d+ |Use |The native log |Recorded decision |Display checks |Delivery summary )/.test(detail)&&
+    if(/^(Line \d+ |CSV line \d+ |Different lengths|Both builds |Use |The native log |Recorded decision |Display checks |Delivery summary )/.test(detail)&&
        /^[A-Za-z0-9 ,._-]{1,220}$/.test(detail))throw Error(detail);
     throw Error("Invalid packet data or native receipt. Run tools/check_delivery.mjs locally for details.");
   }
@@ -60,6 +66,20 @@ async function check(){
     ". P95 "+run.p95_us+" µs. Limit "+run.budget_us+" µs.";
   const summary=["### ECG Replay Lab · "+run.check+" "+verdict.toUpperCase(),"",counts];
   if(native)summary.push("Native input and decisions matched the CSV and the host check.");
+  if(before){
+    const c=run.comparison,n=c.first_new;
+    await output("introduced",String(c.new_mismatches));await output("fixed",String(c.fixed));
+    await output("first_new_line",String(n?.csv_line??""));
+    summary.push("","**Same arrivals** · "+c.before_mismatches+" → "+c.after_mismatches+" mismatches · "+
+      c.fixed+" fixed · "+c.new_mismatches+" new · "+c.remaining+" still wrong.");
+    if(n){
+      const detail="First new mismatch at CSV line "+n.csv_line+". Before "+(n.before??"blank")+
+        ", after "+(n.after??"blank")+", expected "+(n.expected??"blank")+".";
+      summary.push("",detail);
+      if(n.csv_line!==run.first?.csv_line)
+        console.log("::error file="+attr(trace.rel)+",line="+n.csv_line+",title=New display mismatch::"+esc(detail));
+    }
+  }
   if(!run.pass){
     const f=run.first;
     const message="Packet #"+f.sequence+" at CSV line "+f.csv_line+" arrived at age "+f.age_us+" µs. "+

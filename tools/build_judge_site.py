@@ -19,7 +19,7 @@ PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
     "simulation-home.css", "simulation-trial.css", "delivery.css", "simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
     "simulation-plots.js", "simulation-scene.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
-    "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js",
+    "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js", "delivery-compare.js",
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",

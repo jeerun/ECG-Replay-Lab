@@ -2,8 +2,10 @@ import {icon} from "./simulation-ui.js";
 import {sha256} from "./organ-data.js";
 import {deliveryFile,deliveryProof,defaultBudget,maxFile,budgetUS,guardEngine,reasons,
   parsePackets,packetCSV,parseDeliveryLog,runDelivery,deliveryJUnit,deliveryParams,embedDelivery,matchDeliveryLog,minimizeDelivery} from "./delivery-data.js";
-import {deliveryKit,deliveryCommand,createPacketRecorder,reducedKit} from "./delivery-kit.js";
+import {deliveryKit,deliveryCommand,createPacketRecorder,reducedKit,verifyReceiverSource} from "./delivery-kit.js";
 import {mountChart} from "./delivery-chart.js";
+import {savedDisplayPair,maxEmbedded} from "./delivery-data.js";
+import {comparisonPane,mountComparison} from "./delivery-compare.js";
 
 const seq=n=>n==null?"Blank":"#"+n;
 const ms=us=>us>=1e9?(us/1e6).toExponential(2)+" s":String(us/1000)+" ms";
@@ -36,6 +38,7 @@ const markup=`
         <button id="dv-bridge" hidden>Browser to QNX</button>
         <button id="dv-fresh" hidden></button>
         <button id="dv-shrink" class="sm-primary" hidden>Reduce case</button>
+        <button id="dv-compare" hidden>Compare builds</button>
         <button id="dv-replace">Open another file</button>
       </div>
     </div>
@@ -88,6 +91,7 @@ const markup=`
       </div>
     </div>
   </div>
+  ${comparisonPane}
   <div class="dv-pane" id="dv-detail" hidden>
     <div class="dv-source" id="dv-detail-status"></div>
     <h3 id="dv-detail-title"></h3>
@@ -142,7 +146,7 @@ const markup=`
     </div>
     <p>Choose a CSV or a result.txt from the C test. <span id="dv-privacy">Files stay in this browser.</span> Use only packet numbers and timing data, up to 20,000 rows and 3 MiB.</p>
     <input hidden id="dv-file" type="file" accept=".csv,.txt,.log,text/plain,text/csv">
-    <div class="dv-act"><button class="sm-primary" id="dv-choose">Choose file</button><button id="dv-back">Back to test</button></div>
+    <div class="dv-act"><button class="sm-primary" id="dv-choose">Choose file</button><button id="dv-compare-files">Compare builds</button><button id="dv-back">Back to test</button></div>
   </div>
   <div class="dv-pane" id="dv-export" hidden>
     <div class="dv-source" id="dv-export-summary"></div>
@@ -181,7 +185,7 @@ function decode(raw,proof){
     return {input,type:"csv",gate:input.observed?"display":"transport",budget:defaultBudget};
   }
   const log=parseDeliveryLog(raw);
-  const type=Object.keys(proof.records).find(k=>proof.records[k].raw===log.raw)||"log";
+  const type=["bug","safe","demo","bridge"].find(k=>proof.records[k].raw===log.raw)||"log";
   return {input:log.run,type,log,gate:log.run.gate,budget:log.run.budget};
 }
 
@@ -218,14 +222,17 @@ function stream(add){
 
 export async function prepareDelivery(read){
   const proof=await deliveryProof(await read(deliveryFile));
+  await verifyReceiverSource(proof,sha256);
   const saved=document.getElementById("delivery-import");
   let embedded=null;
   if(saved?.textContent||saved?.dataset.digest){
     const b=saved.textContent;
-    if(!b||b.length>4*maxFile/3)throw Error("Invalid input.");
+    if(!b||b.length>4*Math.ceil(maxEmbedded/3))throw Error("Invalid input.");
     const raw=atob(b);
     if(await sha256(raw)!==saved.dataset.digest)throw Error("The saved test changed.");
-    embedded=decode(raw,proof);
+    const pair=savedDisplayPair(raw);
+    if(!pair&&raw.length>maxFile)throw Error("Invalid input.");
+    embedded=pair?{pair}:decode(raw,proof);
   }
   return (dialog,options)=>mount(dialog,options,proof,embedded);
 }
@@ -253,19 +260,35 @@ function mount(dialog,{template},proof,embedded){
   function error(message=""){
     set("error",message);show("error",!!message);
   }
+  const diff=mountComparison({$,set,show,error,proof,template,download,visible:()=>dialog.open&&pane==="diff",
+    inspect:({log,input},budget,position,recorded)=>{
+      openCase({log,input,type:log?"log":"csv",gate:"display",budget,fromDiff:true,recorded},position);
+    },
+    back:()=>{if(run)switchPane("work");else start();}
+  });
+  function comparison(fn){
+    stop();upload++;
+    switchPane("diff",false);
+    set("diff-back",run?"Back to test":"Run live test");
+    fn();
+    ($("diff-try").hidden?$("before"):$("diff-try")).focus({preventScroll:true});
+  }
+  $("compare-files").onclick=()=>comparison(()=>diff.files());
+  $("compare").onclick=()=>comparison(source.fromDiff?diff.resume:()=>diff.files(run));
   function switchPane(next,focus=true){
+    if(pane==="diff")diff.leave();
     pane=next;error();
-    for(const k of ["work","import","export","detail","mini"])show(k,k===next);
+    for(const k of ["work","import","export","detail","mini","diff"])show(k,k===next);
     show("back",!!run);
     show("html",!!template);
     press("browser",pane==="work"&&source?.type==="browser");
     press("example",pane==="work"&&isExample());
-    press("open",pane==="import"||pane==="work"&&["log","csv"].includes(source?.type));
+    press("open",pane==="import"||pane==="diff"||pane==="work"&&["log","csv"].includes(source?.type));
     dialog.scrollTop=0;
     if(next==="work"&&run)draw(run,index);
     if(focus){
       const k=next==="import"?"choose":next==="export"?"kit":next==="detail"?"done":next==="mini"?"repro":active?"inject":isExample()?"repair":
-        source.type==="browser"?"again":source.log?.kind==="demo"?"example":run&&!run.pass?"shrink":"replace";
+        source.type==="browser"?"again":source.log?.kind==="demo"?"example":run&&!run.pass?"shrink":run?.observed?"compare":"replace";
       $(k).focus({preventScroll:true});
     }
   }
@@ -326,7 +349,7 @@ function mount(dialog,{template},proof,embedded){
     const {type,log}=source,local=type==="browser",pair=type==="bug"||type==="safe";
     const changed=log&&(log.run.gate!==source.gate||log.run.budget!==source.budget);
     const status=source.native?(log.info?"Ran on QNX "+log.info.os:"Ran in host C"):local?(active?"Live in this browser":"Browser capture"):
-      isExample()?"Recorded on QNX "+log.info.os:log?(log.info?"Imported QNX log":"Imported host log"):"Your CSV";
+      isExample()||source.recorded?"Recorded on QNX "+log.info.os:log?(log.info?"Imported QNX log":"Imported host log"):"Your CSV";
     set("status",status+(changed?" · Recalculated locally":source.matched?" · All "+run.rows.length+" decisions matched":""));
     show("inject",!!active);show("pause",!!active);show("again",local&&!active);
     $("inject").disabled=injected&&!!active;
@@ -338,7 +361,10 @@ function mount(dialog,{template},proof,embedded){
     const reduce=run&&!run.pass&&!active&&!pair&&!timed;
     show("shrink",reduce);
     if(reduce)set("shrink",reduceLabel());
-    show("repair",isExample());show("native",pair);show("replace",!isExample()&&!local&&!timed&&!reduce);
+    const own=!isExample()&&!local&&!timed;
+    show("repair",isExample());show("native",pair);show("replace",own&&!reduce&&!run?.observed);
+    show("compare",own&&run?.observed);
+    set("compare",source.fromDiff?"Back to comparison":"Compare builds");
     const repair=type==="bug"?"Compare fix":type==="safe"?"Show bug":"Display example";
     if(isExample()&&$("repair").textContent!==repair)$("repair").innerHTML=label(type==="safe"?"reset":"arrow",repair);
     let title,description;
@@ -527,7 +553,7 @@ function mount(dialog,{template},proof,embedded){
   $("proof").onclick=()=>{
     const log=source.log,original=log.run,r=original.rows[index],info=log.info;
     const elapsed=log.ipc[index],mask=reasons(r.flags);
-    const prefix=source.native?"Live target result":isExample()?"Bundled recording":"Imported log";
+    const prefix=source.native?"Live target result":isExample()||source.recorded?"Bundled recording":"Imported log";
     set("detail-status",prefix+" · QNX "+info.os+" · Arrival "+(index+1));
     set("detail-title","How QNX checked packet "+seq(r.seq));
     set("age",ms(r.age));set("us",String(elapsed/1000)+" µs");
@@ -632,7 +658,7 @@ function mount(dialog,{template},proof,embedded){
           "The host C program reproduced the same failure.");
         return;
       }
-      openCase({type:"log",log,input:log.run,gate:run.gate,budget:run.budget,native:true,matched:!timer},timer?undefined:index);
+      openCase({type:"log",log,input:log.run,gate:run.gate,budget:run.budget,native:true,matched:!timer,fromDiff:!timer&&source.fromDiff},timer?undefined:index);
     }catch{
       if(dialog.open&&token===upload&&pane===view&&original===run){
         error("Could not verify a "+destination+" run. Check the local build and target. The original test is unchanged.");
@@ -657,14 +683,15 @@ function mount(dialog,{template},proof,embedded){
     }
   });
   $("close").onclick=()=>dialog.close();
-  dialog.addEventListener("close",()=>{if(!dialog.open){upload++;stop();}});
+  dialog.addEventListener("close",()=>{if(!dialog.open){upload++;stop();diff.leave();}});
   function pause(){if(active){stop();if(run)render();}}
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
   window.addEventListener("pagehide",pause);
   return args=>{
     if(!dialog.open)dialog.showModal();
     const which=args?.get("case");
-    if(embedded&&args){
+    if(embedded?.pair&&args&&!which)comparison(()=>diff.restore(embedded.pair,Number(args.get("packet"))-1));
+    else if(embedded&&args&&!which){
       const limit=Number(args.get("limit")),gate=args.get("gate");
       const data={...embedded};
       if(limit>=1&&limit<=60000000&&Number.isInteger(limit))data.budget=limit;
@@ -672,6 +699,8 @@ function mount(dialog,{template},proof,embedded){
       const pos=Number(args.get("packet"));
       openCase(data,Number.isInteger(pos)?pos-1:undefined);
     }else if(["bug","safe","demo","bridge"].includes(which))example(which);
+    else if(which==="compare")comparison(diff.example);
+    else if(which==="files")comparison(()=>diff.files());
     else if(which==="file")$("open").click();
     else{
       start();

@@ -248,7 +248,7 @@ jobs:
           folder=build/replay-examples/packet-timing
           mkdir -p "$folder"
           cp docs/PACKET-TIMING.md evidence/qnx-delivery.json "$folder/"
-          for example in bug safe demo bridge; do
+          for example in bug safe demo bridge regressed; do
             code=0
             node tools/check_delivery.mjs --example "$example" --json "$folder/$example.json" \
               --junit "$folder/$example.xml" --kit "$folder/$example.zip" || code=$?
@@ -266,7 +266,13 @@ jobs:
           code=0
           node tools/check_delivery.mjs --example bug --html "$folder/Display-check.html" || code=$?
           test "$code" -eq 1
-          for example in bug safe; do
+          code=0
+          node tools/check_delivery.mjs --before examples/packet-timing/bug.csv --example regressed \
+            --changes "$folder/changes.csv" --html "$folder/Display-comparison.html" || code=$?
+          test "$code" -eq 1
+          grep -Fx '4,71,71,72,72,fixed' "$folder/changes.csv"
+          grep -Fx '5,73,73,72,73,new' "$folder/changes.csv"
+          for example in bug safe regressed; do
             unzip -q "$folder/$example.zip" -d "$RUNNER_TEMP/packet-$example"
             cc -std=c11 -O2 "$RUNNER_TEMP/packet-$example/delivery.c" -o "$RUNNER_TEMP/check-delivery"
             input="$RUNNER_TEMP/packet-$example/packets.csv"
@@ -286,6 +292,7 @@ jobs:
         uses: ./
         with:
           trace: examples/packet-timing/safe.csv
+          before: examples/packet-timing/bug.csv
           check: display
           budget-ms: '100'
           result: build/replay-examples/packet-timing/safe-host.txt
@@ -295,11 +302,18 @@ jobs:
         env:
           REPORTS: ${{ steps.packets.outputs.reports }}
           VERDICT: ${{ steps.packets.outputs.verdict }}
+          INTRODUCED: ${{ steps.packets.outputs.introduced }}
+          FIXED: ${{ steps.packets.outputs.fixed }}
         run: |
           set -euo pipefail
           test "$VERDICT" = pass
           test -s "$REPORTS/test.zip"
-          cmp "$REPORTS/result.json" build/replay-examples/packet-timing/safe.json
+          test "$INTRODUCED" = 0
+          test "$FIXED" = 1
+          node tools/check_delivery.mjs --before examples/packet-timing/bug.csv --example safe \
+            --json "$RUNNER_TEMP/corrected.json" --changes "$RUNNER_TEMP/corrected.csv"
+          cmp "$REPORTS/result.json" "$RUNNER_TEMP/corrected.json"
+          cmp "$REPORTS/changes.csv" "$RUNNER_TEMP/corrected.csv"
           cmp "$REPORTS/junit.xml" build/replay-examples/packet-timing/safe.xml
       - name: Replay all four wrist rules against QNX and keep the first failing tick
         shell: bash

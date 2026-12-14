@@ -4,6 +4,10 @@ inputs:
   trace:
     description: CSV path relative to the checked-out workspace
     required: true
+  before:
+    description: Optional earlier display CSV with exactly the same arrivals. Requires the display check.
+    required: false
+    default: ''
   check:
     description: Use transport for delivery rules or display for the observed screen
     required: false
@@ -27,8 +31,17 @@ outputs:
   line:
     description: First failing CSV line with header counted as line 1, empty for a pass
     value: ${{ steps.check.outputs.line }}
+  introduced:
+    description: Number of newly incorrect displays when a before trace is provided
+    value: ${{ steps.check.outputs.introduced }}
+  fixed:
+    description: Number of corrected displays when a before trace is provided
+    value: ${{ steps.check.outputs.fixed }}
+  first-new-line:
+    description: First new mismatch in the candidate CSV, empty if there is none
+    value: ${{ steps.check.outputs.first_new_line }}
   reports:
-    description: Temporary folder with result.json, junit.xml and optional test.zip and repro.zip
+    description: Temporary folder with result.json, junit.xml and optional test.zip, repro.zip and changes.csv
     value: ${{ steps.check.outputs.reports }}
 runs:
   using: composite
@@ -38,6 +51,7 @@ runs:
       env:
         ECG_TRACE: ${{ inputs.trace }}
         ECG_CHECK: ${{ inputs.check }}
+        ECG_BEFORE: ${{ inputs.before }}
         ECG_BUDGET: ${{ inputs.budget-ms }}
         ECG_NATIVE: ${{ inputs.result }}
         ECG_KIT: ${{ inputs.kit }}

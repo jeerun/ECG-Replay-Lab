@@ -61,7 +61,7 @@ def verify_web(project):
         for route in ("/anatomy", "/simulation-home.css", "/simulation-trial.css", "/delivery.css", "/simulation-entry.js", "/simulation-view.js",
                       "/simulation-ui.js", "/simulation-data.js", "/simulation-plots.js", "/simulation-scene.js",
                       "/simulation-vessel.js", "/simulation-debug.js", "/simulation-ipc.js",
-                      "/simulation-trial.js", "/wrist-trial.js", "/delivery-data.js", "/delivery-kit.js", "/delivery-view.js", "/delivery-chart.js",
+                      "/simulation-trial.js", "/wrist-trial.js", "/delivery-data.js", "/delivery-kit.js", "/delivery-view.js", "/delivery-chart.js", "/delivery-compare.js",
                       "/qnx-watchdog.json", "/organ-watchdog.js", "/organ-watchdog-tour.js", "/organ-watchdog.css", "/organ-watchdog-plot.js",
                       "/organ-watchdog-tools.js", "/organ-flight.js", "/watchdog-data.js", "/watchdog-report.js",
                       "/signal-scan.js", "/signal-scan.bin", "/forearm.bin", "/lab-tour.css", "/lab-tour.js", "/replay-tour.js", "/organ-tour.js", "/organ-assets.js", "/organ-arrival.js", "/organ-timing.js", "/organ-race.js", "/pulse-race.js", "/pulse-debug.js", "/organ-race-dev.js", "/organ-race.css",

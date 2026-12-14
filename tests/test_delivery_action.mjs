@@ -19,11 +19,12 @@ function action(t,env={},data=examples("safe")){
   writeFileSync(join(dir,"outside.csv"),examples("safe"));
   writeFileSync(join(workspace,"my 20%,input.csv"),data);
   writeFileSync(join(workspace,"safe.txt"),records.safe);
+  writeFileSync(join(workspace,"earlier build.csv"),examples("bug"));
   const result=spawnSync(process.execPath,[script],{
     cwd:workspace,timeout:20000,encoding:"utf8",windowsHide:true,
     env:{...process.env,RUNNER_TEMP:dir,GITHUB_WORKSPACE:workspace,GITHUB_OUTPUT:output,
       GITHUB_STEP_SUMMARY:summary,ECG_TRACE:"my 20%,input.csv",ECG_BUDGET:"100",ECG_CHECK:"display",
-      ECG_NATIVE:"",ECG_KIT:"false",...env}
+      ECG_NATIVE:"",ECG_BEFORE:"",ECG_KIT:"false",...env}
   });
   assert.equal(result.stderr,"");
   const fields=Object.fromEntries(readFileSync(output,"utf8").trimEnd().split("\n").map(line=>{
@@ -61,5 +62,24 @@ test("action refuses unrelated receipts and malformed inputs without emitting us
     assert.equal(r.status,2,r.stdout);
     assert.equal(r.verdict,"invalid");assert(!r.reports);
     assert(!r.stdout.includes("SECRET"));assert(!r.stdout.includes("BAD"));
+  }
+});
+
+test("action checks a baseline without letting equal scores hide a new mismatch",t=>{
+  const before={ECG_BEFORE:"earlier build.csv"};
+  const fail=action(t,{...before,ECG_KIT:"true"},examples("regressed"));
+  assert.equal(fail.status,1,fail.stdout);
+  assert.equal(fail.verdict,"fail");assert.equal(fail.first_new_line,"5");assert.equal(fail.line,"5");
+  assert.equal(fail.fixed,"1");assert.equal(fail.introduced,"1");
+  assert.match(fail.summary,/1 fixed · 1 new · 0 still wrong/);
+  assert.match(readFileSync(join(fail.reports,"changes.csv"),"utf8"),/5,73,73,72,73,new/);
+  const pass=action(t,{...before,ECG_NATIVE:"safe.txt"});
+  assert.equal(pass.status,0);assert.equal(pass.introduced,"0");assert.equal(pass.fixed,"1");
+  assert.equal(pass.first_new_line,"");assert(!existsSync(join(pass.reports,"changes.csv")));
+  const invalid=action(t,before,examples("safe").replace("39000","39001"));
+  assert.equal(invalid.status,2);assert.match(invalid.stdout,/line 3 has a different received_us/);
+  for(const options of [{ECG_BEFORE:"../outside.csv"},{...before,ECG_CHECK:"transport"}]){
+    const r=action(t,options);
+    assert.equal(r.status,2);assert(!r.reports);
   }
 });

@@ -1,5 +1,6 @@
 import {archive} from "./organ-order-kit.js";
-import {packetCSV,deliveryReport,deliveryJUnit,minimizeDelivery} from "./delivery-data.js";
+import {packetCSV,deliveryReport,deliveryJUnit,minimizeDelivery,runDelivery,
+  referenceFlags,LATE,REPEAT,REORDERED,TIME_REVERSED} from "./delivery-data.js";
 
 // Keep this function self-contained. The kit exports the same recorder used
 // to capture the live browser stream as a dependency-free ES module.
@@ -176,6 +177,119 @@ export function reducedKit(original,source){
     "test_guard.c":deliveryUnit(small)});
 }
 
+// Each adapter replays the original arrivals in receive order. Screen values
+// and expected answers stay out of the generated C and JS input fixtures.
+export function receiverFiles(run){
+  const {rows,budget}=runDelivery({observed:false,
+    rows:run.rows.map(({seq,sent,received})=>({seq,sent,received,shown:null}))},run.budget);
+  const header=`/* Replace this function with your application's receive and display logic.
+ * Called once per arrival in a fresh process. Timestamp units are microseconds.
+ * Return 1 with the displayed sequence in *shown, or 0 for a blank display.
+ * Return -1 on an application error. Never read a previous result file here.
+ */
+static int receive_packet(uint32_t seq, uint64_t sent, uint64_t received,
+                          uint64_t limit, uint32_t *shown)
+{
+    static struct delivery_state screen;
+    delivery_step(&screen, seq, sent, received, limit);
+    *shown = screen.sequence;
+    return screen.valid;
+}
+`;
+  const c=`/* cc -std=c11 -O2 replay.c -o replay
+ * ./replay > after.csv
+ * The order and timestamps are fixed. No sleeping or network calls.
+ */
+#define ECG_DELIVERY_LIBRARY
+#include "delivery.c"
+#include <string.h>
+#include "receiver.h"
+
+static const struct arrival {
+    uint32_t seq;
+    uint64_t sent, received;
+} arrivals[] = {
+${rows.map(r=>`    {UINT32_C(${r.seq}), UINT64_C(${r.sent}), UINT64_C(${r.received})},`).join("\n")}
+};
+
+int main(int argc, char **argv)
+{
+    const uint64_t limit = UINT64_C(${budget});
+    const size_t count = sizeof arrivals / sizeof arrivals[0];
+    static struct delivery_record out[sizeof arrivals / sizeof arrivals[0]];
+    struct delivery_state example = {0};
+    int frozen = 0;
+    int unfiltered = argc == 2 && !strcmp(argv[1], "--unfiltered");
+    int stuck = argc == 2 && !strcmp(argv[1], "--stuck");
+    if (argc != 1 && !unfiltered && !stuck) return 2;
+    for (size_t i = 0; i < count; ++i) {
+        const struct arrival *p = &arrivals[i];
+        uint32_t shown = 0;
+        int visible;
+        if (unfiltered) {
+            visible = 1;
+            shown = p->seq;
+        } else if (stuck) {
+            if (!frozen)
+                frozen = delivery_step(&example, p->seq, p->sent, p->received, limit) != 0;
+            visible = example.valid;
+            shown = example.sequence;
+        } else {
+            visible = receive_packet(p->seq, p->sent, p->received, limit, &shown);
+        }
+        if (visible != 0 && visible != 1) return 2;
+        out[i] = (struct delivery_record){p->seq, p->sent, p->received, visible, shown};
+    }
+    return delivery_write_csv(stdout, out, count, 1) ? 2 : 0;
+}
+`;
+  const js=`// node replay.mjs > after.csv
+// One replay per process. Replace receive() with your application callback.
+// Return the displayed number or null for a blank screen. Promises are supported.
+import {createPacketRecorder} from "./packet-recorder.mjs";
+let last=null;
+function receive(seq,sent,received,limit){
+  const packet={seq,sent,received};
+  if(!referenceFlags(last,packet,limit))last=packet;
+  return last?.seq??null;
+}
+
+const LATE=${LATE},REPEAT=${REPEAT},REORDERED=${REORDERED},TIME_REVERSED=${TIME_REVERSED};
+${referenceFlags.toString().replaceAll("\r\n","\n")}
+
+const limit=${budget};
+const arrivals=[
+${rows.map(r=>`  [${r.seq},${r.sent},${r.received}],`).join("\n")}
+];
+const mode=process.argv[2];
+if(process.argv.length>3||mode!==undefined&&!["--unfiltered","--stuck"].includes(mode))
+  throw Error("Usage: node replay.mjs [--unfiltered | --stuck]");
+const out=createPacketRecorder({display:true});
+let frozen=false,example=null;
+for(const [seq,sent,received]of arrivals){
+  let shown;
+  if(mode==="--unfiltered")shown=seq;
+  else if(mode==="--stuck"){
+    const packet={seq,sent,received};
+    if(referenceFlags(example,packet,limit))frozen=true;
+    if(!frozen)example=packet;
+    shown=example?.seq??null;
+  }else shown=await receive(seq,sent,received,limit);
+  out.add(seq,sent,received,shown);
+}
+process.stdout.write(out.csv());
+`;
+  return {"replay.c":c,"receiver.h":header,"replay.mjs":js};
+}
+
+export async function verifyReceiverSource(proof,digest){
+  const files=receiverFiles(proof.records.bug.run);
+  for(const name of ["receiver.h","replay.c"]){
+    if(await digest(files[name])!==proof.receiver.files[name])
+      throw Error("Receiver source differs from the version tested on QNX.");
+  }
+}
+
 export function deliveryKit(run,source,originalLog=null){
   const report=deliveryReport(run);
   const instructions=[
@@ -184,7 +298,31 @@ export function deliveryKit(run,source,originalLog=null){
     "This folder is a self-contained C11 test. It contains packet numbers and",
     "timestamps from the selected run. Keep it with the owners of the data.",
     "",
-    "Compile on a host with a C11 compiler",
+    "Compare two builds using these exact arrivals",
+    "    cc -std=c11 -O2 replay.c -o replay",
+    "    ./replay --unfiltered > before.csv",
+    "    ./replay --stuck > regressed.csv",
+    "    ./replay > after.csv",
+    "",
+    "Or use Node.js 22.12+ with no packages",
+    "    node replay.mjs --unfiltered > before.csv",
+    "    node replay.mjs --stuck > regressed.csv",
+    "    node replay.mjs > after.csv",
+    "",
+    "Open Compare builds. Use before.csv as Before and either other file",
+    "as After. The unfiltered example displays every arrival. The stuck",
+    "example freezes on the first hold. Both can pass if all packets arrive",
+    "in order and on time. The default implementation uses the guard.",
+    "",
+    "Replace receive_packet in receiver.h or receive in replay.mjs with",
+    "your own logic. Rebuild and run without flags once per version.",
+    "Each run starts empty and writes only observed screen numbers plus",
+    "the original arrival metadata. Compare at "+(run.budget/1000)+" ms in the viewer.",
+    "The input is embedded at export time. Editing packets.csv does not",
+    "change replay.c or replay.mjs. Export a fresh kit for another stream.",
+    "This tests decisions only. Scheduling and display hardware are outside the test.",
+    "",
+    "Check a CSV on a host with a C11 compiler",
     "    cc -O2 -std=c11 delivery.c -o delivery",
     "",
     "Or compile with QNX SDP 8.0 for an x86-64 target",
@@ -208,7 +346,8 @@ export function deliveryKit(run,source,originalLog=null){
     "    node record.mjs > observed.csv",
     "Both examples write a deliberately faulty four-row display log.",
     "    ./delivery --check display < observed.csv > observed.txt",
-    "Change the displayed number on the third row from 71 to 72 to pass.",
+    "After the fix, the receiver must keep 72 on the third arrival.",
+    "Record the new build separately. Preserve the original observations.",
     "Use delivery_write_csv in C or packet-recorder.mjs in a web or Node app.",
     "Keep stamps on a single clock and flush outside the timing-critical path.",
     "",
@@ -232,7 +371,7 @@ export function deliveryKit(run,source,originalLog=null){
     "Source and license at https://github.com/jeerun/ECG-Replay-Lab",
     ""
   ].join("\n");
-  return archive({"START HERE.txt":instructions,"LICENSE":license,...recorderFiles(source),"packets.csv":packetCSV(run),
+  return archive({"START HERE.txt":instructions,"LICENSE":license,...recorderFiles(source),...receiverFiles(run),"packets.csv":packetCSV(run),
     "expected.json":JSON.stringify(report,null,2)+"\n","delivery.xml":deliveryJUnit(run),
     ...(originalLog?{"input-log.txt":originalLog.raw}:{})});
 }

@@ -4,19 +4,20 @@ import {test} from "node:test";
 import {digest} from "../tools/watchdog_io.mjs";
 import {parsePackets,packetCSV,parseDeliveryLog,runDelivery,deliveryProof,deliveryHash,
   referenceFlags,guardEngine,csvHeader,observedHeader,budgetUS,deliveryReport,deliveryJUnit,
+  displayInput,compareDisplays,displayChanges,displayPairText,savedDisplayPair,maxEmbedded,
   deliveryParams,pinDelivery,embedDelivery,matchDeliveryLog,maxFile,minimizeDelivery} from "../web/delivery-data.js";
-import {createPacketRecorder,recorderFiles,deliveryKit,reducedKit} from "../web/delivery-kit.js";
+import {createPacketRecorder,recorderFiles,deliveryKit,reducedKit,receiverFiles,verifyReceiverSource} from "../web/delivery-kit.js";
 
 const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const raw=read("evidence/qnx-delivery.json");
-const {source,sourceHash,records:{demo,bug,safe,bridge}}=await deliveryProof(raw,digest);
+const {source,sourceHash,records:{demo,bug,safe,bridge,regressed}}=await deliveryProof(raw,digest);
 const trace=(text,obs=false)=>parsePackets((obs?observedHeader:csvHeader)+"\n"+text);
 
 test("bundled QNX processes, executable and compilable source are pinned",async()=>{
   assert.equal(digest(raw),deliveryHash);
   assert.equal(source,read("native/delivery.c"));
   assert.equal(sourceHash,digest(source));
-  for(const rec of [demo,bug,safe,bridge]){
+  for(const rec of [demo,bug,safe,bridge,regressed]){
     assert.equal(rec.info.os,"8.0.0");
     assert.equal(rec.info.elf,demo.info.elf);
     assert.notEqual(rec.info.sender,rec.info.monitor);
@@ -225,4 +226,94 @@ test("all reduced streams preserve the first issue, even after skipped rows, wra
     }
   }
   assert(one>100&&two>100);
+});
+
+test("equal scores can hide a newly incorrect screen on another QNX arrival",()=>{
+  const a=displayInput(bug.raw),b=displayInput(regressed.raw);
+  assert.equal(packetCSV(b.input),read("examples/packet-timing/regressed.csv"));
+  const pair=compareDisplays(a,b);
+  const c=pair.report;
+  assert.equal(c.before_mismatches,1);assert.equal(c.after_mismatches,1);
+  assert.deepEqual(pair.groups,{new:[3],fixed:[2],remaining:[],changed:[2,3]});
+  assert.deepEqual(c.first_new,{csv_line:5,sequence:73,before:73,after:72,expected:73,status:"new"});
+  assert.deepEqual(c.first_fixed,{csv_line:4,sequence:71,before:71,after:72,expected:72,status:"fixed"});
+  assert.equal(pair.selected,3);
+  assert.equal(displayChanges(pair),"csv_line,sequence,before,after,expected,status\n4,71,71,72,72,fixed\n5,73,73,72,73,new\n");
+  const corrected=compareDisplays(a,displayInput(safe.raw));
+  assert.equal(corrected.candidate.pass,true);
+  assert.equal(corrected.report.new_mismatches,0);
+  assert.equal(corrected.report.fixed,1);
+  assert.equal(corrected.report.first_new,null);
+  assert.equal(corrected.candidate.rejected.length,1);
+  const strict=compareDisplays(a,b,10000);
+  assert.deepEqual(strict.groups,{new:[3],fixed:[],remaining:[1,2],changed:[1,2,3]});
+  assert.equal(strict.selected,3);
+  assert.equal(strict.report.first_remaining.csv_line,3);
+  assert.deepEqual(savedDisplayPair(displayPairText(strict)).report,strict.report);
+});
+
+test("comparison requires the same arrivals, both observations, and the same time policy",()=>{
+  const a=displayInput(bug.raw);
+  const good=packetCSV(safe.run);
+  assert.throws(()=>displayInput(packetCSV(bridge.run)),/displayed_sequence/);
+  for(const [bad,why] of [[good.replace("72,24000","70,24000"),/line 3.*sequence/],
+      [good.replace("24000","23999"),/line 3.*sent_us/],
+      [good.replace("39000","39001"),/line 3.*received_us/],
+      [good.slice(0,good.indexOf("73,180000")),/Different lengths/]]){
+    assert.throws(()=>compareDisplays(a,displayInput(bad)),why);
+  }
+  assert.throws(()=>compareDisplays(a,a,0),/limit/);
+  const pair=compareDisplays(a,displayInput(good));
+  const raw=displayPairText(pair);
+  assert.deepEqual(savedDisplayPair(raw).before.raw,a.raw);
+  assert.equal(savedDisplayPair(good),null);
+  for(const invalid of [raw.replace("100000 ","0 "),raw+"extra",raw.replace("100000 ","100000 0 "),
+    raw.replace("CSV","bad").slice(0,-2),raw.replace("39000","39001"),"DISPLAY PAIR 1\n"])
+    assert.throws(()=>savedDisplayPair(invalid));
+});
+
+test("blank displays, uint32 wrap and repeated arrivals retain their identities",()=>{
+  const before=displayInput(observedHeader+"\n4294967295,0,172000,-\n4294967295,179000,180000,0\n0,183000,184000,0\n0,183000,184000,0\n");
+  const after=displayInput(observedHeader+"\n4294967295,0,172000,0\n4294967295,179000,180000,4294967295\n0,183000,184000,0\n0,183000,184000,-\n");
+  const pair=compareDisplays(before,after);
+  assert.equal(pair.detail(0).before,null);
+  assert.equal(pair.detail(0).after,0);
+  assert.equal(pair.detail(0).expected,null);
+  assert.equal(pair.detail(3).expected,0);
+  assert.equal(pair.detail(3).after,null);
+  assert.deepEqual(pair.groups.new,[0,3]);assert.deepEqual(pair.groups.fixed,[1]);
+  assert.match(displayChanges(pair),/2,4294967295,-,0,-,new/);
+  assert.match(displayChanges(pair),/5,0,0,-,0,new/);
+});
+
+test("a full 20,000-row comparison round-trips with only numbers, headers and newlines",()=>{
+  const rows=Array.from({length:20000},(_,i)=>[i,Number.MAX_SAFE_INTEGER-1000000+i,
+    Number.MAX_SAFE_INTEGER-999999+i,i].join(","));
+  const a=displayInput(observedHeader+"\n"+rows.join("\n")+"\n");
+  rows[19999]=rows[19999].replace(/,19999$/,",-");
+  const b=displayInput(observedHeader+"\n"+rows.join("\n")+"\n");
+  const pair=compareDisplays(a,b);
+  const data=displayPairText(pair);
+  assert(data.length<maxEmbedded);
+  assert.equal(pair.report.first_new.csv_line,20001);
+  assert.deepEqual(savedDisplayPair(data).report,pair.report);
+});
+
+test("the recorder fixture contains arrivals only and matches a separately checked QNX binary",async()=>{
+  const proof=await deliveryProof(raw,digest);
+  await verifyReceiverSource(proof,digest);
+  assert.deepEqual(receiverFiles(bug.run),receiverFiles(regressed.run));
+  assert.deepEqual(receiverFiles(bug.run),receiverFiles(safe.run));
+  const sentinels=JSON.parse(JSON.stringify(bug.run));
+  sentinels.rows[0].shown=1234567890;
+  assert.deepEqual(receiverFiles(sentinels),receiverFiles(safe.run));
+  sentinels.rows[0].seq="1); injected();";
+  assert.throws(()=>receiverFiles(sentinels));
+  const changed=structuredClone(proof);
+  changed.receiver.files["replay.c"]="0".repeat(64);
+  await assert.rejects(verifyReceiverSource(changed,digest),/Receiver source/);
+  const sample=JSON.parse(raw);
+  sample.receiver.runs.regressed=sample.receiver.runs.safe;
+  const changedRaw=JSON.stringify(sample);
+  await assert.rejects(deliveryProof(changedRaw,text=>text===changedRaw?deliveryHash:digest(text)),/receiver output/);
 });

@@ -124,7 +124,7 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
     const {anatomy,overview,section}=host.dataset;
     const ready=overview==="ready"&&["ready","fallback"].includes(anatomy);
     const error=anatomy==="error"||overview==="unavailable"||section==="error";
-    const flow=!flowHost.hidden;
+    const flow=current?.camera==="vessel";
     const state=flow?flowHost.dataset.renderer:error?"error":!ready||section==="loading"?"loading":anatomy;
     if(visibility!==state){visibility=state;onStatus(state);}
   }
@@ -139,13 +139,15 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
     },true);
   }catch{host.dataset.anatomy="error";}
   function reset(){
-    if(!flowHost.hidden){finishTransit();vessel?.reset();}
+    if(current?.camera==="vessel"){finishTransit();vessel?.reset();}
     else if(current)focus(current,true);
   }
   function finishTransit(){
     if(!transit)return;
     transit.onfinish=null;transit.cancel();transit=null;
-    host.hidden=true;delete flowHost.dataset.arriving;
+    if(flowHost.inert){flowHost.hidden=true;flowHost.inert=false;}
+    else host.hidden=true;
+    delete flowHost.dataset.arriving;
   }
   flowHost.addEventListener("pointerdown",finishTransit);
   function focus(state,reset=false){
@@ -158,7 +160,16 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
     }
     finishTransit();
     const flow=camera==="vessel",outside=flowHost.hidden;
-    flowHost.hidden=!flow;host.hidden=flow;
+    const leaving=!flow&&!outside&&scene&&!reduced.matches&&!reset;
+    flowHost.hidden=!flow&&!leaving;host.hidden=flow;
+    if(leaving){
+      // Let the next atlas projection draw behind the last vessel frame.
+      // During the dissolve only the incoming camera accepts input.
+      flowHost.inert=true;flowHost.dataset.arriving="1";
+      transit=flowHost.animate([{opacity:1},{opacity:1,offset:.2},{opacity:0}],
+        {duration:340,easing:"ease-in-out"});
+      transit.onfinish=finishTransit;
+    }
     if(flow&&!detail&&["chest","valve"].includes(current?.camera)&&
       scene&&host.dataset.anatomy==="ready"&&!reduced.matches&&!reset){
       // Push through the animated three-leaflet valve in model space, then
@@ -175,6 +186,7 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
       host.dataset.skin=String(camera==="wrist"?!detail:current?.camera==="wrist"&&!current.detail);
       const view=camera==="chest"&&detail?"heart":camera;
       scene.setReveal(camera==="wrist"?detail:camera!=="brain");
+      if(camera==="brain"&&!detail)scene.preloadSection();
       if(camera==="brain"&&detail)scene.setSection({axis:"coronal",offset:cut},{animate,refocus:true});
       else scene.setView(view,{animate,contextField:view==="figure"?.25:.78});
     }
@@ -211,7 +223,7 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
     return pose;
   }
   function save(){
-    if(!flowHost.hidden)return {vessel:vessel?.save()};
+    if(current?.camera==="vessel")return {vessel:vessel?.save()};
     return host.dataset.camera==="moving"?null:{orbit,manual:manual||turn!==0};
   }
   function restore(pose){
@@ -221,5 +233,5 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
       scene.cancelCamera();scene.applyPose(pose.orbit);manual=pose.manual;
     }
   }
-  return {update,reset,save,restore};
+  return {update,reset,save,restore,preloadSection:()=>scene?.preloadSection()};
 }

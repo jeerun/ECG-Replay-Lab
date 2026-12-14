@@ -260,6 +260,7 @@ export function createStudioScene(host,{onManualCamera,onPose,valveCloseup=false
   let section=false;
   return {
     update:scene.update,applyPose:scene.applyPose,setOverview:scene.setOverview,snapshot:scene.snapshot,rotate:scene.rotate,
+    preloadSection:scene.preloadSection,
     setView(key,options) {
       if (!Object.hasOwn(presets,key)) return;
       if (section) {scene.setSection(null,{restore:false});section=false;}

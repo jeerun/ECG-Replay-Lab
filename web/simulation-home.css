@@ -455,6 +455,9 @@ body.sm-page{
 }
 .sm-app #sm-ipc[open]{animation:sm-appear .18s}
 .sm-app #sm-ipc::backdrop{background:#01080cba;backdrop-filter:blur(3px)}
+@media (prefers-reduced-motion:no-preference){
+  .sm-app #sm-ipc[open]::backdrop{animation:sm-appear .18s}
+}
 .sm-page:has(#sm-ipc[open]){overflow:hidden}
 .sm-k-top{
   padding:19px 23px;position:sticky;top:0;z-index:2;

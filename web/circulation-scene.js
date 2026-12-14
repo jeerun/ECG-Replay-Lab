@@ -513,7 +513,7 @@ export function createCirculationScene(host,presentation={}){
     camera.position.sub(orbit.target).applyAxisAngle(up,angle).add(orbit.target);
     camera.lookAt(orbit.target);orbit.update();schedule();
   }
-  return {update,setView,setSection,applyPose,snapshot,rotate,setOverview(value){overviewVisible=Boolean(value);schedule();},cancelCamera(){rig?.cancel();},setReveal(value){reveal=Boolean(value);schedule();},reset(){setView("both");},dispose(){
+  return {update,setView,setSection,preloadSection,applyPose,snapshot,rotate,setOverview(value){overviewVisible=Boolean(value);schedule();},cancelCamera(){rig?.cancel();},setReveal(value){reveal=Boolean(value);schedule();},reset(){setView("both");},dispose(){
     dead=true;cancelAnimationFrame(frame);observer.disconnect();rig?.dispose();orbit.dispose();canvas.removeEventListener("keydown",keyboard);
     clearCaps();guide.remove();for(const label of labels)label.remove();
     for(const g of geometries)if(!shared.has(g))g.dispose();

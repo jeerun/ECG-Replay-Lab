@@ -345,6 +345,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(root.dataset.ready==="error")return;
     if(!ready){queued=true;requestedFault=false;notice("Opening tour when the recording is verified…");return;}
     if(index>=guide.length){exitTour();return;}
+    if(index<2)scene?.preloadSection();
     if(!saved)saved={state:{...state},trace,expanded,stop,position,pose:scene?.save()};
     tour=index;stop=null;menu(false);
     elapsed=0;autoLast=0;autoButton.style.setProperty("--read",0);
@@ -493,6 +494,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   control();
   const setup=anatomy.then(({mountAnatomy})=>{
     scene=mountAnatomy($("scene"),$("vessel"),pins,showStatus);
+    if(tour>=0&&tour<2)scene.preloadSection();
     if(ready)paint();
   }).catch(()=>{scene=null;showStatus("error");});
   try{

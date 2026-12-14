@@ -153,6 +153,42 @@ int main(void) {
         result = self.call(self.compile("library")).replace(b"\r\n", b"\n")
         self.assertEqual(result, FOUR+b"1,10,30,-\n2,40,41,2\n"+HEADER+b"1,10,30\n2,40,41\n")
 
+    def test_minimal_zip_builds_a_real_guard_test_and_catches_a_regression(self):
+        self.cli("--example", "bridge", "--minimal", "small.csv", "--repro", "small.zip", expected=1)
+        with ZipFile(self.folder / "small.zip") as z:
+            self.assertEqual(set(z.namelist()), {"packets.csv", "delivery.c", "delivery.xml", "test_guard.c",
+                                                 "source-lines.json", "expected.json", "LICENSE", "START HERE.txt"})
+            self.assertEqual(z.read("packets.csv"), (self.folder / "small.csv").read_bytes())
+            self.assertEqual(json.loads(z.read("source-lines.json"))["original_csv_lines"], [20, 21])
+            self.assertEqual(json.loads(z.read("expected.json"))["first"]["csv_line"], 3)
+            self.assertEqual(z.read("packets.csv").count(b"\n"), 3)
+            all_files = b"".join(z.read(f) for f in z.namelist())
+            entire_stream = (ROOT / "examples/packet-timing/browser.csv").read_bytes().splitlines()
+            self.assertEqual(z.read("packets.csv").splitlines()[1:], entire_stream[-2:])
+            self.assertNotIn(b"SYSTEM QNX 8.0.0 x86pc", all_files)
+            for omitted in entire_stream[1:-2]:
+                self.assertNotIn(omitted.split(b",")[1], all_files)
+            z.extractall(self.folder)
+        self.assertIn(b"PASS", self.call(self.compile("test_guard")))
+        exe = self.compile("delivery")
+        log = self.call(exe, "--check", "transport", data=(self.folder / "small.csv").read_bytes(), expected=1)
+        self.assertIn(b"END 2 1 0 1", log)
+        c = self.folder / "delivery.c"
+        c.write_bytes(c.read_bytes().replace(b"flags |= REORDERED;", b"flags |= 0;"))
+        self.call(self.compile("test_guard"), expected=1)
+        self.cli("--example", "safe", "--minimal", "unused.csv", "--repro", "unused.zip")
+        self.assertFalse((self.folder / "unused.csv").exists())
+        self.assertFalse((self.folder / "unused.zip").exists())
+
+    def test_one_event_repro_can_distinguish_blank_from_sequence_zero(self):
+        for i, data in enumerate((FOUR+b"0,0,100001,0\n", FOUR+b"0,0,0,-\n")):
+            path = self.folder / f"one-{i}.zip"
+            self.cli("--input", "-", "--check", "display", "--repro", path, data=data, expected=1)
+            with ZipFile(path) as z:
+                self.assertEqual(z.read("packets.csv"), data)
+                z.extractall(self.folder)
+            self.assertIn(b"PASS", self.call(self.compile("test_guard")))
+
     def test_cli_reports_error_without_overwriting_inputs_or_prior_outputs(self):
         path = self.folder / "capture.csv"
         path.write_bytes(BUG)

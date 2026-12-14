@@ -28,7 +28,7 @@ outputs:
     description: First failing CSV line with header counted as line 1, empty for a pass
     value: ${{ steps.check.outputs.line }}
   reports:
-    description: Temporary folder containing result.json, junit.xml and the optional test.zip
+    description: Temporary folder with result.json, junit.xml and optional test.zip and repro.zip
     value: ${{ steps.check.outputs.reports }}
 runs:
   using: composite

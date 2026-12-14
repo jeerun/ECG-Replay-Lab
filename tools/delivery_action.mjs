@@ -42,7 +42,7 @@ async function check(){
   const args=[cli,"--input","-","--check",env.ECG_CHECK,"--budget-ms",env.ECG_BUDGET,
     "--json",report,"--junit",join(dir,"junit.xml")];
   if(native)args.push("--result",native.path);
-  if(env.ECG_KIT==="true")args.push("--kit",join(dir,"test.zip"));
+  if(env.ECG_KIT==="true")args.push("--kit",join(dir,"test.zip"),"--repro",join(dir,"repro.zip"));
   const result=spawnSync(process.execPath,args,{input,timeout:45000,encoding:"utf8",windowsHide:true});
   if(result.status!==0&&result.status!==1){
     // Only fixed CLI input diagnostics are safe to echo. Do not include paths or file contents.
@@ -66,6 +66,7 @@ async function check(){
       (run.check==="display"?"Displayed "+(f.displayed_sequence??"blank")+", expected "+(f.expected_sequence??"blank")+".":"The guard held this arrival.");
     console.log("::error file="+attr(trace.rel)+",line="+f.csv_line+",title=Packet check failed::"+esc(message));
     summary.push("",message);
+    if(env.ECG_KIT==="true")summary.push("Open repro.zip for the reduced input and an in-process C regression test.");
   }
   console.log(counts);
   if(env.GITHUB_STEP_SUMMARY)await appendFile(env.GITHUB_STEP_SUMMARY,summary.join("\n")+"\n");

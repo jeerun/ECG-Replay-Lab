@@ -1304,6 +1304,10 @@ def delivery_check(browser, page, width, errors):
     expect(loc("#dv-pass")).to_have_text("Transport fail")
     expect(loc("#dv-flags")).to_contain_text("Late")
     expect(loc("#dv-platform")).to_have_text("C guard · WebAssembly")
+    loc("#dv-shrink").click()
+    expect(loc("#dv-mini-result")).to_contain_text("Same decision")
+    expect(loc("#dv-mini-run")).to_be_hidden()
+    loc("#dv-full").click()
     loc("#dv-save").click()
     capture = download(page, "#dv-csv")
     last = capture.splitlines()[-1].split(b",")
@@ -1328,6 +1332,19 @@ def delivery_check(browser, page, width, errors):
     expect(loc("#dv-run")).to_be_hidden()
     loc("#dv-bridge").click()
     expect(loc("#dv-id")).to_have_text("Packet #16")
+    expect(loc("#dv-shrink")).to_have_text("Reduce to 2 packets")
+    loc("#dv-shrink").click()
+    expect(loc("#dv-mini-title")).to_have_text("From 20 packets to 2")
+    expect(loc("#dv-kept > div")).to_have_count(2)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        job = subprocess.run(["node", ROOT / "tools/check_delivery.mjs", "--example", "bridge",
+                              "--minimal", "small.csv", "--repro", "repro.zip"], cwd=folder, capture_output=True, timeout=15)
+        require(job.returncode == 1, "Expected the injected delay to fail")
+        require(download(page, "#dv-repro") == (folder / "repro.zip").read_bytes(), "Reduced C test differs")
+        require(download(page, "#dv-min-csv") == (folder / "small.csv").read_bytes(), "Reduced CSV differs")
+    page.keyboard.press("Escape")
+    expect(loc("#dv-shrink")).to_be_focused()
     loc("#dv-proof").click()
     expect(loc("#dv-age")).to_have_text("281.5 ms")
     expect(loc("#dv-us")).to_have_text("1.288 µs")
@@ -1366,6 +1383,9 @@ def delivery_check(browser, page, width, errors):
             expect(copy.locator("#dv-id")).to_have_text("Packet #71", timeout=30000)
             expect(copy.locator("#dv-actual")).to_have_text("#71")
             copy.locator("#dv-save").click()
+            # A cancelled file picker must never turn verification into a new import.
+            copy.locator("#dv-file").dispatch_event("cancel", {"bubbles": True, "cancelable": False})
+            expect(copy.locator("#dv-verify")).to_be_visible()
             receipts = json.loads((ROOT / "evidence/qnx-delivery.json").read_bytes())
             for case in ("safe", "bug"):
                 with copy.expect_file_chooser() as selector:

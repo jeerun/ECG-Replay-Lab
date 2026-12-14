@@ -2,13 +2,14 @@
 import {fileURLToPath} from "node:url";
 import {argsOf,bounded,digest,saveNew} from "./watchdog_io.mjs";
 import {parsePackets,parseDeliveryLog,deliveryReport,deliveryJUnit,packetCSV,runDelivery,deliveryProof,
-  defaultBudget,budgetUS,maxFile,pinDelivery,deliveryFile,matchDeliveryLog} from "../web/delivery-data.js";
-import {deliveryKit} from "../web/delivery-kit.js";
+  defaultBudget,budgetUS,maxFile,pinDelivery,deliveryFile,matchDeliveryLog,minimizeDelivery} from "../web/delivery-data.js";
+import {deliveryKit,reducedKit} from "../web/delivery-kit.js";
 
 const root=file=>fileURLToPath(new URL("../"+file,import.meta.url));
 const usage=`Usage: node tools/check_delivery.mjs --input packets.csv|result.txt|- [--budget-ms 100]
          [--check transport|display] [--result native.txt] [--junit report.xml]
          [--json report.json] [--kit delivery.zip] [--html report.html [--template original.html]]
+         [--minimal small.csv] [--repro regression.zip]
        node tools/check_delivery.mjs --example demo|bug|safe|bridge [the same output options]
 
 CSV header: sequence,sent_us,received_us[,displayed_sequence]
@@ -16,6 +17,7 @@ Use one clock, in receive order. A dash in the fourth column means blank.
 --check transport fails for a late, repeated, backwards or clock-reversed sample.
 --check display compares the observed sequence with the last accepted packet.
 --result checks every row in a separate native log against the supplied CSV.
+--minimal and --repro only write files on a failing check. They preserve its first issue.
 0 pass, 1 failed check, 2 bad input, inconsistent native output or I/O error.`;
 
 async function readInput(path){
@@ -30,7 +32,7 @@ async function readInput(path){
 
 async function main(){
   const args=argsOf(process.argv.slice(2),["--input","--example","--check","--budget-ms","--json",
-    "--junit","--html","--template","--kit","--result"],["--help"]);
+    "--junit","--html","--template","--kit","--result","--minimal","--repro"],["--help"]);
   if(args["--help"]){console.log(usage);return 0;}
   const path=args["--input"],ex=args["--example"],pathLog=args["--result"];
   if(Boolean(path)===Boolean(ex)||(ex&&!["demo","bug","safe","bridge"].includes(ex))||
@@ -57,8 +59,11 @@ async function main(){
   const raw=log?.raw??packetCSV(run);
   const html=args["--html"]?await pinDelivery(await bounded(
     args["--template"]??root("build/ECG-Organ-Replay.html"),32*1024*1024),run,raw,digest):null;
+  const minimal=(args["--minimal"]||args["--repro"])&&minimizeDelivery(run);
   await saveNew([[args["--junit"],deliveryJUnit(run)],[args["--json"],JSON.stringify(report,null,2)+"\n"],
-    [args["--html"],html],[args["--kit"],args["--kit"]?deliveryKit(run,code,log):null]]);
+    [args["--html"],html],[args["--kit"],args["--kit"]?deliveryKit(run,code,log):null],
+    [minimal&&args["--minimal"],minimal?packetCSV(minimal.run):null],
+    [minimal&&args["--repro"],minimal&&args["--repro"]?reducedKit(run,code):null]]);
   if(log)console.log((ex?"Bundled":"Imported")+" "+(log.info?"QNX "+log.info.os:"host")+
     " log checked"+(changed?" · new settings evaluated on the host":"")+".");
   console.log((report.pass?"PASS":"FAIL")+" · "+gate+" · "+report.packets+" packets · "+report.rejected+
@@ -67,6 +72,7 @@ async function main(){
   const f=report.first;
   if(f)console.log("CSV line "+f.csv_line+" · #"+f.sequence+" · age "+f.age_us+" us · expected "+
     (f.expected_sequence??"blank")+(run.observed?" · displayed "+(f.displayed_sequence??"blank"):""));
+  if(minimal)console.log("Reduced "+run.rows.length+" to "+minimal.lines.length+" · original CSV lines "+minimal.lines.join(", "));
   return run.pass?0:1;
 }
 try{process.exitCode=await main();}catch(e){console.error(e.message);process.exitCode=2;}

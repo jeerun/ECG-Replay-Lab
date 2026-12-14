@@ -14,12 +14,14 @@
 | --- | --- |
 | Create a delay now | [Run live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) → **Inject delay**. Compare a screen that uses every arrival with the guarded result. |
 | See why a fix works | [QNX example](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bug) → **Compare fix**. Both receivers get the same late packet. Only the screen that keeps #72 passes. |
-| Check an application | [Open file](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=file) → **Get C & JS recorders** or load a CSV. **Export test** saves a buildable C test, JUnit XML and an offline replay. |
+| Check an application | [Open file](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=file) → **Get C & JS recorders** or load a CSV. **Export test** offers a buildable C test, JUnit XML and an offline replay. |
 | Automate a release check | [Add the GitHub Action](docs/PACKET-TIMING.md#github-actions) or [run the CLI](docs/PACKET-TIMING.md#add-a-regression-check). The first failing CSV line is reported. |
 
 [![A browser capture replayed on QNX. Packet 16 arrived after 20 and was held. The host and guest agree on all 20 decisions.](evidence/qnx-delivery-live.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bridge)
 
 In this [browser-to-QNX run](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bridge), the packet was **281.5 ms** old. The native check took **1.288 µs** for that request and reply. Select **View IPC** for the two processes and their decision. [Run on your guest](docs/PACKET-TIMING.md#run-on-a-qnx-guest) to measure a new exchange. The public site keeps uploaded files in the browser.
+
+**Reduce to 2 packets** keeps #20 and the late #16, then proves that the failure still occurs from an empty receiver. [Save a C regression test](docs/PACKET-TIMING.md#isolate-the-first-failure) with those two rows and their original line numbers. The other 18 arrivals stay out of the small ZIP.
 
 ```sh
 node tools/check_delivery.mjs --input examples/packet-timing/bug.csv --check display

@@ -4,8 +4,8 @@ import {test} from "node:test";
 import {digest} from "../tools/watchdog_io.mjs";
 import {parsePackets,packetCSV,parseDeliveryLog,runDelivery,deliveryProof,deliveryHash,
   referenceFlags,guardEngine,csvHeader,observedHeader,budgetUS,deliveryReport,deliveryJUnit,
-  deliveryParams,pinDelivery,embedDelivery,matchDeliveryLog,maxFile} from "../web/delivery-data.js";
-import {createPacketRecorder,recorderFiles,deliveryKit} from "../web/delivery-kit.js";
+  deliveryParams,pinDelivery,embedDelivery,matchDeliveryLog,maxFile,minimizeDelivery} from "../web/delivery-data.js";
+import {createPacketRecorder,recorderFiles,deliveryKit,reducedKit} from "../web/delivery-kit.js";
 
 const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const raw=read("evidence/qnx-delivery.json");
@@ -172,4 +172,57 @@ test("the standalone recorder is the live capture implementation and has no sens
   const files=recorderFiles(source);
   assert(files["packet-recorder.mjs"].includes(createPacketRecorder.toString().replaceAll("\r\n","\n")));
   assert.equal(files["delivery.c"],source);
+});
+
+test("reduce a QNX run without including the other 18 original arrivals",()=>{
+  const result=minimizeDelivery(bridge.run);
+  assert.deepEqual(result.lines,[20,21]);
+  assert.equal(result.originalCount,20);
+  assert.deepEqual(result.run.rows.map(r=>r.seq),[20,16]);
+  assert.equal(result.run.rows[1].expected,20);
+  assert.equal(result.run.rows[1].flags,5);
+  assert.equal(result.run.rows[1].age,281500);
+  assert.equal(minimizeDelivery(safe.run),null);
+  assert.throws(()=>reducedKit(safe.run,source),/passed/);
+  assert.deepEqual(minimizeDelivery(bug.run).lines,[3,4]);
+  assert.deepEqual(minimizeDelivery(demo.run).lines,[3,4]);
+  const first=runDelivery(trace("2,0,5500,2\n3,5600,5700,3",true),500,"display");
+  assert.deepEqual(minimizeDelivery(first).lines,[2]);
+  const blank=runDelivery(trace("0,1,2,0\n2,2,3,-",true),500,"display");
+  assert.deepEqual(minimizeDelivery(blank).lines,[3]);
+  const gap=runDelivery(trace("1,0,1,1\n2,4,300,1\n3,8,305,3",true),100,"display");
+  assert.deepEqual(minimizeDelivery(gap).lines,[2,4]);
+});
+
+test("all reduced streams preserve the first issue, even after skipped rows, wrap and multiple reasons",()=>{
+  let seed=8243,one=0,two=0;
+  const next=()=>seed=(Math.imul(seed,1103515245)+12345)>>>0;
+  for(let i=0;i<900;i++){
+    const n=3+next()%14,rows=[];
+    for(let j=0;j<n;j++){
+      const received=300+j*12;
+      rows.push({seq:(j-5+(next()%7))>>>0,sent:received-(next()%121),received,shown:null});
+    }
+    const base=runDelivery({rows,observed:false},84);
+    const k=next()%n;
+    const observed=rows.map((r,j)=>({...r,shown:j===k?((base.rows[j].expected??0)+1)>>>0:base.rows[j].expected}));
+    const display=runDelivery({rows:observed,observed:true},84,"display");
+    for(const full of [base,display]){
+      if(full.pass)continue;
+      const {run,lines}=minimizeDelivery(full);
+      const last=full.failures[0],target=full.rows[last];
+      assert.equal(lines.at(-1),last+2);
+      assert.equal(run.pass,false);
+      assert.deepEqual(run.rows.at(-1),target);
+      assert.equal(run.failures[0],run.rows.length-1);
+      assert.deepEqual(minimizeDelivery(run).run,run);
+      if(lines.length===2){
+        two++;
+        // With no predecessor, this exact decision cannot be reproduced.
+        const solo=runDelivery({rows:[target],observed:full.observed},full.budget,full.gate);
+        assert.notDeepEqual(solo.rows[0],target);
+      }else{one++;assert.equal(lines.length,1);}
+    }
+  }
+  assert(one>100&&two>100);
 });

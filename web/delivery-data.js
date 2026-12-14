@@ -125,6 +125,31 @@ export function runDelivery(input,budget=defaultBudget,gate="transport"){
   return {rows:out,observed,budget,gate,p95,peak,counts,rejected,mismatches,failures,pass:!failures.length};
 }
 
+// The only state this guard retains is the last accepted packet. Rebuild
+// that state from one earlier arrival if a rejection needs it, then prove
+// the same first failure by running the smaller stream from an empty state.
+export function minimizeDelivery(original){
+  if(original.pass)return null;
+  const {rows,observed,budget,gate}=original,i=original.failures[0],bad=rows[i];
+  const indices=[i];
+  if(bad.flags&&bad.expected!==null){
+    let j=i-1;
+    while(j>=0&&rows[j].flags)j--;
+    need(j>=0&&rows[j].seq===bad.expected,"Missing the accepted packet.");
+    indices.unshift(j);
+  }
+  const input=indices.map(index=>{
+    const {seq,sent,received,shown}=rows[index];
+    return {seq,sent,received,shown};
+  });
+  const run=runDelivery({rows:input,observed},budget,gate);
+  const last=run.rows.at(-1);
+  need(!run.pass&&run.failures[0]===indices.length-1&&last.seq===bad.seq&&last.age===bad.age&&
+    last.flags===bad.flags&&last.expected===bad.expected&&last.wrong===bad.wrong&&last.shown===bad.shown,
+    "Could not reproduce the selected failure.");
+  return {run,originalCount:rows.length,lines:indices.map(k=>k+2)};
+}
+
 export function deliveryReport(run){
   const {observed,budget,gate,pass,rows,counts,p95,peak,rejected,mismatches,failures}=run;
   const i=failures[0],r=rows[i];

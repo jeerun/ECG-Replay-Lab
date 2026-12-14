@@ -48,6 +48,9 @@ test("action annotates the exact CSV line and keeps the trace out of the default
   assert.match(r.summary,/Displayed 71, expected 72/);
   assert(!existsSync(join(r.reports,"test.zip")));
   assert(!r.summary.includes("172000"));
+  const out=action(t,{ECG_KIT:"true"},examples("bug"));
+  assert.equal(out.status,1);
+  assert(existsSync(join(out.reports,"repro.zip")));
 });
 
 test("action refuses unrelated receipts and malformed inputs without emitting user data",t=>{

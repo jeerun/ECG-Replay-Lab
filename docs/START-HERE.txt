@@ -15,6 +15,8 @@ Extract packet-timing/bug.zip to try the C and JavaScript recorders.
 Open file accepts a CSV or result.txt. Export test saves JUnit XML,
 the current CSV and a runnable test kit. Check result.txt compares
 the whole native run against your selected data and limit.
+Open packet-timing/repro.zip for a two-packet input and test_guard.c.
+The input still fails. The guard passes when it holds the late packet.
 
 Test a wrist fix
 

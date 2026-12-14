@@ -256,9 +256,13 @@ jobs:
           done
           code=0
           node tools/check_delivery.mjs --input examples/packet-timing/browser.csv --result examples/packet-timing/qnx-result.txt \
-            --json "$folder/verified.json" || code=$?
+            --json "$folder/verified.json" --minimal "$folder/minimal.csv" --repro "$folder/repro.zip" || code=$?
           test "$code" -eq 1
           cmp "$folder/verified.json" "$folder/bridge.json"
+          unzip -q "$folder/repro.zip" -d "$RUNNER_TEMP/timing-repro"
+          cmp "$folder/minimal.csv" "$RUNNER_TEMP/timing-repro/packets.csv"
+          cc -std=c11 -O2 "$RUNNER_TEMP/timing-repro/test_guard.c" -o "$RUNNER_TEMP/test-guard"
+          "$RUNNER_TEMP/test-guard"
           code=0
           node tools/check_delivery.mjs --example bug --html "$folder/Display-check.html" || code=$?
           test "$code" -eq 1

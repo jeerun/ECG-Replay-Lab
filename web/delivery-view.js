@@ -1,8 +1,8 @@
 import {icon} from "./simulation-ui.js";
 import {sha256} from "./organ-data.js";
 import {deliveryFile,deliveryProof,defaultBudget,maxFile,budgetUS,guardEngine,reasons,
-  parsePackets,packetCSV,parseDeliveryLog,runDelivery,deliveryJUnit,deliveryParams,embedDelivery,matchDeliveryLog} from "./delivery-data.js";
-import {deliveryKit,deliveryCommand,createPacketRecorder} from "./delivery-kit.js";
+  parsePackets,packetCSV,parseDeliveryLog,runDelivery,deliveryJUnit,deliveryParams,embedDelivery,matchDeliveryLog,minimizeDelivery} from "./delivery-data.js";
+import {deliveryKit,deliveryCommand,createPacketRecorder,reducedKit} from "./delivery-kit.js";
 import {mountChart} from "./delivery-chart.js";
 
 const seq=n=>n==null?"Blank":"#"+n;
@@ -35,6 +35,7 @@ const markup=`
         <button id="dv-native">${label("pulse","IPC timing")}</button>
         <button id="dv-bridge" hidden>Browser to QNX</button>
         <button id="dv-fresh" hidden></button>
+        <button id="dv-shrink" class="sm-primary" hidden>Reduce case</button>
         <button id="dv-replace">Open another file</button>
       </div>
     </div>
@@ -109,6 +110,26 @@ const markup=`
       <button id="dv-proof-save">Save log</button>
     </div>
   </div>
+  <div class="dv-pane" id="dv-mini" hidden>
+    <div class="dv-source" id="dv-mini-check"></div>
+    <h3 id="dv-mini-title"></h3>
+    <p id="dv-mini-note"></p>
+    <div class="dv-kept" id="dv-kept"></div>
+    <div id="dv-verified">${icon("tick")}<span id="dv-mini-result"></span></div>
+    <p id="dv-mini-reply" role="status" hidden></p>
+    <div class="dv-act">
+      <button class="sm-primary" id="dv-repro">${label("down","Save small test")}</button>
+      <button id="dv-mini-run" hidden></button><button id="dv-min-csv">CSV</button>
+      <button id="dv-mini-log" hidden>Save log</button>
+    </div>
+    <div class="dv-file">
+      <b>Guard regression test</b>
+      <pre>cc -std=c11 -O2 test_guard.c -o test_guard
+./test_guard</pre>
+      <p>The ZIP includes the selected rows, their original line numbers and a C test. The captured input fails. The supplied guard passes. Edit delivery.c and rerun the test to catch a regression.</p>
+    </div>
+    <button id="dv-full">Back to graph</button>
+  </div>
   <div class="dv-pane" id="dv-import" hidden>
     <div class="dv-source">Local file</div>
     <h3>Test your own application</h3>
@@ -130,6 +151,7 @@ const markup=`
     <div class="dv-act">
       <button class="sm-primary" id="dv-kit">${label("down","Save test kit")}</button>
       <button id="dv-html">Offline replay</button>
+      <button id="dv-min-export">Reduce case</button>
     </div>
     <div class="dv-file">
       <b>Run from the unzipped folder</b>
@@ -221,11 +243,11 @@ function mount(dialog,{template},proof,embedded){
   const destination=runner==="qnx"?"QNX":"host C";
   if(runner){
     set("privacy","Only Run on "+destination+" sends this metadata to "+(runner==="qnx"?"your configured guest.":"the local C program."));
-    $("run").innerHTML=label("chip","Run on "+destination);
+    $("run").innerHTML=$("mini-run").innerHTML=label("chip","Run on "+destination);
     $("fresh").innerHTML=label("reset",runner==="qnx"?"New QNX timing":"New host timing");
   }
   const engine=guardEngine()?"C guard · WebAssembly":"JavaScript guard";
-  let source,run,index=0,active=null,injected=false,pane="work",upload=0,requesting=false;
+  let source,run,small,miniLog,index=0,active=null,injected=false,pane="work",upload=0,requesting=false;
   const isExample=()=>["bug","safe","demo","bridge"].includes(source?.type);
   const fault=()=>run.failures[0]??run.rejected[0]??run.mismatches[0];
   function error(message=""){
@@ -233,7 +255,7 @@ function mount(dialog,{template},proof,embedded){
   }
   function switchPane(next,focus=true){
     pane=next;error();
-    for(const k of ["work","import","export","detail"])show(k,k===next);
+    for(const k of ["work","import","export","detail","mini"])show(k,k===next);
     show("back",!!run);
     show("html",!!template);
     press("browser",pane==="work"&&source?.type==="browser");
@@ -242,8 +264,8 @@ function mount(dialog,{template},proof,embedded){
     dialog.scrollTop=0;
     if(next==="work"&&run)draw(run,index);
     if(focus){
-      const k=next==="import"?"choose":next==="export"?"kit":next==="detail"?"done":active?"inject":isExample()?"repair":
-        source.type==="browser"?"again":source.log?.kind==="demo"?"example":"replace";
+      const k=next==="import"?"choose":next==="export"?"kit":next==="detail"?"done":next==="mini"?"repro":active?"inject":isExample()?"repair":
+        source.type==="browser"?"again":source.log?.kind==="demo"?"example":run&&!run.pass?"shrink":"replace";
       $(k).focus({preventScroll:true});
     }
   }
@@ -313,7 +335,10 @@ function mount(dialog,{template},proof,embedded){
     show("run",runner&&!active&&run&&!timed);
     show("fresh",runner&&timed);
     show("bridge",type==="demo"&&!runner);
-    show("repair",isExample());show("native",pair);show("replace",!isExample()&&!local&&!timed);
+    const reduce=run&&!run.pass&&!active&&!pair&&!timed;
+    show("shrink",reduce);
+    if(reduce)set("shrink",reduceLabel());
+    show("repair",isExample());show("native",pair);show("replace",!isExample()&&!local&&!timed&&!reduce);
     const repair=type==="bug"?"Compare fix":type==="safe"?"Show bug":"Display example";
     if(isExample()&&$("repair").textContent!==repair)$("repair").innerHTML=label(type==="safe"?"reset":"arrow",repair);
     let title,description;
@@ -523,13 +548,51 @@ function mount(dialog,{template},proof,embedded){
   };
   $("proof-save").onclick=()=>download("result.txt",source.log.raw);
   $("done").onclick=()=>{switchPane("work",false);$("proof").focus({preventScroll:true});};
+  function reduceLabel(){
+    const n=minimizeDelivery(run).lines.length;
+    return n<run.rows.length?"Reduce to "+n+(n===1?" packet":" packets"):"Smallest case";
+  }
+  $("shrink").onclick=$("min-export").onclick=()=>{
+    if(!run||run.pass)return;
+    small=minimizeDelivery(run);miniLog=null;
+    const {lines,originalCount}=small,last=small.run.rows.at(-1),n=lines.length;
+    set("mini-check",run.gate+" check · "+ms(run.budget)+" limit");
+    set("mini-title",n===originalCount?"This case is already minimal":"From "+originalCount.toLocaleString("en-US")+" packets to "+n);
+    set("mini-note","The first failure is at CSV line "+lines.at(-1)+". "+(n===1?
+      "This row alone reproduces the same decision from an empty receiver.":
+      "The guard remembers only the last accepted packet. Keep that row and the one that failed."));
+    const list=$("kept");list.replaceChildren();
+    for(const [i,r] of small.run.rows.entries()){
+      const entry=document.createElement("div"),label=document.createElement("span");
+      const id=document.createElement("strong"),explanation=document.createElement("p");
+      label.textContent="CSV line "+lines[i]+" · "+ms(r.age);id.textContent="Packet "+seq(r.seq);
+      if(i===n-1){
+        entry.className="dv-review";
+        explanation.textContent=run.gate==="display"?"Displayed "+seq(r.shown)+". Expected "+seq(r.expected)+".":
+          reasons(r.flags).join(" · ")+". "+(r.expected===null?"Keep blank.":"Keep "+seq(r.expected)+".");
+      }else explanation.textContent="Accepted. Sets the last good packet.";
+      entry.append(label,id,explanation);list.appendChild(entry);
+    }
+    set("mini-result","Replayed from an empty receiver. Same decision, same first failure.");
+    show("mini-run",!!runner);show("mini-reply",false);show("mini-log",false);
+    switchPane("mini");
+  };
+  $("full").onclick=()=>{
+    switchPane("work",false);
+    ($("shrink").hidden?$("save"):$("shrink")).focus({preventScroll:true});
+  };
+  $("repro").onclick=()=>download("packet-repro.zip",reducedKit(run,proof.source),"application/zip");
+  $("min-csv").onclick=()=>download("reduced.csv",packetCSV(small.run),"text/csv");
+  $("mini-log").onclick=()=>download("reduced-result.txt",miniLog.raw);
   $("save").onclick=()=>{
     if(!run||!applyBudget())return;
     stop();render();
     set("export-summary",run.gate+" check · "+run.rows.length+" packets · "+ms(run.budget)+" limit");
     set("command","cc -O2 -std=c11 delivery.c -o delivery\n"+deliveryCommand(run)+"\necho $?");
     set("exit","Expected exit "+Number(!run.pass)+(run.pass?" (pass).":" (failed check).")+" Exit 2 means the input or run was invalid.");
-    show("log",!!source.log);switchPane("export");
+    show("log",!!source.log);show("min-export",!run.pass);
+    if(!run.pass)set("min-export",reduceLabel());
+    switchPane("export");
   };
   $("kit").onclick=()=>download("delivery-test.zip",deliveryKit(run,proof.source,source.log),"application/zip");
   $("xml").onclick=()=>download("delivery.xml",deliveryJUnit(run),"application/xml");
@@ -542,10 +605,12 @@ function mount(dialog,{template},proof,embedded){
     catch{error("Could not verify the offline viewer. Try the test kit or CSV.");dialog.scrollTop=0;}
     finally{el.disabled=false;el.textContent="Offline replay";}
   };
-  async function nativeTest(timer){
-    if(!runner||!run||requesting||active||!applyBudget())return;
-    const original=run,token=upload,btn=$(timer?"fresh":"run"),title=btn.innerHTML;
-    const body=(timer?"DEMO ":"RUN ")+run.budget+" "+run.gate+"\n"+(timer?"":packetCSV(run));
+  async function nativeTest(timer,mini=false){
+    if(!runner||!run||requesting||active||(!mini&&!applyBudget()))return;
+    const original=run,token=upload,btn=$(mini?"mini-run":timer?"fresh":"run"),title=btn.innerHTML;
+    const input=mini?small.run:run,view=pane;
+    const body=(timer?"DEMO ":"RUN ")+input.budget+" "+input.gate+"\n"+(timer?"":packetCSV(input));
+    error();
     requesting=true;btn.disabled=true;btn.textContent="Running…";
     const controller=new AbortController();
     const cancel=setTimeout(()=>controller.abort(),70000);
@@ -556,14 +621,20 @@ function mount(dialog,{template},proof,embedded){
       });
       if(!response.ok)throw Error("Native run failed.");
       const text=await response.text();
-      if(!dialog.open||upload!==token||pane!=="work"||original!==run)return;
+      if(!dialog.open||upload!==token||pane!==view||original!==run||mini&&small.run!==input)return;
       const log=parseDeliveryLog(text);
       if(!!log.info!==(runner==="qnx")||timer!==(log.kind==="demo")||
          log.run.budget!==run.budget||log.run.gate!==run.gate)throw Error("Unexpected run.");
-      if(!timer)matchDeliveryLog(run,log);
+      if(!timer)matchDeliveryLog(input,log);
+      if(mini){
+        miniLog=log;show("mini-log",true);show("mini-reply",true);
+        set("mini-reply",log.info?"QNX "+log.info.os+" reproduced the failure. Final round trip "+log.ipc.at(-1)/1000+" µs.":
+          "The host C program reproduced the same failure.");
+        return;
+      }
       openCase({type:"log",log,input:log.run,gate:run.gate,budget:run.budget,native:true,matched:!timer},timer?undefined:index);
     }catch{
-      if(dialog.open&&token===upload&&pane==="work"&&original===run){
+      if(dialog.open&&token===upload&&pane===view&&original===run){
         error("Could not verify a "+destination+" run. Check the local build and target. The original test is unchanged.");
         dialog.scrollTop=0;
       }
@@ -573,10 +644,15 @@ function mount(dialog,{template},proof,embedded){
   }
   $("run").onclick=()=>nativeTest(false);
   $("fresh").onclick=()=>nativeTest(true);
+  $("mini-run").onclick=()=>nativeTest(false,true);
   dialog.addEventListener("cancel",e=>{
+    // File inputs also emit a bubbling cancel. Keep the current verification
+    // context intact when the user dismisses or reopens the picker.
+    if(e.target!==dialog)return;
     if(pane!=="work"&&run){
       e.preventDefault();
       if(pane==="detail")$("done").click();
+      else if(pane==="mini")$("full").click();
       else switchPane("work");
     }
   });

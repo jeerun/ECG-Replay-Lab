@@ -1,5 +1,5 @@
 import {archive} from "./organ-order-kit.js";
-import {packetCSV,deliveryReport,deliveryJUnit} from "./delivery-data.js";
+import {packetCSV,deliveryReport,deliveryJUnit,minimizeDelivery} from "./delivery-data.js";
 
 // Keep this function self-contained. The kit exports the same recorder used
 // to capture the live browser stream as a dependency-free ES module.
@@ -103,6 +103,78 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 `;
+
+// Expected values are explicit constants. A modified delivery_step cannot
+// regenerate its own test oracle. This test exercises the in-process guard.
+export function deliveryUnit({run,lines}){
+  const body=run.rows.map((r,i)=>`    /* Arrival from CSV line ${lines[i]} */
+    flags = delivery_step(&state, UINT32_C(${r.seq}), UINT64_C(${r.sent}),
+                          UINT64_C(${r.received}), UINT64_C(${run.budget}));
+    if (flags != ${r.flags}u || state.valid != ${Number(r.expected!==null)}${r.expected===null?"":" || state.sequence != UINT32_C("+r.expected+")"}) {
+        fputs("Guard regression at original CSV line ${lines[i]}.\\n", stderr);
+        return 1;
+    }`).join("\n");
+  return `/* Generated guard regression test. Run from the extracted folder.
+ * cc -std=c11 -O2 test_guard.c -o test_guard
+ * ./test_guard
+ * This checks the guard. The original packet or display failure is
+ * reproduced separately with delivery.c and packets.csv.
+ */
+#define ECG_DELIVERY_LIBRARY
+#include "delivery.c"
+
+int main(void)
+{
+    struct delivery_state state = {0};
+    unsigned flags;
+${body}
+    puts("PASS All guard decisions match the reference.");
+    return 0;
+}
+`;
+}
+
+export function reducedKit(original,source){
+  const small=minimizeDelivery(original);
+  if(!small)throw Error("The selected check passed. No failure to reduce.");
+  const {run,originalCount,lines}=small;
+  const map={schema:"ecg-delivery-lines/v1",original_packets:originalCount,original_csv_lines:lines};
+  const instructions=[
+    "ECG Replay Lab   /   Minimal packet test",
+    "",
+    "Original packet count  "+originalCount,
+    "Kept CSV lines         "+lines.join(", "),
+    "Failing CSV line       "+lines.at(-1),
+    "Reduced packet count   "+lines.length,
+    "",
+    "Start with an empty receiver. These original arrivals reproduce the",
+    "first "+run.gate+" failure, including the same reason bits and expected",
+    "number. Files refer to the smaller CSV unless marked original.",
+    "",
+    "1. Reproduce the input failure. Expected exit 1.",
+    "    cc -std=c11 -O2 delivery.c -o delivery",
+    "    "+deliveryCommand(run),
+    "    echo $?",
+    "",
+    "2. Verify the guard implementation. Expected exit 0.",
+    "    cc -std=c11 -O2 test_guard.c -o test_guard",
+    "    ./test_guard",
+    "",
+    "The first command checks the captured input or display. The second",
+    "runs an in-process regression test with fixed expectations. Change",
+    "delivery_step or delivery_flags in delivery.c and recompile test_guard.c",
+    "to check your implementation. No runtime package or network is needed.",
+    "",
+    "The minimum applies to this guard and this first issue. It does not",
+    "preserve the run's latency distribution or prove a cause in other code.",
+    "The selected rows retain their original timestamps and packet numbers.",
+    "Use the full capture for whole-run statistics and IPC timing.",""
+  ].join("\n");
+  return archive({"START HERE.txt":instructions,"LICENSE":license,"delivery.c":source,
+    "packets.csv":packetCSV(run),"source-lines.json":JSON.stringify(map,null,2)+"\n",
+    "expected.json":JSON.stringify(deliveryReport(run),null,2)+"\n","delivery.xml":deliveryJUnit(run),
+    "test_guard.c":deliveryUnit(small)});
+}
 
 export function deliveryKit(run,source,originalLog=null){
   const report=deliveryReport(run);

@@ -237,12 +237,12 @@ export function createCirculationScene(host,presentation={}){
     enableCuts();schedule();
   }
   function schedule(){if(!dead && !frame)frame=requestAnimationFrame(render);}
+  let bufferWidth=0,bufferHeight=0;
   function size(){
     width=Math.max(1,host.clientWidth);height=Math.max(1,host.clientHeight);
     const preset=presets[view],aspect=width/height,field=Math.max(preset.field,preset.width/aspect);
     camera.top=field/2;camera.bottom=-field/2;camera.right=field*aspect/2;camera.left=-camera.right;
     camera.updateProjectionMatrix();
-    if(gpu)gpu.setSize(width,height,false);else raster.resize(width,height);
     schedule();
   }
   function movePose(key,target,direction,up,zoom,options){
@@ -302,6 +302,13 @@ export function createCirculationScene(host,presentation={}){
     frame=0;if(dead)return;
     // Limit full software reprojections on touch rotation or high-rate replay.
     if(raster && stamp-lastRaster<75){schedule();return;}
+    // Changing a canvas backing store clears its last frame. A ResizeObserver
+    // can run after animation callbacks, just before the browser composites.
+    // Keep the old pixels until we can draw the new projection in this pass.
+    if(bufferWidth!==width||bufferHeight!==height){
+      if(gpu)gpu.setSize(width,height,false);else raster.resize(width,height);
+      bufferWidth=width;bufferHeight=height;
+    }
     lastRaster=stamp;
     rig?.tick(stamp);
     const isolation=collar && !cut ? rig?.isolation??(view==="valve"?1:0) : 0;

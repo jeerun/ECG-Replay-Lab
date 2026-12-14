@@ -1211,7 +1211,26 @@ def simulation_check(browser, route, errors):
         expect(loc("#sm-rows button")).to_have_count(7)
         require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Home screen overflow")
         original = app.get_attribute("data-ms")
+        # Opening the guide changes the available height on desktop. The canvas
+        # must keep its old backing store until the next projection is painted.
+        if width == 1280:
+            page.evaluate("""() => new Promise(done => requestAnimationFrame(() => {
+              const host = document.getElementById("sm-scene");
+              const canvas = host.querySelector("canvas");
+              const old = host.clientHeight;
+              const pixels = canvas.height;
+              const observer = new ResizeObserver(() => {
+                if (host.clientHeight === old) return;
+                observer.disconnect();
+                window.tourFrameHeld = pixels > 1 && canvas.height === pixels;
+              });
+              observer.observe(host);
+              done();
+            }))""")
         loc("#sm-tour").click()
+        if width == 1280:
+            page.wait_for_function("() => 'tourFrameHeld' in window", timeout=5000)
+            require(page.evaluate("window.tourFrameHeld"), "Tour resize cleared the anatomy before redraw")
         for step, camera in enumerate(("chest", "vessel", "brain", "wrist", "wrist"), start=1):
             expect(app).to_have_attribute("data-step", str(step))
             expect(app).to_have_attribute("data-camera", camera)

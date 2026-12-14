@@ -166,7 +166,7 @@ if(button){
   const row=button.closest(".brand");
   const more=document.createElement("button");
   more.type="button";more.id="replay-more";more.textContent="More tools";
-  const narrow=matchMedia("(max-width: 1320px)");
+  const narrow=matchMedia("(max-width: 1670px)");
   const links=Array.from(row.querySelectorAll("a")).filter(el=>
     ["open-sensor-lab","open-body-replay","open-organ-lab","open-patch-lab","ci-job-dashboard","ci-job-offline","theatre-case-switch"].includes(el.id));
   more.setAttribute("aria-controls",links.map(a=>a.id).join(" "));

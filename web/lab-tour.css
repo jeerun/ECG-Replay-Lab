@@ -162,3 +162,11 @@ button.lab-tour-start svg,#lab-guide svg,#study-tour svg{display:block;width:17p
   .lab-top:has(#organ-tour) :is(#diff-launch,#op-launch){min-width:0;margin:0;justify-content:center}
   .lab-top:has(#organ-tour) :is(#diff-launch,#op-launch) svg{display:none}
 }
+
+#study-tour #tour-continuity .lg-icon{color:#92d6fb;background:#102b41}
+@media(max-height:796px){
+  #study-tour .lg-options{gap:7px}
+  #study-tour .lg-options :is(button,a){padding-block:10px}
+  #study-tour .lg-count{margin-top:3px}
+  #study-tour .lg-tail{margin-top:10px}
+}

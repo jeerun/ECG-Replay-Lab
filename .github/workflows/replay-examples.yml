@@ -58,6 +58,24 @@ jobs:
           test "$status" -eq 1
           test -s "$out/comparison.json"
           echo 'Expected repeat failure. See watchdog/comparison.json and watchdog/witness.json or inspect the PULSE lines in ECG-Watchdog.zip.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Replay the disconnect pulse and distinguish loss from delay
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/test_continuity.mjs
+          python3 -m unittest discover -s tests -p test_continuity.py -v
+          out=build/continuity
+          mkdir -p "$out"
+          node tools/check_continuity.mjs --recording A --kit "$out/recording-A.zip" --junit "$out/pulse.xml"
+          status=0
+          node tools/check_continuity.mjs --recording A --policy poll --junit "$out/poll.xml" || status=$?
+          test "$status" -eq 1
+          status=0
+          node tools/check_continuity.mjs --recording B --kit "$out/recording-B.zip" --junit "$out/late.xml" || status=$?
+          test "$status" -eq 1
+          node tools/check_continuity.mjs --recording B --max-delay-ms off --junit "$out/loss-only.xml"
+          echo '### Publisher exit on QNX 8.0' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Two expected failures reproduce lost samples under polling and late arrivals on recording B. Both pulse recordings have complete frame sequences. Open continuity/recording-A.zip or continuity/recording-B.zip for the raw receipts, C probe, trace, CSV and JUnit.' >> "$GITHUB_STEP_SUMMARY"
       - name: Rebuild the stale pulse test and verify the fix across 22 orders
         shell: bash
         run: |
@@ -183,7 +201,7 @@ jobs:
           python3 tools/build_organ_offline.py
           cp docs/START-HERE.txt LICENSE build/ECG-Packet-Debugger.zip build/organ-scan.xml build/organ-routing.xml build/one-bit-controls.xml build/ECG-Organ-Replay.html build/replay-examples/
           cp build/ECG-Watchdog.zip build/replay-examples/
-          cp -R build/monitor-replies build/timer build/watchdog build/replay-examples/
+          cp -R build/monitor-replies build/timer build/watchdog build/continuity build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
       - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash

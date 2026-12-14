@@ -530,6 +530,11 @@ function guidedOrgans(){
 
 async function boot(){
   const startRead=decodeRecordings(readRecording);
+  if(query.get("view")==="continuity"){
+    const [recordings,{mountContinuity}]=await Promise.all([startRead,import("./continuity.js")]);
+    return mountContinuity(recordings,query,{read:readRecording,download,replaceURL,offline,
+      template:$("portable")?offlineTemplate:null});
+  }
   if(query.get("view")==="sensors"){
     const [recordings,{mountSensors}]=await Promise.all([startRead,import("./organ-sensors.js")]);
     return mountSensors(recordings,query,{read:readRecording,download,replaceURL,offline,template:$("portable")?offlineTemplate:null});

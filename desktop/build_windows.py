@@ -22,6 +22,8 @@ def run(*args):
 def build_backend():
     native_dir = PACK / "native"
     run(sys.executable, "native/build.py", "host", "--output-dir", str(native_dir))
+    # Include the same self-contained report template used by the host CLI in CI.
+    run(sys.executable, "tools/build_organ_offline.py")
     run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--console",
         "--name", "ecg-backend", "--distpath", str(PACK / "dist"), "--workpath", str(PACK / "cache"),
         "--specpath", str(PACK), "--icon", str(ROOT / "desktop/app.ico"),
@@ -74,6 +76,8 @@ def build_backend():
         "--add-data", str(ROOT / "tools/compare_frames.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_rollover.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_clocks.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/check_continuity.mjs") + ":tools",
+        "--add-data", str(BUILD / "ECG-Organ-Replay.html") + ":build",
         "--add-data", str(ROOT / "tools/check_watchdog.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_race.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_timer.mjs") + ":tools",
@@ -82,6 +86,8 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-rollover.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-clocks.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-sensor-tests.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-continuity.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-continuity-repeat.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-wrist.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/watchdog-a.txt") + ":evidence",
         "--add-data", str(ROOT / "evidence/watchdog-b.txt") + ":evidence",
@@ -90,6 +96,7 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-timer-layout.json") + ":evidence",
         "--add-data", str(ROOT / "native/timer_layout.c") + ":native",
         "--add-data", str(ROOT / "native/watchdog.c") + ":native",
+        "--add-data", str(ROOT / "native/continuity.c") + ":native",
         "--add-data", str(ROOT / "native/pulse_race.c") + ":native",
         "--add-data", str(ROOT / "LICENSE") + ":.",
         *[item for name in ("package.json", "README.md", "extension.cjs", "adapter.mjs")
@@ -161,6 +168,7 @@ def build_backend():
     shutil.copyfile(ROOT / "web/BCI-CREDITS.txt", notice / "EEG-attribution.txt")
     shutil.copyfile(ROOT / "web/BRAIN-CREDITS.txt", notice / "Brain-anatomy-attribution.txt")
     shutil.copyfile(ROOT / "web/HEART-CREDITS.txt", notice / "Heart-anatomy-CC-BY-4.0.txt")
+    shutil.copyfile(ROOT / "web/LUNG-CREDITS.txt", notice / "Lung-anatomy-attribution.txt")
     shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", notice / "Python.txt")
     from importlib.metadata import distribution
     pkg = distribution("pyinstaller")
@@ -176,7 +184,7 @@ def bundle():
              "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
              "WebView2-SDK-LICENSE.txt", "WebView2-SDK-NOTICE.txt")]
     files += sorted(p for folder in ("backend","notices") for p in (APP/folder).rglob("*") if p.is_file())
-    for script in ("check_watchdog.mjs", "check_race.mjs", "check_timer.mjs", "check_sensors.mjs", "check_clocks.mjs", "check_rollover.mjs",
+    for script in ("check_continuity.mjs", "check_watchdog.mjs", "check_race.mjs", "check_timer.mjs", "check_sensors.mjs", "check_clocks.mjs", "check_rollover.mjs",
                    "check_order.mjs", "compare_frames.mjs", "check_keylab.mjs", "check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
         launcher = APP / "tools" / script
         launcher.parent.mkdir(exist_ok=True)
@@ -188,7 +196,7 @@ def bundle():
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
                  "pulse-race-1.txt", "pulse-race-2.txt", "pulse-race-host.txt", "pulse-race-builds.json", "qnx-timer-linux.json", "qnx-timer-layout.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
@@ -215,6 +223,9 @@ Open Key lab and choose Add Waveform to fix 1,848 wrong pairs in the two-worker 
 Use Timing to inspect QNX replies. Export Perfetto and run tools/qnx_keylab.sql for the three intervals.
 Evidence offers a full Node suite with an editable cacheKey function. Choose 7-bit example to see a counter wrap.
 
+In QNX monitor, choose Replay incident or Compare gap. Recording B has delayed frames, even when the pulse path receives all 420.
+From this folder, run node tools/check_continuity.mjs --recording B to reproduce the timing failure. Add --max-delay-ms off to check loss alone.
+Add --html delay.html to open a new offline report at the slowest frame of the early run. The template is bundled.
 In Wrist replay, choose Follow signal for the QNX display watchdog. Compare receivers, tune on A, test on B and try the one-vCPU repeat C.
 In Pulse race, open Debug C to step through a recorded retry or save a VS Code case. Reproduce with node tools/check_race.mjs --guard pending (expected exit 1), then --guard both (exit 0).
 Run node tools/check_watchdog.mjs --auto for the first two recordings. Add --capture C --proof witness.json to reproduce the expected repeat failure.

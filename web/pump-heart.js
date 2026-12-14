@@ -156,7 +156,7 @@ function capSurface(world,source,plane,order,capColor,showTexture) {
 
 // Separate illustrative membranes are anchored at the captured valve location.
 // Outer hinge points stay fixed; free edges move downstream and towards the annulus.
-export function leafletAssembly(center,axis,upHint,n,width,height,detail=false) {
+export function leafletAssembly(center,axis,upHint,n,width,height,detail=false,shape=null) {
   const group=new THREE.Group(),ring=new THREE.Group();
   const e1=upHint.clone().addScaledVector(axis,-upHint.dot(axis)).normalize();
   const e2=axis.clone().cross(e1).normalize();
@@ -174,6 +174,11 @@ export function leafletAssembly(center,axis,upHint,n,width,height,detail=false) 
       const a=i*(radial+1)+j,b=a+radial+1;index.push(a,b,a+1,b,b+1,a+1);
     }
     geo.setIndex(index);
+    if(shape){
+      const param=[];
+      for(let i=0;i<=across;i++)for(let j=0;j<=radial;j++)param.push(i/across,j/radial);
+      geo.setAttribute("uv",new THREE.Float32BufferAttribute(param,2));
+    }
     if(detail){
       // The material follows each moving cusp. These tones are illustrative.
       const tones=[];
@@ -207,7 +212,9 @@ export function leafletAssembly(center,axis,upHint,n,width,height,detail=false) 
           // the commissures or the hinge.
           const fold=detail?height*arch*Math.sin(r*Math.PI)*
             (.041*Math.sin(2*Math.PI*r)+.004*Math.sin(27*r+5*arch+k)):0;
-          pos.setXYZ(i*(radial+1)+j,width*Math.cos(theta)*radius,height*Math.sin(theta)*radius,z+fold);
+          const vertex=i*(radial+1)+j;
+          if(shape)shape(pos,vertex,k,u,r,theta,arch,radius,(z+fold)/height,width,height,open);
+          else pos.setXYZ(vertex,width*Math.cos(theta)*radius,height*Math.sin(theta)*radius,z+fold);
         }
       }
       pos.needsUpdate=true;g.computeVertexNormals();

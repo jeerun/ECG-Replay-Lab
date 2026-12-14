@@ -10,7 +10,7 @@ const clamp=THREE.MathUtils.clamp;
 
 function lobeMaterial(i,outline=false){
   return new THREE.ShaderMaterial({
-    uniforms:{air:{value:0},progress:{value:0},open:{value:1},strength:{value:0},tone:{value:(i%3)*.075}},
+    uniforms:{air:{value:0},isolate:{value:0},progress:{value:0},open:{value:1},strength:{value:0},tone:{value:(i%3)*.075}},
     defines:{TISSUE:+(i<5),CARTILAGE:+(i===8),OUTLINE:+outline},
     transparent:true,depthWrite:false,
     vertexShader:`
@@ -41,6 +41,7 @@ function lobeMaterial(i,outline=false){
       uniform float air;
       uniform float progress;
       uniform float open;
+      uniform float isolate;
       uniform float strength;
       uniform float tone;
       #if TISSUE
@@ -61,6 +62,7 @@ function lobeMaterial(i,outline=false){
           #endif
           vec3 color=lobeLight(source,n,open,tone*.17)+vec3(.06,.05,.05)*side;
           float alpha=mix(.95,.32+.14*key+.12*air+.24*rim,open);
+          alpha=mix(alpha,.20+.15*key+.055*air+.40*rim,isolate*open);
           gl_FragColor=vec4(color,alpha);
         #else
           float dist=length(source-vec3(-3.,27.,-2.));

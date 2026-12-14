@@ -16,8 +16,8 @@ WEB = ROOT / "web"
 SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
-    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "pulmonary.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -133,7 +133,7 @@ def render():
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "lab-tour.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "lab-tour.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
@@ -142,6 +142,7 @@ def render():
                         f"script-src 'sha256-{sha}' blob:; connect-src blob:;")
     page = replace_once(page, "Copy replay link", "Copy web link")
     page = page.replace('href="/organ-lab?view=sensors"', 'href="#view=sensors"')
+    page = page.replace('href="/organ-lab?view=continuity"', 'href="#view=continuity"')
     page = page.replace('href="/organ-lab?view=body"', 'href="#view=body"')
     page = page.replace('href="/organ-lab?view=circulation"', 'href="#view=circulation"')
     page = page.replace('href="/organ-lab"', 'href="#beat=404"')
@@ -159,6 +160,7 @@ def render():
                         '<script id="experiment" type="application/octet-stream" data-digest=""></script>'
                         '<script id="build-pair" type="application/octet-stream" data-digest=""></script>'
                         '<script id="order-report" type="application/octet-stream" data-digest=""></script>'
+                        '<script id="continuity-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="host-trace" type="application/octet-stream" data-digest=""></script>'
                         '<script id="offline-pack" type="application/octet-stream">' + envelope +
                         "</script>\n<script>" + loader + "</script>\n</body>")

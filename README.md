@@ -4,6 +4,16 @@
 
 **[Take a tour](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=menu)** · [Explore three organs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?tour=organs) · [Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race)
 
+### What does a display show when its publisher exits?
+
+**[Replay a QNX handoff in 23 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&demo=1)** · [Step through C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=source) · [Inspect frame 279](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest) · [Reproduce the experiment](docs/CONTINUITY.md)
+
+A publisher exits after frame 252. One supervisor watches the same QNX connection two ways. The disconnect pulse lets the app resume at **253**. The next one-second poll resumes at **301**. [Compare the valves](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&compare=1) to see a display holding a closed valve while the other shows it open. The timing comes from QNX 8 guests. The anatomy and signals are synthetic.
+
+[![Stream failover in QNX monitor. Linked chest, heart and brain with pressure, ventilation and two measured recovery paths.](evidence/qnx-monitor.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity)
+
+**Would a zero-loss check catch a late frame?** Run `node tools/check_continuity.mjs --recording B` with Node 22+. Both pulse runs deliver 420 of 420. The 20 ms timing check still fails. Add `--max-delay-ms off` to test loss alone. A [standalone HTML report](docs/CONTINUITY.md#repeat-the-check-offline) opens directly at the delayed sample with its C source and raw timestamps.
+
 **Can a busy display warn that it is stuck?** ECG Replay Lab follows a synthetic pressure sample from the heart to a virtual wrist display. Replay both QNX pulse receivers on the same request, choose a deadline and find the smallest set of requests that breaks it. The browser and Node.js check the same raw guest timestamps.
 
 **[Watch a stale alert turn into a passing C test in 20 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1)** · [Try the failing order](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending) · [Step back through C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33)

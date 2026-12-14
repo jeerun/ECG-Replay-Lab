@@ -35,3 +35,8 @@ native/watchdog.c text eol=lf
 native/pulse_race.c text eol=lf
 evidence/pulse-race-*.txt text eol=lf
 evidence/pulse-race-builds.json text eol=lf
+native/continuity.c text eol=lf
+evidence/qnx-continuity.json text eol=lf
+web/thorax.bin binary
+web/pulmonary.bin binary
+evidence/qnx-continuity-repeat.json text eol=lf

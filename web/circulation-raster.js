@@ -7,7 +7,7 @@ export function createCirculationRaster(canvas) {
   const ctx=canvas.getContext("2d");
   const clip=new THREE.Matrix4(),modelView=new THREE.Matrix4();
   const normals=new THREE.Matrix3(),rgb=new THREE.Color(),srgb=new THREE.Color();
-  const cache=new WeakMap();
+  const cache=new WeakMap(),paletteCache=new WeakMap();
   let image,depth;
   function resize(width,height) {
     const scale=Math.min(1,640/width,600/height);
@@ -29,6 +29,16 @@ export function createCirculationRaster(canvas) {
     const a=morphs?.[0]?.array,b=morphs?.[1]?.array;
     const s=mesh.morphTargetInfluences?.[0] || 0,t=mesh.morphTargetInfluences?.[1] || 0;
     const cortex=geom.attributes.color?.array;
+    // These static atlas tints are in linear RGB. The original surfaces
+    // carry a scalar occlusion field and keep their existing shade path.
+    let palette=null;
+    if(mesh.userData.tintRGB&&cortex){
+      palette=paletteCache.get(geom);
+      if(!palette){
+        palette=Float32Array.from(cortex,v=>v<.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055);
+        paletteCache.set(geom,palette);
+      }
+    }
     for(let i=0,k=0;i<base.length;i+=3,k+=4){
       const x=base[i]+(a?a[i]*s+b[i]*t:0),y=base[i+1]+(a?a[i+1]*s+b[i+1]*t:0),z=base[i+2]+(a?a[i+2]*s+b[i+2]*t:0);
       p[k]=(1+proj[0]*x+proj[4]*y+proj[8]*z+proj[12])*w/2;
@@ -38,7 +48,7 @@ export function createCirculationRaster(canvas) {
       const ny=mat[1]*n[i]+mat[4]*n[i+1]+mat[7]*n[i+2];
       const nz=mat[2]*n[i]+mat[5]*n[i+1]+mat[8]*n[i+2];
       const d=Math.hypot(nx,ny,nz)||1;
-      p[k+3]=(.49+.51*Math.max(0,(-.46*nx+.61*ny+.64*nz)/d))*(cortex?cortex[i]:1);
+      p[k+3]=(.49+.51*Math.max(0,(-.46*nx+.61*ny+.64*nz)/d))*(cortex&&!palette?cortex[i]:1);
     }
     if(context)rgb.set(0x46616a);
     else {
@@ -67,7 +77,15 @@ export function createCirculationRaster(canvas) {
           if(z>=depth[offset])continue;
           depth[offset]=z;
           const shade=p[i0+3]*(1-u-v)+p[i1+3]*u+p[i2+3]*v;
-          data[4*offset]=r*shade;data[4*offset+1]=g*shade;data[4*offset+2]=blue*shade;data[4*offset+3]=context?170:255;
+          if(palette){
+            const i=3*idx[j],q=3*idx[j+1],k=3*idx[j+2],base=1-u-v;
+            data[4*offset]=r*shade*(palette[i]*base+palette[q]*u+palette[k]*v);
+            data[4*offset+1]=g*shade*(palette[i+1]*base+palette[q+1]*u+palette[k+1]*v);
+            data[4*offset+2]=blue*shade*(palette[i+2]*base+palette[q+2]*u+palette[k+2]*v);
+          }else{
+            data[4*offset]=r*shade;data[4*offset+1]=g*shade;data[4*offset+2]=blue*shade;
+          }
+          data[4*offset+3]=context?170:255;
         }
       }
     }

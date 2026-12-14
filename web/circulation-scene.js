@@ -266,11 +266,13 @@ export function createCirculationScene(host,presentation={}){
   let surround;
   function paintAnatomy(focus){
     if(collar)collar.visible=focus;
-    const hidden=focus && gpu?meshes.filter(m=>m.visible && !valveMeshes.has(m)):[];
+    const isolated=!focus&&!cut&&layers?.isolateOverview?.(view);
+    const hidden=gpu&&(focus||isolated)?meshes.filter(m=>m.visible&&
+      (focus?!valveMeshes.has(m):!overview.includes(m))):[];
     for(const m of hidden)m.visible=false;
     try{
       if(gpu)gpu.render(scene,camera);
-      else raster.render(scene,camera,focus?[...valveMeshes]:cut?[...meshes,...caps]:meshes,cut);
+      else raster.render(scene,camera,focus?[...valveMeshes]:cut?[...meshes,...caps]:isolated?overview:meshes,cut);
     }finally{
       for(const m of hidden)m.visible=true;
     }
@@ -406,7 +408,7 @@ export function createCirculationScene(host,presentation={}){
       else {meshes.push(m);geometries.add(m.geometry);materials.add(m.material);}
     }
     const aorticAxis=vec(-.35,.9,.17).normalize(), aorticWidth=.108, aorticHeight=.104;
-    aorticLeaf=leafletAssembly(valve,aorticAxis,vec(0,0,1),3,aorticWidth,aorticHeight,!!presentation.valveCollar);
+    aorticLeaf=leafletAssembly(valve,aorticAxis,vec(0,0,1),3,aorticWidth,aorticHeight,!!presentation.valveCollar,layers?.cuspShape);
     mitralLeaf=leafletAssembly(mitral,vec(.28,-.85,.28).normalize(),vec(0,0,1),2,.149,.115);
     for(const leaf of [aorticLeaf,mitralLeaf]){
       leaf.update(0);body.add(leaf.group);
@@ -417,7 +419,10 @@ export function createCirculationScene(host,presentation={}){
     if(presentation.valveCollar){
       const wall=presentation.valveCollar(rootSurface,anchors[1],aorticAxis,
         aorticWidth*cardiac.millimetersPerUnit,aorticHeight*cardiac.millimetersPerUnit);
-      collar=add(new THREE.Mesh(wall,new THREE.MeshStandardMaterial({color:0xad6055,roughness:.64,vertexColors:wall.hasAttribute("color"),side:THREE.DoubleSide})));
+      const detail=layers?.valveRoot?.({wall,center:anchors[1],axis:aorticAxis,leaf:aorticLeaf,
+        width:aorticWidth*cardiac.millimetersPerUnit,height:aorticHeight*cardiac.millimetersPerUnit,gpu:!!gpu});
+      if(detail&&detail.geometry!==wall)wall.dispose();
+      collar=add(detail??new THREE.Mesh(wall,new THREE.MeshStandardMaterial({color:0xad6055,roughness:.64,vertexColors:wall.hasAttribute("color"),side:THREE.DoubleSide})));
       collar.visible=false;valveMeshes.add(collar);
       aorticLeaf.group.traverse(m=>{if(m.isMesh)valveMeshes.add(m);});
       if(view==="valve")setView("valve",{animate:false});

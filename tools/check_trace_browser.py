@@ -1252,6 +1252,81 @@ def studio_check(browser, root):
     print("The regression and control studio tours passed against local files. No API calls.")
 
 
+def continuity_check(browser, out, node):
+    """An offline CI failure should open at the same frame as the web evidence."""
+    folder = out / "continuity"
+    folder.mkdir()
+    html = folder / "Frame-delay.html"
+    result = folder / "delay.xml"
+    check = ROOT / "tools" / "check_continuity.mjs"
+    job = subprocess.run([node, check, "--recording", "B", "--template", LAB, "--html", html,
+                          "--junit", result], capture_output=True, encoding="utf-8", timeout=60)
+    require(job.returncode == 1, job.stderr or job.stdout)
+    errors = []
+    page = browser.new_page(offline=True, accept_downloads=True, viewport={"width": 1366, "height": 768},
+                            reduced_motion="reduce")
+    page.set_default_timeout(30000)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+    loc = page.locator
+    page.goto(html.as_uri())
+    expect(loc("#ct-viewer")).to_have_attribute("data-ready", "yes", timeout=30000)
+    expect(loc("#ct-seq")).to_have_text("#279")
+    expect(loc("#ct-delay")).to_contain_text("45.079")
+    loc("#ct-message").click()
+    expect(loc("#ct-packet")).to_contain_text("295")
+    loc('[data-pane="gate"]').click()
+    expect(loc("#ct-result")).to_contain_text("FAIL")
+    require(download(page, "#ct-junit") == result.read_bytes(), "CLI and browser disagree about missing or late frames")
+    loc('[data-locate="late"]').click()
+    expect(loc("#ct-seq")).to_have_text("#031")
+    loc("#ct-recording").select_option("A")
+    loc("#ct-case").select_option("early")
+    loc("#ct-gap").click()
+    expect(loc("#ct-viewer")).to_have_attribute("data-pair", "true")
+    expect(loc("#ct-idE")).to_have_text("#268")
+    expect(loc("#ct-idP")).to_have_text("#252")
+    expect(loc("#ct-typeE")).to_have_text("Valve open")
+    expect(loc("#ct-typeP")).to_have_text("Valve closed")
+    expect(loc("#ct-delta")).to_contain_text("320 ms")
+    loc("#ct-delta").click()
+    expect(loc("#ct-plots")).to_contain_text("293.56")
+    impact = download(page, "#ct-impact-file")
+    require(len(impact.splitlines()) == 50, "Expected 49 display intervals and a CSV header")
+    loc('[data-peak="3"]').click()
+    expect(loc("#ct-idE")).to_have_text("#300")
+    expect(loc("#ct-viewer")).to_have_attribute("data-view", "lungs")
+    loc('[data-ct-tree="lobes"]').click()
+    loc('[data-ct-tree="veins"]').click()
+    loc('[data-ct-tree="airways"]').click()
+    expect(loc('[data-ct-tree="arteries"]')).to_be_disabled()
+    loc("#ct-ipc").click()
+    loc('[data-hop="3"]').click()
+    expect(loc("#ct-shell")).to_have_attribute("data-stage", "confirmed")
+    loc('[data-hop="3"]').press("ArrowUp")
+    expect(loc("#ct-shell")).to_have_attribute("data-stage", "notice")
+    loc("#ct-ipc-code").click()
+    expect(loc("#ct-details")).to_contain_text("_PULSE_CODE_COIDDEATH")
+    loc("#ct-locate").click()
+    expect(loc("#ct-shell")).to_have_attribute("data-stage", "notice")
+    loc("#ct-step").click()
+    expect(loc("#ct-debug-time")).to_have_text("5.041181290 s")
+    expect(loc("#ct-statement")).to_contain_text("MsgReceive")
+    for _ in range(5):
+        loc("#ct-next-step").click()
+    expect(loc("#ct-stop-name")).to_have_text("Before sending #253")
+    expect(loc("#ct-idE")).to_have_text("#252")
+    loc("#ct-next-step").click()
+    expect(loc("#ct-idE")).to_have_text("#253")
+    loc("#ct-break-on").select_option("gap")
+    loc("#ct-next-hit").click()
+    expect(loc("#ct-idP")).to_have_text("#301")
+    page.set_viewport_size({"width": 390, "height": 844})
+    require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "QNX controls overflow a phone")
+    page.close()
+    require(not errors, str(errors))
+
+
 def guided_check(browser):
     """Drive the actual controls with a small viewport and all networking off."""
     errors = []
@@ -1410,11 +1485,13 @@ def main():
             order_check(browser, out, node)
             anatomy_check(browser, out, node)
             guided_check(browser)
+            continuity_check(browser, out, node)
             if args.studio_site:
                 studio_check(browser, args.studio_site)
         finally:
             browser.close()
     print("\nOpen `trace/Trace-report.html` in the CI artifact to inspect the first mismatch.")
+    print("Open `trace/continuity/Frame-delay.html` to examine QNX recording B at frame 279.")
     print("Open `trace/recovery/Recovery-report.html` to replay the QNX worker exit.")
     print("Open `trace/priority/Priority-report.html` to compare QNX priority inheritance under load.")
     print("Open `trace/priority/Budget-sweep-report.html` to inspect the exception in repeat run 11.")

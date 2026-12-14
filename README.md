@@ -2,16 +2,27 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
-**[Open the simulation](https://ecg-replay-lab.pages.dev/)** · [Run a live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) · [Test your CSV](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=file) · [Take a tour](https://ecg-replay-lab.pages.dev/?tour=quick) · [Watch the walkthrough](https://ecg-replay-lab.pages.dev/?tour=play) · [Inspect the wrist fault](https://ecg-replay-lab.pages.dev/?view=simulation&mode=faults&ms=6720&panel=trace) · [Test a fix](https://ecg-replay-lab.pages.dev/?view=simulation&panel=trial)
+**[Open the simulation](https://ecg-replay-lab.pages.dev/)** · **[Check a QNX build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit)** · [Run a live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) · [Use your own results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) · [Take a tour](https://ecg-replay-lab.pages.dev/?tour=quick)
 
 **Catch a stale reading before it ships.** ECG Replay Lab shows which packet a screen should display, tests how a receiver handles late data and turns the first failure into a repeatable C test. Try a fresh browser stream, replay seven synthetic signals from QNX 8 or bring your own packet log. The web tools need no account, installation or API key.
 
 [![Heart and lungs beside seven waveforms at 1.976 seconds in the simulation workspace.](evidence/qnx-simulation.png)](https://ecg-replay-lab.pages.dev/)
 
+### Windows passed. The QNX build missed one update in 20,000.
+
+In [Build check](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit), **See trigger** jumps to the out-of-order packet. The display correctly holds #19999. **Jump to error** shows what went wrong on the next arrival. A deliberate bug in the application's QNX branch left the screen paused. **Show C change** and **Show corrected build** reveal the fix and its result on both platforms.
+
+[![Build check showing the host display at 20000, the QNX display at 19999 and the expected update on CSV line 20001.](evidence/qnx-build-check.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit)
+
+Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthetic CSVs and checks them against the [recorded hashes](evidence/qnx-receiver-limit.json). **Get C test** downloads the code and inputs. To run a fresh test, [connect your receiver or a QNX guest](docs/PACKET-TIMING.md#run-the-same-receiver-on-a-host-and-qnx).
+
+**[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Get a printable report and the first failing line locally. The [same check runs in CI](docs/PACKET-TIMING.md#review-test-results). No guest is required to recheck saved results.
+
 ### Test your own receiver
 
 | Goal | Start here |
 | --- | --- |
+| Check an existing test | [Build check → My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results). Pair the JSON receipt with its CSV. Compare two CTest builds or [watch the counter wrap](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=check). |
 | Create a delay now | [Run live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) → **Inject delay**. Compare a screen that uses every arrival with the guarded result. |
 | Catch a fault that passes on the host | [Host vs QNX](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=target) → **Show C change**. The same source takes a faulty target-only branch. **Try corrected build** checks the recorded fix. |
 | See why a fix works | [QNX example](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=bug) → **Compare fix**. Both receivers get the same late packet. Only the screen that keeps #72 passes. |
@@ -26,8 +37,6 @@ In this [browser-to-QNX run](https://ecg-replay-lab.pages.dev/?view=simulation&p
 
 **[Get the starter kit](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files)** and run `node test-receiver.mjs` after extraction. Replace one callback in C or JavaScript. The included CMake project runs the same test in CTest. [Use a capture from your application](docs/PACKET-TIMING.md#run-the-input-through-your-code) to generate a test with frozen expectations.
 
-**[Test a C receiver on both platforms](docs/PACKET-TIMING.md#run-the-same-receiver-on-a-host-and-qnx)** with one host command. The [20,000-packet run](evidence/qnx-receiver-limit.json) caught a single deliberately injected application error on the last arrival. Windows showed 20,000 and the QNX build still showed 19,999. The corrected receiver passed on both.
-
 **Reduce to 2 packets** keeps #20 and the late #16, then proves that the failure still occurs from an empty receiver. [Save a C regression test](docs/PACKET-TIMING.md#isolate-the-first-failure) with those two rows and their original line numbers. The other 18 arrivals stay out of the small ZIP.
 
 ```sh
@@ -38,6 +47,8 @@ node tools/check_delivery.mjs --input examples/packet-timing/safe.csv --check di
 The first command exits 1 at CSV line 4. The second exits 0. The [input files](examples/packet-timing) contain packet IDs and timestamps only. [Read the data format and limitations](docs/PACKET-TIMING.md).
 
 ### Inspect a recorded wrist fault
+
+[Replay the walkthrough](https://ecg-replay-lab.pages.dev/?tour=play) · [Jump to the wrist fault](https://ecg-replay-lab.pages.dev/?view=simulation&mode=faults&ms=6720&panel=trace)
 
 Start the [five-step tour](https://ecg-replay-lab.pages.dev/?tour=quick) in the top right or go directly to the fault.
 

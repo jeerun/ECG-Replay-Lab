@@ -19,6 +19,7 @@ const shapes={
   right:'<path d="m10 6 6 6-6 6"/>',
   arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  build:'<path d="M14 3H5v18h14v-8M9 8h2m-2 4h2m-2 4h5M14 7l2.5 2.5L22 4"/>',
   chip:'<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m7 4h-3m3 6h-3m-4 7v-3m-6 3v-3m-7-4h3M2 9h3M9 9h6v6H9Z"/>',
   orbit:'<circle cx="12" cy="12" r="6"/><path d="M4 9c-5 3.5-1 7 8 7s13-3.5 8-7"/>',
   person:'<circle cx="12" cy="4" r="2"/><path d="m4 8 8 1 8-1m-6 1v5l2 7m-6-12v5l-2 7"/>',
@@ -34,6 +35,7 @@ export function shell({offline,hosted}){
   const organ=offline?"#":"/organ-lab?";
   const studio=offline?website+"/replay-studio":"/replay-studio";
   const outer=offline?'target="_blank" rel="noreferrer noopener"':"";
+  const checkLink=(offline?"#":"?")+"view=simulation&amp;panel=delivery&amp;case=limit";
   const alignment=organ+"view=sensors&amp;replay=sync&amp;display=pairs";
   const credits=hosted?
     '<a href="/brain-credits" target="_blank" rel="noopener">Model credits ↗ <span>Atlas sources and licenses</span></a>':
@@ -45,10 +47,12 @@ export function shell({offline,hosted}){
       <span aria-current="page" class="sm-active">Simulation</span>
       <a href="${alignment}">Signal alignment</a>
       <a href="${organ}view=continuity">QNX monitor</a>
+      <a href="${checkLink}" id="sm-check-entry" aria-haspopup="dialog" title="Compare Windows with 20,000 QNX display decisions or check your own results">${icon("build")}Build check</a>
       <button id="sm-tools" aria-controls="sm-menu" aria-expanded="false" aria-label="All tools">${icon("grid")}<span>All tools</span>${icon("down")}</button>
       <div class="sm-menu" id="sm-menu" hidden>
         <a href="${alignment}">Signal alignment <span>Compare seven inputs</span></a>
         <a href="${organ}view=continuity">QNX monitor <span>Inspect messages and timing</span></a>
+        <a id="sm-check-menu" href="${checkLink}" aria-haspopup="dialog">Build check <span>Review QNX or CTest results</span></a>
         <a id="sm-compare-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=compare" aria-haspopup="dialog">Compare builds <span>Find a new display error</span></a>
         <a id="sm-file-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=file" aria-haspopup="dialog">Test a CSV <span>Open your packet timings</span></a>
         <a id="sm-rule-entry" href="${offline?"#":"?"}view=simulation&amp;panel=trial" aria-haspopup="dialog">Wrist test <span>Compare four C rules on QNX</span></a>
@@ -145,6 +149,7 @@ export function shell({offline,hosted}){
       </div>
       <div class="sm-investigate">
         <button id="sm-fault">${icon("fault")}<span>Replay fault</span></button>
+        <button id="sm-check" aria-haspopup="dialog">${icon("build")}Build check</button>
         <button id="sm-evidence">QNX trace ${icon("arrow")}</button>
         <button class="sm-primary" id="sm-live" aria-haspopup="dialog">${icon("pulse")}<span>Run live test</span></button>
       </div>

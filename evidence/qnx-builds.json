@@ -1,0 +1,104 @@
+{
+  "schema": "ecg-builds/v1",
+  "license": "MIT License\n\nCopyright (c) 2026 ECG Replay Lab contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+  "counter": {
+    "input": "sequence,sent_us,received_us\n4294967293,0,100001\n4294967294,101000,102000\n4294967295,102000,103000\n0,103000,104000\n4294967295,102000,105000\n0,103000,106000\n1,106000,206000\n",
+    "fault": {
+      "csv": "sequence,sent_us,received_us,displayed_sequence\n4294967293,0,100001,-\n4294967294,101000,102000,4294967294\n4294967295,102000,103000,4294967295\n0,103000,104000,4294967295\n4294967295,102000,105000,4294967295\n0,103000,106000,4294967295\n1,106000,206000,4294967295\n",
+      "receipt": {
+        "schema": "ecg-ctest/v1",
+        "qnx_system": "QNX 8.0.0 x86pc",
+        "packets": 7,
+        "budget_us": 100000,
+        "input_sha256": "88b88db25060c9a2009e582188a977feec80fc8d7b37138acbbcd493ab457e49",
+        "fixture_sha256": "64dd1f86897dcf107b1d3ee3a95f581843da0e7ab8e65eb9961734cde2f73e96",
+        "program_sha256": "bc337a4b2f57760c3331c2121fea8440c6bc1e7f40377257487cea5998dc7156",
+        "csv_sha256": "6a07bcfdf6165255ee4f555e9aba1db6120a25ff887a9c060fa1c86636590f0b",
+        "pass": false,
+        "display_mismatches": 4
+      }
+    },
+    "fixed": {
+      "csv": "sequence,sent_us,received_us,displayed_sequence\n4294967293,0,100001,-\n4294967294,101000,102000,4294967294\n4294967295,102000,103000,4294967295\n0,103000,104000,0\n4294967295,102000,105000,0\n0,103000,106000,0\n1,106000,206000,1\n",
+      "receipt": {
+        "schema": "ecg-ctest/v1",
+        "qnx_system": "QNX 8.0.0 x86pc",
+        "packets": 7,
+        "budget_us": 100000,
+        "input_sha256": "88b88db25060c9a2009e582188a977feec80fc8d7b37138acbbcd493ab457e49",
+        "fixture_sha256": "64dd1f86897dcf107b1d3ee3a95f581843da0e7ab8e65eb9961734cde2f73e96",
+        "program_sha256": "685d35fad1b22e02b47deb88be0609d4e8901c31e0bb463332030e878a511f19",
+        "csv_sha256": "3901b2de7dab35a77f0374b9ae5f9816075943900a720aafa80990852bf2502f",
+        "pass": true,
+        "display_mismatches": 0
+      }
+    },
+    "source": "/* Example application code. One ordered stream and a single monotonic clock. */\n#include \"screen.h\"\n\nstatic int visible;\nstatic uint32_t current;\nstatic uint64_t last_sent;\n\nvoid screen_update(uint32_t id, uint64_t sent, uint64_t received, uint64_t limit)\n{\n    if (sent > received || received - sent > limit) return;\n    if (visible) {\n        if (sent < last_sent) return;\n#ifdef DEMO_WRAP_BUG\n        if (id <= current) return;\n#else\n        /* In a 32-bit counter, zero follows UINT32_MAX. Reject ambiguous jumps. */\n        uint32_t step = id - current;\n        if (step == 0 || step > UINT32_MAX / 2) return;\n#endif\n    }\n    visible = 1;\n    current = id;\n    last_sent = sent;\n}\n\nint screen_read(uint32_t *value)\n{\n    if (visible) *value = current;\n    return visible;\n}\n"
+  },
+  "limit": {
+    "schema": "ecg-receiver-limit/v1",
+    "host": "Windows x64",
+    "generator": "examples/packet-timing/make_limit.py",
+    "fault": {
+      "schema": "ecg-receiver-run/v1",
+      "packets": 20000,
+      "budget_us": 100000,
+      "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+      "previous_display": true,
+      "sources": {
+        "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+        "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+        "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+      },
+      "host": {
+        "program_sha256": "02a53be12d5150353d5487da3e3ac65092c27ce44537a2d7280a278388f0b669",
+        "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+        "pass": true,
+        "display_mismatches": 0
+      },
+      "qnx": {
+        "program_sha256": "dada3712379f77cea5dc8076077a30c8f09a828851fa287a4841714c88823c96",
+        "csv_sha256": "ea7d445437f67bcaafb9853811a3735442cbd25514891ac8517ea3df190dc91f",
+        "pass": false,
+        "display_mismatches": 1,
+        "system": "QNX 8.0.0 x86pc"
+      },
+      "same_display": false,
+      "first_difference": {
+        "csv_line": 20001,
+        "sequence": 20000,
+        "host": "20000",
+        "qnx": "19999"
+      },
+      "pass": false
+    },
+    "fixed": {
+      "schema": "ecg-receiver-run/v1",
+      "packets": 20000,
+      "budget_us": 100000,
+      "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+      "previous_display": true,
+      "sources": {
+        "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+        "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+        "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+      },
+      "host": {
+        "program_sha256": "3efa4eabe0b366886ba204a668da0d654c4cd5d24ac50eebcd80da85055920cc",
+        "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+        "pass": true,
+        "display_mismatches": 0
+      },
+      "qnx": {
+        "program_sha256": "140c97260886628b6039ab96f58485ef70edb7c7c56a5b89dfc313154c5ac07c",
+        "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+        "pass": true,
+        "display_mismatches": 0,
+        "system": "QNX 8.0.0 x86pc"
+      },
+      "same_display": true,
+      "first_difference": null,
+      "pass": true
+    }
+  }
+}

@@ -331,24 +331,9 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
       }
     }
   }
-  $("ctest").onclick=async()=>{
-    const button=$("ctest"),view=epoch,info=button.querySelector("small");
-    const failure="Could not verify the CMake example. Try again or get the starter kit.";
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
-    if($("error").textContent===failure)error();
-    button.disabled=true;info.textContent="Checking…";
-    try{
-      const response=await fetch(new URL("./downloads/receiver-ctest.zip",import.meta.url),
-        {redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
-      if(!response.ok)throw Error();
-      const bytes=await response.arrayBuffer();
-      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
-      const digest=Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
-      if(digest!=="41a2578586bea51231aecd7398e80da7253d8f22b6b6afe50b8c455e268913fe")throw Error();
-      if(view===epoch&&visible())download("receiver-ctest.zip",bytes,"application/zip");
-    }catch{
-      if(view===epoch&&visible())error(failure);
-    }finally{clearTimeout(timeout);button.disabled=false;info.textContent="ZIP ↓";}
+  $("ctest").onclick=()=>{
+    const view=epoch;
+    downloadCTest($("ctest"),()=>view===epoch&&visible(),download,error);
   };
   $("start-kit").onclick=()=>{
     const picked=sides.before||sides.after;
@@ -394,4 +379,25 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
     resume:()=>render(selection),
     leave:()=>{epoch++;}
   };
+}
+
+// Both entry points use the same pinned source archive and offline resource.
+export async function downloadCTest(button,active,download,error){
+  const info=button.querySelector("small"),initial=info.textContent;
+  const failure="Could not verify the CMake example. Try again or get the starter kit.";
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  error();
+  button.disabled=true;info.textContent="Checking…";
+  try{
+    const response=await fetch(new URL("./downloads/receiver-ctest.zip",import.meta.url),
+      {redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
+    if(!response.ok)throw Error();
+    const bytes=await response.arrayBuffer();
+    const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+    const digest=Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
+    if(digest!=="4db32cf1c1c2046f7e3fa6b66475eb31f98a1a7b71077d9632b97ddab8b12ee4")throw Error();
+    if(active())download("receiver-ctest.zip",bytes,"application/zip");
+  }catch{
+    if(active())error(failure);
+  }finally{clearTimeout(timeout);button.disabled=false;info.textContent=initial;}
 }

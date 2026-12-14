@@ -619,3 +619,15 @@ body.sm-page{
   border:1px solid #24424d;color:#d6ebe9;font-size:13px
 }
 :is(.sm-preflight,.sm-loading):has(#sm-scan canvas)::before{display:none}
+
+/* Keep a first-screen build check on phones. Trace is also a monitor tab.
+   Restore its transport shortcut during the tour, on a fault and in full view. */
+.sm-nav #sm-check-entry{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#b0eadf}
+.sm-nav #sm-check-entry:hover{color:#e9fffc}
+.sm-app #sm-check,.sm-app #sm-check-menu{display:none}
+@media(max-width:840px){
+  .sm-nav #sm-check-entry{display:none}
+  .sm-app #sm-check-menu{display:block}
+  .sm-app:not(.sm-expanded):not([data-step])[data-panel=signals][data-mode=clean] #sm-check{display:inline-flex}
+  .sm-app:not(.sm-expanded):not([data-step])[data-panel=signals][data-mode=clean] #sm-evidence{display:none}
+}

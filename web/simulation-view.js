@@ -116,9 +116,11 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     }
   }
   $("live").onclick=()=>liveTest();
-  for(const key of ["compare","file"])$(key+"-entry").onclick=e=>{
+  $("check").onclick=()=>liveTest(new URLSearchParams({case:"limit"}));
+  for(const key of ["compare-entry","file-entry","check-entry","check-menu"])$(key).onclick=e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    e.preventDefault();liveTest(new URLSearchParams({case:key}));
+    e.preventDefault();
+    liveTest(new URLSearchParams(e.currentTarget.getAttribute("href").slice(1)));
   };
   const trialDialog=$("trial");
   let openTest,returnTest,attempt=0;

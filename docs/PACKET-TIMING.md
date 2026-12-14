@@ -14,6 +14,43 @@ A monitor shows the latest value it receives. When packet 71 arrives after 72, s
 
 The [3D anatomy and wrist study](SIGNAL-LINKS.md#test-a-wrist-fix) use recorded synthetic signals. The live test creates fresh local messages. QNX examples in the public viewer are saved runs. On a configured local installation, **Run on QNX** executes a new native test.
 
+## Review test results
+
+Open [Build check](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit) from the simulation. **See trigger** selects the out-of-order packet that the example application held. **Jump to error** returns to the missed update. Select a column or use the arrow keys. The horizontal axis counts arrivals in receive order. The vertical steps show the ordering of displayed IDs within this window, including wrap. A cross means the display differs from the guard. The long strip marks errors across the full run.
+
+**20K packets** reconstructs the synthetic CSVs and checks their SHA-256 digests against both [Windows and QNX runs](../evidence/qnx-receiver-limit.json). **Show corrected build** selects the other recorded run. **Get C test** includes the original input, generated C test, receiver headers and local CMake and Node.js examples. **Counter wrap** uses the original CTest output from the [screen library](../examples/packet-timing/cmake). The two cases deliberately introduce application errors.
+
+### Check a team's own files
+
+Choose [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) and select the JSON receipt and CSV files together. The viewer matches CSVs by digest, so duplicate names from different directories work. Analyze only packet metadata. Files stay in the browser.
+
+| Test producer | Files to select | Release check |
+| --- | --- | --- |
+| [CTest](#test-an-existing-cmake-library) | `host.json` + `host.csv` or `qnx.json` + `qnx.csv` | All display decisions must match. |
+| Two CTest builds | Open one pair and choose **Add second build**. Or choose all four files. | JSON selection order sets Before and After. **Swap builds** reverses them. Only After must pass. |
+| Host and target via CTest | One host pair and one QNX pair from the same test | The viewer assigns roles from the receipts. Both must pass. Two identical wrong results fail. |
+| [Python receiver test](#test-your-c-function-from-a-checkout) | `receiver.json` + `host.csv` and also `qnx.csv` when the guest ran | Every tested platform must pass. Use `receiver.json` for this format. |
+
+For a first run, select **Get CMake example → How to create your first test files**. The three commands work from the extracted directory. With just a CSV, use **Open one CSV** or **Compare CSVs** to rescore the log without verifying a build receipt.
+
+**Save report** creates a printable HTML summary with no scripts or external assets. **Test results** saves the display logs, receipts, JUnit XML per build, Markdown for code review, a machine-readable verdict and the HTML. A paired check includes `changes.csv` with all mismatches. Share only with the owners of those logs.
+
+### Check the same output in CI
+
+Run these commands from a checkout or the [extracted CMake example](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip) with Node.js 22.12+ and new output filenames.
+
+```sh
+node tools/review_build.mjs --ctest evidence/qnx-ctest/rollover-bug.json --after evidence/qnx-ctest/rollover-fixed.json --input examples/packet-timing/rollover.csv --markdown review.md --html review.html --json review.json
+node tools/review_build.mjs --example limit
+node tools/review_build.mjs --example fixed
+```
+
+The expected exits are 0, 1 and 0. The second command identifies CSV line 20001, where the QNX application missed #20000. Exit 2 means the inputs are incomplete, inconsistent or unreadable, or the output cannot be written. A failing display check still produces reports. Use `--changes changes.csv` for the full difference list.
+
+For a real project point `--ctest` and optionally `--after` at your build receipts with adjacent CSVs of the same stem. For a run of `tools/check_receiver.py` use `node tools/review_build.mjs --receiver host-check/receiver.json --input examples/packet-timing/bug.csv`. The command reads logs and regenerates the C test in memory. It never executes a program from the results directory.
+
+The verifier checks each output CSV byte for byte, rebuilds `test_receiver.c` from the numeric arrivals and limit, scores every decision and compares the verdicts. Keep CSV line endings unchanged. If the original capture included a prior display column, the outputs alone cannot prove its input hash. Use **Verification details → Check original CSV** or `--input` to verify the canonical input. The platform and program digests are claims in the receipt. These files are unsigned, so establish their origin through your own CI or rerun the tests on a trusted target.
+
 ## Run the same receiver on a host and QNX
 
 [Open the recorded comparison](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=target). **Show C change** explains the failure. **Try corrected build** switches to the second recorded run. **Platform kit** includes the inputs, two headers, exact test source, observed CSVs and run records. No toolchain is needed to inspect the result.
@@ -89,7 +126,7 @@ Both tests should pass. Reconfigure with `-DDEMO_WRAP_BUG=ON`, rebuild and run C
 | [Counter bug enabled](../evidence/qnx-ctest/rollover-bug.csv) · [receipt](../evidence/qnx-ctest/rollover-bug.json) | Accept #0 after #4294967295 | 4 of 7 |
 | [Corrected counter](../evidence/qnx-ctest/rollover-fixed.csv) · [receipt](../evidence/qnx-ctest/rollover-fixed.json) | Show #0 and later #1 | 0 of 7 |
 
-Open [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files) and drop the two rollover CSVs into Before and After. Select **4 fixed**. These are recorded QNX runs of an example application on synthetic inputs. The development team decides whether this reference policy suits its product.
+Use [Counter wrap](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=check) to inspect the recorded correction. To compare CSVs directly, open [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files) and drop the two rollover CSVs into Before and After. Select **4 fixed**. These are recorded QNX runs of an example application on synthetic inputs. The development team decides whether this reference policy suits its product.
 
 ### Connect your code once
 

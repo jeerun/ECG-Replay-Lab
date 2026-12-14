@@ -6,6 +6,7 @@ import {deliveryKit,deliveryCommand,createPacketRecorder,reducedKit,verifyReceiv
 import {mountChart} from "./delivery-chart.js";
 import {savedDisplayPair,maxEmbedded} from "./delivery-data.js";
 import {comparisonPane,mountComparison} from "./delivery-compare.js";
+import {reviewTabs,reviewPane,mountReview} from "./delivery-review-ui.js";
 
 const seq=n=>n==null?"Blank":"#"+n;
 const ms=us=>us>=1e9?(us/1e6).toExponential(2)+" s":String(us/1000)+" ms";
@@ -14,7 +15,8 @@ const tool=(id,shape,title)=>`<button id="dv-${id}" class="sm-icon" title="${tit
 const markup=`
   <div class="dv-head">
     <div class="dv-name">${icon("pulse")}<h2 id="dv-title">Packet timing</h2></div>
-    <div class="dv-tabs" role="group" aria-label="Packet source">
+    ${reviewTabs}
+    <div class="dv-tabs" id="dv-standard-tabs" role="group" aria-label="Packet source">
       <button id="dv-browser">${label("play","Browser test")}</button>
       <button id="dv-example">${label("chip","QNX example")}</button>
       <button id="dv-open">${label("trace","Open file")}</button>
@@ -92,6 +94,7 @@ const markup=`
     </div>
   </div>
   ${comparisonPane}
+  ${reviewPane}
   <div class="dv-pane" id="dv-detail" hidden>
     <div class="dv-source" id="dv-detail-status"></div>
     <h3 id="dv-detail-title"></h3>
@@ -146,7 +149,7 @@ const markup=`
     </div>
     <p>Choose a CSV or a result.txt from the C test. <span id="dv-privacy">Files stay in this browser.</span> Use only packet numbers and timing data, up to 20,000 rows and 3 MiB.</p>
     <input hidden id="dv-file" type="file" accept=".csv,.txt,.log,text/plain,text/csv">
-    <div class="dv-act"><button class="sm-primary" id="dv-choose">Choose file</button><button id="dv-compare-files">Compare builds</button><button id="dv-back">Back to test</button></div>
+    <div class="dv-act"><button class="sm-primary" id="dv-choose">Choose file</button><button id="dv-compare-files">Compare builds</button><button id="dv-review-files">Check results</button><button id="dv-back">Back to test</button></div>
   </div>
   <div class="dv-pane" id="dv-export" hidden>
     <div class="dv-source" id="dv-export-summary"></div>
@@ -234,10 +237,10 @@ export async function prepareDelivery(read){
     if(!pair&&raw.length>maxFile)throw Error("Invalid input.");
     embedded=pair?{pair}:decode(raw,proof);
   }
-  return (dialog,options)=>mount(dialog,options,proof,embedded);
+  return (dialog,options)=>mount(dialog,options,proof,embedded,read);
 }
 
-function mount(dialog,{template},proof,embedded){
+function mount(dialog,{template},proof,embedded,read){
   dialog.innerHTML=markup;
   const $=name=>dialog.querySelector("#dv-"+name);
   const set=(name,s)=>{if($(name).textContent!==s)$(name).textContent=s;};
@@ -260,25 +263,52 @@ function mount(dialog,{template},proof,embedded){
   function error(message=""){
     set("error",message);show("error",!!message);
   }
+  let fromReview=false;
+  const review=mountReview({$,set,show,error,read,proof,download,visible:()=>dialog.open&&pane==="review",
+    inspect:({sides,pair,budget},position)=>{
+      if(pair)comparison(()=>diff.restore(pair,position),true);
+      else openCase({input:sides[0].data.input,type:"csv",gate:"display",budget,fromReview:true},position);
+    },
+    plain:()=>comparison(()=>diff.files(),true),
+    clear:()=>{
+      // A log opened through Inspect must not reappear through Back to test
+      // once its review has been cleared, even after a local native replay.
+      if(source?.fromReview||source?.fromDiff&&fromReview){
+        upload++;source=run=small=miniLog=null;index=0;draw(null,0);
+        show("back",false);set("raw","");$("kept").replaceChildren();
+      }
+      if(fromReview){diff.files();$("diff-cells").replaceChildren();fromReview=false;}
+    }
+  });
+  function buildCheck(which){
+    stop();upload++;
+    switchPane("review",false);
+    review.open(which);
+  }
+  $("review-files").onclick=()=>buildCheck("results");
   const diff=mountComparison({$,set,show,error,proof,template,download,visible:()=>dialog.open&&pane==="diff",
     inspect:({log,input},budget,position,recorded)=>{
       openCase({log,input,type:log?"log":"csv",gate:"display",budget,fromDiff:true,recorded},position);
     },
-    back:()=>{if(run)switchPane("work");else start();}
+    back:()=>{if(fromReview)buildCheck();else if(run)switchPane("work");else start();}
   });
-  function comparison(fn){
-    stop();upload++;
+  function comparison(fn,reviewing=false){
+    stop();upload++;fromReview=reviewing;
     switchPane("diff",false);
-    set("diff-back",run?"Back to test":"Run live test");
+    set("diff-back",fromReview?"Back to build check":run?"Back to test":"Run live test");
     fn();
     ($("diff-try").hidden?$("before"):$("diff-try")).focus({preventScroll:true});
   }
   $("compare-files").onclick=()=>comparison(()=>diff.files());
-  $("compare").onclick=()=>comparison(source.fromDiff?diff.resume:()=>diff.files(run));
+  $("compare").onclick=()=>source.fromReview?buildCheck():
+    comparison(source.fromDiff?diff.resume:()=>diff.files(run),source.fromDiff&&fromReview);
   function switchPane(next,focus=true){
     if(pane==="diff")diff.leave();
+    if(pane==="review")review.leave();
     pane=next;error();
-    for(const k of ["work","import","export","detail","mini","diff"])show(k,k===next);
+    for(const k of ["work","import","export","detail","mini","diff","review"])show(k,k===next);
+    show("standard-tabs",next!=="review");show("review-tabs",next==="review");
+    set("title",next==="review"?"Build check":"Packet timing");
     show("back",!!run);
     show("html",!!template);
     press("browser",pane==="work"&&source?.type==="browser");
@@ -350,7 +380,9 @@ function mount(dialog,{template},proof,embedded){
     const changed=log&&(log.run.gate!==source.gate||log.run.budget!==source.budget);
     const status=source.native?(log.info?"Ran on QNX "+log.info.os:"Ran in host C"):local?(active?"Live in this browser":"Browser capture"):
       isExample()||source.recorded?"Recorded on QNX "+log.info.os:log?(log.info?"Imported QNX log":"Imported host log"):"Your CSV";
-    set("status",status+(changed?" · Recalculated locally":source.matched?(run.rows.length===1?" · Decision matched":" · All "+run.rows.length+" decisions matched"):""));
+    const agreement=source.native?" · Guard agrees on "+run.rows.length.toLocaleString("en-US")+(run.rows.length===1?" arrival":" arrivals"):
+      run.rows.length===1?" · Decision matched":" · All "+run.rows.length+" decisions matched";
+    set("status",status+(changed?" · Recalculated locally":source.matched?agreement:""));
     show("inject",!!active);show("pause",!!active);show("again",local&&!active);
     $("inject").disabled=injected&&!!active;
     setInject(active&&injected?"In flight…":"Inject delay");
@@ -364,13 +396,18 @@ function mount(dialog,{template},proof,embedded){
     const own=!isExample()&&!local&&!timed;
     show("repair",isExample());show("native",pair);show("replace",own&&!reduce&&!run?.observed);
     show("compare",own&&run?.observed);
-    set("compare",source.fromDiff?"Back to comparison":"Compare builds");
+    set("compare",source.fromReview?"Back to build check":source.fromDiff?"Back to comparison":"Compare builds");
     const repair=type==="bug"?"Compare fix":type==="safe"?"Show bug":"Display example";
     if(isExample()&&$("repair").textContent!==repair)$("repair").innerHTML=label(type==="safe"?"reset":"arrow",repair);
     let title,description;
     if(source.matched&&!changed){
       title="The native run matched this test";
       description=run.pass?"Both checks passed with the same input.":"Both checks found the same failure at CSV line "+(run.failures[0]+2)+".";
+      if(source.native&&run.gate==="display"&&!run.pass){
+        const first=run.failures[0],r=run.rows[first];
+        title="Display mismatch confirmed at CSV line "+(first+2);
+        description="The native guard and browser agree. The screen showed "+seq(r.shown)+" instead of "+seq(r.expected)+".";
+      }
     }else if(active){
       title=injected?"Waiting for the delayed packet…":"Can an older packet replace a newer one?";
       description="Generated messages use this tab’s clock. Inject a delay to freeze the result.";
@@ -658,7 +695,8 @@ function mount(dialog,{template},proof,embedded){
           "The host C program reproduced the same failure.");
         return;
       }
-      openCase({type:"log",log,input:log.run,gate:run.gate,budget:run.budget,native:true,matched:!timer,fromDiff:!timer&&source.fromDiff},timer?undefined:index);
+      openCase({type:"log",log,input:log.run,gate:run.gate,budget:run.budget,native:true,matched:!timer,
+        fromDiff:!timer&&source.fromDiff,fromReview:!timer&&source.fromReview},timer?undefined:index);
     }catch{
       if(dialog.open&&token===upload&&pane===view&&original===run){
         error("Could not verify a "+destination+" run. Check the local build and target. The original test is unchanged.");
@@ -675,7 +713,8 @@ function mount(dialog,{template},proof,embedded){
     // File inputs also emit a bubbling cancel. Keep the current verification
     // context intact when the user dismisses or reopens the picker.
     if(e.target!==dialog)return;
-    if(pane!=="work"&&run){
+    if(pane==="diff"&&fromReview){e.preventDefault();buildCheck();return;}
+    if(pane!=="work"&&pane!=="review"&&run){
       e.preventDefault();
       if(pane==="detail")$("done").click();
       else if(pane==="mini")$("full").click();
@@ -683,8 +722,8 @@ function mount(dialog,{template},proof,embedded){
     }
   });
   $("close").onclick=()=>dialog.close();
-  dialog.addEventListener("close",()=>{if(!dialog.open){upload++;stop();diff.leave();}});
-  function pause(){if(active){stop();if(run)render();}}
+  dialog.addEventListener("close",()=>{if(!dialog.open){upload++;stop();diff.leave();review.leave();}});
+  function pause(){review.pause();if(active){stop();if(run)render();}}
   document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();});
   window.addEventListener("pagehide",pause);
   return args=>{
@@ -699,6 +738,7 @@ function mount(dialog,{template},proof,embedded){
       const pos=Number(args.get("packet"));
       openCase(data,Number.isInteger(pos)?pos-1:undefined);
     }else if(["bug","safe","demo","bridge"].includes(which))example(which);
+    else if(["check","limit","fixed","results"].includes(which))buildCheck(which);
     else if(which==="compare")comparison(diff.example);
     else if(which==="target")comparison(diff.target);
     else if(which==="files")comparison(()=>diff.files());

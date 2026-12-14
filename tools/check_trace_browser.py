@@ -1291,6 +1291,66 @@ def wrist_trial_check(browser, page, width, errors):
     expect(loc("#sm-app")).to_have_attribute("data-ms", "6720")
 
 
+def build_review_check(page, width):
+    """From the home screen, replay both examples and compare a real pair of CTest outputs."""
+    loc = page.locator
+    entry = loc("#sm-check-entry" if width > 840 else "#sm-check")
+    expect(entry).to_be_in_viewport(ratio=.98)
+    entry.click()
+    expect(loc("#dv-bk-packet")).to_have_text("Packet #20000", timeout=15000)
+    expect(loc("#dv-bk-error")).to_have_text("See trigger")
+    loc("#dv-bk-error").click()
+    expect(loc("#dv-bk-packet")).to_have_text("Packet #19998")
+    expect(loc("#dv-bk-why")).to_contain_text("out of order")
+    loc("#dv-bk-counter").click()
+    expect(loc("#dv-bk-packet")).to_have_text("Packet #0", timeout=15000)
+    expect(loc("#dv-bk-value-0")).to_have_text("#4294967295")
+    expect(loc("#dv-bk-value-1")).to_have_text("#0")
+    expect(loc("#dv-bk-grade-0")).to_have_text("4 errors")
+    loc("#dv-bk-code-toggle").click()
+    expect(loc("#dv-bk-new")).to_contain_text("uint32_t step")
+    loc("#dv-bk-error").click()
+    expect(loc("#dv-bk-line")).to_have_text("CSV line 6")
+    loc("#dv-bk-limit").click()
+    expect(loc("#dv-bk-value-1")).to_have_text("#19999", timeout=15000)
+    expect(loc("#dv-bk-line")).to_have_text("CSV line 20001")
+    loc("#dv-bk-prev").click()
+    expect(loc("#dv-bk-packet")).to_have_text("Packet #19998")
+    loc("#dv-bk-error").click()
+    loc("#dv-bk-toggle").click()
+    expect(loc("#dv-bk-value-1")).to_have_text("#20000", timeout=15000)
+    expect(loc("#dv-bk-error")).to_be_hidden()
+    require(loc("#sm-delivery").evaluate("e => e.scrollWidth <= e.clientWidth"), "Review overflow")
+    loc("#dv-bk-results").click()
+    source = ROOT / "evidence/qnx-ctest"
+    a, b = (source / f"rollover-{key}.json" for key in ("bug", "fixed"))
+    file = loc("#dv-bk-files")
+    file.set_input_files([a, b.with_suffix(".csv")])
+    expect(loc("#dv-error")).to_contain_text("checksum")
+    expect(loc("#dv-bk-result")).to_be_hidden()
+    file.set_input_files([a, a.with_suffix(".csv")])
+    expect(loc("#dv-bk-add")).to_be_visible()
+    with page.expect_file_chooser() as chooser:
+        loc("#dv-bk-add").click()
+    chooser.value.set_files([b.with_suffix(".csv"), b])
+    expect(loc("#dv-bk-headline")).to_have_text("All display errors fixed")
+    if width == 1280:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "review.html"
+            subprocess.run(["node", ROOT / "tools/review_build.mjs", "--ctest", a, "--after", b,
+                            "--html", path], check=True, timeout=20, capture_output=True)
+            require(download(page, "#dv-bk-report") == path.read_bytes(), "Browser and CLI reports differ")
+    loc("#dv-bk-flip").click()
+    expect(loc("#dv-bk-grade-1")).to_have_text("4 errors")
+    loc("#dv-bk-inspect").click()
+    expect(loc("#dv-new")).to_have_text("4 new")
+    loc("#dv-diff-back").click()
+    expect(loc("#dv-bk-grade-1")).to_have_text("4 errors")
+    loc("#dv-bk-clear").click()
+    expect(loc("#dv-bk-drop")).to_be_visible()
+    loc("#dv-close").click()
+
+
 def delivery_check(browser, page, width, errors):
     """Use real MessageChannel timestamps, then exercise reproducible native receipts."""
     loc = page.locator
@@ -1498,6 +1558,7 @@ def simulation_check(browser, route, errors):
         expect(loc("#sm-links")).to_have_text("5/5 linked")
         expect(loc("#sm-rows button")).to_have_count(7)
         require(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Home screen overflow")
+        build_review_check(page, width)
         delivery_check(browser, page, width, errors)
         original = app.get_attribute("data-ms")
         # Opening the guide changes the available height on desktop. The canvas

@@ -535,6 +535,10 @@ async function boot(){
     return mountContinuity(recordings,query,{read:readRecording,download,replaceURL,offline,
       template:$("portable")?offlineTemplate:null});
   }
+  if(query.get("view")==="sensors"&&query.get("replay")==="sync"){
+    const [recordings,{mountSignalLinks}]=await Promise.all([startRead,import("./signal-link-view.js")]);
+    return mountSignalLinks(recordings,query,{read:readRecording,download,replaceURL,offline});
+  }
   if(query.get("view")==="sensors"){
     const [recordings,{mountSensors}]=await Promise.all([startRead,import("./organ-sensors.js")]);
     return mountSensors(recordings,query,{read:readRecording,download,replaceURL,offline,template:$("portable")?offlineTemplate:null});

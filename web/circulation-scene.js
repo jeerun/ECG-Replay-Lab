@@ -254,7 +254,7 @@ export function createCirculationScene(host,presentation={}){
   function setView(key,options){
     if(!Object.hasOwn(presets,key))return;
     const v=presets[key];
-    if(rig){movePose(key,key==="valve"?anchors[1]:vec(...v.target),vec(...v.direction),vec(0,1,0),1,options);return;}
+    if(rig){movePose(key,key==="valve"?anchors[1]:vec(...v.target),vec(...v.direction),vec(...(v.up??[0,1,0])),1,options);return;}
     view=key;host.dataset.view=key;
     orbit.target.fromArray(v.target);camera.up.set(0,1,0);
     camera.position.fromArray(v.direction).normalize().multiplyScalar(850).add(orbit.target);

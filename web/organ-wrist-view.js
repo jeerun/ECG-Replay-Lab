@@ -81,7 +81,7 @@ const layout=`<dialog id="wr-screen" aria-labelledby="wr-title">
       <button id="wr-trace">Open packet ↗</button>
     </div>
     <div class="wr-foot"><span id="wr-proof" role="status">Verifying Windows and QNX builds…</span>
-      <span>Synthetic signals · Virtual wrist · 140 publications</span></div>
+      <a id="wr-links">Compare all signals · SpO₂ ↗</a><span>Synthetic signals · 140 publications</span></div>
     <div id="wr-note" role="status" hidden></div>
   </div>
   <dialog id="wr-tests" aria-labelledby="wr-test-name">
@@ -246,6 +246,7 @@ export function wristView({data,tables,proof,read,download,replaceURL,url,onTrac
   function paint(ms,mode=sample.mode){
     const snap=wristSample(tables,proof,ms,mode);
     sample=snap;
+    $("links").href=document.getElementById("to-sync").getAttribute("href")+"&channel=wrist&ms="+ms+"&mode="+mode;
     const {expected,seen,lag,packets}=snap;
     const pose=bodyFrame(data,{ms,arm:"high",preset:"obstructed",mode:"time",flow:true});
     pose.packets=packets;

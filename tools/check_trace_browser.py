@@ -1220,6 +1220,7 @@ def studio_check(browser, root):
         expect(loc("#theatre-section")).to_be_enabled(timeout=20000)
         expect(loc("#tour-race")).to_have_attribute("href", "/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race")
         expect(loc("#tour-organs")).to_have_attribute("href", "/organ-lab?tour=organs")
+        expect(loc("#tour-signals")).to_have_attribute("href", "/organ-lab?view=sensors&replay=sync&display=pairs")
         before = loc("#theatre-range").input_value()
         loc("#tour-study").click()
         for n in range(1, 9):
@@ -1358,11 +1359,65 @@ def motion_check(browser, folder, node):
     print("Open `trace/continuity/Wrong-worker.html` to replay a rejected QNX reply and its retry offline.")
 
 
+def signal_links_check(browser, folder, node):
+    """Keep all comparisons offline and match CI output to browser downloads."""
+    html, failed, success = (folder / name for name in
+                             ("Signal-links.html", "Individual-checks.xml", "Linked-checks.xml"))
+    command = [node, ROOT / "tools" / "check_signal_links.mjs"]
+    fail = subprocess.run([*command, "--policy", "fields", "--display", "pairs", "--template", LAB,
+                           "--html", html, "--junit", failed], capture_output=True, timeout=40)
+    require(fail.returncode == 1, fail.stderr or fail.stdout)
+    subprocess.run([*command, "--junit", success], check=True, capture_output=True, timeout=40)
+    page = browser.new_page(offline=True, accept_downloads=True, viewport={"width": 1366, "height": 768},
+                            reduced_motion="reduce")
+    loc, errors = page.locator, []
+    page.set_default_timeout(30000)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda r: errors.append(r.url[:120]) if r.url.startswith(("http:", "https:")) else None)
+    try:
+        page.goto(html.as_uri())
+        expect(loc("#sl-lab")).to_have_attribute("data-ms", "6720", timeout=30000)
+        expect(loc("#sl-health")).to_have_text("7/7 packets · 4/5 links valid")
+        expect(loc("#sl-a")).to_have_text("#490")
+        expect(loc("#sl-b")).to_have_text("#560")
+        expect(loc('[data-relation="4"]')).to_contain_text("840 ms too old")
+        expect(loc('[data-relation="1"]')).to_contain_text("48 ms test delay")
+        loc("#sl-a-btn").click()
+        expect(loc("#sl-lab")).to_have_attribute("data-ms", "5880")
+        loc("#sl-other").click()
+        loc("#sl-proof").click()
+        expect(loc("#sl-raw")).to_contain_text("L16513")
+        loc('[data-proof="checks"]').click()
+        expect(loc("#sl-count-fields")).to_have_text("294")
+        require(download(page, "#sl-xml") == failed.read_bytes(), "Per-packet report differs")
+        loc('[data-policy="linked"]').click()
+        require(download(page, "#sl-xml") == success.read_bytes(), "Linked report differs")
+        loc('[data-proof="delays"]').click()
+        expect(loc("#sl-fits")).to_contain_text("48 ms or 888 ms")
+        loc("#sl-cycle").click()
+        expect(loc("#sl-lab")).to_have_attribute("data-ms", "3360")
+        loc("#sl-timeline").click()
+        loc("#sl-case").select_option("contact")
+        expect(loc("#sl-row-6 .sl-read b")).to_have_text("—")
+        expect(loc("#sl-a")).to_have_text("7.476 s")
+        loc("#sl-clean").click()
+        expect(loc("#sl-lab")).to_have_attribute("data-verdict", "ok")
+        for index, ms in enumerate((1244, 1296, 1344, 1372, 1456)):
+            loc(".sl-chain button").nth(index).click()
+            expect(loc("#sl-lab")).to_have_attribute("data-ms", str(ms))
+            expect(loc("#sl-lab")).to_have_attribute("data-verdict", "bad" if index < 4 else "ok")
+        require(not errors, "Offline signal link errors: " + str(errors[:2]))
+    finally:
+        page.close()
+    print("Open `trace/continuity/Signal-links.html` to inspect the wrong wrist ID and compare checks.")
+
+
 def continuity_check(browser, out, node):
     """An offline CI failure should open at the same frame as the web evidence."""
     folder = out / "continuity"
     folder.mkdir()
     motion_check(browser, folder, node)
+    signal_links_check(browser, folder, node)
     html = folder / "Frame-delay.html"
     result = folder / "delay.xml"
     check = ROOT / "tools" / "check_continuity.mjs"

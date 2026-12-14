@@ -17,7 +17,7 @@ SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
     "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "projection.bin", "pulmonary.bin", "heart-light.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -130,17 +130,19 @@ def render():
     loader = replace_once(BOOTSTRAP, "__ARCHIVE_DIGEST__", hashlib.sha256(compressed).hexdigest())
     page = (WEB / "organ-lab.html").read_text(encoding="utf-8")
     page = replace_once(page, '<html lang="en">', '<html lang="en" data-offline-start="">')
+    links = hashlib.sha256(base64.b64decode(files["qnx-signal-links.json"][1])).hexdigest()
     motion = hashlib.sha256(base64.b64decode(files["qnx-motion.json"][1])).hexdigest()
     film = hashlib.sha256(base64.b64decode(files["qnx-projection.json"][1])).hexdigest()
     page = replace_once(page, '<meta charset="utf-8">',
                         f'<meta charset="utf-8">\n<meta name="projection-record" content="{film}">\n'
                         f'<meta name="motion-record" content="{motion}">\n'
+                        f'<meta name="signal-links-record" content="{links}">\n'
                         '<meta name="projection-scan" content="1">\n'
                         '<meta name="projection-refresh" content="1">')
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "lab-tour.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "signal-link.css", "lab-tour.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
@@ -148,6 +150,7 @@ def render():
     page = replace_once(page, "script-src 'self'; connect-src 'self';",
                         f"script-src 'sha256-{sha}' blob:; connect-src blob:;")
     page = replace_once(page, "Copy replay link", "Copy web link")
+    page = page.replace('href="/organ-lab?view=sensors&amp;replay=sync"', 'href="#view=sensors&amp;replay=sync"')
     page = page.replace('href="/organ-lab?view=sensors"', 'href="#view=sensors"')
     page = page.replace('href="/organ-lab?view=continuity"', 'href="#view=continuity"')
     page = page.replace('href="/organ-lab?view=body"', 'href="#view=body"')
@@ -168,6 +171,7 @@ def render():
                         '<script id="build-pair" type="application/octet-stream" data-digest=""></script>'
                         '<script id="order-report" type="application/octet-stream" data-digest=""></script>'
                         '<script id="continuity-import" type="application/octet-stream" data-digest=""></script>'
+                        '<script id="links-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="motion-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="kernel-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="host-trace" type="application/octet-stream" data-digest=""></script>'

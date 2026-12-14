@@ -18,6 +18,14 @@ Select **Wrong reply** and **Retry** to switch between the two results. **Full t
 * **The host** verifies the inputs, receipts and kernel events, then renders the synthetic motion. Select an organ in [Overview](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&inspect=H&camera=both) to inspect its process. **Debug Copilot** links questions to evidence and works offline.
 * **Run the regression** with `node tools/check_motion.mjs --policy sequence` (expected exit 1) and `node tools/check_motion.mjs --policy route` (exit 0). [Export SARIF, JUnit or an offline replay](docs/ORGAN-INSPECTOR.md#run-the-checks).
 
+### Can seven correct readings disagree?
+
+**[Compare seven signals on one clock](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&display=pairs)** · [See all traces](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync) · [Reproduce the test](docs/SIGNAL-LINKS.md)
+
+At **6.720 s** the simulated oxygen value is 98%. Every packet passes its own check. Its wrist ID is one beat old. Select **#490** and **#560** to compare the publications. **QNX trace** opens the two sender processes and their original kernel events. **Follow a frozen sample** shows when a missed aortic update reaches the wrist, oxygen and ankle checks.
+
+Run `node tools/check_signal_links.mjs --policy fields` to reproduce 294 invalid pairs reaching the display (exit 1). The linked guard releases zero on the same input (exit 0). The [recording](evidence/qnx-signal-links.json) covers 4,400 QNX transactions across fault and clean runs. All values are test signals, including the independent simulated SpO₂ channel.
+
 ### What does a display show when its publisher exits?
 
 **[Replay a QNX handoff in 23 seconds](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&demo=1)** · [Step through C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=source) · [Inspect frame 279](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest) · [Reproduce the experiment](docs/CONTINUITY.md)

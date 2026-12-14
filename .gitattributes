@@ -54,3 +54,5 @@ native/projection.c text eol=lf
 evidence/qnx-motion.json text eol=lf
 native/motion.c text eol=lf
 web/heart-light.bin binary
+evidence/qnx-signal-links.json text eol=lf
+native/signal_links.c text eol=lf

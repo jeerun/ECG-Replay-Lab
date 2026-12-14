@@ -63,6 +63,20 @@ node tools/review_build.mjs --ctest evidence/qnx-ctest/rollover-bug.json --after
 
 Choose new report filenames for each invocation. If the demo bug is still enabled, the first command reports a display failure. The second succeeds because the corrected version passes. For a host and QNX pair, both must pass. Exit 1 signals a display failure and exit 2 an input or output error. Use `node tools/review_build.mjs --help` for the other outputs.
 
+### Match the test executable
+
+If the build directory was reused, make sure the saved result belongs to the current test program. In [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results), open the JSON and CSV. Choose **Check program**, then the compiled test executable. A mismatched file pauses report export. Choose the correct program or remove the optional check.
+
+With a single-configuration Linux build, try the following command from the extracted example.
+
+```sh
+node tools/review_build.mjs --ctest build/screen/ecg-replay/screen/rollover/results/Release/host.json --program build/screen/ecg_screen_rollover --input examples/packet-timing/rollover.csv
+```
+
+Use the actual executable path on other platforms, for example `build/screen/Release/ecg_screen_rollover.exe` in a Visual Studio Release build. Try `ecg_screen_browser` instead. It belongs to a different test, so the reviewer exits 2. Select the linked test program, not the static library. The check hashes the bytes without running them. A matching digest checks file consistency. It cannot establish the origin of a result.
+
+For two CTest runs, `--program` selects After or QNX. Use `--other-program` for Before or Host. Both arguments are optional. Use `--require qnx` to reject host-only results or `--require host-qnx` to require one of each. See [GitHub Actions for build results](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/PACKET-TIMING.md#check-builds-in-github-actions) for a reusable CI step.
+
 To run the reviewer tests without a compiler or guest, use `node --test tests/test_delivery_review.mjs`. With plain CSVs, [compare the two logs in the browser](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files) or run `node tools/check_delivery.mjs --before evidence/qnx-ctest/rollover-bug.csv --input evidence/qnx-ctest/rollover-fixed.csv`.
 
 The recorded QNX builds have four fixes and no new mismatches. To verify the example, run `python -m unittest discover -s tests -p test_receiver_ctest.py -v`.

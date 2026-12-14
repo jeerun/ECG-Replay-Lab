@@ -8,10 +8,15 @@ import {receiverFiles,recorderFiles} from "./delivery-kit.js";
 export const reviewFile="qnx-builds.json";
 export const reviewHash="02c6a5e99270c480b88b3a60695e9f065bc3de402a3d29c18477f61daf896471";
 const ctest="ecg-ctest/v1",receiver="ecg-receiver-run/v1",qnx="QNX 8.0.0 x86pc";
+// The same limit as receiver_ctest.py. Test executables are hashed as raw
+// bytes. They are never decoded as text, executed or packed into a report.
+export const maxProgram=128*1024*1024;
 const invalid="Choose the original CTest JSON or receiver.json and its display CSV files.";
 const resultFields="program_sha256 csv_sha256 pass display_mismatches";
 const common="schema packets budget_us input_sha256";
-function require(ok,message=invalid){if(!ok)throw Error(message);}
+// Only fixed messages and role names from this module may appear in CI.
+export class ReviewInputError extends Error{}
+function require(ok,message=invalid){if(!ok)throw new ReviewInputError(message);}
 const hash=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const shape=(o,list)=>o&&typeof o==="object"&&!Array.isArray(o)&&
@@ -29,7 +34,7 @@ function parseReceipt(raw){
   // duplicate keys as well as escaped aliases instead of taking the last claim.
   require(raw.length<=16384&&!/[\\\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\uffff]/.test(raw));
   let record;
-  try{record=JSON.parse(raw);}catch{throw Error(invalid);}
+  try{record=JSON.parse(raw);}catch{throw new ReviewInputError(invalid);}
   const r=record;
   require(r&&integer(r.packets,1,maxRows)&&integer(r.budget_us,1,maxBudget)&&hash(r.input_sha256));
   if(r.schema===ctest){
@@ -51,6 +56,22 @@ function parseReceipt(raw){
   require(keys(raw)===keys(JSON.stringify(r)),"The receipt repeats a field. Select the original JSON.");
   return r;
 }
+
+export async function checkProgram(review,index,bytes){
+  const side=review.sides[index];
+  require(side&&bytes instanceof Uint8Array&&bytes.byteLength>0&&bytes.byteLength<=maxProgram,
+    "Choose the compiled test program (1 byte to 128 MiB).");
+  const hash=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+  const actual=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+  if(actual!==side.result.program_sha256){
+    const match=review.sides.find(s=>s.result.program_sha256===actual);
+    throw new ReviewInputError(match?"This file matches "+match.name+". Choose the "+side.name+" test program.":
+      side.name+" program mismatch. Choose the exact test executable from this run.");
+  }
+  return actual;
+}
+
+export const programMatches=side=>side.programDigest===side.result.program_sha256;
 
 function checkSummary(receipt,run){
   require(receipt.display_mismatches===run.mismatches.length&&receipt.pass===run.pass,
@@ -233,7 +254,7 @@ export function reviewMarkdown(review){
     "Program digests and platform names come from the receipts. This check does not authenticate a machine or binary.","",
     "- Input · `"+inputHash+"`","- Generated test · `"+fixture+"`");
   for(const s of sides)output.push("- "+s.name+" CSV · `"+s.result.csv_sha256+"`",
-    "- "+s.name+" program (reported) · `"+s.result.program_sha256+"`");
+    "- "+s.name+" program ("+(programMatches(s)?"file matched":"reported")+") · `"+s.result.program_sha256+"`");
   return output.join("\n")+"\n";
 }
 
@@ -251,8 +272,9 @@ export function reviewReport(review){
   return {schema:"ecg-build-review/v1",pass:failure===null,gate:platform?"both":pair?"after":"single",
     packets:review.packets,budget_us:review.budget,input_sha256:review.inputHash,
     input_verified:review.inputMatched,fixture_sha256:review.fixture,
-    builds:sides.map(({name,system,run,result})=>({name,reported_platform:system,pass:run.pass,
-      mismatches:run.mismatches.length,csv_sha256:result.csv_sha256,reported_program_sha256:result.program_sha256})),
+    builds:sides.map(s=>({name:s.name,reported_platform:s.system,pass:s.run.pass,
+      mismatches:s.run.mismatches.length,csv_sha256:s.result.csv_sha256,reported_program_sha256:s.result.program_sha256,
+      program_verified:programMatches(s)})),
     first_failure:row(failure),first_difference:parity?row(parity.first):null,
     differences:parity?.count??null,comparison:pair&&!platform?pair.report:null};
 }
@@ -313,8 +335,8 @@ ${rows.length?`<h2>Display mismatches</h2><main><table><thead><tr><th>CSV line</
 <h2>What was checked</h2>
 <p>The display CSVs, generated C test and replay verdicts agree with the receipts. ${r.input_verified?"The input capture also matches.":"The original input hash was not verified."}</p>
 <footer>${digest("Input",r.input_sha256)}${digest("Generated C test",r.fixture_sha256)}
-${sides.map(s=>digest(s.name+" CSV",s.result.csv_sha256)+digest(s.name+" program",s.result.program_sha256)).join("\n")}
-<p>SHA-256 · Platform and program identities are reported by the tests. This review does not authenticate a machine or binary.</p></footer>
+${sides.map(s=>digest(s.name+" CSV",s.result.csv_sha256)+digest(s.name+" program"+(programMatches(s)?" ✓ matched":""),s.result.program_sha256)).join("\n")}
+<p>SHA-256 · A check mark means the selected program matched the recorded digest. Other program hashes come from the tests. This review cannot establish who ran a test.</p></footer>
 </body></html>
 `;
 }

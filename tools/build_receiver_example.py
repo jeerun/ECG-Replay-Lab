@@ -17,7 +17,7 @@ GROUPS = {
     SAMPLE + "/cmake": "CMakeLists.txt adapter.h screen.c screen.h",
     "native": "delivery.c build.py",
     "tools": ("receiver_ctest.py check_receiver.py capture_renderers.py guest_probe.py "
-              "build_qnx_kit.py check_delivery.mjs review_build.mjs watchdog_io.mjs"),
+              "build_qnx_kit.py check_delivery.mjs review_build.mjs review_files.mjs watchdog_io.mjs"),
     "tests": "test_receiver_ctest.py test_delivery_review.mjs",
     "web": ("delivery-data.js delivery-kit.js delivery-review.js organ-data.js circulation-data.js "
             "brain-pair.js native-pair.js organ-order-kit.js organ-order-c.js "

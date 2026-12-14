@@ -465,6 +465,19 @@
 #sm-delivery #dv-bk-error:disabled{opacity:1;background:transparent;border-color:transparent}
 #dv-bk-why{min-height:22px}
 .bk-actions{margin:14px 0}
+#dv-bk-programs{padding:13px 15px;margin-bottom:14px;border:1px solid var(--edge);border-radius:8px;background:#0b1a23;font-size:14px}
+#dv-bk-programs .bk-buttons{margin-top:8px;font-size:13px}
+#dv-bk-programs p{font-size:13px;margin-top:5px}
+#dv-bk-programs span{flex:1 1 158px;overflow-wrap:anywhere}
+#dv-bk-programs .bk-matched{color:var(--mint);font:13px var(--mono)}
+#dv-bk-programs #dv-bk-hold,#sm-delivery #dv-bk-program.bk-bad{color:var(--bad)}
+#sm-delivery #dv-bk-program[aria-expanded=true]{border-color:#579d98;background:#1a3c44}
+#dv-bk-programs [id^=dv-bk-reset-]{background:transparent}
+#dv-bk-programs code{overflow-wrap:anywhere}
+@media(max-width:560px){
+  #dv-bk-programs .bk-buttons{border-top:1px solid var(--edge);padding-top:8px}
+  #dv-bk-programs span{order:1;flex-basis:100%}
+}
 #dv-bk-proof{border-top:1px solid var(--edge);padding-top:10px}
 #dv-bk-proof summary{cursor:pointer;color:#b2cbda;font-size:13px}
 #dv-bk-proof summary span{float:right}

@@ -1,0 +1,54 @@
+name: ECG Replay Lab build check
+description: Review CTest or receiver output and match optional host and QNX test programs without running them
+inputs:
+  ctest:
+    description: CTest JSON in the workspace. The CSV must have the same stem.
+    required: false
+  after:
+    description: Second CTest JSON. Checks the new build or both platforms for a host and QNX pair.
+    required: false
+  receiver:
+    description: Use receiver.json and its adjacent CSVs instead of CTest results.
+    required: false
+  input:
+    description: Original packet CSV to check against the test input digest
+    required: false
+  program:
+    description: Exact test executable for the single build, After or QNX
+    required: false
+  other-program:
+    description: Additional test executable for Before or Host in a pair
+    required: false
+  require:
+    description: Set to qnx to require a target result or host-qnx to require both platforms.
+    required: false
+outputs:
+  verdict:
+    description: pass, fail or invalid
+    value: ${{ steps.review.outputs.verdict }}
+  gate:
+    description: single, after or both
+    value: ${{ steps.review.outputs.gate }}
+  line:
+    description: First failing CSV line for this gate. Empty on pass.
+    value: ${{ steps.review.outputs.line }}
+  programs-matched:
+    description: Number of supplied test executables matched by SHA-256
+    value: ${{ steps.review.outputs.programs_matched }}
+  reports:
+    description: Runner directory with review.html, review.md and review.json for a valid review
+    value: ${{ steps.review.outputs.reports }}
+runs:
+  using: composite
+  steps:
+    - id: review
+      shell: bash
+      env:
+        ECG_CTEST: ${{ inputs.ctest }}
+        ECG_AFTER: ${{ inputs.after }}
+        ECG_RECEIVER: ${{ inputs.receiver }}
+        ECG_INPUT: ${{ inputs.input }}
+        ECG_PROGRAM: ${{ inputs.program }}
+        ECG_OTHER: ${{ inputs.other-program }}
+        ECG_REQUIRE: ${{ inputs.require }}
+      run: node "$GITHUB_ACTION_PATH/../../tools/review_action.mjs"

@@ -8,7 +8,7 @@ import {digest} from "../tools/watchdog_io.mjs";
 import {deliveryProof,deliveryFile,packetCSV,parsePackets,displayChanges} from "../web/delivery-data.js";
 import {receiverFiles} from "../web/delivery-kit.js";
 import {reviewHash,reviewFile,reviewExample,reviewResults,readReviewExamples,reviewReport,
-  checkReviewInput,reviewMarkdown,reviewHTML,limitFiles} from "../web/delivery-review.js";
+  checkReviewInput,checkProgram,maxProgram,reviewMarkdown,reviewHTML,limitFiles} from "../web/delivery-review.js";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=k=>readFileSync(join(root,k),"utf8").replaceAll("\r\n","\n");
@@ -215,4 +215,61 @@ test("one blank observation and a zero display remain distinct",async()=>{
   const x=await verify(csv,JSON.stringify(entry));
   assert.deepEqual(reviewReport(x).first_failure,{csv_line:2,sequence:0,expected:null,displayed:[0]});
   assert.match(reviewHTML(x),/should show Blank/);
+});
+
+test("bind a supplied program to its own receipt, not just a passing run",async t=>{
+  const dir=temp(t),old=Buffer.from([0x7f,0x45,0x4c,0x46,0x0d,0x0a,0xff,0,0x80]);
+  const binary=Buffer.from(old);binary[binary.length-1]=0x81;
+  const make=(stem,which,bytes,extra={})=>{
+    const result=ctest(which,{program_sha256:digest(bytes),...extra});
+    for(const [ext,data] of [[".json",result[0]],[".csv",result[1]],["",bytes]])
+      writeFileSync(join(dir,stem+ext),data);
+    return result;
+  };
+  const a=make("old",fault,old),b=make("candidate",fixed,binary);
+  const review=await verify(...a,...b);
+  assert.deepEqual(reviewReport(review).builds.map(x=>x.program_verified),[false,false]);
+  await assert.rejects(checkProgram(review,0,binary),/matches After/);
+  await assert.rejects(checkProgram(review,1,old),/matches Before/);
+  await assert.rejects(checkProgram(review,1,old.subarray(0,6)),/After program mismatch/);
+  await assert.rejects(checkProgram(review,0,Buffer.alloc(0)),/128 MiB/);
+  await assert.rejects(checkProgram(review,5,binary));
+  assert.equal(maxProgram,128*1024*1024);
+  review.sides[1].programDigest=await checkProgram(review,1,binary);
+  assert.deepEqual(reviewReport(review).builds.map(x=>x.program_verified),[false,true]);
+  assert.match(reviewHTML(review),/After program ✓ matched/);
+  assert.match(reviewMarkdown(review),/Before program \(reported\)/);
+  const pair=["--ctest","old.json","--after","candidate.json","--require","qnx"];
+  for(const args of [["--program","old"],["--program","candidate","--other-program","candidate"],
+      ["--other-program","candidate"],["--program","missing"]]){
+    const r=command(dir,...pair,...args,"--html","out.html");
+    assert.equal(r.status,2,r.stdout);
+    assert.throws(()=>readFileSync(join(dir,"out.html")),/ENOENT/);
+  }
+  const ok=command(dir,...pair,"--program","candidate","--other-program","old","--html","out.html","--json","out.json");
+  assert.equal(ok.status,0,ok.stderr);
+  review.sides[0].programDigest=await checkProgram(review,0,old);
+  assert.equal(readFileSync(join(dir,"out.html"),"utf8"),reviewHTML(review));
+  assert.deepEqual(JSON.parse(readFileSync(join(dir,"out.json"))),reviewReport(review));
+  assert.equal(command(dir,"--ctest","old.json","--program","old").status,1);
+});
+
+test("a required target cannot silently become a host-only check",t=>{
+  const dir=temp(t);
+  for(const [name,system] of [["host",null],["qnx",fixed.receipt.qnx_system],["second",fixed.receipt.qnx_system]]){
+    const data=Buffer.from(name);
+    writeFileSync(join(dir,name),data);
+    writeFileSync(join(dir,name+".json"),record(fixed,{program_sha256:digest(data),qnx_system:system}));
+    writeFileSync(join(dir,name+".csv"),fixed.csv);
+  }
+  const rc=(...args)=>command(dir,...args).status;
+  assert.equal(rc("--ctest","host.json","--require","qnx"),2);
+  assert.equal(rc("--ctest","qnx.json","--require","host-qnx"),2);
+  assert.equal(rc("--ctest","qnx.json","--after","second.json","--require","host-qnx"),2);
+  assert.equal(rc("--ctest","qnx.json","--require","other"),2);
+  assert.equal(rc("--ctest","qnx.json","--other-program","host"),2);
+  const pair=["--ctest","qnx.json","--after","host.json","--require","host-qnx"];
+  assert.equal(rc(...pair,"--program","qnx","--other-program","host"),0);
+  assert.equal(rc(...pair,"--other-program","host"),0);
+  assert.equal(rc(...pair,"--program","host","--other-program","qnx"),2);
 });

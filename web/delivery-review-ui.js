@@ -2,7 +2,7 @@ import {icon} from "./simulation-ui.js";
 import {guardEngine,maxFile,reasons,displayChanges,deliveryJUnit} from "./delivery-data.js";
 import {archive} from "./organ-order-kit.js";
 import {downloadCTest} from "./delivery-compare.js";
-import {reviewFile,readReviewExamples,reviewExample,reviewResults,checkReviewInput,reviewMarkdown,reviewHTML,reviewReport,limitFiles} from "./delivery-review.js";
+import {reviewFile,readReviewExamples,reviewExample,reviewResults,checkReviewInput,checkProgram,programMatches,maxProgram,reviewMarkdown,reviewHTML,reviewReport,limitFiles} from "./delivery-review.js";
 
 const tabs={limit:"20K packets",counter:"Counter wrap",results:"My results"};
 const packets=n=>n.toLocaleString("en-US");
@@ -37,6 +37,7 @@ cmake --build build/screen --config Release
 ctest --test-dir build/screen -C Release -L ecg-replay --no-tests=error --output-on-failure</pre>
         <button id="dv-bk-copy">Copy commands</button>
         <p>After two tests pass, select <code>host.json</code> and <code>host.csv</code> from <code>build/screen/ecg-replay/screen/rollover/results/Release/</code>. If a build stops early, the previous files may still be there.</p>
+        <p>To check the executable too, select <b>Check program</b> after opening the results. Choose the <code>ecg_screen_rollover</code> test program from this build.</p>
         <p>For the saved QNX run, select <code>rollover-bug.json</code> and <code>rollover-bug.csv</code> from <code>evidence/qnx-ctest/</code>. Choose <b>Add second build</b> and select the two <code>rollover-fixed</code> files.</p>
       </details>
       <p class="bk-muted">Use packet numbers and timestamps only. Nothing is uploaded. <span id="dv-bk-return-note"></span></p>
@@ -93,11 +94,22 @@ ctest --test-dir build/screen -C Release -L ecg-replay --no-tests=error --output
       <div class="bk-buttons bk-actions">
         <button id="dv-bk-inspect">Inspect rows</button>
         ${kit("kit","Get CMake example")}${kit("limit-kit","Get C test")}
+        <button id="dv-bk-program" aria-expanded="false" aria-controls="dv-bk-programs">Check program</button>
         <button id="dv-bk-report">Save report <small>HTML ↓</small></button>
         ${kit("bundle","Test results")}
         <button id="dv-bk-own">Check my files ${icon("arrow")}</button>
         <button id="dv-bk-clear">Clear files</button>
       </div>
+      <section id="dv-bk-programs" aria-label="Match test programs" hidden>
+        <b>Does this result belong to your build?</b>
+        <p>Select the exact test executable, such as <code>ecg_screen_rollover</code>. This browser checks SHA-256 locally. It never runs, uploads or exports the program. Up to 128 MiB.</p>
+        ${[0,1].map(i=>`<div id="dv-bk-program-row-${i}" class="bk-buttons">
+          <button id="dv-bk-pick-${i}"></button><input type="file" id="dv-bk-exe-${i}" hidden>
+          <span id="dv-bk-match-${i}"></span>
+          <button id="dv-bk-reset-${i}" hidden>Remove check</button>
+        </div>`).join("")}
+        <p id="dv-bk-hold" role="alert" hidden>Reports paused. Select a matching program or remove the check to review the logs alone.</p>
+      </section>
       <details id="dv-bk-proof">
         <summary><b id="dv-bk-check"></b><span>Verification details</span></summary>
         <p id="dv-bk-role"></p><p id="dv-bk-verify"></p>
@@ -240,7 +252,11 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     $("play").innerHTML=timer?icon("pause")+"Pause":icon("play")+stepText(replayLength());
   };
   function pause(){clearTimeout(timer);timer=0;playLabel();}
-  function leave(){epoch++;pause();adding=false;}
+  let checking=null;
+  function leave(){
+    if(checking)checking.programIssue="Check interrupted. Choose this program again.";
+    checking=null;epoch++;pause();adding=false;
+  }
   function map(){
     const out=canvasContext($("map"));if(!out)return;
     const {ctx,w,h}=out,scale=w/review.packets;
@@ -337,6 +353,63 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     set("cause",wrap?"A plain comparison treats 0 as older. Unsigned subtraction counts the step from 4294967295 to 0 as 1.":
       "The QNX branch never clears paused after holding a packet. The fix calls the guard on every arrival.");
   }
+  function programs(open){
+    const {sides,kind}=review;
+    const blocked=sides.some(s=>s.programIssue),busy=!!checking;
+    const matched=sides.filter(programMatches).length;
+    show("program",!kind);
+    show("programs",!kind&&(open||blocked||busy));
+    $("program").setAttribute("aria-expanded",String(!$("programs").hidden));
+    set("program",blocked?"Check failed":busy?"Checking…":matched===sides.length?
+      (matched===1?"Program matched":"Both programs matched"):matched?"1 of 2 matched":"Check program");
+    $("program").classList.toggle("bk-bad",blocked);
+    $("program").disabled=busy;
+    $("program").setAttribute("aria-label",blocked?"Review the failed program check":$("program").textContent);
+    for(const k of ["report","bundle","flip","add"])$(k).disabled=busy||blocked;
+    show("hold",blocked);
+    for(const i of [0,1]){
+      const s=sides[i];
+      show("program-row-"+i,!!s);
+      if(!s)continue;
+      const ok=programMatches(s);
+      set("pick-"+i,"Select "+s.name+" program");
+      $("pick-"+i).disabled=busy;
+      $("reset-"+i).disabled=busy;
+      $("reset-"+i).setAttribute("aria-label","Remove "+s.name+" program check");
+      show("reset-"+i,!!s.programIssue||ok);
+      set("match-"+i,s===checking?"Checking SHA-256…":s.programIssue||(ok?"Matched · "+s.programDigest.slice(0,12)+"…":"Unchecked"));
+      $("match-"+i).className=s.programIssue?"bk-bad":ok?"bk-matched":"";
+    }
+  }
+  $("program").onclick=()=>{
+    pause();programs($("programs").hidden);
+    if(!$("programs").hidden)$("programs").scrollIntoView({block:"nearest"});
+  };
+  for(const i of [0,1]){
+    $("pick-"+i).onclick=()=>$("exe-"+i).click();
+    $("reset-"+i).onclick=()=>{
+      const s=review.sides[i];delete s.programDigest;delete s.programIssue;
+      programs(true);$("pick-"+i).focus();write("announce",s.name+" program check removed.");
+    };
+    $("exe-"+i).onchange=async()=>{
+      const input=$("exe-"+i),file=input.files[0],id=epoch,r=review,s=r?.sides[i];
+      input.value="";
+      if(!file||!current(id)||!s||r.kind||checking)return;
+      checking=s;delete s.programIssue;delete s.programDigest;programs(true);
+      let digest,issue;
+      try{
+        if(!file.size||file.size>maxProgram)throw Error("Choose a test executable up to 128 MiB.");
+        digest=await checkProgram(r,i,new Uint8Array(await file.arrayBuffer()));
+      }catch(e){issue=e.name==="Error"?e.message:"Cannot read the program. Choose a local file.";}
+      if(!current(id)||r!==review)return;
+      checking=null;
+      if(issue)s.programIssue=issue;
+      else s.programDigest=digest;
+      programs(true);
+      $("programs").scrollIntoView({block:"nearest"});
+      write("announce",issue||s.name+" program matches the digest in the receipt.");
+    };
+  }
   function verification(){
     const {inputMatched,sides,fixture,inputHash}=review;
     set("check","CSV and C test match · SHA-256");
@@ -375,7 +448,7 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
       $("grade-"+i).classList.toggle("bk-bad",issues>0);
     }
     set("total",packets(n));$("play").disabled=n<2;
-    verification();select(prefer??review.selected);
+    programs(false);verification();select(prefer??review.selected);
     write("announce",headline+". "+$("why").textContent);
   }
   function form(){
@@ -470,6 +543,15 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
       }
       const result=await reviewResults(texts);
       if(!current(id))return;
+      if(flip||append){
+        // Preserve successful local checks when a receipt moves to another
+        // column. Correlate by its role, even if the two programs are identical.
+        if(mine.inputMatched)result.inputMatched=true;
+        for(const [i,s] of mine.sides.entries()){
+          const next=result.sides[flip?1-i:result.platform&&s.target?1:0];
+          if(programMatches(s)&&next.result.program_sha256===s.programDigest)next.programDigest=s.programDigest;
+        }
+      }
       mine=review=result;render();
       $("load").focus({preventScroll:true});
     }catch(e){
@@ -489,7 +571,9 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
   $("clear").onclick=()=>{
     clear();mine=review=null;tracks=[];$("files").value="";$("input").value="";
     $("cells").replaceChildren();set("hashes","");write("announce","");
-    for(const i of [0,1])$("info-"+i).removeAttribute("title");
+    for(const i of [0,1]){
+      $("info-"+i).removeAttribute("title");$("exe-"+i).value="";set("match-"+i,"");
+    }
     for(const k of ["packet","expected","age","why","value-0","value-1"])set(k,"");
     begin("results");form();$("drop").focus();
   };

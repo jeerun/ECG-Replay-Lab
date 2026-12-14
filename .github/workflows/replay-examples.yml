@@ -243,7 +243,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_action.mjs
+          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
           python3 tools/build_receiver_example.py
           CC=cc python3 -m unittest discover -s tests -p 'test_receiver_ctest.py' -v
@@ -269,7 +269,9 @@ jobs:
           grep -Fx '20001,20000,20000,19999,20000,qnx_only,0' "$folder/target-miss.csv"
           node tools/review_build.mjs --example fixed --html "$folder/Target-fixed.html" \
             --json "$folder/target-fixed.json"
-          cat "$folder/checked-builds.md" >> "$GITHUB_STEP_SUMMARY"
+          cmake -S examples/packet-timing/cmake -B build/check-screen -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/check-screen --config Release
+          ctest --test-dir build/check-screen -C Release -L ecg-replay --no-tests=error --output-on-failure
           echo 'Open Counter-rollover.html in packet-timing. At CSV line 5 the 32-bit counter wraps to zero. The corrected product library fixes all four decisions. CTest compared the two Linux builds with the recorded QNX results.' >> "$GITHUB_STEP_SUMMARY"
           for example in bug safe demo bridge regressed; do
             code=0
@@ -328,6 +330,36 @@ jobs:
           echo '### Packet timing' >> "$GITHUB_STEP_SUMMARY"
           echo 'The CMake receiver passed on the Linux host. Host-vs-QNX.html compares that host behavior with a recorded QNX application fault. The 20,000-packet check also reproduced both recorded CSV digests.' >> "$GITHUB_STEP_SUMMARY"
           echo 'The Linux build and two recorded QNX processes agree on every decision. In packet-timing, open Display-check.html or unzip bug.zip to capture a new application trace. Both streams deliver #71 late. Only the screen that kept #72 passes.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Match the Linux test executable and the saved QNX screen result
+        id: screen_pair
+        uses: ./actions/build-check
+        with:
+          ctest: build/check-screen/ecg-replay/screen/rollover/results/Release/host.json
+          after: evidence/qnx-ctest/rollover-fixed.json
+          input: examples/packet-timing/rollover.csv
+          require: host-qnx
+          other-program: build/check-screen/ecg_screen_rollover
+      - name: Compare the build check with the CLI
+        shell: bash
+        env:
+          PAIR: ${{ steps.screen_pair.outputs.reports }}
+          GATE: ${{ steps.screen_pair.outputs.gate }}
+          MATCHED: ${{ steps.screen_pair.outputs.programs-matched }}
+        run: |
+          set -euo pipefail
+          test "$GATE" = both
+          test "$MATCHED" = 1
+          file=build/check-screen/ecg-replay/screen/rollover/results/Release/host.json
+          folder=build/replay-examples/packet-timing
+          node tools/review_build.mjs --ctest "$file" --after evidence/qnx-ctest/rollover-fixed.json \
+            --input examples/packet-timing/rollover.csv --require host-qnx \
+            --other-program build/check-screen/ecg_screen_rollover --html "$folder/Linux-and-QNX.html"
+          cmp "$PAIR/review.html" "$folder/Linux-and-QNX.html"
+          code=0
+          node tools/review_build.mjs --ctest "$file" --program build/check-screen/ecg_screen_browser \
+            --html "$folder/Wrong-program.html" || code=$?
+          test "$code" = 2
+          test ! -e "$folder/Wrong-program.html"
       - name: Run the reusable action against the passing application log
         id: packets
         uses: ./

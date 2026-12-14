@@ -55,6 +55,7 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,showScan,d
   let probe=/^\d{1,6}$/.test(param)&&+param<N*N?+param:null;
   let subtract=query.get("subtract")==="1",request,result,err,view=null;
   let last={},metrics=null,rejoin,peak;
+  let returning=null;
   let anchor=/^\d{1,6}$/.test(query.get("anchor"))&&+query.get("anchor")<N*N?+query.get("anchor"):probe??center;
   const cache=new Map();
 
@@ -156,7 +157,9 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,showScan,d
     $("film").dataset.pair=String(!!view?.paired);
     $("film-grid").hidden=!result;
     if(!view)return;
-    $("film-rejoin").hidden=!view.paired||!peak||!rejoin;
+    if(returning&&(style.window!==returning.window||style.bones!==returning.bones))returning=null;
+    $("film-return").hidden=!returning;
+    $("film-rejoin").hidden=!!returning||!view.paired||!peak||!rejoin;
     focus();
     if(!result){err=null;load();}
     else redraw();
@@ -165,6 +168,11 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,showScan,d
   function update(ctx,explicit=false){
     const was=view;
     view=ctx;
+    if(returning&&(!ctx?.paired||ctx.run!==returning.run||ctx.ns!==returning.ns||
+        style.window!==returning.window||style.bones!==returning.bones)){
+      returning=null;$("film-return").hidden=true;
+      $("film-rejoin").hidden=!ctx?.paired||!peak||!rejoin;
+    }
     if(!view&&!was)return;
     if(view&&was?.run!==view.run){peak=displayImpact(view.run).peak[3];rejoin=rejoined(view.run);}
     if(!view||!was||explicit||view.paired!==was.paired||view.run!==was.run)controls();
@@ -172,7 +180,7 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,showScan,d
   }
 
   function reset(){
-    style.window="standard";style.bones=true;subtract=false;probe=null;last={};anchor=center;lens.zoom=1;
+    returning=null;style.window="standard";style.bones=true;subtract=false;probe=null;last={};anchor=center;lens.zoom=1;
     controls();sync();
   }
   function state(){
@@ -392,10 +400,17 @@ export function filmViewer({data,read,query,sync,onReady,compare,show,showScan,d
     style.window="standard";style.bones=true;lens.zoom=1;anchor=center;
     probe=null;subtract=true;last={};compare();controls();
   }
-  const scan=durationReview({load,pixels,style,query,download,inspect:(ns,index)=>{
+  let resume=false;
+  $("film-return").onclick=()=>{resume=!!returning;showScan();};
+  const review=durationReview({load,pixels,style,query,download,inspect:(ns,index,clock=false)=>{
     $("drawer").close();
-    probe=index;subtract=true;lens.zoom=1;anchor=center;
-    compare(ns);controls();readout();
+    probe=index;subtract=true;lens.zoom=clock?3:1;anchor=clock?index:center;
+    compare(ns);returning={run:view?.run,ns,...style};put("film-return",clock?"← Refresh":"← Scan");
+    controls();readout();
   }});
+  function scan(body,context){
+    const restore=resume;resume=false;
+    review(body,context,restore);
+  }
   return {update,reset,state,snapshot,proof,inspectGap,scan,status:()=>result?"yes":err?"error":"loading"};
 }

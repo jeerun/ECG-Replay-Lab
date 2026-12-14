@@ -11,11 +11,14 @@ import {recordings,verifyContinuity,maxCapture,frameAt,displayImpact} from "../w
 import {projectionFile,projectionSize as N,projectionHash,projectionEngine,projectionPhase,
   unpackProjection,windows,filmDifference,differenceRGB,filmProfile,rejoined,pixelGate} from "../web/projection.js";
 
+import {refreshRates,refreshModel,sampleRefresh,refreshReport,refreshCSV,phaseCSV,refreshRGB} from "../web/projection-refresh.js";
 import {scanProjection,parseMilliseconds,milliseconds,durationRGB,scanCSV,scanReport} from "../web/projection-scan.js";
 
 const file=name=>fileURLToPath(new URL("../"+name,import.meta.url));
 const usage=`Usage: node tools/check_projection.mjs [--recording A|B|K|T|K2|T2] [--case early|late]
   [--at peak|rejoin | --ns relative_nanoseconds | --scan [--max-duration-ms 0..16000]] [--window standard|lung|soft] [--no-bones]
+  [--refresh-hz 30|50|59.94|60|75|90|120|144|240 [--refresh-scope after|run]
+    [--max-refresh-hits 0..3840] [--offset-units N] [--tick N]]
   [--row 0..511] [--max-pixel-delta 0..255] [--out new-directory]
   [--html report.html [--template build/ECG-Organ-Replay.html]]
 
@@ -26,8 +29,14 @@ Default: A, early exit, largest right lung volume gap, standard, bones on.
   Count an interval once when any absolute brightness difference exceeds --max-pixel-delta
   (default 0 in scan mode). --max-duration-ms sets the allowed total duration to 1 ns precision.
   Omitting the duration budget measures only. --row, --at and --ns require single-frame mode.
+--refresh-hz with --scan tests every offset of an ideal shared refresh clock instead
+  of the duration budget. The default scope starts at the first common backup frame.
+  --max-refresh-hits gates the worst offset. --offset-units and --tick only pin the
+  preview. One ns equals rate_numerator units. Tick zero starts at the offset from
+  the QNX run epoch. The 59.94 setting uses 60000/1001 Hz.
 --out writes JSON, JUnit and SHA256SUMS. Single-frame mode adds two grayscale PNGs,
   an overlay and a row CSV. Scan mode adds a duration map and an interval CSV.
+  Refresh mode adds a threshold overlay for the selected tick, plus phase and tick CSVs.
 --html pins the same test and settings into the offline lab. Build the template first.
 Exit 0 if verified and in budget, 1 if over budget, 2 on input or output error.
 Single-frame mode has no brightness budget by default. Output directories must not exist.`;
@@ -67,7 +76,8 @@ async function writeResults(o,study,params,makeFiles){
   if(o["--html"]){
     const base=await bounded(o["--template"]??file("build/ECG-Organ-Replay.html"),32*1024*1024);
     if(!base.includes('<meta name="projection-record" content="'+projectionHash+'">')||
-       (o["--scan"]&&!base.includes('<meta name="projection-scan" content="1">')))
+       (o["--scan"]&&!base.includes('<meta name="projection-scan" content="1">'))||
+       (o["--refresh-hz"]&&!base.includes('<meta name="projection-refresh" content="1">')))
       throw Error("Use an offline lab built with the same projections. Run python tools/build_organ_offline.py.");
     const query=new URLSearchParams({view:"continuity",recording:study.recording,case:o["--case"]??"early",
       ns:params.ns,compare:1,camera:"film",...params}).toString();
@@ -82,7 +92,35 @@ async function writeResults(o,study,params,makeFiles){
   await saveNew(outputs);
 }
 
-async function checkRun({o,study,run,data,style,render,manifest,budget,limit}){
+async function checkRefresh({o,scan,study,run,style,manifest,pixels,refresh}){
+  const model=refreshModel(scan,refresh);
+  const choice=sampleRefresh(scan,model,refresh),{allowed}=refresh;
+  const {pass,json,xml}=refreshReport(scan,model,choice,{study,run,style,allowed,planesHash:manifest.planes_sha256});
+  const sample=choice.samples.find(s=>s.tick===choice.selected_tick);
+  const ns=sample?.ns??model.start_ns;
+  const params={ns,test:"scan",bones:+style.bones,window:style.window,scan_limit:scan.summary.limit,
+    refresh_hz:model.hz,scope:model.scope,max_hits:allowed??"off",offset:choice.offset};
+  if(sample)params.tick=sample.tick;
+  await writeResults(o,study,params,()=>{
+    const files=[["phases.csv",phaseCSV(model)],["ticks.csv",refreshCSV(scan,choice)],["result.json",json],["result.junit.xml",xml]];
+    if(sample){
+      const at=k=>pixels(frameAt(run,k,ns));
+      files.push(["sample.png",png(refreshRGB(at("E"),at("P"),scan.summary.limit),true)]);
+    }
+    return files;
+  });
+  const exposure=(100*model.exposed_units/model.period_units).toFixed(6);
+  console.log(`QNX projection | ${study.recording} ${run.name} | ${model.scope} | ${model.hz} Hz host model | |delta| > ${scan.summary.limit}`);
+  console.log(`${exposure}% of clock offsets expose a difference | ${choice.hits}/${choice.samples.length} ticks at offset ${choice.offset}`);
+  if(sample){
+    const row=scan.rows[sample.row];
+    console.log(`Tick ${sample.tick} | ${sample.ns} + ${sample.remainder}/${model.rate_numerator} ns | pulse #${row.pulse} vs poll #${row.poll} | ${row.over} pixels over`);
+  }
+  console.log(`${pass===null?"MEASURED":pass?"PASS":"FAIL"} | worst ${model.max_hits} ${model.max_hits===1?"tick":"ticks"} | allowed ${allowed??"off"}`);
+  return pass===false?1:0;
+}
+
+async function checkRun({o,study,run,data,style,render,manifest,budget,limit,refresh}){
   // Reuse the last few frames. A stalled poll can span many pulse samples.
   const cache=new Map();
   function pixels(f){
@@ -92,6 +130,7 @@ async function checkRun({o,study,run,data,style,render,manifest,budget,limit}){
     return value;
   }
   const scan=await scanProjection(run,pixels,{limit}),s=scan.summary;
+  if(refresh)return checkRefresh({o,scan,study,run,style,manifest,pixels,refresh});
   const {pass,json,xml}=scanReport(scan,{study,run,style,budget,planesHash:manifest.planes_sha256});
   const ns=scan.rows[Math.max(0,scan.widest)].start_ns;
   const allowed=budget===null?"off":milliseconds(budget);
@@ -110,6 +149,7 @@ async function checkRun({o,study,run,data,style,render,manifest,budget,limit}){
 
 async function main(){
   const o=argsOf(process.argv.slice(2),["--recording","--case","--at","--ns","--window","--row",
+    "--refresh-hz","--refresh-scope","--max-refresh-hits","--offset-units","--tick",
     "--max-pixel-delta","--max-duration-ms","--out","--html","--template"],["--help","--no-bones","--scan"]);
   if(o["--help"]){console.log(usage);return 0;}
   const profile=o["--recording"]??"A",which=o["--case"]??"early",at=o["--at"]??"peak";
@@ -123,6 +163,17 @@ async function main(){
   const budget=o["--max-duration-ms"]===undefined?null:parseMilliseconds(o["--max-duration-ms"]);
   if((scan&&(o["--ns"]||o["--at"]||o["--row"]))||
     (o["--max-duration-ms"]!==undefined&&(!scan||budget===null)))throw Error(usage);
+  const hz=o["--refresh-hz"],scope=o["--refresh-scope"]??"after";
+  if(hz===undefined&&["--offset-units","--tick","--refresh-scope","--max-refresh-hits"].some(k=>o[k]!==undefined))
+    throw Error(usage);
+  let refresh;
+  if(hz!==undefined){
+    if(!scan||budget!==null||!refreshRates.includes(hz)||!["after","run"].includes(scope))throw Error(usage);
+    const units=o["--offset-units"],arg=o["--max-refresh-hits"],t=o["--tick"];
+    if(units!==undefined&&(!/^(0|[1-9]\d{0,12})$/.test(units)||+units>=(hz==="59.94"?1001:1)*1e9))throw Error(usage);
+    refresh={hz,scope,allowed:arg===undefined?null:uint(arg,3840),
+      offset:units===undefined?undefined:+units,tick:t===undefined?undefined:uint(t,3840)};
+  }
   const data=await decodeRecordings(name=>bounded(file("evidence/"+name),8*1024*1024),digest);
   const raw=await bounded(file("evidence/"+recordings[profile][0]),maxCapture);
   const study=await verifyContinuity(raw,data,{profile,digest});
@@ -135,7 +186,7 @@ async function main(){
   const src=(await bounded(file("native/projection.c"),32000)).replaceAll("\r\n","\n");
   if(digest(src)!==manifest.source_sha256)throw Error("Projection source differs from the QNX capture.");
   const render=projectionEngine(planes);
-  if(scan)return checkRun({o,study,run,data,style,render,manifest,budget,limit:max??0});
+  if(scan)return checkRun({o,study,run,data,style,render,manifest,budget,limit:max??0,refresh});
   const e=frameAt(run,"E",ns),p=frameAt(run,"P",ns);
   const a=render(projectionPhase(data,e),style),b=render(projectionPhase(data,p),style);
   const {mean,peak,changed,index}=filmDifference(a,b);

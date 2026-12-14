@@ -1424,7 +1424,7 @@ def continuity_check(browser, out, node):
     for button, name in [("csv", "intervals.csv"), ("json", "result.json"), ("junit", "result.junit.xml")]:
         require(download(page, "#ct-scan-" + button) == (scan / name).read_bytes(),
                 f"Browser and CLI disagree on scan {name}")
-    same_map = loc("#ct-scan-map").evaluate("""async (map, data) => {
+    compare_png = """async (map, data) => {
         const bytes = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
         const image = await createImageBitmap(new Blob([bytes], {type: "image/png"}));
         const canvas = document.createElement("canvas");
@@ -1437,7 +1437,8 @@ def continuity_check(browser, out, node):
         const expected = rgba(canvas);
         return canvas.width === map.width && canvas.height === map.height &&
             rgba(map).every((v, i) => v === expected[i]);
-    }""", base64.b64encode((scan / "duration.png").read_bytes()).decode("ascii"))
+    }"""
+    same_map = loc("#ct-scan-map").evaluate(compare_png, base64.b64encode((scan / "duration.png").read_bytes()).decode("ascii"))
     require(same_map, "Browser duration pixels differ from the CLI PNG")
     loc("#ct-scan-ms").fill("960.129355")
     expect(loc("#ct-scan-verdict")).to_have_attribute("data-check", "fail")
@@ -1453,6 +1454,50 @@ def continuity_check(browser, out, node):
     loc("#ct-scan-open").click()
     expect(loc("#ct-idP")).to_have_text("#347")
     expect(loc("#ct-film-readout")).to_contain_text("Δ -12")
+    loc("#ct-film-return").click()
+    expect(loc("#ct-scan-pair")).to_contain_text("Pulse #346")
+    loc("#ct-scan-refresh").click()
+    expect(loc("#ct-clock-share")).to_have_text("1.093056%")
+
+    # The first incorrect pixel at a given refresh can depend on an exact
+    # receipt boundary. Compare a pinned HTML result to its CLI file set.
+    clock = folder / "refresh"
+    clock_html = folder / "Refresh.html"
+    check_clock = subprocess.run([node, ROOT / "tools/check_projection.mjs", "--scan", "--max-pixel-delta", "8",
+                                  "--refresh-hz", "60", "--max-refresh-hits", "0", "--out", clock, "--html",
+                                  clock_html, "--template", LAB], capture_output=True, encoding="utf-8", timeout=75)
+    require(check_clock.returncode == 1, check_clock.stderr or check_clock.stdout)
+    page.goto(clock_html.as_uri())
+    expect(loc("#ct-clock-total")).to_have_text("1 / 143", timeout=45000)
+    expect(loc("#ct-clock-verdict")).to_have_text("FAIL")
+    expect(loc("#ct-clock-sample")).to_contain_text("9 pixels over")
+    expect(loc("#ct-clock-summary")).to_contain_text("18.747 µs")
+    expect(loc("#ct-clock-xy")).to_have_text("81, 458")
+    same_tick = loc("#ct-clock-image").evaluate(compare_png, base64.b64encode((clock / "sample.png").read_bytes()).decode("ascii"))
+    require(same_tick, "Browser refresh overlay differs from the CLI PNG")
+    for button, name in [("csv", "ticks.csv"), ("phase", "phases.csv"), ("json", "result.json"), ("junit", "result.junit.xml")]:
+        require(download(page, "#ct-clock-" + button) == (clock / name).read_bytes(),
+                f"Browser and CLI disagree on refresh {name}")
+    loc("#ct-clock-before").click()
+    expect(loc("#ct-clock-sample")).to_contain_text("0 pixels over")
+    expect(loc("#ct-clock-total")).to_have_text("0 / 143")
+    expect(loc("#ct-clock-verdict")).to_have_text("FAIL")
+    loc("#ct-clock-allowed").fill("1")
+    expect(loc("#ct-clock-verdict")).to_have_text("PASS")
+    loc("#ct-clock-hz").select_option("50")
+    expect(loc("#ct-clock-worst")).to_have_text("2 ticks")
+    expect(loc("#ct-clock-verdict")).to_have_text("FAIL")
+    loc("#ct-clock-max").click()
+    expect(loc("#ct-clock-total")).to_contain_text("2 / ")
+    loc("#ct-clock-hz").select_option("60")
+    loc("#ct-clock-open").click()
+    expect(loc("#ct-film-readout")).to_contain_text("Δ -12")
+    expect(loc("#ct-film-zoom")).to_have_text("3×")
+    loc("#ct-film-return").click()
+    expect(loc("#ct-clock-total")).to_have_text("1 / 143")
+    expect(loc("#ct-clock-verdict")).to_have_text("PASS")
+    loc("#ct-clock-back").click()
+    expect(loc("#ct-scan-total")).to_have_text("960.129 ms")
     page.close()
     require(not errors, str(errors))
 
@@ -1625,6 +1670,8 @@ def main():
     print("Open `trace/continuity/Film-gap.html` to reproduce the held-frame pixel failure offline.")
     print("Open `trace/continuity/Duration.html` to inspect the 960 ms failure. "
           "The browser and CLI agreed on every interval and every duration map pixel.")
+    print("Open `trace/continuity/Refresh.html` to move a modeled refresh 1 ns across a QNX receipt. "
+          "The 60 Hz check reproduces all 143 ticks at this offset and the worst count across all offsets.")
     print("Open `trace/continuity/Send-block.html` to compare QNX thread states before and after a timer change.")
     print("Open `trace/recovery/Recovery-report.html` to replay the QNX worker exit.")
     print("Open `trace/priority/Priority-report.html` to compare QNX priority inheritance under load.")

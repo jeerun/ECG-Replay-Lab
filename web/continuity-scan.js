@@ -1,5 +1,6 @@
 // Whole-recording review. The CLI and this view use the same receipt
 // intervals, pixel test, duration map, CSV, JSON and JUnit report.
+import {clockReview} from "./continuity-refresh.js";
 import {number} from "./continuity-display.js";
 import {frameAt} from "./continuity-data.js";
 import {projectionSize as N} from "./projection.js";
@@ -13,10 +14,11 @@ const limitOf=text=>/^(0|[1-9]\d{0,2})$/.test(text)&&+text<=255?+text:null;
 const between=(n,max)=>Math.max(0,Math.min(max,n));
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 
-const template=`<div class="ct-scan-title">
+const template=`<div id="ct-scan-main"><div class="ct-scan-title">
   <div><h3>Display differences over time</h3>
   <p>Each display holds its last sample. The host counts time when any pixel exceeds the brightness limit.</p></div>
-  <span id="ct-scan-mode"></span>
+  <div class="ct-scan-nav"><span id="ct-scan-mode"></span>
+    <button id="ct-scan-refresh" type="button" disabled>Screen refresh →</button></div>
 </div>
 <form id="ct-scan-options" novalidate>
   <label for="ct-scan-limit">Allow |Δ|</label>
@@ -93,7 +95,7 @@ const template=`<div class="ct-scan-title">
     <p id="ct-scan-exact"></p>
     <pre id="ct-scan-command"></pre>
   </details>
-</div>`;
+</div></div><div id="ct-refresh-view" hidden></div>`;
 
 function timeline(canvas,scan,index){
   const ctx=canvas.getContext("2d"),{width:w,height:h}=canvas;
@@ -123,8 +125,10 @@ function timeline(canvas,scan,index){
 
 export function durationReview({load,pixels,style,query,download,inspect}){
   let last,limit=limitOf(query.get("scan_limit"))??0,budget=parseMilliseconds(query.get("duration_ms"));
-  let pinned=query.get("test")==="scan";
-  return function open(body,{study,run,link}){
+  let pinned=query.get("test")==="scan",resume;
+  // Keep an inspection's cursor only for the exact study, run and style it used.
+  function open(body,{study,run,link},returning=false){
+
     const root=document.createElement("section");
     root.id="ct-scan";root.innerHTML=template;
     body.replaceChildren(root);
@@ -134,6 +138,8 @@ export function durationReview({load,pixels,style,query,download,inspect}){
     const submit=root.querySelector("#ct-rescan");
     const settings={window:style.window,bones:style.bones};
     const field=el("limit"),target=el("ms");
+    const restore=returning&&resume?.run===run&&resume?.study===study&&resume.window===settings.window&&
+      resume.bones===settings.bones&&resume.limit===limit?resume:null;
     field.value=limit;
     target.value=budget===null?"":milliseconds(budget);
     put("mode",settings.window+" · bones "+(settings.bones?"on":"off"));
@@ -164,6 +170,7 @@ export function durationReview({load,pixels,style,query,download,inspect}){
       target.setAttribute("aria-invalid",String(target.value!==""&&ns===null));
       canExport=valid&&!changed&&!busy&&!!scan;
       for(const k of actions)el(k).disabled=!canExport;
+      el("refresh").disabled=!canExport;
       el("results").hidden=!scan||changed||busy;
       put("hint",next===null?"Use a whole brightness value from 0 to 255.":
         !valid?"Enter 0–16000 ms with up to six decimal places, or clear the time limit.":
@@ -259,9 +266,21 @@ export function durationReview({load,pixels,style,query,download,inspect}){
       slider.oninput=()=>pick(hits[+slider.value]);
       el("prev").onclick=()=>pick(hits[hits.indexOf(selected)-1]);
       el("next").onclick=()=>pick(hits[hits.indexOf(selected)+1]);
+      const remember=extra=>{resume={study,run,...settings,limit,point,selected,extra,scan};};
       el("open").onclick=()=>{
-        if(selected>=0)inspect(rows[selected].start_ns,point);
+        if(selected<0)return;
+        remember(null);inspect(rows[selected].start_ns,point);
       };
+      const main=el("main"),clock=root.querySelector("#ct-refresh-view");
+      function launch(params){
+        main.hidden=true;clock.hidden=false;body.scrollTop=0;
+        clockReview(clock,{scan,study,run,link,settings,manifest,pixels,params,download,
+          inspect:(ns,pixel,extra)=>{remember(extra);inspect(ns,pixel,true);},
+          back:()=>{
+            clock.hidden=true;main.hidden=false;body.scrollTop=0;el("refresh").focus({preventScroll:true});
+          }});
+      }
+      el("refresh").onclick=()=>launch(new URLSearchParams());
       canvas.onclick=e=>{
         const box=canvas.getBoundingClientRect();
         const x=between(Math.floor(N*(e.clientX-box.left)/box.width),N-1);
@@ -304,10 +323,13 @@ export function durationReview({load,pixels,style,query,download,inspect}){
       };
       const ns=query.get("ns"),pixel=query.get("scan_pixel");
       const row=pinned&&ns!==null?hits.find(i=>rows[i].start_ns===Number(ns)):undefined;
-      if(pinned&&/^\d{1,6}$/.test(pixel)&&+pixel<N*N){
+      if(restore&&restore.limit===limit&&restore.scan===scan)pick(restore.selected,restore.point);
+      else if(pinned&&/^\d{1,6}$/.test(pixel)&&+pixel<N*N){
         if(row!==undefined)pick(row,+pixel);
         else selectPoint(+pixel);
       }else pick(row??scan.widest);
+      if(restore?.extra&&restore.scan===scan)launch(new URLSearchParams(restore.extra));
+      else if(pinned&&query.has("refresh_hz"))launch(query);
       pinned=false;
     }
     async function runScan(){
@@ -349,5 +371,6 @@ export function durationReview({load,pixels,style,query,download,inspect}){
     }
     el("options").onsubmit=e=>{e.preventDefault();runScan();};
     runScan();
-  };
+  }
+  return open;
 }

@@ -51,6 +51,48 @@ The first command returns 1. The second returns 0 because the budget includes it
 
 The scan defaults to a zero brightness tolerance. Without `--max-duration-ms` the result is measured only, the JUnit test is skipped and the process exits 0 on success. The duration accepts up to six decimal places in milliseconds. For offline review, build the portable viewer and add `--html Duration.html` to either command. The viewer verifies the planes and recomputes the scan when opened.
 
+## Test a refresh clock
+
+[Open the 60 Hz test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=0) or choose **Screen refresh** from **Run scan**. A hit is one refresh where at least one pixel differs by more than the brightness limit. The test uses a common, ideal refresh clock for both screens. The recorded QNX guest provides the times when data reached the supervisor. No physical display is involved.
+
+[![The host samples frames 346 and 347 on tick 416. Nine pixels exceed the brightness limit. A magnifier shows their location near the lung boundary.](../evidence/qnx-refresh.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=0)
+
+1. Select **On receipt**. At 6.941982697 s on recording A, the poll path has just received #347. The pulse path still holds #346. The pair lasts 18.747 µs at the receiver. The model holds the sampled pair until the next refresh, about 16.667 ms later.
+2. Choose **1 ns earlier**. Both histories still hold #346. Every tick in this clock alignment passes. The zero-tolerance gate on the number of hits still fails because it tests the worst offset, independent of which offset is on screen.
+3. Set **Allow up to** to 1. The 60 Hz check passes. Now choose [50 Hz and Most hits](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=50&max_hits=1&offset=55902400&tick=342). Ticks 342 and 348 both land in over-limit intervals. The check now fails with the same allowance.
+4. Choose **Next pixel**, **Inspect tick** and **← Refresh** to follow the point through a 3× signed image and return to the same tick. **Copy link** preserves the recording, brightness limit, window, rate, offset, tick and probe. The color overlay highlights only pixels above the limit. Orange means pulse is brighter and blue means poll is brighter.
+
+### Reproduce the check
+
+```sh
+node tools/check_projection.mjs --scan --max-pixel-delta 8 --refresh-hz 60 --max-refresh-hits 0 --out refresh-fail
+node tools/check_projection.mjs --scan --max-pixel-delta 8 --refresh-hz 60 --max-refresh-hits 1 --out refresh-pass
+node tools/check_projection.mjs --scan --max-pixel-delta 8 --refresh-hz 60 --offset-units 518961760 --tick 416 --out earlier
+```
+
+The commands return 1, 0 and 0. Without a tick allowance, the test measures only and JUnit records a skip. With a portable viewer built, append `--html Refresh.html` to create a standalone reproduction. `--refresh-scope after` starts at the first common backup sample. Choose `--refresh-scope run` to include the original polling gap. The hit count and the duration test use different units. Run each check separately.
+
+The browser and CLI share `result.json`, `result.junit.xml`, `phases.csv` and `ticks.csv`. The CLI adds SHA-256 digests and a full-resolution `sample.png` for the selected tick when available. Each tick points to a zero-based row in `intervals` with the two source line numbers. Changing the tick does not change the gate.
+
+### Check another recording
+
+[Run the same 60 Hz test on B](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=1&recording=B). With the same synthetic samples and tolerance of 8, early exit B has 33.133506% offset exposure and a maximum of two hits. The allowance of one that passes A fails B. These are separate recordings. Their difference does not establish a cause.
+
+```sh
+node tools/check_projection.mjs --scan --recording B --max-pixel-delta 8 --refresh-hz 60 --max-refresh-hits 1
+node --test tests/test_projection.mjs
+```
+
+The test suite checks the lowest and highest counts by sampling witness offsets in all twelve QNX histories. Three window and tolerance combinations, two time ranges and nine rates give 648 checks. A separate integer reference tests both sides of every boundary in a fixture with sub-period and multi-period intervals.
+
+### Clock arithmetic
+
+For a rate of `N/D` Hz, each nanosecond is `N` clock units and a period is `P = 1,000,000,000 × D` units. The 59.94 Hz setting uses 60000/1001. With offset `p`, tick `k` occurs at `(k × P + p) / N` ns relative to the QNX run epoch. A tick on a receipt includes that receipt. The host uses exact integer products and applies the same half-open boundaries as the duration scan. The fractional remainder is preserved in `ticks.csv`.
+
+For every over-limit interval, whole periods contribute hits to every offset. The remaining fraction contributes one hit over a range of offsets. Split any range that wraps around zero and sweep the endpoints. This partitions all possible offsets into ranges with a constant hit count. The sum of each range width times its count must equal the integrated over-limit duration in clock units. Every selected offset is also checked by sampling the actual timeline.
+
+With the default window and bones visible, recording A after first match has 11 over-limit intervals at a brightness tolerance of 8. At 60 Hz, 1.093056% of the offset range exposes at least one hit. At 50 Hz the corresponding share is 0.798505%, but the worst count rises to two. These are fractions of a modeled clock cycle, independent of any probability distribution. This model excludes drift, render latency, scanout and display jitter. The one-nanosecond step tests the recorded boundary and does not establish the VM's physical timing accuracy.
+
 ## Run a visual regression check
 
 Use Node 22 or later. No npm dependencies or target connection are needed. Choose new output directories. The first command deliberately exits 1 and the second exits 0.

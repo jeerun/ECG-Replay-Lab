@@ -53,6 +53,7 @@ export const template=`
             <span>Synthetic<span class="ct-film-long"> projection</span></span>
             <b id="ct-film-state">512 × 512</b>
             <button id="ct-film-zoom" type="button" title="Zoom around the selected pixel. Drag the image to pan.">1×</button>
+            <button id="ct-film-return" type="button" hidden>← Scan</button>
             <button id="ct-film-rejoin" type="button" hidden>First match →</button>
           </div>
           <div id="ct-film-grid">

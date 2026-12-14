@@ -4,7 +4,21 @@ QNX 8.0.0  ·  Developer Tooling & Host Tools
 Extract this ZIP before opening a report. The reports work in a browser
 without a network connection, an API key, a QNX installation or a server.
 
-Start with the 35-second Signal flight tour
+Start with the QNX monitor
+
+Open ECG-Organ-Replay.html and select QNX monitor, then Replay incident.
+The two paths share one connection. The pulse path resumes at frame 253.
+The next one-second poll resumes at 301. Select Compare pixels to see the
+held image and Kernel trace to follow a separate instrumented recording.
+
+Open trace/continuity/Refresh.html. The host aligns a virtual 60 Hz clock to
+the QNX receipts. Choose 1 ns earlier, then On receipt. At tick 416 the
+number of pixels over the limit changes from zero to nine. The zero-hit
+check fails by design. Set Allow up to to 1 to pass. The matching JUnit
+and tick lists are in trace/continuity/refresh. Duration.html contains
+the full time comparison independent of the refresh rate.
+
+Try the 35-second Signal flight tour
 
 Open ECG-Organ-Replay.html. Select Sensor lab, Wrist replay, Follow signal
 and Guided run. The tour follows packet 280 through a QNX display stall.

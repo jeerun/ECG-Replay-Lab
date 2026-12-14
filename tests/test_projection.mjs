@@ -12,6 +12,7 @@ import {recordings,verifyContinuity,displayImpact,frameAt} from "../web/continui
 import {projectionEngine,projectionFile,projectionPhase,unpackProjection,filmProfile,
   filmDifference,differenceRGB,rejoined,pixelGate,projectionHash} from "../web/projection.js";
 
+import {refreshRates,refreshModel,refreshOffset,refreshExample,sampleRefresh,phaseCSV,refreshCSV,refreshReport,refreshRGB} from "../web/projection-refresh.js";
 import {displayIntervals,scanProjection,scanCSV,scanGate,scanReport,durationRGB,parseMilliseconds,milliseconds} from "../web/projection-scan.js";
 
 const file=name=>fileURLToPath(new URL("../"+name,import.meta.url));
@@ -254,6 +255,33 @@ test("the whole-run result integrates short disagreements after frame 301",async
   assert.equal(map[0],map[1]);assert.equal(map[1],map[2]);
   assert.equal(scanCSV(scan8).trim().split("\n").length,540);
   const options={study:await study("A"),run,style:{window:"standard",bones:true},planesHash:manifest.planes_sha256};
+  // Run the screen model on the same rasters, including the 18.747 µs gap.
+  const clock=refreshModel(scan8);
+  assert.equal(clock.anchor_ns,6941982697);
+  assert.equal(clock.exposed_units,10930560);
+  assert.equal(clock.max_hits,1);assert.equal(clock.min_hits,0);
+  const hit=sampleRefresh(scan8,clock),before=sampleRefresh(scan8,clock,{offset:refreshOffset(clock,clock.anchor_ns-1),tick:416});
+  assert.equal(hit.offset,518961820);assert.equal(hit.selected_tick,416);
+  assert.equal(hit.hits,1);assert.equal(hit.samples.length,143);assert.equal(before.hits,0);
+  const [hold,sample]=[before,hit].map(c=>c.samples.find(t=>t.tick===416));
+  assert.equal(hold.ns+1,sample.ns);
+  const late=scan8.rows[sample.row],early=scan8.rows[hold.row];
+  assert.deepEqual([early.pulse,early.poll,early.peak,early.over],[346,346,0,0]);
+  assert.deepEqual([late.pulse,late.poll,late.peak,late.over,late.index],[346,347,12,9,234577]);
+  const overlay=refreshRGB(pixels(frameAt(run,"E",sample.ns)),pixels(frameAt(run,"P",sample.ns)),8);
+  let colored=0;
+  for(let i=0;i<overlay.length;i+=4)colored+=overlay[i]!==overlay[i+1];
+  assert.equal(colored,late.over);
+  assert.deepEqual([...overlay.slice(late.index*4,late.index*4+4)],[68,207,255,255]);
+  assert.equal(phaseCSV(clock).trim().split("\n").length,clock.segments.length+1);
+  assert.equal(refreshCSV(scan8,hit).trim().split("\n").length,144);
+  assert.equal(refreshReport(scan8,clock,before,{...options,allowed:0}).pass,false);
+  assert.equal(refreshReport(scan8,clock,hit,{...options,allowed:1}).pass,true);
+  assert.match(refreshReport(scan8,clock,hit,{...options,allowed:null}).xml,/skipped="1"/);
+  const m=refreshModel(scan8,{hz:"50"});
+  assert.equal(m.max_hits,2);assert.equal(m.exposed_units,7985050);
+  // At 50 Hz the exposing ranges overlap. Adding durations would overcount.
+  assert.ok(m.exposed_units<scan8.summary.after_match_ns*50);
   const off=scanReport(scan8,{...options,budget:null});
   assert.equal(off.pass,null);assert.match(off.xml,/skipped="1"/);
   assert.equal(scanReport(scan8,{...options,budget:960129355}).pass,false);
@@ -301,4 +329,141 @@ test("offline duration reports pin the scan and export a repeatable failure",t=>
   const match=tool("--scan","--case","late","--max-pixel-delta","16","--max-duration-ms","0");
   assert.equal(match.status,0,match.stderr);
   assert.match(match.stdout,/PASS.*total 0 ms/);
+});
+
+test("the phase sweep agrees with independent rational refreshes at every endpoint",()=>{
+  // Absolute times near the end of the supported range exercise wrapped arcs,
+  // large clock products, 1 ns pulses and holds spanning many refreshes.
+  const end=16000000000,start=end-202000000;
+  const edges=[start,start+1,start+4,start+19000000,start+21000000,start+21000001,start+41000001,end-1,end];
+  const rows=edges.slice(1).map((t,i)=>({start_ns:edges[i],end_ns:t,over:i%2?0:17}));
+  const sum=rows.reduce((n,r)=>n+(r.over?r.end_ns-r.start_ns:0),0);
+  const scan={rows,summary:{start_ns:start,end_ns:end,over_ns:sum,first_match_ns:start,after_match_ns:sum}};
+  for(const hz of refreshRates){
+    const model=refreshModel(scan,{hz,scope:"run"});
+    const den=BigInt(model.period_units),num=BigInt(model.rate_numerator);
+    assert.equal(phaseCSV(model).includes("NaN"),false);
+    const witnesses=new Set([0,Number(den)-1,refreshExample(model,"min"),refreshExample(model,"max")]);
+    for(const e of edges){
+      const mark=BigInt(e)*num%den;
+      for(const delta of [-1n,0n,1n])witnesses.add(Number((mark+den+delta)%den));
+    }
+    for(const {start:a,end:b} of model.segments){
+      witnesses.add(a);witnesses.add(b-1);witnesses.add(Math.floor((a+b)/2));
+    }
+    for(const offset of witnesses){
+      const choice=sampleRefresh(scan,model,{offset});
+      const reference=[];
+      for(let k=BigInt(start)*num/den;k*den<BigInt(end)*num;k++){
+        const ns=(k*den+BigInt(offset))/num;
+        if(ns<BigInt(start)||ns>=BigInt(end))continue;
+        const row=rows.findIndex(r=>BigInt(r.start_ns)<=ns&&ns<BigInt(r.end_ns));
+        reference.push([Number(k),Number(ns),row]);
+      }
+      assert.deepEqual(choice.samples.map(t=>[t.tick,t.ns,t.row]),reference,hz+" Hz / "+offset);
+      assert.equal(choice.hits,reference.filter(([, ,i])=>rows[i].over).length);
+    }
+    assert.equal(sampleRefresh(scan,model,{offset:refreshExample(model,"min")}).hits,model.min_hits);
+    assert.equal(sampleRefresh(scan,model,{offset:refreshExample(model,"max")}).hits,model.max_hits);
+    assert.equal(model.segments.reduce((n,r)=>n+(r.end-r.start)*r.hits,0),sum*model.rate_numerator);
+    assert.equal(model.segments.reduce((n,r)=>n+(r.end-r.start),0),model.period_units);
+  }
+  const empty={rows:[{start_ns:0,end_ns:2,over:0}],summary:{start_ns:0,end_ns:2,first_match_ns:1,over_ns:0,after_match_ns:0}};
+  const tiny=refreshModel(empty);
+  assert.equal(tiny.min_hits,0);assert.equal(tiny.max_hits,0);
+  assert.equal(tiny.anchor_ns,null);assert.equal(tiny.exposed_units,0);
+  assert.equal(sampleRefresh(empty,tiny,{offset:151}).selected_tick,null);
+  assert.equal(sampleRefresh(empty,tiny,{offset:60}).selected_tick,0);
+  assert.throws(()=>sampleRefresh(empty,tiny,{tick:1}),/outside/);
+  assert.throws(()=>sampleRefresh(empty,tiny,{offset:1e9}),/offset/);
+  assert.throws(()=>refreshModel(scan,{hz:"59.940"}),/supported/);
+  assert.throws(()=>refreshModel(scan,{scope:"invalid"}),/supported/);
+  assert.throws(()=>refreshModel({...scan,summary:{...scan.summary,first_match_ns:null}}),/supported/);
+  assert.throws(()=>refreshModel({...scan,summary:{...scan.summary,after_match_ns:123}}),/integral/);
+});
+
+test("an offset that misses all hits cannot make a failing refresh gate pass",t=>{
+  const base=mkdtempSync(join(tmpdir(),"ecg-refresh-"));
+  t.after(()=>rmSync(base,{recursive:true,force:true}));
+  const out=join(base,"sweep"),page=join(base,"test.html"),template=join(base,"template.html");
+  const header='<html data-offline-start=""><meta name="projection-record" content="'+projectionHash+'">'+
+    '<meta name="projection-scan" content="1">';
+  const args=["--scan","--max-pixel-delta","8","--refresh-hz","60","--max-refresh-hits","0",
+    "--offset-units","518961760","--tick","416","--html",page,"--template",template,"--out",out];
+  writeFileSync(template,header);
+  assert.equal(tool(...args).status,2);
+  writeFileSync(template,header+'<meta name="projection-refresh" content="1"></html>');
+  const result=tool(...args);
+  assert.equal(result.status,1,result.stderr);
+  assert.match(result.stdout,/1\.093056%.*0\/143 ticks/);
+  assert.match(result.stdout,/pulse #346 vs poll #346/);
+  assert.match(result.stdout,/FAIL.*worst 1 tick/);
+  const get=k=>readFileSync(join(out,k),"utf8");
+  const r=JSON.parse(get("result.json"));
+  assert.equal(r.pass,false);assert.equal(r.choice.selected_tick,416);
+  assert.equal(r.choice.hits,0);assert.equal(r.model.max_hits,1);
+  assert.equal(r.choice.offset,518961760);
+  const query=new URLSearchParams(decodeURIComponent(readFileSync(page,"utf8").match(/data-offline-start="([^"]+)"/)[1]));
+  assert.equal(query.get("refresh_hz"),"60");assert.equal(query.get("scope"),"after");
+  assert.equal(query.get("tick"),"416");assert.equal(query.get("offset"),"518961760");
+  assert.equal(query.get("ns"),"6941982696");assert.equal(query.get("max_hits"),"0");
+  assert.match(get("result.junit.xml"),/failures="1"/);
+  assert.equal(get("ticks.csv").trim().split("\n").length,144);
+  assert.equal(get("phases.csv").trim().split("\n").length,r.model.segments.length+1);
+  assert.equal(get("SHA256SUMS").trim().split("\n").length,5);
+  for(const line of get("SHA256SUMS").trim().split("\n")){
+    const [hash,name]=line.split("  ");
+    assert.equal(hash,digest(readFileSync(join(out,name))));
+  }
+  const pass=tool("--scan","--refresh-hz","59.94","--max-pixel-delta","8","--max-refresh-hits","1");
+  assert.equal(pass.status,0,pass.stderr);
+  assert.match(pass.stdout,/PASS.*worst 1 tick/);
+  for(const opts of [["--refresh-hz","60"],["--scan","--max-refresh-hits","0"],
+    ["--scan","--refresh-hz","61"],["--scan","--refresh-hz","60","--offset-units","1000000000"],
+    ["--scan","--refresh-hz","60","--max-duration-ms","1"],["--scan","--refresh-hz","60","--refresh-scope","all"],
+    ["--scan","--refresh-hz","60","--max-refresh-hits","-1"],["--scan","--refresh-hz","60","--tick","0"]]){
+    assert.equal(tool(...opts).status,2,opts.join(" "));
+  }
+});
+
+test("all twelve QNX histories give attainable refresh bounds across windows, rates and scopes",async()=>{
+  const histories=[];
+  for(const key of Object.keys(recordings)){
+    for(const r of (await study(key)).runs)histories.push([key,r]);
+  }
+  assert.equal(histories.length,12);
+  let combinations=0;
+  for(const [window,bones,limit] of [["standard",true,8],["lung",false,0],["soft",true,16]]){
+    // Each verified publisher must reproduce the same input table. Only
+    // the receipt times change. Keep one window's grayscale frames at a time.
+    const cache=new Map();
+    const pixels=f=>{
+      if(!cache.has(f.seq))cache.set(f.seq,draw(f,{window,bones}));
+      return cache.get(f.seq);
+    };
+    for(const [key,r] of histories){
+      const scan=await scanProjection(r,pixels,{limit});
+      for(const hz of refreshRates)for(const scope of ["after","run"]){
+        const m=refreshModel(scan,{hz,scope});
+        if(window==="standard"&&hz==="60"&&scope==="after"&&r.name==="early"){
+          if(key==="A")assert.deepEqual([m.exposed_units,m.max_hits],[10930560,1]);
+          if(key==="B")assert.deepEqual([m.exposed_units,m.max_hits],[331335060,2]);
+        }
+        for(const mode of ["min","max"]){
+          const c=sampleRefresh(scan,m,{offset:refreshExample(m,mode)});
+          assert.equal(c.hits,mode==="min"?m.min_hits:m.max_hits);
+          assert.equal(c.hits,c.samples.filter(t=>scan.rows[t.row].over).length);
+          const probe=c.samples.find(t=>t.tick===c.selected_tick);
+          if(probe){
+            const row=scan.rows[probe.row];
+            assert.equal(row.pulse,frameAt(r,"E",probe.ns).seq);
+            assert.equal(row.poll,frameAt(r,"P",probe.ns).seq);
+          }
+        }
+        combinations++;
+      }
+    }
+    cache.clear();
+  }
+  assert.equal(combinations,648);
 });

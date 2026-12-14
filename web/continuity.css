@@ -1178,3 +1178,147 @@
   #ct-scan .ct-scan-choices{margin-top:8px}
   .ct-scan-notes{margin-top:8px;padding-top:7px}
 }
+
+/* Model the display clock separately from the measured QNX receipts. */
+.ct-scan-nav,#ct-clock-options,#ct-clock-options label,.ct-clock-rail,.ct-clock-key{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap
+}
+#ct-scan-main[hidden],#ct-refresh-view[hidden],#ct-refresh-view [hidden],#ct-film-return[hidden]{display:none}
+#ct-scan #ct-scan-refresh,#ct-film-title #ct-film-return{color:var(--ct-good)}
+#ct-clock-options{background:#112936;border:1px solid #304b59;border-radius:6px;margin:9px 0 12px;
+  padding:8px 11px;color:#d4e3ec;gap:12px}
+#ct-drawer #ct-clock-options select{height:32px;min-height:0;padding-block:3px;font-size:13px}
+#ct-drawer #ct-clock-allowed{font:14px var(--mono);padding:5px 6px;width:58px}
+#ct-clock-hint:not(:empty){margin:5px 0 7px;color:var(--ct-note)}
+#ct-clock-verdict{font:600 13px var(--mono);color:var(--ct-good);min-width:67px;text-align:right}
+#ct-clock-verdict[data-check=off]{color:var(--ct-sub)}
+#ct-clock-verdict[data-check=fail],#ct-clock-worst,#ct-clock-sample[data-hit=true]{color:var(--ct-note)}
+#ct-clock-image{display:block;width:100%;height:auto;background:#05090d;border-radius:5px;cursor:crosshair}
+#ct-refresh-view .ct-scan-wrap{background:#05090d}
+#ct-clock-label{font:12px/1.6 var(--mono);background:#06121cd4;padding:1px 5px;white-space:pre}
+#ct-clock-magnifier{position:absolute;width:33%;pointer-events:none;background:#0b1924;border-radius:4px;
+  padding:5px 5px 2px;border:1px solid #96b2bf;box-shadow:0 3px 15px #0009}
+#ct-clock-magnifier[data-side=right]{right:9px}
+#ct-clock-magnifier[data-side=left]{left:9px}
+#ct-clock-magnifier[data-edge=top]{top:34px}
+#ct-clock-magnifier[data-edge=bottom]{bottom:9px}
+#ct-clock-lens{display:block;width:100%;height:auto;image-rendering:pixelated;outline:1px solid #314451}
+#ct-clock-magnifier i{width:10%;height:auto;aspect-ratio:1;position:absolute;top:calc(50% - 8px);left:50%;
+  transform:translate(-50%,-50%);outline:1px solid #04111bbd;border:1px solid #fff}
+#ct-clock-xy{display:block;text-align:center;font:11px/18px var(--mono);color:var(--ct-ink)}
+#ct-clock-dot{position:absolute;width:4.88%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid white;
+  outline:1px solid #081827;box-shadow:0 0 0 1px #081827 inset;pointer-events:none}
+.ct-clock-key{font-size:11.5px;justify-content:space-between;max-width:420px;margin:7px auto;gap:4px}
+.ct-clock-key b{font-weight:500}
+.ct-clock-key b:first-child{color:#ffac47}
+.ct-clock-key b:nth-child(2){color:#44cfff}
+#ct-clock-limit{font-family:var(--mono)}
+#ct-clock-pixel{margin-right:auto;white-space:nowrap}
+#ct-refresh-view .ct-scan-readout{gap:4px}
+#ct-clock-loupe[aria-pressed=true]{color:var(--ct-good)}
+#ct-refresh-view .ct-scan-counts{gap:6px}
+#ct-refresh-view #ct-clock-summary{font-size:12px;margin:2px 0 8px;min-height:30px}
+#ct-clock-plot{display:block;width:100%;height:52px;cursor:crosshair}
+#ct-clock-offset{font:12px var(--mono);color:var(--ct-good)}
+#ct-refresh-view .ct-scan-choices{margin:9px 0 8px}
+.ct-clock-rail{align-items:stretch;flex-wrap:nowrap;gap:4px}
+#ct-clock-ticks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:1;gap:3px}
+#ct-drawer #ct-clock-ticks>button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;
+  min-width:0;min-height:48px;padding:3px 0;border-radius:4px;overflow:hidden;color:#a0b9c5}
+#ct-clock-ticks span{font:11px var(--mono);color:inherit}
+#ct-clock-ticks b{font:12px var(--mono);color:var(--ct-ink)}
+#ct-drawer #ct-clock-ticks button[data-hit=true]{background:#352b21;color:#ffbc72;border-color:#925a30}
+#ct-drawer #ct-clock-ticks button[aria-pressed=true]{border-color:#87e0ce;box-shadow:0 0 0 1px #87e0ce inset}
+#ct-clock-ticks button[data-hit=true] b{color:#ffbc72}
+#ct-drawer #ct-clock-range{width:100%;display:block;min-height:17px;cursor:pointer;accent-color:var(--ct-good);margin:4px auto}
+#ct-clock-sample{font:600 14px/1.55 var(--mono);color:var(--ct-ink)}
+#ct-clock-time{font:12px/1.4 var(--mono);margin:3px 0 0}
+#ct-refresh-view .ct-scan-actions{margin-top:9px}
+#ct-clock-open{margin-right:auto}
+#ct-clock-command{white-space:pre-wrap;overflow-wrap:anywhere}
+#ct-clock-link{width:100%;margin-top:9px}
+@media(min-width:866px) and (max-height:826px){
+  #ct-refresh-view .ct-scan-overview{padding-block:5px}
+  #ct-clock-plot{height:38px}
+  #ct-refresh-view #ct-clock-summary{min-height:18px;margin-bottom:5px}
+  #ct-clock-options{margin-block:7px;padding-block:6px}
+  #ct-refresh-view .ct-scan-choices{margin:6px 0}
+  #ct-drawer #ct-clock-ticks>button{min-height:41px}
+  #ct-refresh-view .ct-scan-actions{margin-top:6px}
+  .ct-clock-key{max-width:min(43dvh,340px)}
+}
+@media(max-width:875px){
+  #ct-clock-options{gap:6px}
+  #ct-clock-options .ct-scan-budget{margin-left:0}
+  #ct-refresh-view .ct-scan-readout{font-size:12px;gap:3px}
+  #ct-clock-ticks b{font-size:10px}
+  #ct-refresh-view .ct-scan-choices{gap:4px}
+  #ct-clock-sample{font-size:12px}
+  #ct-refresh-view .ct-scan-counts strong{font-size:14px}
+  #ct-refresh-view .ct-scan-overview{padding:7px}
+}
+@media(max-width:740px){
+  #ct-refresh-view .ct-scan-title p{display:none}
+  #ct-clock-options{justify-content:space-between}
+  #ct-refresh-view #ct-clock-summary{min-height:initial}
+  #ct-refresh-view .ct-scan-counts>div{flex:auto}
+  #ct-refresh-view .ct-scan-counts{font-size:12px}
+  #ct-refresh-view .ct-scan-wrap,#ct-refresh-view .ct-clock-key,#ct-refresh-view .ct-scan-readout{max-width:min(340px,45dvh)}
+  #ct-refresh-view .ct-scan-choices button{min-width:41%}
+  #ct-refresh-view #ct-clock-ticks b{font-size:11px}
+  #ct-refresh-view .ct-scan-title{align-items:center}
+  #ct-refresh-view .ct-scan-actions{gap:5px}
+  #ct-drawer #ct-clock-allowed{font-size:16px}
+  #ct-drawer #ct-refresh-view .ct-scan-actions button{flex:auto}
+  #ct-clock-copy{order:0}
+  #ct-clock-open{flex:1 0 60%!important}
+}
+@media(max-width:510px){
+  #ct-clock-options{justify-content:space-between;padding:6px 7px;font-size:12px;margin:6px 0 8px}
+  #ct-drawer #ct-clock-options select{font-size:12px;padding-inline:5px}
+  #ct-refresh-view .ct-scan-budget{width:100%}
+  #ct-clock-verdict{margin-left:auto}
+  #ct-clock-options label{gap:4px}
+  #ct-clock-time{font-size:11px}
+  #ct-refresh-view #ct-clock-ticks b{font-size:10.5px;white-space:normal;line-height:1.1}
+  #ct-drawer #ct-refresh-view .ct-clock-rail>button{padding-inline:4px}
+  #ct-clock-plot{height:38px}
+  #ct-refresh-view .ct-scan-counts strong{font-size:13px}
+  #ct-refresh-view .ct-scan-counts{font-size:11px}
+  #ct-refresh-view .ct-scan-choices{margin-block:6px}
+  #ct-refresh-view .ct-scan-title h3{font-size:15px}
+}
+@media(max-width:374px){
+  #ct-clock-options{flex-direction:column;align-items:stretch}
+  #ct-clock-options label{justify-content:space-between}
+  #ct-refresh-view #ct-clock-ticks b{font-size:10px}
+  #ct-refresh-view .ct-scan-counts{font-size:10px}
+  #ct-refresh-view .ct-scan-counts strong{font-size:12px}
+  #ct-clock-sample{font-size:11px}
+  #ct-refresh-view .ct-scan-budget{gap:4px}
+  #ct-clock-verdict{min-width:0}
+}
+
+#ct-refresh-view h3 span{display:inline-block;margin-left:5px;font:500 11px/1.45 system-ui,sans-serif;
+  color:#a3c9d4;vertical-align:middle;letter-spacing:0}
+#ct-refresh-view .ct-scan-choices b{display:none;font-weight:inherit}
+@media(max-width:740px){
+  #ct-refresh-view .ct-scan-grid>div:nth-child(2){display:contents}
+  #ct-refresh-view .ct-scan-grid{gap:7px}
+  #ct-refresh-view .ct-scan-choices{grid-row:1;flex-wrap:nowrap;gap:4px;margin:0}
+  #ct-refresh-view .ct-scan-choices button{min-width:0;flex:1 1 auto}
+  #ct-refresh-view .ct-scan-choices b{display:inline}
+  #ct-refresh-view .ct-scan-choices span{display:none}
+  #ct-refresh-view .ct-scan-wrap,#ct-refresh-view .ct-clock-key,#ct-refresh-view .ct-scan-readout{max-width:min(340px,max(240px,33dvh))}
+  #ct-refresh-view .ct-scan-counts{margin-top:3px}
+  #ct-refresh-view #ct-clock-summary{margin-block:0}
+  #ct-refresh-view #ct-clock-options{margin-bottom:6px}
+  #ct-refresh-view .ct-scan-actions{margin-top:0}
+  #ct-refresh-view #ct-clock-ticks b{font-size:10px;white-space:normal}
+  #ct-refresh-view #ct-clock-time{margin-top:-6px}
+  #ct-refresh-view .ct-scan-title h3 span{font-size:10px}
+}
+@media(max-width:374px){
+  #ct-refresh-view h3 span{display:none}
+  #ct-refresh-view #ct-clock-ticks b{font-size:9.5px}
+}

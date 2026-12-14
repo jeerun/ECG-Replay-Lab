@@ -133,7 +133,8 @@ def render():
     film = hashlib.sha256(base64.b64decode(files["qnx-projection.json"][1])).hexdigest()
     page = replace_once(page, '<meta charset="utf-8">',
                         f'<meta charset="utf-8">\n<meta name="projection-record" content="{film}">\n'
-                        '<meta name="projection-scan" content="1">')
+                        '<meta name="projection-scan" content="1">\n'
+                        '<meta name="projection-refresh" content="1">')
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')

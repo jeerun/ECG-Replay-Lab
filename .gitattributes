@@ -40,3 +40,11 @@ evidence/qnx-continuity.json text eol=lf
 web/thorax.bin binary
 web/pulmonary.bin binary
 evidence/qnx-continuity-repeat.json text eol=lf
+evidence/qnx-continuity-traced.json text eol=lf
+evidence/qnx-kernel.json text eol=lf
+evidence/qnx-kernel-offset.json text eol=lf
+evidence/qnx-continuity-traced-repeat.json text eol=lf
+evidence/qnx-continuity-offset-repeat.json text eol=lf
+evidence/qnx-kernel-traced-repeat.json text eol=lf
+evidence/qnx-kernel-offset-repeat.json text eol=lf
+evidence/qnx-continuity-offset.json text eol=lf

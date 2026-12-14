@@ -74,7 +74,18 @@ jobs:
           node tools/check_continuity.mjs --recording B --kit "$out/recording-B.zip" --junit "$out/late.xml" || status=$?
           test "$status" -eq 1
           node tools/check_continuity.mjs --recording B --max-delay-ms off --junit "$out/loss-only.xml"
+          for build in K T K2; do
+            node tools/check_continuity.mjs --recording "$build" --junit "$out/receipt-$build.xml"
+            status=0
+            node tools/check_continuity.mjs --recording "$build" --reject-queued \
+              --json "$out/queue-$build.json" --junit "$out/queue-$build.xml" \
+              --kit "$out/recording-$build.zip" || status=$?
+            test "$status" -eq 1
+          done
+          node tools/check_continuity.mjs --recording T2 --reject-queued --json "$out/queue-T2.json" \
+            --junit "$out/queue-T2.xml" --kit "$out/recording-T2.zip"
           echo '### Publisher exit on QNX 8.0' >> "$GITHUB_STEP_SUMMARY"
+          echo 'K and T pass the receipt check. Requiring zero SEND blocks across all data publishers fails both original recordings. It passes on the shifted repeat T2. Open trace/continuity/Send-block.html to compare the kernel records.' >> "$GITHUB_STEP_SUMMARY"
           echo 'Two expected failures reproduce lost samples under polling and late arrivals on recording B. Both pulse recordings have complete frame sequences. Open continuity/recording-A.zip or continuity/recording-B.zip for the raw receipts, C probe, trace, CSV and JUnit.' >> "$GITHUB_STEP_SUMMARY"
       - name: Rebuild the stale pulse test and verify the fix across 22 orders
         shell: bash

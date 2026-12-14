@@ -5,11 +5,24 @@ import {requireEvidence as need,sameKeys} from "./native-pair.js";
 import {sha256,sources} from "./organ-data.js";
 
 export const continuityFile="qnx-continuity.json", slots=420, period=20000000;
+export const tracedAgainHash="cc372eee9d9fbf532a86439178ec905dc98c42dee50a2edb89d2c1180f5f67df";
+export const offsetAgainHash="007a87daebed9d068ebcd1ca62d0daae5622a1c8f69d3dfac37832b9d35331ad";
+export const offsetFile="qnx-continuity-offset.json";
+export const offsetHash="6a23e09cc2814110a5c057d2ebc8ff1c4cebc15e342326f76c9ebc6ab8476c1a";
+export const offsetSourceHash="4d19668c30cc8ac585246ff9c94f247fff022612cb587718abb74e72ff0ccd57";
+export const tracedFile="qnx-continuity-traced.json";
+export const tracedHash="203f48139de27cc7ff1688b0360c2adc179fbf3cbfffd22e8ea8ed2e30d46b8d";
 export const bundleHash="35fc85fb58dc6fc2984879c78af9b2876799f47c2e7766119b95d6c0e1840351";
 export const repeatFile="qnx-continuity-repeat.json";
 export const repeatHash="e9200c90d171c90197542aec342899f8f07b013481cb0e4a6b9400ad35203bd9";
 export const sourceHash="dd49783c124440f746fb482dd2c8a5a8625eec1bea9a1eaeab09554b01924ef2";
 const tableHash="c3bd5374ae82b65a9760c4147463cb15dc1a95b90e10358e01db638a58fc56cc";
+export const recordings={
+  A:[continuityFile,bundleHash],B:[repeatFile,repeatHash],
+  K:[tracedFile,tracedHash],T:[offsetFile,offsetHash],
+  K2:["qnx-continuity-traced-repeat.json",tracedAgainHash],
+  T2:["qnx-continuity-offset-repeat.json",offsetAgainHash]
+};
 export const maxCapture=370000;
 const platform="SYSTEM QNX 8.0.0 x86pc";
 const roles=["M","E","P"];
@@ -26,7 +39,7 @@ export function continuityRows(data){
   });
 }
 
-export function parseContinuity(text,elf,rows,last){
+export function parseContinuity(text,elf,rows,last,offsetNs=0){
   need(typeof text==="string"&&text.length<160000&&text.endsWith("\nEND\n")&&
     /^[\x20-\x7e\n]+$/.test(text)&&hash.test(elf)&&[252,295].includes(last),error);
   const lines=text.slice(0,-1).split("\n");
@@ -85,7 +98,7 @@ export function parseContinuity(text,elf,rows,last){
       const entry=read("CHECK",8,id);
       const received=timestamp(entry[2]),checked=timestamp(entry[7]);
       const [value,found,flags]=entry.slice(4,7).map(number),gone=flags===2;
-      const tick=(worker.checks.length+1)*1e9;
+      const tick=(worker.checks.length+1)*1e9+offsetNs;
       expect(received>=previous&&received<=checked&&found===main.coid&&!worker.arm&&[0,2].includes(flags)&&
         (id==="E"?entry[3]==="-35"&&value===main.coid&&gone:
           id==="P"&&entry[3]==="0"&&value===0&&received>=tick),"Invalid pulse, poll or connection check.");
@@ -137,31 +150,33 @@ export function parseContinuity(text,elf,rows,last){
     end:Math.max(slots*period,...roles.map(id=>workers[id].exit.mark)),name:last===252?"early":"late"};
 }
 
-export async function verifyContinuity(raw,data,{bundled=true,repeat=false,digest=sha256}={}){
+export async function verifyContinuity(raw,data,{bundled=true,repeat=false,traced=false,offset=false,profile=null,digest=sha256}={}){
   need(typeof raw==="string"&&raw.length<=maxCapture&&/^[\x20-\x7e\t\r\n]+$/.test(raw),error);
   const text=raw.replaceAll("\r\n","\n"),identity=await digest(text);
-  need(!bundled||identity===(repeat?repeatHash:bundleHash),"The bundled QNX trace has changed. Reload the original recording.");
+  const expected=profile??(offset?"T":traced?"K":repeat?"B":"A");
+  need(!bundled||identity===recordings[expected]?.[1],"The bundled QNX trace has changed. Reload the original recording.");
   let doc;
   try{doc=JSON.parse(text);}catch{throw Error(error);}
   const inputs=Object.fromEntries(Object.values(sources).map(v=>[v.file,v.sha256]));
   need(sameKeys(doc,{schema:0,source:0,source_sha256:0,table_sha256:0,inputs:0,elf_sha256:0,runs:0})&&
     doc.schema==="ecg-continuity/v1"&&sameKeys(doc.inputs,inputs)&&
     Object.keys(inputs).every(k=>inputs[k]===doc.inputs[k])&&typeof doc.source==="string"&&
-    doc.source_sha256===sourceHash&&await digest(doc.source)===sourceHash&&
+    [sourceHash,offsetSourceHash].includes(doc.source_sha256)&&await digest(doc.source)===doc.source_sha256&&
     typeof doc.elf_sha256==="string"&&hash.test(doc.elf_sha256)&&
     Array.isArray(doc.runs)&&doc.runs.length===2,error);
+  const offsetNs=doc.source_sha256===offsetSourceHash?period/2:0;
   const rows=continuityRows(data),table=rows.map(r=>"{"+r.join(",")+"},\n").join("");
   need(doc.table_sha256===tableHash&&await digest(table)===tableHash,"The QNX waveform input table has changed.");
   const runs=await Promise.all(doc.runs.map(async(r,i)=>{
     need(sameKeys(r,{stdout:0,sha256:0})&&typeof r.stdout==="string"&&await digest(r.stdout)===r.sha256,
       "QNX transcript digest mismatch.");
-    return parseContinuity(r.stdout,doc.elf_sha256,rows,i?295:252);
+    return parseContinuity(r.stdout,doc.elf_sha256,rows,i?295:252,offsetNs);
   }));
   need(BigInt(runs[1].epoch)-BigInt(runs[0].epoch)>BigInt(runs[0].workers.M.exit.mark)&&
     BigInt(runs[1].epoch)>BigInt(runs[0].epoch)+BigInt(Math.max(runs[0].workers.E.exit.mark,runs[0].workers.P.exit.mark)),
     "Expected two consecutive runs on the same boot.");
-  const recording=identity===bundleHash?"A":identity===repeatHash?"B":"local";
-  return {identity,doc,runs,rows,table,text,recording,bundled:recording!=="local"};
+  const recording=Object.keys(recordings).find(key=>recordings[key][1]===identity)??"local";
+  return {identity,doc,runs,rows,table,text,recording,offsetNs,bundled:recording!=="local"};
 }
 
 // The replay is a zero-order hold on received messages. No values come

@@ -21,7 +21,7 @@ The [C probe](../native/continuity.c) runs on a QNX 8.0.0 x86 guest. The web app
 - **Publisher M** sends one of 420 numbered rows every 20 ms against an absolute monotonic schedule. The [receiver](../native/continuity.c#L177) checks the PID, sequence and all four values before replying. The primary writes a marker to a pipe just before [exiting with status 42](../native/continuity.c#L104). The supervisor reads that audit pipe after the run.
 - **QNX** delivers `_PULSE_CODE_COIDDEATH` to the supervisor's [channel](../native/continuity.c#L155). A separate one-second monotonic timer delivers polling ticks to that same channel. See QNX's [ChannelCreate documentation](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html).
 - **The application** keeps the same connection attached for both observers. A pulse alone cannot establish that the original server is dead. The supervisor [checks the returned connection ID and `_NTO_COF_DEAD`](../native/continuity.c#L188) using [ConnectServerInfo](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectserverinfo.html). Each observer independently activates its own already running standby, E for disconnect and P for poll, through a synchronous message and reply. Each [standby](../native/continuity.c#L84) starts at the next future slot. It never fills skipped slots with late copies.
-- **The host** verifies the input hashes, C source, transcript digests, packet contents, process identities, event order and clock relationships in [continuity-data.js](../web/continuity-data.js). Both CLI and web use the [same report functions](../web/continuity-report.js). IPC and trace-event lanes show application observations. No kernel scheduling trace or live debugger is implied.
+- **The host** verifies the input hashes, C source, transcript digests, packet contents, process identities, event order and clock relationships in [continuity-data.js](../web/continuity-data.js). Both CLI and web use the [same report functions](../web/continuity-report.js). The IPC view and default trace export show application observations. The separate kernel recordings below include instrumented thread transitions.
 
 ### Read the clocks separately
 
@@ -47,6 +47,51 @@ Interarrival measures two successive receipt timestamps. The CI delay instead st
 | B | 295 | 0 | 5 | 5 | 49.333794 ms |
 
 The two exits bracket different phases of the poll timer. Both guests used the same ELF. The CPU counts describe the VM configurations and are recorded separately from probe output. These examples do not establish why a run differed, a worst-case bound or a scheduling guarantee.
+
+## Inspect the kernel recordings
+
+[Inspect frame 300](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&camera=lungs) · [Trace the wake-up](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&trace=wake) · [Try the timer change](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&test=timer&camera=lungs)
+
+Selecting **Kernel** on A or B switches to **K**, a separate instrumented run on one vCPU. A and B contain application timestamps only. Do not use a thread event from K to explain a delay on B.
+
+- **Wake** follows the selected pulse from its kernel event through READY, RUNNING and receive. **Arm** follows the application's activation request. **Frame** follows a data message. Choose a point to see its PID and traceprinter line. **Raw** exposes the filtered rows.
+- In K, choose **Queued 1**. The pulse publisher sent frame 300 while the supervisor was arming the polling standby. The sender spent 3.629 µs in SEND, then 0.806 µs waiting for a reply. **Compare #299** shows a direct transition to REPLY. The [QNX MsgSend reference](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsend.html) explains the two blocking states.
+- **Timer test** compares K with T. One change to the first expiry adds half of the 20 ms period. The interval remains one second. Select **Check repeat** for the same two builds measured again. Use **After poll** and **Before poll** to switch exit phase. The numbers below describe the 539 actual data messages per run. Shared frames count once.
+
+| Capture | First tick | SEND waits after poll | SEND waits before poll |
+| --- | ---: | --- | --- |
+| [K](../evidence/qnx-continuity-traced.json) · [events](../evidence/qnx-kernel.json) | 1.000 s | Pulse #300, 3.629 µs | Pulse #300, 2.375 µs |
+| [T](../evidence/qnx-continuity-offset.json) · [events](../evidence/qnx-kernel-offset.json) | 1.010 s | Poll #315, 11.219 µs | None |
+| [K2](../evidence/qnx-continuity-traced-repeat.json) · [events](../evidence/qnx-kernel-traced-repeat.json) | 1.000 s | Pulse #300, 1.665 µs | Pulse #300, 2.075 µs |
+| [T2](../evidence/qnx-continuity-offset-repeat.json) · [events](../evidence/qnx-kernel-offset-repeat.json) | 1.010 s | None | None |
+
+The first comparison has equal totals but different affected messages. The independent T2 result shows why a single run cannot prove that an input change removes contention. Polling still misses 48 or 5 frames. SEND blocking by itself does not establish a delay violation.
+
+```sh
+node tools/check_continuity.mjs --recording K
+node tools/check_continuity.mjs --recording K --reject-queued --kernel-csv messages.csv --kernel-trace kernel.trace.json
+node tools/check_continuity.mjs --recording T --reject-queued --junit timer.xml --kit timer.zip
+node tools/check_continuity.mjs --recording K2 --reject-queued
+node tools/check_continuity.mjs --recording T2 --reject-queued
+```
+
+Expect exits **0, 1, 1, 1, 0**. The optional `--reject-queued` check covers all data publishers, independent of the display path selected for loss and delay. With the offline template below, add `--html blocked.html` to the T command. It opens on the poll publisher's frame 315 while CI still grades pulse-path receipts. The report preserves the policy and limits.
+
+### From QNX events to a displayed sample
+
+The [collector](../tools/capture_kernel.py) runs [tracelogger](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/t/tracelogger.html) for 11 seconds on an isolated guest. The host uses [traceprinter](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/t/traceprinter.html) and keeps only numeric thread and communication records for the four probe processes plus clock and buffer metadata. The published excerpts contain original line numbers and digests. The raw, system-wide KEV file is excluded.
+
+The [host verifier](../web/continuity-kernel.js) reconstructs cycle counts across 32-bit rollovers, verifies the buffer sequence and joins sends and receives by destination PID and receive ID. It checks the sending thread's blocking state, the reply recipient and the application receipt sequence. A queue wait is the interval from THSEND to THREPLY for that sender. Durations use the cycle rate recorded in the trace. Application and kernel clocks have separate origins. The viewer looks up the corresponding message instead of subtracting timestamps across clocks. The kernel trace export contains only the four selected processes. Filtering and tracing can change observed timings.
+
+To collect a pair, use a dedicated one-CPU test VM with the instrumented kernel and permission to run tracelogger. Tracing is system-wide. Keep unrelated workloads off that guest. Run from the checkout with QNX SDP 8, Node.js and Python available. Use fresh output directories.
+
+```sh
+python tools/capture_kernel.py --qnx-ssh ISOLATED_VM --out-dir control
+python tools/capture_kernel.py --qnx-ssh ISOLATED_VM --offset-poll --out-dir shifted
+node tools/check_continuity.mjs --input control/capture.json --kernel control/kernel.json --reject-queued
+```
+
+Select both JSON files together in **QNX evidence → Files** to replay a new local trace. A mismatched pair, unknown build, incomplete observation or unsupported trace layout stops verification. Fresh timings, CPU states and the SEND count may differ.
 
 ## Repeat the check offline
 

@@ -69,3 +69,54 @@ class ContinuityTest(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 probe.main(argv)
             self.assertEqual(json.loads(target.read_bytes()), guest.return_value)
+
+
+class InstrumentedTest(unittest.TestCase):
+    def test_phase_patch_is_exact_and_preserves_the_control(self):
+        from tools import capture_kernel as kernel
+        for late in (False, True):
+            name = "qnx-continuity-offset.json" if late else "qnx-continuity-traced.json"
+            doc = json.loads((probe.ROOT / "evidence" / name).read_bytes())
+            self.assertEqual(doc["source"].encode(), kernel.probe_source(late))
+            self.assertEqual(probe.digest(kernel.probe_source(late)), doc["source_sha256"])
+            self.assertEqual(probe.digest(probe.input_table()), doc["table_sha256"])
+        self.assertEqual(kernel.probe_source().replace(b"stamp(epoch + SECOND)",
+                                                      b"stamp(epoch + SECOND + PERIOD / 2)"),
+                         kernel.probe_source(True))
+
+    def test_allowlist_excludes_unrelated_pids_paths_and_non_event_text(self):
+        from tools import capture_kernel as kernel
+        parent = probe.ROOT / "evidence"
+        for src, trace in [("traced", "qnx-kernel.json"), ("offset", "qnx-kernel-offset.json")]:
+            app = (parent / f"qnx-continuity-{src}.json").read_bytes().replace(b"\r\n", b"\n")
+            side = json.loads((parent / trace).read_bytes())
+            self.assertEqual(probe.digest(app), side["capture_sha256"])
+            for run, row in zip(json.loads(app)["runs"], side["runs"]):
+                selected = [s.split(" ", 1) for s in row["events"].splitlines()]
+                raw = ["other records"] * int(selected[-1][0])
+                raw[0] = "t:0x00000001 CPU:00 THREAD          :THRUNNING          pid:9000000 tid:1"
+                raw[1] = "t:0x00000002 CPU:00 COMM            :REC_MESSAGE        rcvid:0x00000001 pid:1 extra"
+                raw[2] = "full_path=/tmp/not-part-of-the-probe"
+                for number, text in selected:
+                    raw[int(number) - 1] = text
+                excerpt = kernel.excerpt(run["stdout"].encode(), b"\x01" * 1800, "\n".join(raw).encode())
+                for name in ("events", "events_sha256", "stdout_sha256"):
+                    self.assertEqual(excerpt[name], row[name])
+                self.assertNotIn("not-part", excerpt["events"])
+                self.assertNotIn("pid:9000000", excerpt["events"])
+                with self.assertRaises(ValueError):
+                    kernel.excerpt(run["stdout"].encode(), b"\x01" * 1800,
+                                   "\n".join(raw).replace("TRACE_CPU_NUM:: 1", "TRACE_CPU_NUM:: 2").encode())
+
+    def test_bounded_trace_transport_and_fresh_destination(self):
+        from tools import capture_kernel as kernel
+        early = kernel.traced_command(False)
+        self.assertEqual(early.replace('"$dir/test"\nif ! wait', '"$dir/test" late\nif ! wait'),
+                         kernel.traced_command(True))
+        self.assertEqual(early.count("EXPECTED_DIGEST"), 1)
+        self.assertIn('tracelogger -c -s 11', early)
+        self.assertIn('-S 32M', early)
+        with tempfile.TemporaryDirectory() as d, patch.object(kernel, "collect") as launch:
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                kernel.main(["--qnx-ssh", "example", "--out-dir", d])
+            launch.assert_not_called()

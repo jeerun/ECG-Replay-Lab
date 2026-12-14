@@ -1,4 +1,6 @@
 import {$,put,number,ms,sec,shortTime} from "./continuity-display.js";
+import {attachKernel,maxKernel,kernelCSV,kernelTrace} from "./continuity-kernel.js";
+import {phaseStudy} from "./continuity-inspector.js";
 import {displayImpact,compareFrame,maxCapture,frameAt,period,verifyContinuity} from "./continuity-data.js";
 import {impactCSV,investigation,continuityKit,continuityFiles,continuityJUnit,continuityReport,continuityCSV,continuityTrace} from "./continuity-report.js";
 
@@ -7,7 +9,7 @@ const json=v=>JSON.stringify(v,null,2)+"\n";
 const offset=ns=>!ns?"0 ms":(ns<0?"−":"+")+ms(Math.abs(ns),6);
 const row=(name,value)=>"<div><span>"+name+"</span><b>"+value+"</b></div>";
 const stamp=ns=>ms(ns,6);
-const panelNames={events:"Handoff",frames:"Frames",impact:"Impact",gate:"CI check",files:"Files"};
+const panelNames={events:"Handoff",frames:"Frames",impact:"Impact",phase:"Timer test",gate:"CI check",files:"Files"};
 const safeSource="https://github.com/jeerun/ECG-Replay-Lab/blob/main/native/continuity.c";
 
 function cExcerpt(study,phrase,count=2){
@@ -265,12 +267,13 @@ function impactTab(body,{run,study},{investigate,download,data},close){
 }
 
 function gateTab(body,{study},state,{download,data,investigate},close){
-  body.innerHTML=`<p>Check the same publisher exit at two points in a one-second polling cycle. Each run must meet both limits.</p>
+  body.innerHTML=`<p>Check the same publisher exit at two points in a one-second polling cycle. Both runs must pass.</p>
     <div class="ct-gate-options">
       <label>Display path<select id="ct-policy"><option value="pulse">QNX pulse</option><option value="poll">1 s poll</option></select></label>
       <label>Max missed per run<input id="ct-limit" type="number" min="0" max="419" step="1" required></label>
       <label>Max delay (ms)<input id="ct-budget" type="number" min="0" max="1000" step="1" required></label>
-      <label class="ct-loss"><input type="checkbox" id="ct-loss"> Check loss only</label>
+      <label class="ct-loss"><input type="checkbox" id="ct-loss"> ${study.kernel?"Ignore delay":"Check loss only"}</label>
+      <label class="ct-loss" ${study.kernel?"":"hidden"}><input type="checkbox" id="ct-block"> Fail on any SEND block</label>
     </div>
     <div id="ct-result" role="status"></div>
     <div id="ct-results"></div>
@@ -284,6 +287,7 @@ function gateTab(body,{study},state,{download,data,investigate},close){
     </div>
     <p class="ct-note">Delay is measured from the scheduled slot to supervisor receipt. The monitor always marks arrivals over one 20 ms period. These thresholds affect the CI report only.</p>`;
   $("policy").value=state.policy;$("limit").value=state.limit;
+  $("block").checked=Boolean(study.kernel&&state.reject);
   $("budget").value=state.budget??20;$("loss").checked=state.budget===null;
   function update(){
     const off=$("loss").checked;
@@ -296,7 +300,8 @@ function gateTab(body,{study},state,{download,data,investigate},close){
     }
     state.policy=$("policy").value;state.limit=$("limit").valueAsNumber;
     state.budget=off?null:$("budget").valueAsNumber;
-    const report=continuityReport(study,state.policy,state.limit,state.budget);
+    state.reject=Boolean(study.kernel&&$("block").checked);
+    const report=continuityReport(study,state.policy,state.limit,state.budget,state.reject);
     put("result",(report.pass?"PASS":"FAIL")+"  ·  "+report.cases.filter(c=>c.pass).length+" of 2 runs passed");
     $("result").dataset.pass=String(report.pass);
     for(const c of report.cases){
@@ -308,6 +313,7 @@ function gateTab(body,{study},state,{download,data,investigate},close){
           ${row("Missing",outcome.missed)}
           ${row("Late",off?"Off":outcome.late)}
           ${row("Peak delay",ms(outcome.worst_delay_ns,3)+" · "+number(outcome.worst_seq))}
+          ${c.kernel?row("SEND blocked",c.kernel.send_blocked+" / "+c.kernel.frames+" · all publishers"):""}
         </div>`;
       const target=investigation(study.runs.find(r=>r.name===c.case),data,report);
       const button=document.createElement("button");
@@ -316,9 +322,9 @@ function gateTab(body,{study},state,{download,data,investigate},close){
       el.append(button);
       $("results").append(el);
     }
-    const source=study.bundled?"--recording "+study.recording:"--input capture.json";
+    const source=study.bundled?"--recording "+study.recording:"--input capture.json"+(study.kernel?" --kernel kernel.json":"");
     const command="node tools/check_continuity.mjs "+source+" --policy "+state.policy+" --max-missed "+
-      state.limit+" --max-delay-ms "+(state.budget??"off")+" --junit result.xml";
+      state.limit+" --max-delay-ms "+(state.budget??"off")+(state.reject?" --reject-queued":"")+" --junit result.xml";
     const code=$("command").querySelector("pre");code.textContent=command;
     $("copy-command").onclick=async()=>{
       try{await navigator.clipboard.writeText(command);put("copy-command","Copied");}
@@ -328,13 +334,15 @@ function gateTab(body,{study},state,{download,data,investigate},close){
     $("junit").onclick=()=>download(continuityJUnit(report),"continuity.junit.xml","application/xml");
     $("report").onclick=()=>download(json(report),"continuity-result.json","application/json");
   }
-  for(const name of ["policy","limit","budget","loss"])$(name).oninput=update;
+  for(const name of ["policy","limit","budget","loss","block"])$(name).oninput=update;
   update();
 }
 
-export function pinInvestigation(page,study,target){
+export function pinInvestigation(page,study,target,report){
+  const gate=report?{reject:+Boolean(report.reject_queued),policy:report.policy,
+    max_delay:report.max_delay_ms??"off",max_missed:report.max_missed_per_run}:{};
   const query=new URLSearchParams({view:"continuity",recording:study.recording,case:target.case,
-    panel:target.timing?"timing":"signals",stream:target.id==="E"?"pulse":"poll",
+    panel:target.kernel?"kernel":target.timing?"timing":"signals",...gate,stream:target.id==="E"?"pulse":"poll",
     compare:+target.paired,ns:target.ns,camera:target.camera}).toString();
   return pinReplay(page,{study,query});
 }
@@ -344,10 +352,13 @@ export function pinReplay(page,context){
   if(page.split(slot).length!==2)throw Error("Missing offline replay address.");
   const file=page.replace(slot,'data-offline-start="'+encodeURIComponent(context.query)+'"');
   if(context.study.bundled)return file;
-  const element='<script id="continuity-import" type="application/octet-stream" data-digest="">';
-  if(file.split(element).length!==2)throw Error("Missing embedded trace slot.");
-  const inserted=element.slice(0,-2)+context.study.identity+'">'+btoa(context.study.text);
-  return file.replace(element,inserted);
+  function embed(page,id,data){
+    const element='<script id="'+id+'-import" type="application/octet-stream" data-digest="">';
+    if(page.split(element).length!==2)throw Error("Missing embedded trace slot.");
+    return page.replace(element,element.slice(0,-2)+data.identity+'">'+btoa(data.text));
+  }
+  const app=embed(file,"continuity",context.study);
+  return context.study.kernel?embed(app,"kernel",context.study.kernel):app;
 }
 
 function filesTab(body,ctx,state,{download,offlineTemplate,install,original,data,snapshot,card},close){
@@ -365,11 +376,17 @@ function filesTab(body,ctx,state,{download,offlineTemplate,install,original,data
       <button id="ct-stdout">Raw stdout</button><button id="ct-csv">Frame CSV</button>
       <button id="ct-perfetto">Trace events</button><button id="ct-capture">Capture JSON</button>
     </div>
+    ${run.kernel?`<div class="ct-source-row">QNX kernel · CPU 0 · ${run.kernel.events.length.toLocaleString("en-US")} events</div>
+    <div class="ct-files">
+      <button id="ct-kevents">Kernel JSON</button><button id="ct-kcsv">Message CSV</button>
+      <button id="ct-kperfetto">Perfetto · kernel</button><button id="ct-ktext">Traceprinter lines</button>
+    </div>`:""}
     <div id="ct-io" role="status" hidden></div>
     <div class="ct-file-section"><h3>Open a QNX capture</h3>
       <p>Import a JSON pair from the same probe. Processing stays in this tab. Checks verify the data structure and consistency, not the identity of the machine.</p>
       <pre>python tools/capture_continuity.py --qnx-ssh ALIAS --out capture.json</pre>
-      <div class="ct-files"><input id="ct-import-file" type="file" accept=".json,application/json" hidden>
+      <p>For an instrumented run, select both capture.json and kernel.json together.</p>
+      <div class="ct-files"><input id="ct-import-file" type="file" accept=".json,application/json" multiple hidden>
         <button id="ct-import">Choose capture…</button>
         <button id="ct-restore" ${study.bundled?"hidden":""}>Restore bundled study</button>
       </div>
@@ -397,14 +414,23 @@ function filesTab(body,ctx,state,{download,offlineTemplate,install,original,data
   $("csv").onclick=()=>download(continuityCSV(run),name+".csv","text/csv");
   $("perfetto").onclick=()=>download(json(continuityTrace(run)),name+".trace.json","application/json");
   $("capture").onclick=()=>download(study.text,"capture.json","application/json");
+  if(run.kernel){
+    $("kevents").onclick=()=>download(study.kernel.text,"kernel.json","application/json");
+    $("kcsv").onclick=()=>download(kernelCSV(run.kernel),name+".kernel.csv","text/csv");
+    $("kperfetto").onclick=()=>download(json(kernelTrace(run.kernel)),name+".kernel.trace.json","application/json");
+    $("ktext").onclick=()=>download(run.kernel.raw.events,name+".kernel.txt","text/plain");
+  }
   task("kit","Preparing the developer kit…",async()=>{
-    const files=continuityFiles(study,state.policy,state.limit,state.budget);
+    const files=continuityFiles(study,state.policy,state.limit,state.budget,Boolean(study.kernel&&state.reject));
     files["selection.json"]=json({schema:"ecg-continuity-selection/v1",case:run.name,ns:ctx.ns,
       source:ctx.id==="E"?"pulse":"poll",frame:frameAt(run,ctx.id,ctx.ns).seq,link:ctx.link});
     download(await continuityKit(files),name+"-developer.zip","application/zip");
   });
   task("portable","Verifying the offline viewer…",async()=>{
-    const file=pinReplay(await offlineTemplate(),ctx);
+    const params=new URLSearchParams(ctx.query);
+    params.set("reject",+Boolean(study.kernel&&state.reject));
+    params.set("policy",state.policy);params.set("max_delay",state.budget??"off");params.set("max_missed",state.limit);
+    const file=pinReplay(await offlineTemplate(),{...ctx,query:params.toString()});
     download(file,name+"-replay.html","text/html;charset=utf-8");
   });
   task("card","Rendering the incident report…",async()=>{
@@ -422,15 +448,24 @@ function filesTab(body,ctx,state,{download,offlineTemplate,install,original,data
   $("import").onclick=()=>$("import-file").click();
   $("restore").onclick=()=>{install(original);close();};
   $("import-file").onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;
+    const files=Array.from(e.target.files);if(!files.length)return;
     const indicator=$("io");
     try{
       message("Checking both runs…");
-      if(file.size>maxCapture)throw Error("File too large.");
-      const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+      if(files.length>2)throw Error("Choose a single capture and an optional kernel excerpt.");
+      let raw,extra;
+      for(const file of files){
+        if(file.size>maxKernel)throw Error("File too large.");
+        const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+        if(text.includes('"ecg-kernel/v1"')&&extra===undefined)extra=text;
+        else if(file.size<=maxCapture&&raw===undefined)raw=text;
+        else throw Error("Expected one capture and an optional kernel excerpt.");
+      }
+      if(!raw)throw Error("Select capture.json together with kernel.json.");
       const value=await verifyContinuity(raw,data,{bundled:false});
+      if(extra)await attachKernel(value,extra,{bundled:false});
       if(!indicator.isConnected||!indicator.closest("dialog")?.open)return;
-      install(value);close();
+      await install(value);close();
     }catch(error){
       if(indicator.isConnected)message("Capture not loaded. "+error.message);
     }finally{e.target.value="";}
@@ -440,12 +475,20 @@ function filesTab(body,ctx,state,{download,offlineTemplate,install,original,data
 export function continuityTools(options){
   const {current,jump,download}=options;
   const dialog=$("drawer");
-  const state={policy:"pulse",limit:0,budget:20};
+  const params=options.query;
+  function integerOption(name,cap,fallback){
+    const val=params.get(name);
+    return /^\d{1,4}$/.test(val)&&+val<=cap?+val:fallback;
+  }
+  const state={policy:"pulse",limit:integerOption("max_missed",419,0),
+    budget:params.get("max_delay")==="off"?null:integerOption("max_delay",1000,20),
+    reject:params.get("reject")==="1"};
+  let pinned=["pulse","poll"].includes(params.get("policy"))?params.get("policy"):null;
   const close=()=>dialog.close();
   function go(id,at){close();jump(id,at);}
   function open(tab="events",seq=null){
     const ctx=current(),{study,run}=ctx;
-    state.policy=ctx.id==="E"?"pulse":"poll";
+    state.policy=pinned??(ctx.id==="E"?"pulse":"poll");
     dialog.innerHTML=`
       <div class="ct-modal-title"><div><h2 id="ct-drawer-heading">QNX evidence</h2>
         <p>${study.bundled?"Recording "+study.recording:"Imported trace"} · ${run.name==="early"?"Exit just after poll":"Exit just before poll"} · Supervisor PID ${run.pid}</p></div>
@@ -461,7 +504,12 @@ export function continuityTools(options){
       if(name==="events")eventsTab(body,ctx,go);
       if(name==="frames")frameTab(body,ctx,go,seq);
       if(name==="impact")impactTab(body,ctx,options,close);
-      if(name==="gate")gateTab(body,ctx,state,options,close);
+      if(name==="phase"){
+        const phase=document.createElement("div");
+        body.replaceChildren(phase);
+        phaseStudy(phase,ctx,options,close);
+      }
+      if(name==="gate"){pinned=null;gateTab(body,ctx,state,options,close);}
       if(name==="files")filesTab(body,ctx,state,options,close);
       body.scrollTop=0;
     }

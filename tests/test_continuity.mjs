@@ -7,6 +7,8 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {digest} from "../tools/watchdog_io.mjs";
 import {decodeRecordings} from "../web/organ-data.js";
+import {attachKernel,kernelSummary,kernelCSV,kernelTrace,verifyKernel,kernelHash,offsetKernelHash} from "../web/continuity-kernel.js";
+import {kernelStart,phaseRows} from "../web/continuity-inspector.js";
 import {bodyFrame} from "../web/organ-body-data.js";
 import {displayImpact,verifyContinuity,parseContinuity,continuityRows,frameAt,stageAt,compareFrame,
   sourceHash,bundleHash,repeatHash,slots,period,maxCapture} from "../web/continuity-data.js";
@@ -27,6 +29,10 @@ const raw=read("evidence/qnx-continuity.json");
 const A=await verifyContinuity(raw,data,{digest});
 const B=await verifyContinuity(read("evidence/qnx-continuity-repeat.json"),data,{digest,repeat:true});
 const [early,late]=A.runs;
+const K=await attachKernel(await verifyContinuity(read("evidence/qnx-continuity-traced.json"),data,{digest,traced:true}),
+  read("evidence/qnx-kernel.json"),{digest});
+const T=await attachKernel(await verifyContinuity(read("evidence/qnx-continuity-offset.json"),data,{digest,offset:true}),
+  read("evidence/qnx-kernel-offset.json"),{digest});
 const parse=text=>parseContinuity(text,A.doc.elf_sha256,A.rows,252);
 const unpinned=text=>verifyContinuity(text,data,{bundled:false,digest});
 
@@ -280,6 +286,16 @@ test("host CLI returns 0 / 1 / 2 and writes the same portable evidence as the br
   assert.ok(load("L.html").includes(btoa(load("local.json"))));
   run(2,"--template","L.html","--html","unused");
   run(2,"--template","t.html");
+  run(0,"--recording","K","--kernel-csv","K.csv","--kernel-trace","K.json");
+  assert.equal(load("K.csv"),kernelCSV(K.runs[0].kernel));
+  assert.deepEqual(JSON.parse(load("K.json")),kernelTrace(K.runs[0].kernel));
+  run(1,"--recording","T","--reject-queued","--junit","T.xml","--template","t.html","--html","offset.html");
+  assert.equal(load("T.xml"),continuityJUnit(continuityReport(T,"pulse",0,20,true)));
+  assert.match(decodeURIComponent(load("offset.html")),/panel=kernel&reject=1&policy=pulse.*stream=poll/);
+  run(2,"--reject-queued");
+  run(2,"--recording","A","--kernel-csv","no.csv");
+  run(2,"--input",join(root,"evidence/qnx-continuity-traced.json"),"--kernel",join(root,"evidence/qnx-kernel-offset.json"));
+  assert.equal(existsSync(join(out,"no.csv")),false);
   for(const args of [["--input","local.json","--recording","A"],["--max-delay-ms","-1"],
     ["--policy","bad"],["--case","2"],["--max-missed","420"],["--input","rows.h"],
     ["--json","unused","--kit","ct.zip"],["--csv","unused","--trace","unused"]])run(2,...args);
@@ -451,4 +467,122 @@ test("the C stepper maps observations to actual clock readings and the correct s
   const peak=repeated[atStep(repeated,B.runs[0].workers.E.peak.received)];
   assert.equal(peak.line,295);
   assert.ok(peak.tags.includes("late"));
+});
+
+test("every instrumented receive joins one application line and its own QNX sender",()=>{
+  assert.equal(K.kernel.identity,kernelHash);
+  assert.equal(T.kernel.identity,offsetKernelHash);
+  assert.equal(K.doc.elf_sha256,A.doc.elf_sha256);
+  assert.notEqual(T.doc.elf_sha256,A.doc.elf_sha256);
+  assert.equal(T.doc.source,A.doc.source.replace("stamp(epoch + SECOND)","stamp(epoch + SECOND + PERIOD / 2)"));
+  for(const s of [K,T]){
+    assert.equal(s.offsetNs,s===T?1e7:0);
+    for(const r of s.runs){
+      const k=r.kernel,tx=k.transactions;
+      assert.equal(k.hz,2369731462);
+      assert.equal(tx.length,539);
+      assert.equal(new Set(tx.map(t=>t.frame.line)).size,539);
+      assert.equal(new Set(tx.map(t=>t.reply.index)).size,539);
+      assert.equal(k.frames.get(r.shared).frame.seq,r.last);
+      assert.ok(k.events.every((e,i)=>!i||e.cycles>=k.events[i-1].cycles));
+      assert.ok(k.events.at(-1).cycles>2**32*4);
+      for(const t of tx){
+        assert.equal(t.start.pid,r.pid);
+        assert.equal(t.wait.pid,r.workers[t.frame.id].pid);
+        assert.equal(t.reply.pid,t.wait.pid);
+        assert.equal(t.receive.tag,t.start.tag);
+        assert.ok(t.receive.cycles<=t.reply.cycles&&t.wait.cycles<t.receive.cycles);
+        assert.equal(t.queued,t.wait.name==="THSEND");
+        assert.ok(r.lines[t.frame.line-1].startsWith("DATA "+t.frame.id+" "+t.frame.seq+" "));
+      }
+      assert.equal(k.pulses.E.start.tag,"scoid:0x"+r.workers.M.coid.toString(16));
+      assert.ok(k.pulses.E.readyNs<=k.pulses.E.span);
+      assert.equal(k.pulses.P.start.tag,k.pulses.P.receive.tag);
+      assert.equal(kernelCSV(k).trim().split("\n").length,540);
+      const trace=kernelTrace(k);
+      assert.equal(trace.traceEvents.filter(e=>e.args?.seq===300&&e.args.worker==="E").length,3);
+      assert.equal(trace.traceEvents.filter(e=>e.ph!=="M").length,k.events.length);
+      assert.ok(trace.traceEvents.every(e=>e.ph!=="X"||e.dur>=0));
+    }
+  }
+});
+
+test("traceprinter keeps separate kernel and application clocks and follows real SEND transitions",()=>{
+  const {kernel:k,workers:w}=K.runs[0];
+  assert.equal(k.pulses.E.readyNs,71374);
+  assert.equal(k.pulses.E.span,72397);
+  assert.notEqual(k.pulses.E.span,w.E.notice);
+  assert.equal(k.longest.frame.seq,111);
+  assert.equal(k.longest.span,105864);
+  assert.equal(k.queued[0].frame,w.E.bySeq.get(300));
+  assert.deepEqual(k.queued[0].events.map(x=>x.name),
+    ["SND_MESSAGE","THSEND","THRUNNING","THREPLY","REC_MESSAGE","REPLY_MESSAGE"]);
+  assert.equal(k.frames.get(w.E.bySeq.get(299)).queued,false);
+  assert.deepEqual(kernelSummary(k).queued,[{worker:"E",seq:300,first_line:14268,last_line:14273,
+    send_to_reply_ns:5450,send_block_ns:3629}]);
+  assert.deepEqual(kernelStart(T.runs[0]),{id:"P",ns:T.runs[0].workers.P.bySeq.get(315).received});
+  assert.deepEqual(kernelStart(T.runs[1]),{id:"E",ns:T.runs[1].workers.E.check.received});
+});
+
+test("moving the first timer tick by half a period changes which publisher queues",()=>{
+  const cases=phaseRows(K,T);
+  assert.deepEqual(cases.map(c=>c.overlaps_activation),[true,false,true,false]);
+  assert.deepEqual(cases.map(c=>c.pulse_300_send_block_ns),[3629,0,2375,0]);
+  assert.deepEqual(cases.map(c=>c.poll_missed),[48,48,5,5]);
+  assert.deepEqual(cases.map(c=>c.send_blocks.map(t=>[t.worker,t.seq])),[[["E",300]],[["P",315]],[["E",300]],[]]);
+  assert.equal(cases[1].send_blocks[0].ns,11219);
+  assert.ok(cases.every(c=>c.poll_first_seq===301));
+});
+
+test("SEND is a separate all-publisher assertion. Loss and receipt checks keep their meaning",()=>{
+  assert.ok(continuityReport(K).pass&&continuityReport(T).pass);
+  assert.throws(()=>continuityReport(A,"pulse",0,20,true));
+  const report=continuityReport(T,"pulse",0,20,true);
+  assert.deepEqual(report.cases.map(c=>c.pass),[false,true]);
+  assert.match(continuityJUnit(report),/SendBlocked.*#315/);
+  assert.deepEqual(investigation(T.runs[0],data,report),{
+    label:"Inspect SEND block at #315",id:"P",ns:T.runs[0].workers.P.bySeq.get(315).received,
+    case:"early",timing:false,paired:false,kernel:true,camera:"lungs"
+  });
+  assert.ok(investigation(T.runs[0],data,continuityReport(T,"pulse",0,0,true)).timing);
+  const files=continuityFiles(T,"pulse",0,20,true);
+  assert.equal(files["kernel.json"],T.kernel.text);
+  assert.equal(files["late.kernel.csv"],kernelCSV(T.runs[1].kernel));
+  assert.equal(files["early.kernel.txt"],T.runs[0].kernel.raw.events);
+  assert.deepEqual(JSON.parse(files["result.json"]),report);
+});
+
+test("untrusted trace excerpts fail closed on wrong pairs, altered clocks and missing message evidence",async()=>{
+  await assert.rejects(verifyKernel(K.kernel.text,T,{bundled:false,digest}));
+  await assert.rejects(verifyKernel("{}",K,{digest}));
+  assert.equal((await verifyKernel(K.kernel.text.replaceAll("\n","\r\n"),K,{digest})).identity,kernelHash);
+  const corrupt=async fn=>{
+    const doc=JSON.parse(K.kernel.text),r=doc.runs[0];
+    const events=fn(r.events);
+    assert.notEqual(events,r.events);
+    r.events=events;r.events_sha256=digest(events);
+    await assert.rejects(verifyKernel(JSON.stringify(doc),K,{bundled:false,digest}),/kernel excerpt/i);
+  };
+  await corrupt(s=>s.replace("TRACE_CPU_NUM:: 1","TRACE_CPU_NUM:: 2"));
+  await corrupt(s=>s.replace("sequence = 3,","sequence = 2,"));
+  await corrupt(s=>s.replace("msb:0x00000017","msb:0x00000014"));
+  await corrupt(s=>s.replace("SND_PULSE_DEA","SND_PULSE_EXE"));
+  await corrupt(s=>s.replace(/^14269 .+\n/m,""));
+  await corrupt(s=>s.replace(/^14272 .+\n/m,""));
+  await corrupt(s=>s.replace(/^14273 .+\n/m,""));
+  await corrupt(s=>s.replace("scoid:0x40000002","scoid:0x40000003"));
+  await corrupt(s=>s.replace("THRUNNING","<script>"));
+});
+
+test("repeat on one boot uses the same two executables and rechecks the original waiting frame",async()=>{
+  const control=await verifyContinuity(read("evidence/qnx-continuity-traced-repeat.json"),data,{digest,profile:"K2"});
+  const shifted=await verifyContinuity(read("evidence/qnx-continuity-offset-repeat.json"),data,{digest,profile:"T2"});
+  await attachKernel(control,read("evidence/qnx-kernel-traced-repeat.json"),{digest});
+  await attachKernel(shifted,read("evidence/qnx-kernel-offset-repeat.json"),{digest});
+  assert.equal(control.doc.elf_sha256,K.doc.elf_sha256);
+  assert.equal(shifted.doc.elf_sha256,T.doc.elf_sha256);
+  assert.ok([K,T,control,shifted].every(s=>s.doc.table_sha256===A.doc.table_sha256));
+  assert.deepEqual(phaseRows(control,shifted).map(c=>c.pulse_300_send_block_ns),[1665,0,2075,0]);
+  assert.ok(!continuityReport(control,"pulse",0,20,true).pass);
+  assert.ok(continuityReport(shifted,"pulse",0,20,true).pass);
 });

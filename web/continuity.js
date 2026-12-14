@@ -1,7 +1,9 @@
 import {bodyFrame} from "./organ-body-data.js";
 import {incidentCard} from "./continuity-card.js";
 import {sourceDebug} from "./continuity-debug.js";
-import {continuityFile,repeatFile,verifyContinuity,displayImpact,frameAt,stageAt,compareFrame,period,slots} from "./continuity-data.js";
+import {kernelInspector,kernelStart} from "./continuity-inspector.js";
+import {attachKernel,kernelCatalog,maxKernel} from "./continuity-kernel.js";
+import {continuityFile,repeatFile,recordings,verifyContinuity,displayImpact,frameAt,stageAt,compareFrame,period,slots} from "./continuity-data.js";
 import {continuityScene} from "./continuity-scene.js";
 import {$,put,template,icon,cameras,number,shortTime,ms,sec,graphDisplay,delayDisplay} from "./continuity-display.js";
 import {continuityTools,sequenceView} from "./continuity-tools.js";
@@ -45,19 +47,46 @@ function incident(run,gap){
 }
 
 export async function mountContinuity(data,query,{read,download,replaceURL,offline,template:offlineTemplate}){
-  const [original,repeat]=await Promise.all([
+  async function instrumented(profile){
+    const [app,trace]=await Promise.all([read(recordings[profile][0]),read(kernelCatalog[profile][0])]);
+    return attachKernel(await verifyContinuity(app,data,{profile}),trace);
+  }
+  const [original,repeat,traced,shifted]=await Promise.all([
     read(continuityFile).then(text=>verifyContinuity(text,data)),
-    read(repeatFile).then(text=>verifyContinuity(text,data,{repeat:true}))
+    read(repeatFile).then(text=>verifyContinuity(text,data,{repeat:true})),
+    instrumented("K"),instrumented("T")
   ]);
-  const studies={A:original,B:repeat};
-  let study=studies[query.get("recording")==="B"?"B":"A"];
+  const studies={A:original,B:repeat,K:traced,T:shifted};
+  const requested=query.get("recording");
+  let recheck;
+  async function verifyRecheck(){
+    recheck??=Promise.all([instrumented("K2"),instrumented("T2")]);
+    try{
+      const [K2,T2]=await recheck;
+      Object.assign(studies,{K2,T2});
+      return {K2,T2};
+    }catch(error){recheck=null;throw error;}
+  }
+  if(requested==="K2"||requested==="T2")await verifyRecheck();
+  let kernel=query.get("panel")==="kernel";
+  let study=Object.hasOwn(studies,requested)?studies[requested]:kernel?traced:original;
   const embedded=offline&&document.getElementById("continuity-import");
   if(embedded?.textContent){
     if(embedded.textContent.length>500000)throw Error("Invalid embedded QNX trace.");
     const capture=await verifyContinuity(atob(embedded.textContent),data,{bundled:false});
     if(capture.identity!==embedded.dataset.digest)throw Error("Invalid embedded QNX trace.");
+    const extra=document.getElementById("kernel-import");
+    if(extra?.textContent){
+      if(extra.textContent.length>maxKernel*1.34)throw Error("Kernel trace too large.");
+      await attachKernel(capture,atob(extra.textContent),{bundled:false});
+      if(capture.kernel.identity!==extra.dataset.digest)throw Error("Invalid embedded kernel trace.");
+    }
     if(!capture.bundled)studies.local=capture;
-    if(query.get("recording")==="local")study=capture;
+    if(requested==="local")study=studies[capture.recording];
+  }
+  if(kernel&&!study.kernel){
+    if(!requested||requested==="K")study=traced;
+    else kernel=false;
   }
   let run=study.runs[query.get("case")==="late"?1:0];
   const main=document.querySelector("main"),footer=main.querySelector("footer");
@@ -73,13 +102,18 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   let gap=compareFrame(run,data),paired=Boolean(gap&&query.get("compare")==="1");
   let code=query.get("panel")==="source",preferred=null,debug;
   let timing=query.get("panel")==="timing",ipc=code||query.get("panel")==="ipc",sequence;
-  const panel=()=>timing?"timing":ipc?code?"source":"ipc":"signals";
+  const panel=()=>kernel?"kernel":timing?"timing":ipc?code?"source":"ipc":"signals";
   let position=Number(query.get("ns")),speed=Number(query.get("rate"));
   if(!speeds.includes(speed))speed=.5;
   const start=()=>run.workers.M.frames[0].received;
   const focus=()=>run.workers.E.frames.filter(f=>f.received>=run.workers.E.first.received&&
     f.received<run.workers.P.first.received).reduce((p,f)=>p&&p.samples[0]>=f.samples[0]?p:f,null)?.received??mid(run);
-  if(!Number.isSafeInteger(position)||position<start()||position>run.end)position=paired?gap.ns:timing?run.workers[id].peak.received:ipc?run.workers.E.check.received:focus();
+  if(!Number.isSafeInteger(position)||position<start()||position>run.end){
+    if(kernel){
+      const next=query.get("trace")==="wake"?{id,ns:run.workers[id].check.received}:kernelStart(run,id);
+      id=next.id;position=next.ns;
+    }else position=paired?gap.ns:timing?run.workers[id].peak.received:ipc?run.workers[id].check.received:focus();
+  }
   let camera=Object.hasOwn(cameras,query.get("camera"))?query.get("camera"):paired?gap.camera:"both";
   let peel=query.has("wall")?Number(query.get("wall")):53;
   if(!Number.isInteger(peel)||peel<0||peel>100)peel=53;
@@ -135,14 +169,27 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   function sync(){
     if(!playing&&!touring&&(study.bundled||embedded?.textContent))replaceURL(url());
   }
+  function fitKernel(){
+    if(!kernel||!matchMedia("(max-width:800px)").matches||$("viewer").classList.contains("ct-expanded"))return;
+    const viewer=$("viewer"),waves=$("waves");
+    const span=waves.getBoundingClientRect().bottom-viewer.getBoundingClientRect().top;
+    const space=window.innerHeight-document.querySelector(".ct-transport").offsetHeight-22;
+    if(span<=space)viewer.scrollIntoView({block:"start"});
+    else waves.scrollIntoView({block:"end"});
+  }
+  const drawKernel=kernelInspector({
+    move:(key,ns)=>{id=key;seek(ns);},
+    test:()=>{pause();tools.open("phase");}
+  });
   function info(){
     const first=run.workers.E,second=run.workers.P;
     $("case").value=run.name;$("speed").value=String(speed);
     $("position").max=run.end;$("position").min=start();
     $("copy").disabled=!study.bundled;
     $("recording").querySelector('[value="local"]').hidden=!studies.local;
+    for(const key of ["K2","T2"])$("recording").querySelector('[value="'+key+'"]').hidden=!studies[key];
     $("recording").value=study.recording;
-    put("origin",study.bundled?"Recorded on QNX 8.0":"Imported trace · Unattested");
+    put("origin",!study.bundled?"Imported trace · Unattested":study.kernel?"QNX 8.0 · Kernel trace"+(study.offsetNs?" · Poll +10 ms":""):"Recorded on QNX 8.0");
     for(const key of paths){
       const w=run.workers[key];
       put("detect"+key,shortTime(w.confirm)+" to confirm");
@@ -224,7 +271,12 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
         ns===run.workers.P.first.received?"poll":""));
     $("prev").disabled=ns<=start();$("next").disabled=ns>=selected.frames.at(-1).received;
     root.dataset.panel=panel();
-    $("wave-pane").hidden=timing||ipc;$("delays").hidden=!timing;
+    $("kernel").hidden=!kernel;
+    on($("kbutton"),kernel);put("kbutton",kernel?"Signals":"Kernel");
+    $("kbutton").title=kernel?"Return to signal traces":study.kernel?"Trace this frame in the QNX kernel":"Switch to the QNX kernel trace in recording K";
+    $("kbutton").setAttribute("aria-expanded",String(kernel));
+    if(kernel)drawKernel(run,id,f,ns);
+    $("wave-pane").hidden=timing||ipc||kernel;$("delays").hidden=!timing;
     $("sequence").hidden=!ipc||code;
     $("debug").hidden=!ipc||!code;
     on($("step"),ipc&&code);put("step",ipc&&code?"IPC map":"Step C");
@@ -357,7 +409,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   function play(guide=false){
     stop();playing=true;touring=guide;
     if(guide){
-      timing=ipc=code=false;chapter=elapsed=0;position=guided[0][1];id="E";
+      kernel=timing=ipc=code=false;chapter=elapsed=0;position=guided[0][1];id="E";
       if(paired)setPair(false,priorCamera);
       if(gap)preparePair();
     }
@@ -407,17 +459,28 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
   function selectRun(name){
     stop();const keep=paired;
+    kernel=kernel&&Boolean(study.kernel);
     run=study.runs[name==="late"?1:0];lastSeq=null;info();
-    position=paired?gap.ns:timing?run.workers[id].peak.received:ipc?run.workers[id].check.received:focus();
+    if(kernel){
+      const next=kernelStart(run,id);position=next.ns;id=next.id;
+    }else position=paired?gap.ns:timing?run.workers[id].peak.received:ipc?run.workers[id].check.received:focus();
     if(keep)setPair(paired,paired?gap.camera:priorCamera);
     seek(position);
   }
   $("case").onchange=()=>selectRun($("case").value);
   $("recording").onchange=()=>{study=studies[$("recording").value];selectRun(run.name);};
-  $("clock").onclick=()=>{stop();ipc=false;timing=!timing;paint();sync();};
-  $("ipc").onclick=()=>{stop();timing=code=false;ipc=!ipc;paint();sync();};
+  $("kbutton").onclick=()=>{
+    stop();timing=ipc=code=false;kernel=!kernel;
+    if(kernel&&!study.kernel){
+      study=traced;selectRun(run.name);
+      notify("Recording K · Instrumented QNX run. The original recordings remain in the selector.");
+    }else{paint();sync();}
+    fitKernel();
+  };
+  $("clock").onclick=()=>{stop();kernel=ipc=false;timing=!timing;paint();sync();};
+  $("ipc").onclick=()=>{stop();kernel=timing=code=false;ipc=!ipc;paint();sync();};
   $("step").onclick=()=>{
-    stop();code=!(ipc&&code);ipc=true;timing=false;paint();sync();
+    stop();code=!(ipc&&code);ipc=true;kernel=timing=false;paint();sync();
     if(matchMedia("(max-width:800px)").matches)$("waves").scrollIntoView({block:"center"});
   };
   $("peak").onclick=()=>seek(run.workers[id].peak.received);
@@ -438,7 +501,7 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     stop();
     if(paired)setPair(false,priorCamera);
     else if(gap){
-      priorCamera=camera;timing=ipc=false;position=gap.ns;id="P";
+      priorCamera=camera;kernel=timing=ipc=false;position=gap.ns;id="P";
       setPair(true,gap.camera);
     }
     paint();sync();
@@ -448,21 +511,26 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
     try{await navigator.clipboard.writeText(url().href);notify("Replay link copied. It opens on this QNX timestamp.");}
     catch{notify("Copy this replay link: "+url().href,0);}
   };
-  tools=continuityTools({data,download,offlineTemplate,original,
+  tools=continuityTools({data,download,offlineTemplate,original,traced,shifted,verifyRecheck,query,
     current:()=>({study,run,id,ns:position,query:url().searchParams.toString(),link:study.bundled?url().href:null}),
     jump:(path,ns)=>{id=path;seek(ns);},
     investigate:target=>{
       stop();lastSeq=null;
+      if(target.study)study=target.study;
+      kernel=Boolean(target.kernel&&study.kernel);
       run=study.runs.find(r=>r.name===target.case);info();
       timing=target.timing;ipc=false;id=target.id;position=target.ns;priorCamera="both";
       setPair(target.paired,target.camera);
       seek(position);
       if(timing)$("message").focus({preventScroll:true});
-      if(!matchMedia("(min-width:801px)").matches)
+      if(kernel)fitKernel();
+      else if(!matchMedia("(min-width:801px)").matches)
         $(timing?"waves":"viewer").scrollIntoView({block:"center"});
     },
-    install:value=>{
-      studies[value.recording]=value;study=value;id="E";selectRun("early");
+    install:async value=>{
+      if(["K2","T2"].includes(value.recording))await verifyRecheck();
+      if(!value.bundled)studies.local=value;
+      study=studies[value.recording];kernel=Boolean(study.kernel);timing=ipc=code=false;id="E";selectRun("early");
       notify(study.bundled?"Bundled recording restored.":"Imported locally. The structure and payloads match. Origin is not authenticated.");
     },
     card:()=>{
@@ -492,4 +560,6 @@ export async function mountContinuity(data,query,{read,download,replaceURL,offli
   });
   scene.expose(peel);scene.setReveal(reveal);on($("reveal"),reveal);
   info();setPair(paired,camera);paint();playback();readyState();
+  if(query.get("test")==="timer"){stop();tools.open("phase");}
+  else if(kernel&&!auto)requestAnimationFrame(fitKernel);
 }

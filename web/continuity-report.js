@@ -1,6 +1,7 @@
 // Fixed, offline host artifacts. The times describe application observations,
 // not a kernel trace. Missing fields stay empty, even in the CSV export.
 import {slots,period,compareFrame,displayImpact,channels} from "./continuity-data.js";
+import {kernelSummary,kernelCSV,kernelTrace} from "./continuity-kernel.js";
 import {archive} from "./organ-order-kit.js";
 import {sha256} from "./organ-data.js";
 
@@ -43,20 +44,23 @@ export function impactCSV(run){
   return rows.join("\n")+"\n";
 }
 
-export function continuityReport(study,policy="pulse",limit=0,budget=20){
+export function continuityReport(study,policy="pulse",limit=0,budget=20,rejectQueued=false){
+  if(rejectQueued&&!study.kernel)throw Error("Rejecting SEND blocks requires recording K or a matching kernel excerpt.");
   if(budget!==null&&(!Number.isInteger(budget)||budget<0||budget>1000))
     throw Error("Use an integer delay budget from 0 to 1000 ms or turn it off.");
   if(!paths.includes(policy)||!Number.isInteger(limit)||limit<0||limit>=slots)
     throw Error("Use pulse or poll and a missing-frame limit from 0 to 419.");
   const cases=study.runs.map((r,i)=>{
     const result=Object.fromEntries(paths.map(name=>[name,outcome(r,name,budget)]));
-    return {case:r.name,stdout_sha256:study.doc.runs[i].sha256,epoch_ns:r.epoch,supervisor_pid:r.pid,
+    const kernel=r.kernel?kernelSummary(r.kernel):null;
+    return {...(kernel?{kernel}:{}),case:r.name,stdout_sha256:study.doc.runs[i].sha256,epoch_ns:r.epoch,supervisor_pid:r.pid,
       primary_pid:r.workers.M.pid,primary_coid:r.workers.M.coid,primary_last:r.last,exit_marker_ns:r.mark,
-      display_impact:impactReport(r),...result,pass:result[policy].missed<=limit&&!result[policy].late};
+      display_impact:impactReport(r),...result,pass:result[policy].missed<=limit&&!result[policy].late&&(!rejectQueued||!kernel.send_blocked)};
   });
   return {schema:"ecg-continuity-result/v1",capture_sha256:study.identity,bundled:study.bundled,
     source_sha256:study.doc.source_sha256,elf_sha256:study.doc.elf_sha256,inputs:study.doc.inputs,
     table_sha256:study.doc.table_sha256,recording:study.recording,max_delay_ms:budget,policy,max_missed_per_run:limit,slots,period_ns:period,
+    ...(study.kernel?{kernel_sha256:study.kernel.identity,reject_queued:rejectQueued}:{}),
     cases,pass:cases.every(c=>c.pass)};
 }
 
@@ -68,6 +72,11 @@ export function investigation(run,data,report){
   const gap=compareFrame(run,data);
   const loss=w.missed>report.max_missed_per_run;
   const late=report.max_delay_ms!==null&&w.peak.delay>report.max_delay_ms*1e6;
+  if(!loss&&!late&&report.reject_queued&&run.kernel?.queued.length){
+    const tx=run.kernel.queued[0];
+    return {label:"Inspect SEND block at #"+tx.frame.seq,id:tx.source==="P"?"P":"E",ns:tx.frame.received,
+      case:run.name,timing:false,paired:false,kernel:true,camera:"lungs"};
+  }
   const timing=!loss&&late,paired=Boolean(gap&&!timing&&(!loss||id==="P"));
   const ns=timing?w.peak.received:paired?gap.ns:loss?Math.max(run.mark,(run.last+1)*period):w.first.received;
   const camera=paired?gap.camera:timing?"chest":"both";
@@ -81,12 +90,15 @@ export function continuityJUnit(report){
     `<testsuite name="QNX.continuity.${policy}" tests="${cases.length}" failures="${cases.filter(c=>!c.pass).length}" errors="0">\n`+
     cases.map(c=>{
       const row=c[policy];
+      const first=c.kernel?.queued[0];
+      const extra=c.kernel?" "+c.kernel.send_blocked+" SEND blocks across all publishers."+
+        (first?" First #"+first.seq+" at traceprinter line "+first.first_line+".":""):"";
       const message=row.missed+" missed frames, limit "+limit+". "+
         (row.late===null?"":row.late+" over "+report.max_delay_ms+" ms. ")+
         "Worst #"+row.worst_seq+" at "+duration(row.worst_delay_ns)+" ms. Backup starts at "+row.first_seq+
-        ". See "+c.case+".txt lines "+row.stdout_lines.last_shared+" and "+row.stdout_lines.first+".";
+        ". See "+c.case+".txt lines "+row.stdout_lines.last_shared+" and "+row.stdout_lines.first+"."+extra;
       return `  <testcase classname="QNX.continuity.${policy}" name="${c.case} exit">\n`+
-        (c.pass?"":`    <failure type="${row.missed>limit?"MissingFrames":"LateFrames"}" message="${message}"/>\n`)+
+        (c.pass?"":`    <failure type="${row.missed>limit?"MissingFrames":row.late?"LateFrames":"SendBlocked"}" message="${message}"/>\n`)+
         `    <system-out>${message} SHA-256 ${c.stdout_sha256}</system-out>\n  </testcase>\n`;
     }).join("")+"</testsuite>\n";
 }
@@ -146,8 +158,8 @@ export async function continuityKit(files,digest=sha256){
   return archive({...files,SHA256SUMS:lines.join("")});
 }
 
-export function continuityFiles(study,policy="pulse",limit=0,budget=20){
-  const report=continuityReport(study,policy,limit,budget);
+export function continuityFiles(study,policy="pulse",limit=0,budget=20,rejectQueued=false){
+  const report=continuityReport(study,policy,limit,budget,rejectQueued);
   const files={"continuity.c":study.doc.source,"continuity_rows.h":study.table,
     "capture.json":study.text,"result.json":json(report),"continuity.junit.xml":continuityJUnit(report)};
   for(const [i,r] of study.runs.entries()){
@@ -155,6 +167,11 @@ export function continuityFiles(study,policy="pulse",limit=0,budget=20){
     files[r.name+".csv"]=continuityCSV(r);
     files[r.name+".impact.csv"]=impactCSV(r);
     files[r.name+".trace.json"]=json(continuityTrace(r));
+    if(r.kernel){
+      files[r.name+".kernel.txt"]=r.kernel.raw.events;
+      files[r.name+".kernel.csv"]=kernelCSV(r.kernel);
+      files[r.name+".kernel.trace.json"]=json(kernelTrace(r.kernel));
+    }
   }
   files["README.txt"]=`ECG Replay Lab | QNX stream failover
 Synthetic telemetry for software tests. No clinical use.
@@ -199,5 +216,20 @@ Read the recordings
   EXIT M is a pre-exit mark. It is not the instant the kernel closed a channel.
   The two runs are examples on a virtual target, not a latency guarantee.
 `;
+  if(study.kernel){
+    files["kernel.json"]=study.kernel.text;
+    files["README.txt"]+=`
+Instrumented recording
+  *.kernel.txt contains filtered QNX traceprinter lines with original line numbers.
+  *.kernel.csv maps the application receipt to observed send and reply events.
+  *.kernel.trace.json contains QNX thread states and communication events only.
+  Its clock origin is the first CONTROL TIME anchor. Times use the trace cycle
+  rate. Never subtract application timestamps from kernel event timestamps.
+  A SEND block is a wait for a receiver. REPLY waiting is counted separately.
+  The optional --reject-queued rule applies to all publishers. A short wait
+  is a diagnostic signal and does not imply a missed frame.
+  node tools/check_continuity.mjs --input capture.json --kernel kernel.json --policy ${policy} --max-missed ${limit} --max-delay-ms ${budget??"off"}${rejectQueued?" --reject-queued":""}
+`;
+  }
   return files;
 }

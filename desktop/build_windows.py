@@ -88,6 +88,14 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-sensor-tests.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity-repeat.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-continuity-traced.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-kernel.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-kernel-offset.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-continuity-traced-repeat.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-continuity-offset-repeat.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-kernel-traced-repeat.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-kernel-offset-repeat.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-continuity-offset.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-wrist.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/watchdog-a.txt") + ":evidence",
         "--add-data", str(ROOT / "evidence/watchdog-b.txt") + ":evidence",
@@ -196,7 +204,7 @@ def bundle():
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
                  "pulse-race-1.txt", "pulse-race-2.txt", "pulse-race-host.txt", "pulse-race-builds.json", "qnx-timer-linux.json", "qnx-timer-layout.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)

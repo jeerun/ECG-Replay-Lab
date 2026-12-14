@@ -25,7 +25,7 @@ export const template=`
     </div>
     <div class="ct-actions">
       <label class="ct-timing">Recording
-        <select id="ct-recording"><option value="A">A · 1 vCPU</option><option value="B">B · 2 vCPU</option><option value="local" hidden>Imported</option></select>
+        <select id="ct-recording"><option value="A">A · 1 vCPU</option><option value="B">B · 2 vCPU</option><option value="K">K · Trace</option><option value="T">T · +10 ms</option><option value="K2" hidden>K2 · Trace</option><option value="T2" hidden>T2 · +10 ms</option><option value="local" hidden>Imported</option></select>
       </label>
       <button type="button" id="ct-demo" class="primary">${icon("play")}<span>Replay incident</span></button>
       <button type="button" id="ct-inspect">${icon("inspect")}<span>QNX evidence</span></button>
@@ -83,8 +83,10 @@ export const template=`
           </div>
           <div class="ct-receipt"><span id="ct-publisher"></span><b id="ct-health"></b></div>
           <button type="button" id="ct-ipc" aria-controls="ct-sequence" title="Step through QNX messages and the C code" aria-label="QNX IPC sequence"><span>IPC</span></button>
+          <button type="button" id="ct-kbutton" aria-controls="ct-kernel" title="Open the QNX kernel trace in recording K">Kernel</button>
           <button id="ct-clock" aria-controls="ct-delays"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19h18M6 15V9m6 6V4m6 11v-4"/></svg><span>Timing</span></button>
         </div>
+        <div id="ct-kernel" role="group" aria-label="QNX kernel events" hidden></div>
         <div id="ct-wave-pane" class="ct-channels">
           <div class="ct-readouts">
             ${metrics.map(([label,unit,camera,color],i)=>'<button style="--signal:'+color+'" type="button" data-ct-focus="'+camera+'" title="Show '+cameras[camera].toLowerCase()+'"><span>'+label+'</span><strong id="ct-value'+i+'"></strong><small>'+unit+'</small>'+

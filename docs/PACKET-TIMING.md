@@ -188,7 +188,7 @@ After checkout and Node setup, run the [composite action](../action.yml) in your
 ```yaml
 - name: Verify the screen after each arrival
   id: packets
-  uses: jeerun/ECG-Replay-Lab@7a0eeb0071a8c7e5f3faa1bf738a475cadcdf978
+  uses: jeerun/ECG-Replay-Lab@a29abff2f3cf4bfff2c171775a11aafc0deabb6d
   with:
     trace: tests/receiver.csv
     check: display

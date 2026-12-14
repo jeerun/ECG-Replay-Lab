@@ -173,13 +173,17 @@ def credits(files):
         sections.append(f'<section><h2><a href="/{name}">{name}</a></h2><pre>{text}</pre></section>')
     return ("""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'">
+<link rel="icon" href="/app-icon.png">
 <title>Atlas credits and licenses · ECG Replay Lab</title>
 <style>
-body{background:#101e26;color:#e5eef0;font:16px/1.6 system-ui;margin:auto;max-width:860px;padding:3vw 5vw}
-a{color:#93dece}nav{display:flex;flex-wrap:wrap;gap:1.5rem}
+body{background:#101e26;color:#e5eef0;font:16px/1.6 system-ui,"Segoe UI",Arial,sans-serif;margin:auto;max-width:860px;padding:3vw 5vw}
+a{color:#93dece;text-underline-offset:.2em}nav{display:flex;flex-wrap:wrap;gap:0 1.5rem}
+nav a{display:inline-flex;align-items:center;min-height:44px}nav a:first-child{font-weight:650}
+h1,h2{line-height:1.25;overflow-wrap:anywhere}h2{font-size:clamp(1.05rem,4vw,1.3rem)}
 section{border-top:1px solid #304953}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
-</style></head><body><nav><a href="/replay-studio">Regression study</a>
+</style></head><body><nav><a href="/">Back to simulation</a>
+<a href="/replay-studio">Regression study</a>
 <a href="/replay-studio/control">Passing control</a></nav>
 <main><h1>Atlas credits and licenses</h1>""" + "".join(sections) + "</main></body></html>").encode("utf-8")
 

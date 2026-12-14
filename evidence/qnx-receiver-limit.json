@@ -1,0 +1,66 @@
+{
+  "schema": "ecg-receiver-limit/v1",
+  "host": "Windows x64",
+  "generator": "examples/packet-timing/make_limit.py",
+  "fault": {
+    "schema": "ecg-receiver-run/v1",
+    "packets": 20000,
+    "budget_us": 100000,
+    "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+    "previous_display": true,
+    "sources": {
+      "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+      "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+      "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+    },
+    "host": {
+      "program_sha256": "02a53be12d5150353d5487da3e3ac65092c27ce44537a2d7280a278388f0b669",
+      "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+      "pass": true,
+      "display_mismatches": 0
+    },
+    "qnx": {
+      "program_sha256": "dada3712379f77cea5dc8076077a30c8f09a828851fa287a4841714c88823c96",
+      "csv_sha256": "ea7d445437f67bcaafb9853811a3735442cbd25514891ac8517ea3df190dc91f",
+      "pass": false,
+      "display_mismatches": 1,
+      "system": "QNX 8.0.0 x86pc"
+    },
+    "same_display": false,
+    "first_difference": {
+      "csv_line": 20001,
+      "sequence": 20000,
+      "host": "20000",
+      "qnx": "19999"
+    },
+    "pass": false
+  },
+  "fixed": {
+    "schema": "ecg-receiver-run/v1",
+    "packets": 20000,
+    "budget_us": 100000,
+    "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+    "previous_display": true,
+    "sources": {
+      "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+      "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+      "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+    },
+    "host": {
+      "program_sha256": "3efa4eabe0b366886ba204a668da0d654c4cd5d24ac50eebcd80da85055920cc",
+      "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+      "pass": true,
+      "display_mismatches": 0
+    },
+    "qnx": {
+      "program_sha256": "140c97260886628b6039ab96f58485ef70edb7c7c56a5b89dfc313154c5ac07c",
+      "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+      "pass": true,
+      "display_mismatches": 0,
+      "system": "QNX 8.0.0 x86pc"
+    },
+    "same_display": true,
+    "first_difference": null,
+    "pass": true
+  }
+}

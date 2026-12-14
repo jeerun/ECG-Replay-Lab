@@ -177,6 +177,125 @@ export function reducedKit(original,source){
     "test_guard.c":deliveryUnit(small)});
 }
 
+// Freeze the reference at export time. An edit to the receiver or delivery.c
+// must not be able to change both the candidate and the expected display.
+function receiverTests(rows,budget){
+  const check=`/* Compile this file alone. The receiver starts empty in a new process.
+ * Replace receive_packet in receiver.h and rerun after each change.
+ * The reference was computed at export time from the arrivals only.
+ * Pass --csv for observations on stdout with the same test exit status.
+ */
+#define ECG_DELIVERY_LIBRARY
+#include "delivery.c"
+#include <string.h>
+#include "receiver.h"
+
+static const struct {
+    uint32_t sequence;
+    uint64_t sent, received;
+    int visible;
+    uint32_t expected;
+} checks[] = {
+${rows.map(r=>`    {UINT32_C(${r.seq}), UINT64_C(${r.sent}), UINT64_C(${r.received}), ${+(r.expected!==null)}, UINT32_C(${r.expected??0})},`).join("\n")}
+};
+
+static void print_value(int visible, uint32_t value)
+{
+    if (visible) printf("%" PRIu32, value);
+    else printf("blank");
+}
+
+int main(int argc, char **argv)
+{
+    static struct delivery_record trace[sizeof checks / sizeof checks[0]];
+    const int csv = argc == 2 && !strcmp(argv[1], "--csv");
+    const uint64_t limit = UINT64_C(${budget});
+    const unsigned count = (unsigned)(sizeof checks / sizeof checks[0]);
+    unsigned failures = 0;
+    if (argc != 1 && !csv) return 2;
+    for (unsigned i = 0; i < count; i++) {
+        uint32_t shown = 0;
+        int visible = receive_packet(checks[i].sequence, checks[i].sent,
+                                     checks[i].received, limit, &shown);
+        if (visible != 0 && visible != 1) {
+            fprintf(stderr, "Receiver error at CSV line %u\\n", i + 2);
+            return 2;
+        }
+        if (csv) trace[i] = (struct delivery_record){checks[i].sequence, checks[i].sent,
+                                                    checks[i].received, visible, shown};
+        if (visible == checks[i].visible && (!visible || shown == checks[i].expected)) continue;
+        if (++failures == 1 && !csv) {
+            printf("FAIL CSV line %u, packet %" PRIu32 ", expected ", i + 2, checks[i].sequence);
+            print_value(checks[i].visible, checks[i].expected);
+            printf(", displayed ");
+            print_value(visible, shown);
+            putchar('\\n');
+        }
+    }
+    if (csv) {
+        if (delivery_write_csv(stdout, trace, count, 1)) return 2;
+    } else if (failures) printf("%u of %u display decisions failed.\\n", failures, count);
+    else printf("PASS All %u display decisions match.\\n", count);
+    return failures ? 1 : 0;
+}
+`;
+  const node=`// Run your callback in replay.mjs with Node.js 22.12+. No dependencies.
+import {spawnSync} from "node:child_process";
+import {writeFileSync} from "node:fs";
+import {join} from "node:path";
+
+// Sequence, send, receive and reference number. These stay in the test process.
+const checks=[
+${rows.map(r=>"  "+JSON.stringify([r.seq,r.sent,r.received,r.expected])+",").join("\n")}
+];
+const value=n=>n===null?"blank":n;
+function test(){
+  const args=process.argv.slice(2);
+  const mode=["--unfiltered","--stuck"].includes(args[0])?[args.shift()]:[];
+  if(args.length&&(args.length!==2||args[0]!=="--save"||!args[1].endsWith(".csv")))
+    throw Error("Usage: node test-receiver.mjs [--unfiltered | --stuck] [--save new.csv]");
+  const job=spawnSync(process.execPath,[join(import.meta.dirname,"replay.mjs"),...mode],
+    {encoding:"utf8",timeout:60000,maxBuffer:3*1024*1024,windowsHide:true});
+  if(job.error||job.status!==0)
+    throw Error(job.error?.message||job.stderr.trim().slice(0,400)||"Receiver failed.");
+  const lines=job.stdout.replaceAll("\\r\\n","\\n").split("\\n");
+  if(lines.pop()!==""||lines.shift()!=="sequence,sent_us,received_us,displayed_sequence"||
+    lines.length!==checks.length)throw Error("Receiver output format or length changed.");
+  let failures=0,first="";
+  for(const [i,line] of lines.entries()){
+    const [seq,sent,received,expected]=checks[i];
+    const start=[seq,sent,received,""].join(",");
+    const raw=line.slice(start.length);
+    const shown=raw==="-"?null:Number(raw);
+    if(!line.startsWith(start)||shown!==null&&(!Number.isInteger(shown)||shown<0||shown>4294967295||String(shown)!==raw))
+      throw Error("Input changed or invalid display at CSV line "+(i+2));
+    if(shown===expected)continue;
+    if(++failures===1)first="FAIL CSV line "+(i+2)+", packet "+seq+", expected "+value(expected)+", displayed "+value(shown);
+  }
+  if(args.length)writeFileSync(args[1],job.stdout,{flag:"wx"});
+  if(first)console.log(first);
+  console.log(failures?failures+" of "+checks.length+" display decisions failed.":
+    "PASS All "+checks.length+" display decisions match.");
+  return failures?1:0;
+}
+try{process.exitCode=test();}
+catch(error){console.error(error.message);process.exitCode=2;}
+`;
+  const cmake=`cmake_minimum_required(VERSION 3.20)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  project(ECGReceiverTest LANGUAGES C)
+  include(CTest)
+endif()
+
+add_executable(ecg_receiver_check test_receiver.c)
+target_compile_features(ecg_receiver_check PRIVATE c_std_11)
+if(BUILD_TESTING AND (NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR))
+  add_test(NAME ecg_receiver_display COMMAND ecg_receiver_check)
+endif()
+`;
+  return {"test_receiver.c":check,"test-receiver.mjs":node,"CMakeLists.txt":cmake};
+}
+
 // Each adapter replays the original arrivals in receive order. Screen values
 // and expected answers stay out of the generated C and JS input fixtures.
 export function receiverFiles(run){
@@ -279,7 +398,7 @@ for(const [seq,sent,received]of arrivals){
 }
 process.stdout.write(out.csv());
 `;
-  return {"replay.c":c,"receiver.h":header,"replay.mjs":js};
+  return {"replay.c":c,"receiver.h":header,"replay.mjs":js,...receiverTests(rows,budget)};
 }
 
 export async function verifyReceiverSource(proof,digest){
@@ -288,9 +407,12 @@ export async function verifyReceiverSource(proof,digest){
     if(await digest(files[name])!==proof.receiver.files[name])
       throw Error("Receiver source differs from the version tested on QNX.");
   }
+  const test=await digest(files["test_receiver.c"]);
+  for(const version of [proof.platform.fault,proof.platform.fixed])
+    if(test!==version.sources["test_receiver.c"])throw Error("The platform test differs from the one compiled on QNX.");
 }
 
-export function deliveryKit(run,source,originalLog=null){
+function deliveryKitFiles(run,source,originalLog){
   const report=deliveryReport(run);
   const instructions=[
     "ECG Replay Lab   /   Packet timing",
@@ -298,16 +420,44 @@ export function deliveryKit(run,source,originalLog=null){
     "This folder is a self-contained C11 test. It contains packet numbers and",
     "timestamps from the selected run. Keep it with the owners of the data.",
     "",
+    "Test a receiver without opening a browser",
+    "",
+    "    node test-receiver.mjs",
+    "    node test-receiver.mjs --save observed.csv",
+    "",
+    "Use Node.js 22.12+ with no packages. Edit receive in replay.mjs.",
+    "The optional --save writes a new file even on a display mismatch.",
+    "The file must not exist. The command works in Windows PowerShell.",
+    "",
+    "Or edit receive_packet in receiver.h and build a single C11 file.",
+    "    cc -std=c11 -O2 test_receiver.c -o check",
+    "    ./check",
+    "Run ./check --csv to write all observations to standard output.",
+    "For QNX 8.0 x86-64, cross-compile on your SDP host.",
+    "    qcc -Vgcc_ntox86_64 -std=c11 -O2 test_receiver.c -o check",
+    "Copy check to the test guest and run ./check there.",
+    "",
+    "To add the C check to a host build with CMake and CTest",
+    "    cmake -S . -B build",
+    "    cmake --build build --config Release",
+    "    ctest --test-dir build -C Release --output-on-failure",
+    "",
+    "The checks compare every decision to a reference frozen at export.",
+    "Exit 0 means all match, 1 means a display mismatch, 2 means an error.",
+    "The default receiver should pass even on a previously failing input.",
+    "The test checks the receiver you run now. The older display and",
+    "transport results describe the original capture only.",
+    "",
     "Compare two builds using these exact arrivals",
     "    cc -std=c11 -O2 replay.c -o replay",
     "    ./replay --unfiltered > before.csv",
     "    ./replay --stuck > regressed.csv",
     "    ./replay > after.csv",
     "",
-    "Or use Node.js 22.12+ with no packages",
-    "    node replay.mjs --unfiltered > before.csv",
-    "    node replay.mjs --stuck > regressed.csv",
-    "    node replay.mjs > after.csv",
+    "Or use Node.js. The two example modes can exit 1 as intended.",
+    "    node test-receiver.mjs --unfiltered --save before.csv",
+    "    node test-receiver.mjs --stuck --save regressed.csv",
+    "    node test-receiver.mjs --save after.csv",
     "",
     "Open Compare builds. Use before.csv as Before and either other file",
     "as After. The unfiltered example displays every arrival. The stuck",
@@ -371,7 +521,68 @@ export function deliveryKit(run,source,originalLog=null){
     "Source and license at https://github.com/jeerun/ECG-Replay-Lab",
     ""
   ].join("\n");
-  return archive({"START HERE.txt":instructions,"LICENSE":license,...recorderFiles(source),...receiverFiles(run),"packets.csv":packetCSV(run),
+  return {"START HERE.txt":instructions,"LICENSE":license,...recorderFiles(source),...receiverFiles(run),"packets.csv":packetCSV(run),
     "expected.json":JSON.stringify(report,null,2)+"\n","delivery.xml":deliveryJUnit(run),
-    ...(originalLog?{"input-log.txt":originalLog.raw}:{})});
+    ...(originalLog?{"input-log.txt":originalLog.raw}:{})};
+}
+
+export function deliveryKit(run,source,originalLog=null){
+  return archive(deliveryKitFiles(run,source,originalLog));
+}
+
+export function receiverKit(input,budget,source){
+  const rows=input.rows.map(({seq,sent,received})=>({seq,sent,received,shown:null}));
+  return deliveryKit(runDelivery({rows,observed:false},budget),source);
+}
+
+export function receiverStarter({records:{bug,regressed,safe},source}){
+  const files=deliveryKitFiles(safe.run,source,null);
+  files["START HERE.txt"]=[
+    "Compare two builds   /   Four synthetic arrivals recorded on QNX 8.0",
+    "",
+    "1. Open Compare builds and choose Use my files. Use the 100 ms limit.",
+    "2. Choose sample-before.csv under Before and sample-first-fix.csv",
+    "   under After. Line 4 is fixed but the display stalls on line 5.",
+    "3. Replace After with sample-corrected.csv. All four decisions match.",
+    "4. Replace the sample callback in C or JavaScript. Follow the steps",
+    "   below to test your code and generate your own output.",
+    "",
+    "packets.csv is the corrected run. All examples have the same arrivals.",
+    "",files["START HERE.txt"]
+  ].join("\n");
+  return archive({...files,"sample-before.csv":packetCSV(bug.run),
+    "sample-first-fix.csv":packetCSV(regressed.run),"sample-corrected.csv":packetCSV(safe.run)});
+}
+
+export function platformKit({records:{bug,safe,regressed},source,platform}){
+  const files=deliveryKitFiles(bug.run,source,null);
+  files["START HERE.txt"]=[
+    "Windows and QNX   /   Same application source, four fixed arrivals",
+    "",
+    "stuck-on-target.h deliberately stops updating after the first hold",
+    "in one application branch. With that header, the Windows build passes.",
+    "The QNX build displays 72 at CSV line 5 where it should display 73.",
+    "With receiver.h, both builds pass. Both tests begin with empty state.",
+    "",
+    "Compare host.csv with qnx-fault.csv and then qnx-fixed.csv.",
+    "These are the recorded outputs, reconstructed from the four arrivals",
+    "and checked against the SHA-256 digests in fault.json and fixed.json.",
+    "packets.csv is the original input, including the old screen values.",
+    "The receiver callback sees only the arrivals and time limit.",
+    "",
+    "To reproduce in a local checkout of ECG Replay Lab, run from its root.",
+    "Replace KIT with the path to this extracted folder and lab with a",
+    "configured SSH alias for your own QNX 8.0 x86-64 test guest.",
+    "",
+    "    python tools/check_receiver.py --input KIT/packets.csv --receiver KIT/stuck-on-target.h --qnx-ssh lab --out failed",
+    "    python tools/check_receiver.py --input KIT/packets.csv --receiver KIT/receiver.h --qnx-ssh lab --out passed",
+    "",
+    "The expected exits are 1 and 0. Use a new folder for each run.",
+    "The program executes your C code. Use trusted source only.",
+    "The standalone instructions below run the corrected receiver by default.",
+    "",files["START HERE.txt"]
+  ].join("\n");
+  return archive({...files,"stuck-on-target.h":platform.header,
+    "host.csv":packetCSV(safe.run),"qnx-fault.csv":packetCSV(regressed.run),"qnx-fixed.csv":packetCSV(safe.run),
+    "fault.json":JSON.stringify(platform.fault,null,2)+"\n","fixed.json":JSON.stringify(platform.fixed,null,2)+"\n"});
 }

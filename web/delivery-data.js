@@ -2,7 +2,7 @@
 import {sha256} from "./organ-data.js";
 
 export const deliveryFile="qnx-delivery.json";
-export const deliveryHash="69ec059c46048e0a44bdd5a89ee64fd8a141023a586bb698b612f764ac76e9cb";
+export const deliveryHash="b30b1010fc371986c7c27615fae5d796b6bba44a300696e306476f512ea9fb16";
 export const wasm="AGFzbQEAAAABDAFgB39/fn9+fn4BfwMCAQAEBQFwAQEBBQMBABAGCQF/AUGAgMAACwcbAgZtZW1vcnkCAA5kZWxpdmVyeV9mbGFncwAACkwBSgEBfyAFIAR9IAZWIQcCQCAARQ0AAkAgAyABRw0AIAdBAnIPCwJAIAMgAWtBf0oNACAHQQRyDwsgB0EIciAHIAQgAlQbIQcLIAcL";
 
 export const LATE=1,REPEAT=2,REORDERED=4,TIME_REVERSED=8;
@@ -260,11 +260,20 @@ export function compareDisplays(before,after,limit){
   return {report,groups,detail,selected,before,after,baseline,candidate,budget};
 }
 
+// An identical wrong answer is a shared failure. A difference can also be
+// present when both receivers are wrong. Keep parity separate from correctness.
+export function platformDifferences(pair){
+  const mismatched=pair.groups.changed.filter(i=>pair.baseline.rows[i].shown!==pair.candidate.rows[i].shown);
+  return {count:mismatched.length,first:mismatched[0]??null};
+}
+
 export function displayChanges(pair){
-  const header="csv_line,sequence,before,after,expected,status\n";
+  const header=pair.layout?"csv_line,sequence,host,qnx,expected,mismatch,same_display\n":
+    "csv_line,sequence,before,after,expected,status\n";
   return header+pair.groups.changed.map(i=>{
     const r=pair.detail(i);
-    return [r.csv_line,r.sequence,serial(r.before),serial(r.after),serial(r.expected),r.status].join(",")+"\n";
+    const status=pair.layout?[{new:"qnx_only",fixed:"host_only",remaining:"both"}[r.status],+(r.before===r.after)]:[r.status];
+    return [r.csv_line,r.sequence,serial(r.before),serial(r.after),serial(r.expected),...status].join(",")+"\n";
   }).join("");
 }
 
@@ -272,18 +281,21 @@ export function displayChanges(pair){
 // both native logs unambiguous without including paths or application names.
 const pairHeader="DISPLAY PAIR 1\n";
 export const maxEmbedded=2*maxFile+64;
-export function displayPairText({before,after,budget}){
-  return pairHeader+budget+" "+before.raw.length+"\n"+before.raw+after.raw;
+export function displayPairText({before,after,budget,layout=""}){
+  // The optional role labels contain no paths, source code or user-supplied text.
+  need(["","platform","target","target-fixed"].includes(layout));
+  return pairHeader+budget+" "+before.raw.length+(layout?" "+layout:"")+"\n"+before.raw+after.raw;
 }
 export function savedDisplayPair(raw){
   if(!raw.startsWith(pairHeader))return null;
   const pos=raw.indexOf("\n",pairHeader.length);
-  need(pos>pairHeader.length&&pos<pairHeader.length+22);
+  need(pos>pairHeader.length&&pos<pairHeader.length+32);
   const fields=raw.slice(pairHeader.length,pos).split(" ");
-  need(fields.length===2);
+  need(fields.length===2||fields.length===3);
   const budget=integer(fields[0],maxBudget),n=integer(fields[1],maxFile);
   const a=displayInput(raw.slice(pos+1,pos+1+n)),b=displayInput(raw.slice(pos+1+n));
   const pair=compareDisplays(a,b,budget);
+  if(fields.length===3)pair.layout=fields[2];
   need(displayPairText(pair)===raw,"Invalid saved comparison.");
   return pair;
 }
@@ -315,7 +327,24 @@ export async function deliveryProof(raw,digest=sha256){
     need(receiver.runs[k]==="SYSTEM QNX 8.0.0 x86pc\nELF "+receiver.elf_sha256+"\n"+packetCSV(records[k].run),
       "The receiver output differs from the QNX monitor input.");
   }
-  return {records,source:obj.source,sourceHash:obj.source_sha256,receiver};
+  const platform=obj.platform;
+  need(platform.schema==="ecg-platform/v1"&&platform.host==="Windows x64");
+  const good=await digest(packetCSV(safe.run)),stuck=await digest(packetCSV(records.regressed.run));
+  const before=await digest(packetCSV(bug.run));
+  for(const key of ["fault","fixed"]){
+    const run=platform[key],ok=key==="fixed";
+    need(run.schema==="ecg-receiver-run/v1"&&run.packets===4&&run.budget_us===defaultBudget&&
+      run.input_sha256===before&&run.previous_display===true&&run.pass===ok&&run.same_display===ok&&
+      run.host.csv_sha256===good&&run.host.pass&&run.host.display_mismatches===0&&
+      run.qnx.csv_sha256===(ok?good:stuck)&&run.qnx.pass===ok&&run.qnx.display_mismatches===+!ok&&
+      run.qnx.system==="QNX 8.0.0 x86pc"&&run.sources["delivery.c"]===obj.source_sha256&&
+      run.sources["receiver.h"]===(ok?receiver.files["receiver.h"]:await digest(platform.header))&&
+      [run.host,run.qnx].every(x=>/^[0-9a-f]{64}$/.test(x.program_sha256)),
+      "The platform results do not match the recorded outputs.");
+    const row=run.first_difference;
+    need(ok?row===null:row.csv_line===5&&row.sequence===73&&row.host==="73"&&row.qnx==="72");
+  }
+  return {records,source:obj.source,sourceHash:obj.source_sha256,receiver,platform};
 }
 
 // Only metadata or a parsed text log is embedded. Uploaded content never

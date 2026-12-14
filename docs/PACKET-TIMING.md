@@ -14,6 +14,59 @@ A monitor shows the latest value it receives. When packet 71 arrives after 72, s
 
 The [3D anatomy and wrist study](SIGNAL-LINKS.md#test-a-wrist-fix) use recorded synthetic signals. The live test creates fresh local messages. QNX examples in the public viewer are saved runs. On a configured local installation, **Run on QNX** executes a new native test.
 
+## Run the same receiver on a host and QNX
+
+[Open the recorded comparison](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=target). **Show C change** explains the failure. **Try corrected build** switches to the second recorded run. **Platform kit** includes the inputs, two headers, exact test source, observed CSVs and run records. No toolchain is needed to inspect the result.
+
+| Arrival | Host | QNX with the application fault | QNX after correction |
+| --- | --- | --- | --- |
+| #70 | 70 | 70 | 70 |
+| #72 | 72 | 72 | 72 |
+| #71 arrives late | 72 | 72 | 72 |
+| #73 | 73 | **72** | 73 |
+
+The [negative control](../examples/packet-timing/stuck-on-target.h) deliberately leaves the application paused after the first hold in the `__QNXNTO__` branch. This isolates a failure that a host build alone cannot exercise. The corrected code evaluates each arrival. The same C source was compiled for Windows x64 and QNX 8.0.0 x86-64 in each run. The [platform records](../evidence/qnx-delivery.json) tie the two receiver headers, frozen C test, executable hashes and observed outputs together. This test checks application decisions. Use [View IPC](#run-on-a-qnx-guest) for separate message timing measurements.
+
+### Test your C function from a checkout
+
+Start with a local run. Use Python 3.11+, Node.js 22.12+ and a C11 compiler on PATH or in `CC`. Use a fresh output folder for each invocation.
+
+```sh
+python tools/check_receiver.py --input examples/packet-timing/bug.csv --out host-check
+```
+
+`host-check/host.csv` contains the new receiver's output. `host-check/host-changes.csv` shows the fix at line 4. A three-column input also works. The optional fourth column records the previous display for comparison. The callback receives only the sequence, send time, receive time and limit.
+
+To test your own build, edit `receive_packet` in the kit's `receiver.h` and pass `--receiver path/to/receiver.h`. Use a self-contained header. This command compiles and executes C code. Run only trusted headers on a development host and an isolated test target. The hosted page never accepts C source for execution.
+
+With a [configured QNX guest](#run-on-a-qnx-guest), replace `lab-guest` with your SSH alias. Run each command separately. The first intentionally exits 1. The next exits 0.
+
+```sh
+python tools/check_receiver.py --input examples/packet-timing/bug.csv --receiver examples/packet-timing/stuck-on-target.h --qnx-ssh lab-guest --out fault
+python tools/check_receiver.py --input examples/packet-timing/bug.csv --qnx-ssh lab-guest --out corrected
+```
+
+The command generates a fresh test from validated packet numbers and timestamps. It builds the test on the host, cross-compiles it with `qcc` and checks the transferred program digest on the guest. Both runs start with empty state. The executable contains the fixed inputs. Keep it and the reports inside your test environment. `--budget-us` sets the limit in microseconds (default 100000). `--ssh-config` selects a local SSH config.
+
+| Output | What to inspect |
+| --- | --- |
+| `receiver.json` | Overall verdict, first platform difference, source hashes and executable hashes. Host-only runs leave the QNX and agreement fields null. |
+| `host.csv` and `qnx.csv` | Every display decision. Use [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files) with host first. |
+| `platform-changes.csv` | Every arrival where either build misses the reference. `same_display` can be 1 when both are wrong. |
+| `host.xml`, `qnx.xml` and the corresponding JSON files | JUnit and detailed results for each platform. A four-column input also produces changes against the previous display. |
+| `platform.html` | Optional offline comparison with Host and QNX labels. First run `python tools/build_organ_offline.py` and add `--html` to the receiver command. Each platform also gets a standalone report. |
+
+QNX files and the platform comparison appear only when a target is selected. Exit 0 requires every tested build to match the reference. Exit 1 means a display mismatch. Exit 2 covers input, build, execution or verification errors. Two builds agreeing with each other is insufficient to pass. An imported HTML report labels its sides for convenience. The labels alone cannot establish which hardware ran a test.
+
+### Reproduce the 20,000-packet boundary
+
+The [generator](../examples/packet-timing/make_limit.py) swaps two adjacent arrivals just before the final packet. The deliberate target fault appears **once**, at CSV line 20,001. The [recorded results](../evidence/qnx-receiver-limit.json) show 20,000 on the host and 19,999 on the QNX display. Removing `--receiver` in a new output folder gives 20,000 matching decisions. The [automated test](../tests/test_delivery_receiver.py) also regenerates and verifies both CSV digests with JavaScript.
+
+```sh
+python examples/packet-timing/make_limit.py limit.csv
+python tools/check_receiver.py --input limit.csv --receiver examples/packet-timing/stuck-on-target.h --qnx-ssh lab-guest --out limit-fault
+```
+
 ## Compare two builds
 
 Choose **All tools → Compare builds** or open the [QNX comparison](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=compare). One mismatch on both builds can hide a new failure. Select a CSV line to follow an arrival, or select **1 new** and **1 fixed** to jump between the two changes.
@@ -29,7 +82,33 @@ The first receiver displays every arrival. The second freezes on its first hold.
 
 ### Run the input through your code
 
-Select **Receiver kit**, extract it and choose one of the following options. These examples write files in the current directory. Use a fresh folder. Run the commands in a shell with byte-preserving redirection.
+**No logs yet?** Open [Use my files](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files) and choose **Get starter kit**. Extract the ZIP. Compare `sample-before.csv` with `sample-first-fix.csv`. Replace the second file with `sample-corrected.csv` to see the fix. The recorded samples are synthetic.
+
+**Have one log?** Drop it on Before and select **Receiver kit**. The kit replays the same arrivals and excludes the old display observations. With two logs the kit uses their common input. Set your limit before exporting. For a three-column CSV use **Open file → Export test**.
+
+Inside the extracted kit, the fastest local check needs Node.js 22.12+ and no installed packages. It works in Windows PowerShell without redirecting output. Replace `receive` in `replay.mjs` to test your callback. `--save` writes a new file on both pass and mismatch. It refuses to overwrite an existing file.
+
+```sh
+node test-receiver.mjs
+node test-receiver.mjs --save my-build.csv
+```
+
+For C, replace `receive_packet` in `receiver.h`. The check compiles as a single C11 file. For a QNX test guest, use `qcc -Vgcc_ntox86_64 -std=c11 -O2 test_receiver.c -o check` and run the executable there.
+
+```sh
+cc -std=c11 -O2 test_receiver.c -o check
+./check
+```
+
+The included CMake project builds the same check. To reuse it from a C project that has enabled CTest, call `add_subdirectory(receiver-kit)` on the extracted directory. The generated test is called `ecg_receiver_display`. Cross-builds require a configured emulator to run automatically under CTest.
+
+```sh
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+Both checks freeze the expected display at export and report the first mismatch and total number of errors. A failing input can pass the new receiver test when your code handles it correctly. Exit 0 means pass, 1 means mismatch and 2 means the test could not complete. To generate the two deliberate faults, use the following commands in a fresh folder. For C use a shell with byte-preserving redirection.
 
 ```sh
 cc -std=c11 -O2 replay.c -o replay
@@ -40,12 +119,12 @@ cc -std=c11 -O2 replay.c -o replay
 
 For an x86-64 QNX 8.0 guest use `qcc -Vgcc_ntox86_64 -std=c11 -O2 replay.c -o replay` on the SDP host and run the binary in your test guest. The [recorded output](../evidence/qnx-delivery.json) under `receiver` contains a single QNX executable digest, the source hashes and all three runs. The same evidence file contains separate monitor exchanges for each output. The [tests](../tests/test_delivery.py) compile the exported C code and compare each screen value with the guest and Node.js.
 
-For Node.js 22.12 or later, use these equivalent commands with no package installation.
+The Node.js commands below return 1 on each faulty sample and 0 for the corrected receiver.
 
 ```sh
-node replay.mjs --unfiltered > before.csv
-node replay.mjs --stuck > regressed.csv
-node replay.mjs > after.csv
+node test-receiver.mjs --unfiltered --save before.csv
+node test-receiver.mjs --stuck --save regressed.csv
+node test-receiver.mjs --save after.csv
 ```
 
 1. Replace `receive_packet` in `receiver.h` or `receive` in `replay.mjs` with the receiver logic under test. Each call gets the sequence, send and arrival times, and the limit in microseconds. Return what the application displays after handling the packet. See the callback for blank and error handling.
@@ -64,7 +143,7 @@ node tools/check_delivery.mjs --before examples/packet-timing/bug.csv --input ex
 node tools/check_delivery.mjs --before examples/packet-timing/bug.csv --input examples/packet-timing/safe.csv --junit corrected.xml
 ```
 
-`--before` selects the display check. Both inputs must include the observed display. The same limit applies to both. A mismatched input exits 2 before writing reports. The JSON `comparison` section counts new, fixed and remaining mismatches, with the first CSV line of each kind. JUnit, the optional reproduction ZIP and the exit code still describe the candidate. Keep reports within your team.
+`--before` selects the display check. Both inputs must include the observed display. The same limit applies to both. A mismatched input exits 2 before writing reports. Add `--platform` to a paired `--changes` or `--html` export when the first file is a host run and the second is from QNX. The flag changes the labels and distinguishes shared errors from different display values. The JSON `comparison` section counts new, fixed and remaining mismatches, with the first CSV line of each kind. JUnit, the optional reproduction ZIP and the exit code still describe the candidate. Keep reports within your team.
 
 ## Capture your own stream
 

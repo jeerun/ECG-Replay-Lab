@@ -3,7 +3,7 @@ import {fileURLToPath} from "node:url";
 import {argsOf,bounded,digest,saveNew} from "./watchdog_io.mjs";
 import {parsePackets,parseDeliveryLog,deliveryReport,deliveryJUnit,packetCSV,runDelivery,deliveryProof,
   defaultBudget,budgetUS,maxFile,pinDelivery,deliveryFile,matchDeliveryLog,minimizeDelivery,
-  displayInput,compareDisplays,displayChanges,displayPairText} from "../web/delivery-data.js";
+  displayInput,compareDisplays,platformDifferences,displayChanges,displayPairText} from "../web/delivery-data.js";
 import {deliveryKit,reducedKit,verifyReceiverSource} from "../web/delivery-kit.js";
 
 const root=file=>fileURLToPath(new URL("../"+file,import.meta.url));
@@ -11,7 +11,7 @@ const usage=`Usage: node tools/check_delivery.mjs --input packets.csv|result.txt
          [--check transport|display] [--result native.txt] [--junit report.xml]
          [--json report.json] [--kit delivery.zip] [--html report.html [--template original.html]]
          [--minimal small.csv] [--repro regression.zip]
-         [--before prior.csv [--changes display.csv]]
+         [--before prior.csv [--changes display.csv] [--platform]]
        node tools/check_delivery.mjs --example demo|bug|safe|bridge|regressed [the same output options]
 
 CSV header: sequence,sent_us,received_us[,displayed_sequence]
@@ -21,6 +21,7 @@ Use one clock, in receive order. A dash in the fourth column means blank.
 --result checks every row in a separate native log against the supplied CSV.
 --before compares two displayed sequences for identical arrivals. --input is the new build.
 The new display must pass every row. --changes saves all rows wrong in either build.
+--platform labels a paired HTML or changes report as Host and QNX. The check still scores the candidate.
 --minimal and --repro only write files on a failing check. They preserve its first issue.
 0 pass, 1 failed check, 2 bad input, inconsistent native output or I/O error.`;
 
@@ -36,10 +37,11 @@ async function readInput(path){
 
 async function main(){
   const args=argsOf(process.argv.slice(2),["--input","--example","--check","--budget-ms","--json",
-    "--junit","--html","--template","--kit","--result","--minimal","--repro","--before","--changes"],["--help"]);
+    "--junit","--html","--template","--kit","--result","--minimal","--repro","--before","--changes"],["--help","--platform"]);
   if(args["--help"]){console.log(usage);return 0;}
   const path=args["--input"],ex=args["--example"],pathLog=args["--result"];
   const prior=args["--before"];
+  if(args["--platform"]&&(!prior||!args["--html"]&&!args["--changes"]))throw Error(usage);
   if(prior==="-"||(args["--changes"]&&!prior)||prior&&args["--check"]==="transport")throw Error(usage);
   if(Boolean(path)===Boolean(ex)||(ex&&!["demo","bug","safe","bridge","regressed"].includes(ex))||
     (args["--template"]&&!args["--html"])||(ex&&pathLog))throw Error(usage);
@@ -67,6 +69,10 @@ async function main(){
   const raw=log?.raw??packetCSV(run);
   const pair=before?compareDisplays(before,{input:run,raw,log},budget):null;
   if(pair)report.comparison=pair.report;
+  if(args["--platform"]){
+    pair.layout="platform";
+    pair.selected=platformDifferences(pair).first??pair.selected;
+  }
   const html=args["--html"]?await pinDelivery(await bounded(
     args["--template"]??root("build/ECG-Organ-Replay.html"),32*1024*1024),run,pair?displayPairText(pair):raw,digest,pair?.selected):null;
   const minimal=(args["--minimal"]||args["--repro"])&&minimizeDelivery(run);

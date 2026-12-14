@@ -247,7 +247,7 @@ jobs:
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
           folder=build/replay-examples/packet-timing
           mkdir -p "$folder"
-          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json "$folder/"
+          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json evidence/qnx-receiver-limit.json "$folder/"
           for example in bug safe demo bridge regressed; do
             code=0
             node tools/check_delivery.mjs --example "$example" --json "$folder/$example.json" \
@@ -285,7 +285,23 @@ jobs:
             test "$code" -eq "$check"
             cmp "$folder/$example-host.json" "$folder/$example.json"
           done
+          kit="$RUNNER_TEMP/packet-bug"
+          node "$kit/test-receiver.mjs" --save "$RUNNER_TEMP/corrected-build.csv"
+          cmp "$RUNNER_TEMP/corrected-build.csv" examples/packet-timing/safe.csv
+          cmake -S "$kit" -B "$RUNNER_TEMP/receiver-build"
+          cmake --build "$RUNNER_TEMP/receiver-build"
+          ctest --test-dir "$RUNNER_TEMP/receiver-build" --output-on-failure
+          CC=cc python3 tools/check_receiver.py --input examples/packet-timing/bug.csv \
+            --receiver examples/packet-timing/stuck-on-target.h --out "$folder/host-only"
+          cmp "$folder/host-only/host.csv" examples/packet-timing/safe.csv
+          code=0
+          node tools/check_delivery.mjs --input examples/packet-timing/regressed.csv \
+            --before "$folder/host-only/host.csv" --platform --changes "$folder/platform-changes.csv" \
+            --html "$folder/Host-vs-QNX.html" || code=$?
+          test "$code" -eq 1
+          grep -Fx '5,73,73,72,73,qnx_only,0' "$folder/platform-changes.csv"
           echo '### Packet timing' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The CMake receiver passed on the Linux host. Host-vs-QNX.html compares that host behavior with a recorded QNX application fault. The 20,000-packet check also reproduced both recorded CSV digests.' >> "$GITHUB_STEP_SUMMARY"
           echo 'The Linux build and two recorded QNX processes agree on every decision. In packet-timing, open Display-check.html or unzip bug.zip to capture a new application trace. Both streams deliver #71 late. Only the screen that kept #72 passes.' >> "$GITHUB_STEP_SUMMARY"
       - name: Run the reusable action against the passing application log
         id: packets

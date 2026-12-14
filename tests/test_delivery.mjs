@@ -4,9 +4,9 @@ import {test} from "node:test";
 import {digest} from "../tools/watchdog_io.mjs";
 import {parsePackets,packetCSV,parseDeliveryLog,runDelivery,deliveryProof,deliveryHash,
   referenceFlags,guardEngine,csvHeader,observedHeader,budgetUS,deliveryReport,deliveryJUnit,
-  displayInput,compareDisplays,displayChanges,displayPairText,savedDisplayPair,maxEmbedded,
+  displayInput,compareDisplays,platformDifferences,displayChanges,displayPairText,savedDisplayPair,maxEmbedded,
   deliveryParams,pinDelivery,embedDelivery,matchDeliveryLog,maxFile,minimizeDelivery} from "../web/delivery-data.js";
-import {createPacketRecorder,recorderFiles,deliveryKit,reducedKit,receiverFiles,verifyReceiverSource} from "../web/delivery-kit.js";
+import {createPacketRecorder,recorderFiles,deliveryKit,reducedKit,receiverFiles,verifyReceiverSource,receiverStarter,receiverKit,platformKit} from "../web/delivery-kit.js";
 
 const read=name=>readFileSync(new URL("../"+name,import.meta.url),"utf8").replaceAll("\r\n","\n");
 const raw=read("evidence/qnx-delivery.json");
@@ -316,4 +316,47 @@ test("the recorder fixture contains arrivals only and matches a separately check
   sample.receiver.runs.regressed=sample.receiver.runs.safe;
   const changedRaw=JSON.stringify(sample);
   await assert.rejects(deliveryProof(changedRaw,text=>text===changedRaw?deliveryHash:digest(text)),/receiver output/);
+});
+
+test("platform kit binds both checked source files and the exact recorded display outputs",async()=>{
+  const proof=await deliveryProof(raw,digest);
+  assert.equal(proof.platform.header,read("examples/packet-timing/stuck-on-target.h"));
+  assert.equal(proof.platform.fault.host.pass,true);
+  assert.equal(proof.platform.fault.qnx.pass,false);
+  assert.equal(proof.platform.fixed.same_display,true);
+  assert.equal(proof.platform.fixed.pass,true);
+  assert.deepEqual(proof.platform.fault.first_difference,{csv_line:5,sequence:73,host:"73",qnx:"72"});
+  const bytes=platformKit(proof),starter=receiverStarter(proof);
+  assert(bytes.length>starter.length&&starter.length>source.length);
+  const one=receiverKit(bug.run,100000,source);
+  assert.deepEqual(one,receiverKit(safe.run,100000,source));
+  assert.notDeepEqual(one,receiverKit(safe.run,100001,source));
+  const forged=JSON.parse(raw);
+  forged.platform.fault.qnx.csv_sha256=forged.platform.fault.host.csv_sha256;
+  const bad=JSON.stringify(forged);
+  await assert.rejects(deliveryProof(bad,s=>s===bad?deliveryHash:digest(s)),/platform results/);
+  proof.platform.fixed.sources["test_receiver.c"]="0".repeat(64);
+  await assert.rejects(verifyReceiverSource(proof,digest),/platform test/);
+});
+
+test("host and target parity is independent of correctness and survives offline export",()=>{
+  const before=displayInput(packetCSV(bug.run));
+  const same=compareDisplays(before,before);
+  assert.deepEqual(platformDifferences(same),{count:0,first:null});
+  assert.equal(same.report.remaining,1);
+  const bothWrong=displayInput(before.raw.replace("172000,71","172000,-"));
+  const different=compareDisplays(before,bothWrong);
+  different.layout="platform";
+  assert.deepEqual(platformDifferences(different),{count:1,first:2});
+  assert.equal(different.report.remaining,1);
+  assert.equal(displayChanges(different),"csv_line,sequence,host,qnx,expected,mismatch,same_display\n4,71,71,-,72,both,0\n");
+  assert.match(displayChanges({...same,layout:"target"}),/both,1\n$/);
+  const pair=compareDisplays(displayInput(packetCSV(safe.run)),displayInput(packetCSV(regressed.run)));
+  for(const layout of ["platform","target","target-fixed"]){
+    const encoded=displayPairText({...pair,layout});
+    assert.equal(savedDisplayPair(encoded).layout,layout);
+    assert.match(displayChanges(savedDisplayPair(encoded)),/5,73,73,72,73,qnx_only,0\n$/);
+    assert.throws(()=>savedDisplayPair(encoded.replace(" "+layout+"\n"," filename\n")));
+  }
+  assert.throws(()=>displayPairText({...pair,layout:"external"}));
 });

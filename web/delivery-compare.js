@@ -1,8 +1,8 @@
 // Side-by-side receiver checks. Both sides use the same guard and age limit.
 // New issues come first, including when the two mismatch counts are equal.
-import {budgetUS,defaultBudget,compareDisplays,displayChanges,displayInput,displayPairText,
-  deliveryParams,embedDelivery,packetCSV,runDelivery,maxFile} from "./delivery-data.js";
-import {deliveryKit} from "./delivery-kit.js";
+import {budgetUS,defaultBudget,compareDisplays,platformDifferences,displayChanges,displayInput,displayPairText,
+  deliveryParams,embedDelivery,packetCSV,maxFile} from "./delivery-data.js";
+import {receiverKit,receiverStarter,receiverFiles,platformKit} from "./delivery-kit.js";
 
 export const comparisonPane=`
   <section class="dv-pane" id="dv-diff" aria-label="Compare display builds" hidden>
@@ -20,11 +20,15 @@ export const comparisonPane=`
     <div class="dv-builds">
       ${["before","after"].map((id,i)=>`
       <button id="dv-${id}">
-        <span>${i?"After":"Before"}<b id="dv-${id}-count"></b></span>
+        <span><span id="dv-${id}-label">${i?"After":"Before"}</span><b id="dv-${id}-count"></b></span>
         <span dir="auto" id="dv-${id}-name"></span>
       </button>
       <input type="file" hidden id="dv-${id}-file" accept=".csv,.txt,.log,text/plain,text/csv">`).join("")}
       <label class="dv-limit-input">Limit in ms<input id="dv-diff-budget" type="text" maxlength="9" inputmode="decimal"></label>
+    </div>
+    <div class="dv-start" id="dv-diff-start" hidden>
+      <div><strong id="dv-start-title"></strong><span id="dv-start-note"></span></div>
+      <button id="dv-start-kit"></button>
     </div>
     <div id="dv-diff-result" hidden>
       <div class="dv-diff-stats" role="group" aria-label="Go to the first issue of each type">
@@ -38,7 +42,7 @@ export const comparisonPane=`
             <button id="dv-diff-next" aria-label="Next issue">→</button></div>
         </div>
         <div class="dv-strip" role="group" aria-label="Displayed packet numbers by CSV line">
-          <div class="dv-strip-labels"><span>CSV line</span><span>Before</span><span>After</span><span>Expected</span></div>
+          <div class="dv-strip-labels"><span>CSV line</span><span id="dv-strip-before">Before</span><span id="dv-strip-after">After</span><span>Expected</span></div>
           <div id="dv-diff-cells"></div>
         </div>
         <input type="range" id="dv-diff-range" aria-label="Select an arrival" min="1" step="1" hidden>
@@ -46,22 +50,54 @@ export const comparisonPane=`
       </div>
       <div class="dv-act">
         <button class="sm-primary" id="dv-diff-inspect">Inspect packet</button>
+        <button class="sm-primary" id="dv-branch-toggle" aria-expanded="false" aria-controls="dv-branch" hidden>Show C change</button>
         <button id="dv-diff-kit">Receiver kit</button>
         <button id="dv-diff-csv">Changes CSV</button>
         <button id="dv-diff-html">Offline comparison</button>
       </div>
+      <section id="dv-branch" aria-label="C receiver change" hidden>
+        <strong>Why the host missed it</strong>
+        <p>On QNX, the application sets <code>paused</code> when it holds #71. It never clears the flag. The host skips that branch.</p>
+        <div class="dv-source">Deliberate application fault · stuck-on-target.h</div>
+        <pre id="dv-branch-old"></pre>
+        <div class="dv-source">Correction · receiver.h</div>
+        <pre id="dv-branch-new"></pre>
+        <p>Check each arrival. Holding one packet now leaves the receiver ready for #73.</p>
+        <details><summary>Build records and SHA-256</summary><pre id="dv-branch-hashes"></pre></details>
+      </section>
     </div>
-    <div class="dv-diff-foot"><span id="dv-diff-privacy"></span><button id="dv-diff-back">Back to test</button></div>
+    <div class="dv-diff-foot"><span id="dv-diff-privacy"></span>
+      <button id="dv-platform-example" hidden>Host vs QNX</button><button id="dv-diff-back">Back to test</button>
+    </div>
   </section>`;
 
 const number=n=>n===null?"Blank":"#"+n;
 const groups={new:"new",fixed:"fixed",remaining:"still wrong"};
 const label={new:"New mismatch",fixed:"Fixed",remaining:"Still wrong",correct:"Correct"};
+const byPlatform={new:"QNX mismatch",fixed:"Host mismatch",remaining:"Both mismatched",correct:"Both correct"};
 const issueCount=n=>n+" mismatch"+(n===1?"":"es");
 
 export function mountComparison({$,set,show,error,proof,template,download,inspect,back,visible}){
   let sides={},names={},demo="",pair=null,selection=0,order=[],epoch=0,personal=null;
   const reads={before:0,after:0};
+  const targetExample=()=>demo==="target"||demo==="target-fixed";
+  let platform=false;
+  function branch(visible){
+    show("branch",visible);
+    $("branch-toggle").setAttribute("aria-expanded",String(visible));
+    set("branch-toggle",visible?"Hide C change":"Show C change");
+    if(!visible)return;
+    const {header,fault,fixed}=proof.platform;
+    const update=receiverFiles(proof.records.safe.run)["receiver.h"].split("\n").find(x=>x.includes("delivery_step("));
+    set("branch-old",header.slice(header.indexOf("#ifdef"),header.indexOf("#endif")+6));
+    set("branch-new",update.trim());
+    const record=(name,result)=>[name,
+      "Windows     "+result.host.program_sha256,"QNX ELF     "+result.qnx.program_sha256,
+      "receiver.h  "+result.sources["receiver.h"],"Test file   "+result.sources["test_receiver.c"]].join("\n");
+    set("branch-hashes",record("With the fault",fault)+"\n\n"+record("Corrected",fixed));
+    $("branch").scrollIntoView({block:"nearest"});
+  }
+  $("branch-toggle").onclick=()=>branch($("branch").hidden);
   const bundled=record=>Object.entries(proof.records).find(([,x])=>x.raw===record?.raw)?.[0];
   // One button per arrival keeps the three values together for touch and
   // keyboard users. Render only the visible window, even for 20,000 rows.
@@ -83,8 +119,8 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
     for(let i=start;i<start+count;i++){
       const row=pair.detail(i),button=document.createElement("button");
       button.setAttribute("aria-pressed",String(i===selection));
-      button.setAttribute("aria-label","CSV line "+row.csv_line+". Before "+number(row.before)+
-        ", after "+number(row.after)+", expected "+number(row.expected)+". "+label[row.status]+".");
+      button.setAttribute("aria-label","CSV line "+row.csv_line+". "+(platform?"Host ":"Before ")+number(row.before)+
+        (platform?", QNX ":", after ")+number(row.after)+", expected "+number(row.expected)+". "+(platform?byPlatform:label)[row.status]+".");
       button.onclick=()=>select(i);
       button.dataset.issue=row.status;
       for(const key of ["csv_line","before","after","expected"]){
@@ -113,7 +149,7 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
     const r=pair.candidate.rows[index];
     const why=r.flags?"The guard held this packet. "+(p.expected===null?"The screen should be blank.":"The screen should keep "+number(p.expected)+"."):
       "The guard accepted "+number(p.sequence)+". The screen should update to that number.";
-    set("diff-why",label[p.status]+". "+why);
+    set("diff-why",(platform?byPlatform:label)[p.status]+". "+why);
     set("announce",$("diff-title").textContent+". "+$("diff-line").textContent+". "+$("diff-why").textContent);
   }
   function chooseStep(by){
@@ -126,9 +162,18 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
   function render(prefer){
     pair=null;error();
     show("diff-result",false);
-    const original=demo==="regressed";
+    const original=demo==="regressed",example=targetExample();
+    branch(false);
+    show("diff-inspect",!example);show("branch-toggle",example);
+    show("platform-example",!!demo);
+    set("platform-example",example?"Compare builds":"Host vs QNX");
+    set("diff-kit",example?"Platform kit":"Receiver kit");
+    for(const key of ["before","after"]){
+      const name=platform?(key==="before"?"Host":"QNX"):(key==="before"?"Before":"After");
+      set(key+"-label",name);set("strip-"+key,name);
+    }
     show("diff-try",!!demo);
-    set("diff-try",original?"Try corrected build":"Show regression");
+    set("diff-try",original||demo==="target"?"Try corrected build":"Show regression");
     set("diff-swap",demo?"Use my files":"Try QNX example");
     const before=sides.before,after=sides.after,complete=!!(before&&after);
     $("example").setAttribute("aria-pressed",String(!!demo));
@@ -147,7 +192,15 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
     }
     $("diff-budget").disabled=!!demo;
     $("diff-budget").removeAttribute("aria-invalid");
-    if(!complete)return;
+    show("diff-start",!complete);
+    if(!complete){
+      const picked=before||after;
+      set("start-title",picked?"Test your code with this log":"No logs yet?");
+      set("start-note",picked?"Replay these arrivals in C or Node.js. The kit leaves out the recorded display values.":
+        "Start with three sample CSVs from QNX, then test your own C or JavaScript code.");
+      set("start-kit",picked?"Receiver kit":"Get starter kit");
+      return;
+    }
     try{
       const budget=budgetUS($("diff-budget").value);
       pair=compareDisplays(before,after,budget);
@@ -168,10 +221,34 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
       (r.new_mismatches&&r.fixed?"A fix on one line hid a new mismatch on another.":"Both builds used the same guard."));
     set("diff-privacy",demo?"QNX ran all three receiver modes on synthetic inputs. Get the code in Receiver kit.":
       "Both builds scored locally at this limit. Offline copies include both traces.");
+    if(example){
+      const failed=demo==="target";
+      set("diff-source","Host vs QNX · Recorded C test");
+      set("diff-title",failed?"Host passed. Target missed #73.":"Both builds display #73");
+      set("diff-note",failed?"Same C source and input. A deliberate fault in a QNX-only application branch freezes the display.":
+        "The corrected receiver keeps #72 when #71 arrives late and then accepts #73 on both platforms.");
+      set("diff-privacy","Platform kit includes both C versions and the recorded outputs.");
+    }else if(platform){
+      const {count,first}=platformDifferences(pair);
+      set("diff-source","Host vs QNX · Saved files");
+      set("diff-title",count?"Host and QNX differ on "+count+(count===1?" arrival":" arrivals"):
+        r.after_mismatches?"Identical output. Both builds fail.":"Both builds match the guard");
+      set("diff-note",r.packets+" shared arrivals. "+(count?"First difference at CSV line "+(first+2)+".":
+        r.after_mismatches?"Both builds display the same incorrect result on the highlighted rows.":
+        "Every decision agrees on both platforms."));
+      set("diff-privacy","Platform labels come from the saved test. Both logs are scored locally.");
+      pair.selected=first??pair.selected;
+    }
     for(const k of Object.keys(groups)){
       const n=pair.groups[k].length;
       set(k,n+" "+groups[k]);
       $(k).disabled=!n;
+    }
+    if(platform){
+      pair.layout=demo||"platform";
+      set("new",r.new_mismatches+" QNX only");
+      set("fixed",r.fixed+" host only");
+      set("remaining",r.remaining+" on both");
     }
     order=pair.groups.changed;
     widest=String(r.packets+1).length;
@@ -184,27 +261,39 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
   }
   function startExample(name){
     epoch++;
-    demo=name;
-    sides={before:displayInput(proof.records.bug.raw),after:displayInput(proof.records[name].raw)};
-    names={before:"Late packet replaces #72",after:name==="regressed"?"Screen gets stuck at #72":"Keeps #72, then shows #73"};
+    demo=name;platform=targetExample();
+    if(platform){
+      const {safe,regressed}=proof.records;
+      sides={before:displayInput(packetCSV(safe.run)),
+        after:displayInput(packetCSV((name==="target"?regressed:safe).run))};
+      names={before:proof.platform.host,after:"QNX 8.0.0 x86-64"};
+    }else{
+      sides={before:displayInput(proof.records.bug.raw),after:displayInput(proof.records[name].raw)};
+      names={before:"Late packet replaces #72",after:name==="regressed"?"Screen gets stuck at #72":"Keeps #72, then shows #73"};
+    }
     $("diff-budget").value=String(proof.records.bug.run.budget/1000);
-    render();
+    render(platform?3:undefined);
   }
   function files(input,budget=defaultBudget){
-    epoch++;demo="";personal=null;sides=input?{before:input}:{};names=input?{before:"Current trace"}:{};
+    epoch++;demo="";platform=false;personal=null;sides=input?{before:input}:{};names=input?{before:"Current trace"}:{};
     $("diff-budget").value=String(budget/1000);render();
   }
   $("diff-budget").oninput=()=>render(selection);
-  $("diff-try").onclick=()=>startExample(demo==="regressed"?"safe":"regressed");
+  $("diff-try").onclick=()=>startExample(targetExample()?(demo==="target"?"target-fixed":"target"):
+    (demo==="regressed"?"safe":"regressed"));
+  $("platform-example").onclick=()=>{
+    startExample(targetExample()?"regressed":"target");
+    $("diff-try").focus();
+  };
   $("diff-swap").onclick=()=>{
     if(demo){
       if(personal){
-        epoch++;demo="";sides=personal.sides;names=personal.names;
+        epoch++;demo="";platform=personal.platform;sides=personal.sides;names=personal.names;
         $("diff-budget").value=personal.limit;render(personal.index);
       }else files();
       $("before").focus({preventScroll:true});
     }else{
-      personal={sides,names,limit:$("diff-budget").value,index:selection};
+      personal={sides,names,platform,limit:$("diff-budget").value,index:selection};
       startExample("regressed");$("diff-try").focus({preventScroll:true});
     }
   };
@@ -240,12 +329,16 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
       }
     }
   }
-  $("diff-kit").onclick=()=>{
-    // A replay fixture discloses only the shared inputs, never either screen.
-    const rows=pair.baseline.rows.map(({seq,sent,received})=>({seq,sent,received,shown:null}));
-    const trace=runDelivery({rows,observed:false},pair.budget);
-    download("receiver-kit.zip",deliveryKit(trace,proof.source),"application/zip");
+  $("start-kit").onclick=()=>{
+    const picked=sides.before||sides.after;
+    if(!picked){download("receiver-starter.zip",receiverStarter(proof),"application/zip");return;}
+    let budget;
+    try{budget=budgetUS($("diff-budget").value);}
+    catch(e){$("diff-budget").setAttribute("aria-invalid","true");error(e.message);$("diff-budget").focus();return;}
+    download("receiver-kit.zip",receiverKit(picked.input,budget,proof.source),"application/zip");
   };
+  $("diff-kit").onclick=()=>targetExample()?download("platform-kit.zip",platformKit(proof),"application/zip"):
+    download("receiver-kit.zip",receiverKit(pair.baseline,pair.budget,proof.source),"application/zip");
   $("diff-csv").onclick=()=>download("display-changes.csv",displayChanges(pair),"text/csv");
   $("diff-html").onclick=async()=>{
     const raw=displayPairText(pair),link=deliveryParams(pair.candidate,selection);
@@ -258,11 +351,22 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
   $("diff-back").onclick=back;
   return {
     example:()=>{personal=null;startExample("regressed");},
+    target:()=>{personal=null;startExample("target");},
     files:run=>files(run?.observed?displayInput(packetCSV(run)):null,run?.budget),
     restore(data,index){
       epoch++;personal=null;sides={before:data.before,after:data.after};names={};
-      const id=bundled(data.after);
-      demo=bundled(data.before)==="bug"&&["safe","regressed"].includes(id)&&data.budget===defaultBudget?id:"";
+      platform=!!data.layout;
+      if(platform){
+        names={before:"Saved host trace",after:"Saved QNX trace"};
+        const {safe,regressed}=proof.records;
+        const expected=data.layout==="target"?regressed:safe;
+        // A role label alone is never enough to identify a recorded run.
+        demo=data.layout!=="platform"&&data.budget===defaultBudget&&data.before.raw===packetCSV(safe.run)&&
+          data.after.raw===packetCSV(expected.run)?data.layout:"";
+      }else{
+        const id=bundled(data.after);
+        demo=bundled(data.before)==="bug"&&["safe","regressed"].includes(id)&&data.budget===defaultBudget?id:"";
+      }
       if(demo){startExample(demo);if(Number.isInteger(index)&&index>=0&&index<data.report.packets)select(index);return;}
       $("diff-budget").value=String(data.budget/1000);render(index);
     },

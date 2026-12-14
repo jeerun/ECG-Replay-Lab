@@ -55,6 +55,7 @@ class DeliveryTests(unittest.TestCase):
         with ZipFile(self.folder / "test.zip") as z:
             self.assertEqual(set(z.namelist()), {"delivery.c", "record.c", "record.mjs", "packet-recorder.mjs",
                                                  "replay.c", "replay.mjs", "receiver.h",
+                                                 "test_receiver.c", "test-receiver.mjs", "CMakeLists.txt",
                                                  "START HERE.txt", "LICENSE", "packets.csv", "expected.json", "delivery.xml", "input-log.txt"})
             self.assertEqual(z.read("delivery.c"), C.read_bytes().replace(b"\r\n", b"\n"))
             self.assertEqual(z.read("LICENSE"), (ROOT / "LICENSE").read_text(encoding="utf8").encode())
@@ -87,6 +88,48 @@ class DeliveryTests(unittest.TestCase):
         self.cli("--input", "packets.csv", "--result", "result.txt", "--json", "host.json", expected=1)
         self.assertEqual((self.folder / "host.json").read_bytes(), (self.folder / "expected.json").read_bytes())
 
+    def test_kit_checks_the_receiver_without_redirects_or_an_external_oracle(self):
+        self.cli("--example", "bug", "--kit", "kit.zip", expected=1)
+        with ZipFile(self.folder / "kit.zip") as z:
+            z.extractall(self.folder)
+        check = self.compile("test_receiver")
+        self.assertEqual(self.call(check, "--csv").replace(b"\r\n", b"\n"), SAFE)
+        self.call(check, "--unknown", expected=2)
+        self.assertIn(b"PASS All 4 display decisions", self.call(check))
+        node = ["node", "test-receiver.mjs"]
+        self.assertIn(b"PASS All 4", self.call(*node, "--save", "my build.csv"))
+        self.assertEqual((self.folder / "my build.csv").read_bytes(), SAFE)
+        self.call(*node, "--unfiltered", "--save", "my build.csv", expected=2)
+        self.assertEqual((self.folder / "my build.csv").read_bytes(), SAFE)
+        self.call(*node, "--save", "receiver.h", expected=2)
+        self.call(*node, "--unknown", expected=2)
+        self.assertIn(b"line 4, packet 71", self.call(*node, "--unfiltered", "--save", "initial.csv", expected=1))
+        self.assertEqual((self.folder / "initial.csv").read_bytes(), BUG)
+        self.assertIn(b"line 5, packet 73", self.call(*node, "--stuck", expected=1))
+
+        # The previous display, editable files and callback cannot change the reference.
+        (self.folder / "packets.csv").unlink()
+        (self.folder / "expected.json").unlink()
+        c = self.folder / "delivery.c"
+        c.write_text(c.read_text().replace("if (!flags) {", "if (1) {"))
+        js = self.folder / "replay.mjs"
+        js.write_text(js.read_text().replace("return last?.seq??null;", "return seq;"))
+        check = self.compile("test_receiver")
+        self.assertEqual(self.call(check, "--csv", expected=1).replace(b"\r\n", b"\n"), BUG)
+        first = self.call(check, expected=1).replace(b"\r\n", b"\n")
+        self.assertIn(b"FAIL CSV line 4, packet 71, expected 72, displayed 71", first)
+        self.assertEqual(self.call(*node, expected=1), first)
+        js.write_text(js.read_text().replace("return seq;", "throw Error('receiver offline');"))
+        self.call(*node, "--save", "bad.csv", expected=2)
+        self.assertFalse((self.folder / "bad.csv").exists())
+        js.write_text(js.read_text().replace("throw Error('receiver offline');", "return seq;")
+                      .replace("[73,180000,185000]", "[73,180001,185000]"))
+        self.call(*node, "--save", "invalid.csv", expected=2)
+        self.assertFalse((self.folder / "invalid.csv").exists())
+        h = self.folder / "receiver.h"
+        h.write_text(h.read_text().replace("return screen.valid;", "return -1;"))
+        self.call(self.compile("test_receiver"), expected=2)
+
     def test_native_log_is_checked_against_actual_input_and_settings(self):
         receipt = json.loads((ROOT / "evidence/qnx-delivery.json").read_bytes())
         self.assertEqual(receipt["source_sha256"], hashlib.sha256(C.read_bytes().replace(b"\r\n", b"\n")).hexdigest())
@@ -110,6 +153,8 @@ class DeliveryTests(unittest.TestCase):
         exe = self.compile("replay")
         self.assertEqual(self.call(exe).replace(b"\r\n", b"\n"), expected)
         self.assertEqual(self.call("node", "replay.mjs"), expected)
+        self.assertEqual(self.call(self.compile("test_receiver"), "--csv").replace(b"\r\n", b"\n"), expected)
+        self.assertIn(b"PASS", self.call("node", "test-receiver.mjs"))
         header, module = self.folder / "receiver.h", self.folder / "replay.mjs"
         header.write_text(header.read_text().replace("return screen.valid;", "return 0;"))
         module.write_text(module.read_text().replace("return last?.seq??null;", "return null;"))
@@ -117,6 +162,10 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.call(self.compile("replay")).replace(b"\r\n", b"\n"), blanks)
         self.assertEqual(self.call("node", "replay.mjs"), blanks)
         self.cli("--input", "-", "--check", "display", data=blanks, expected=1)
+        result = self.call(self.compile("test_receiver"), expected=1).replace(b"\r\n", b"\n")
+        self.assertIn(b"expected 4294967295, displayed blank", result)
+        self.assertIn(b"3 of 4", result)
+        self.assertEqual(result, self.call("node", "test-receiver.mjs", expected=1))
 
     def test_build_comparison_keeps_the_candidate_gate_and_checks_every_arrival(self):
         earlier = self.folder / "prior build.csv"

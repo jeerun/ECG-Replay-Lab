@@ -18,7 +18,13 @@ In the kit, replace receive_packet in receiver.h or receive in replay.mjs.
 Save a CSV from each version. Compare builds checks the two displays
 row by row and rejects a different sequence or timestamp.
 
+Open packet-timing/Host-vs-QNX.html to compare a host build with the
+recorded application fault on QNX. The target stalls at 72 on line 5.
+In Compare builds, select Host vs QNX and Show C change for the code.
+
 Extract packet-timing/bug.zip to try the C and JavaScript recorders.
+Run node test-receiver.mjs in that folder or compile test_receiver.c.
+The new receiver should pass even when the original screen failed.
 Open file accepts a CSV or result.txt. Export test saves JUnit XML,
 the current CSV and a runnable test kit. Check result.txt compares
 the whole native run against your selected data and limit.

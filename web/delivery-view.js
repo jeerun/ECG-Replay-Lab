@@ -700,6 +700,7 @@ function mount(dialog,{template},proof,embedded){
       openCase(data,Number.isInteger(pos)?pos-1:undefined);
     }else if(["bug","safe","demo","bridge"].includes(which))example(which);
     else if(which==="compare")comparison(diff.example);
+    else if(which==="target")comparison(diff.target);
     else if(which==="files")comparison(()=>diff.files());
     else if(which==="file")$("open").click();
     else{

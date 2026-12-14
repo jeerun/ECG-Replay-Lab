@@ -22,5 +22,71 @@
       "regressed": "SYSTEM QNX 8.0.0 x86pc\nELF dad17131ca2499d9d4a3126837d4d9f61231572e63895c62a513634ea74a54ab\nsequence,sent_us,received_us,displayed_sequence\n70,0,2000,70\n72,24000,39000,72\n71,12000,172000,72\n73,180000,185000,72\n",
       "safe": "SYSTEM QNX 8.0.0 x86pc\nELF dad17131ca2499d9d4a3126837d4d9f61231572e63895c62a513634ea74a54ab\nsequence,sent_us,received_us,displayed_sequence\n70,0,2000,70\n72,24000,39000,72\n71,12000,172000,72\n73,180000,185000,73\n"
     }
+  },
+  "platform": {
+    "schema": "ecg-platform/v1",
+    "host": "Windows x64",
+    "header": "/* Deliberate negative control. The application forgets to resume after a\n * held packet in its target-only branch. This is not a QNX kernel fault.\n * The same four arrivals pass on the host and first differ at CSV line 5.\n */\nstatic int receive_packet(uint32_t seq, uint64_t sent, uint64_t received,\n                          uint64_t limit, uint32_t *shown)\n{\n    static struct delivery_state screen;\n#ifdef __QNXNTO__\n    static int paused;\n    if (!paused)\n        paused = delivery_step(&screen, seq, sent, received, limit) != 0;\n#else\n    delivery_step(&screen, seq, sent, received, limit);\n#endif\n    *shown = screen.sequence;\n    return screen.valid;\n}\n",
+    "fault": {
+      "schema": "ecg-receiver-run/v1",
+      "packets": 4,
+      "budget_us": 100000,
+      "input_sha256": "bf4ae41705a43990e778c16060331b1982eb0b9ed76abf9075cef377bbe311fa",
+      "previous_display": true,
+      "sources": {
+        "test_receiver.c": "af11a07fe3ce710363eee742046039bab45ec6386610e463df63d3649314af9e",
+        "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+        "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+      },
+      "host": {
+        "program_sha256": "6fe572248e8bf07d6bcd8857e75e10d310417564fc55b18a6da840ebaa4889ad",
+        "csv_sha256": "bcc1c6c7640c383f3b49e4e3f47a6685a7577a64216d3941f5d147e1815d100b",
+        "pass": true,
+        "display_mismatches": 0
+      },
+      "qnx": {
+        "program_sha256": "2c9dd47c91f813b883cd26c451354ba262ddf685a4f2f1f408d8d98a96b0ff25",
+        "csv_sha256": "5e6c4f32956f000cee571e84922ba118602ee55255955bd5b77b85eb52e6c26e",
+        "pass": false,
+        "display_mismatches": 1,
+        "system": "QNX 8.0.0 x86pc"
+      },
+      "same_display": false,
+      "first_difference": {
+        "csv_line": 5,
+        "sequence": 73,
+        "host": "73",
+        "qnx": "72"
+      },
+      "pass": false
+    },
+    "fixed": {
+      "schema": "ecg-receiver-run/v1",
+      "packets": 4,
+      "budget_us": 100000,
+      "input_sha256": "bf4ae41705a43990e778c16060331b1982eb0b9ed76abf9075cef377bbe311fa",
+      "previous_display": true,
+      "sources": {
+        "test_receiver.c": "af11a07fe3ce710363eee742046039bab45ec6386610e463df63d3649314af9e",
+        "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+        "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+      },
+      "host": {
+        "program_sha256": "e71868affb2300d0b67312e6daac44bddd261395109ef439989add81a787ff93",
+        "csv_sha256": "bcc1c6c7640c383f3b49e4e3f47a6685a7577a64216d3941f5d147e1815d100b",
+        "pass": true,
+        "display_mismatches": 0
+      },
+      "qnx": {
+        "program_sha256": "f09e1e1325691482f47d3a60833bec78bd8f7339dc050d306ea389d48f870adc",
+        "csv_sha256": "bcc1c6c7640c383f3b49e4e3f47a6685a7577a64216d3941f5d147e1815d100b",
+        "pass": true,
+        "display_mismatches": 0,
+        "system": "QNX 8.0.0 x86pc"
+      },
+      "same_display": true,
+      "first_difference": null,
+      "pass": true
+    }
   }
 }

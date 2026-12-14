@@ -1356,7 +1356,21 @@ def delivery_check(browser, page, width, errors):
     # A new failure can exactly offset an old fix. Exercise both on the
     # same pinned QNX arrivals, then reject a different clock in a user CSV.
     loc("#dv-compare-files").click()
+    expect(loc("#dv-start-kit")).to_have_text("Get starter kit")
     loc("#dv-diff-swap").click()
+    loc("#dv-platform-example").click()
+    expect(loc("#dv-before-label")).to_have_text("Host")
+    expect(loc("#dv-after-label")).to_have_text("QNX")
+    expect(loc("#dv-new")).to_have_text("1 QNX only")
+    expect(loc("#dv-diff-after")).to_have_text("#72")
+    loc("#dv-branch-toggle").click()
+    expect(loc("#dv-branch-old")).to_contain_text("#ifdef __QNXNTO__")
+    expect(loc("#dv-branch-new")).to_contain_text("delivery_step(")
+    loc("#dv-branch-toggle").click()
+    loc("#dv-diff-try").click()
+    expect(loc("#dv-diff-after")).to_have_text("#73")
+    expect(loc("#dv-new")).to_have_text("0 QNX only")
+    loc("#dv-platform-example").click()
     expect(loc("#dv-new")).to_have_text("1 new")
     expect(loc("#dv-fixed")).to_have_text("1 fixed")
     expect(loc("#dv-diff-line")).to_have_text("CSV line 5 · Packet #73")
@@ -1380,6 +1394,7 @@ def delivery_check(browser, page, width, errors):
     loc("#dv-diff-swap").click()
     samples = ROOT / "examples/packet-timing"
     loc("#dv-before-file").set_input_files(samples / "bug.csv")
+    expect(loc("#dv-start-kit")).to_have_text("Receiver kit")
     loc("#dv-after-file").set_input_files({"name": "different.csv", "mimeType": "text/csv",
                                            "buffer": (samples / "safe.csv").read_bytes().replace(b"39000", b"39001")})
     expect(loc("#dv-error")).to_contain_text("CSV line 3")

@@ -174,7 +174,7 @@ export async function mountSignalLinks(data,query,{read,download,replaceURL,offl
   const href=params=>(offline?"#":"/organ-lab?")+params;
   $("inspector").href=href("view=continuity&guide=1");
   const publicLink=()=>{
-    const url=new URL("/organ-lab",offline?"https://ecg-replay-judges.ember-hosted-preview.workers.dev":location.origin);
+    const url=new URL("/organ-lab",offline?"https://ecg-replay-lab.pages.dev":location.origin);
     url.search=linkParams(state);return url;
   };
   const run=()=>proof.runs[state.mode],current=()=>run().rows[state.ms/step];

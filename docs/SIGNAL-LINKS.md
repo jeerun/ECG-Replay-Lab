@@ -2,7 +2,7 @@
 
 ## Start with the simulation
 
-[Open the replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) and choose **Take a tour** or press **?**. **Next** steps through the chest, vessel, brain section, wrist and QNX evidence. **Auto-play** demonstrates the controls and stops on the final evidence. Interacting with the model stops the automatic steps. **Escape** closes a dialog or ends the tour and restores the original view. The [automatic walkthrough](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?tour=play) starts in manual mode when reduced motion is enabled.
+[Open the replay](https://ecg-replay-lab.pages.dev/) and choose **Take a tour** or press **?**. **Next** steps through the chest, vessel, brain section, wrist and QNX evidence. **Auto-play** demonstrates the controls and stops on the final evidence. Interacting with the model stops the automatic steps. **Escape** closes a dialog or ends the tour and restores the original view. The [automatic walkthrough](https://ecg-replay-lab.pages.dev/?tour=play) starts in manual mode when reduced motion is enabled.
 
 On the local dashboard, choose **3D replay**. Use **All tools → Dashboard** to go back. On the hosted site, **All tools → Save offline replay** verifies the viewer and saves the selected camera, signal, model time, section and trace panel in one HTML file. The saved file runs without a server. A copied link opens the same selection online.
 
@@ -10,7 +10,7 @@ Drag to orbit the model. The two step buttons move the cursor by 4 ms. Select a 
 
 ## Follow a wrist ID
 
-[Inspect a simulated 98% reading](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&display=pairs) · [Compare the clean run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&mode=clean&display=pairs) · [Follow the frozen aorta](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=sync&ms=1244&channel=heart)
+[Inspect a simulated 98% reading](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=sync&display=pairs) · [Compare the clean run](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=sync&mode=clean&display=pairs) · [Follow the frozen aorta](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=sync&ms=1244&channel=heart)
 
 At 6.720 s the host sees **seven valid packets and only four valid pairs**. The percentage is right. Its foreign key identifies the wrong wrist sample.
 
@@ -83,9 +83,9 @@ The guest runs the logical test as quickly as possible. Kernel intervals use tra
 
 ## Inspect the kernel timing
 
-[Pause on the wrong wrist ID](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&mode=faults&ms=6720&panel=trace). Choose **Replay IPC**. **Both** shows eight selected events in kernel order. Select **Sensors** or **Optical** to zoom to one exchange. In this optical exchange, 48.463 µs elapsed from send to receive and 0.337 µs from receive to reply. The monitor rejected the wrist ID. Those timings are observations from that run.
+[Pause on the wrong wrist ID](https://ecg-replay-lab.pages.dev/?view=simulation&mode=faults&ms=6720&panel=trace). Choose **Replay IPC**. **Both** shows eight selected events in kernel order. Select **Sensors** or **Optical** to zoom to one exchange. In this optical exchange, 48.463 µs elapsed from send to receive and 0.337 µs from receive to reply. The monitor rejected the wrist ID. Those timings are observations from that run.
 
-[![Optical exchange with receive line, cycle timing and the two measured intervals.](../evidence/qnx-simulation-ipc.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&mode=faults&ms=6720&panel=trace)
+[![Optical exchange with receive line, cycle timing and the two measured intervals.](../evidence/qnx-simulation-ipc.png)](https://ecg-replay-lab.pages.dev/?view=simulation&mode=faults&ms=6720&panel=trace)
 
 The time axis starts at the first selected send. Each zoom starts at that stream’s own send. The event buttons advance in recorded order at a readable pace. The omitted count covers unselected events in that interval. Where the two streams update at different times, the optical row keeps the timestamp of its own publication.
 
@@ -152,3 +152,78 @@ node tools/check_signal_links.mjs --input New-run.json --display pairs --html Ne
 ```
 
 An imported transcript is checked for internal consistency against the same trusted source and fixed inputs. It is labeled separately and cannot authenticate the machine that produced it. The host never executes a program from an imported JSON file.
+
+## Test a wrist fix
+
+[Try the four rules](https://ecg-replay-lab.pages.dev/?view=simulation&panel=trial) · [Watch a valid reading disappear](https://ecg-replay-lab.pages.dev/?view=simulation&panel=trial&rule=latest) · [Compare the C builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=trial&rule=linked&compare=code)
+
+Start with **Replay fault → Test a fix**. On the fault run, the 98% reading at 6.720 s points to wrist #490, one beat behind #560. Checking only the oxygen packet lets that reading through. What should replace that check?
+
+1. **Try latest ID** switches to a clean run. Press **Play 84 ms** or choose wrist #560 and then #561. At 6.732 s the wrist ID has advanced. The oxygen reading still belongs to #560. The latest-ID rule hides it for 18 of the 21 display ticks in this window.
+2. **Use ID at capture** remembers the correct ID. At 1.344 s both IDs are #112, yet the wrist depends on an aortic sample that failed validation at 1.296 s. Checking the ID alone displays one whole bad window.
+3. **Check the source** also remembers whether the wrist input passed when the oxygen packet arrived. All 21 ticks now agree with the monitor. **Open trace** takes the selected tick into the 3D replay. **Test a fix** returns to the same tick and rule.
+4. Select **See C change**. The two native programs ran on QNX with the same `linked` argument. One line differs. The first build exits 1. The restored guard exits 0. **Reproduce** also provides the selected rule's report, source, recorded logs and, on the hosted site, an offline test at the chosen tick.
+
+[![Two QNX builds of the wrist check showing the single source change and exit codes.](../evidence/qnx-wrist-patch.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=trial&rule=linked&compare=code)
+
+Each run has 100 optical samples. One lasts 84 ms, covering seven wrist updates and 21 display ticks. The first window in each run waits for history. That leaves **4,158 scored ticks** across two runs, with 42 warm-up ticks excluded. A count below is a number of display ticks, and several can belong to one packet.
+
+| Rule | Fault run, invalid shown | Fault run, valid hidden | Clean run, invalid shown | Clean run, valid hidden | Exit |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `packet` | 252 | 0 | 0 | 0 | 1 |
+| `latest` | 0 | 1,512 | 0 | 1,782 | 1 |
+| `sample` | 21 | 0 | 0 | 0 | 1 |
+| `linked` | 0 | 0 | 0 | 0 | 0 |
+
+This test scores only the oxygen-to-wrist decision. The `fields` result of 294 in the [signal alignment test](#regression-test) counts all five links on the fault run.
+
+### Run the display regression
+
+In a fresh output directory, use the paths to the tools in this checkout, or run the following from the repository root with unused output names. The first command intentionally exits 1. Both commands verify the recordings. Invalid evidence, unsupported arguments and existing output paths return 2.
+
+```sh
+node tools/check_wrist_trial.mjs --rule latest --junit latest.xml --json latest.json
+node tools/check_wrist_trial.mjs --rule linked --c wrist.c --before-c before.c --junit linked.xml
+```
+
+To keep a failure for review, run `python tools/build_organ_offline.py` and then `node tools/check_wrist_trial.mjs --rule latest --html Wrist-test.html`. The report opens on the first disagreement at 96 ms. The passing report opens at the original bad ID. The workflow artifact includes `wrist-test/Wrist-test.html`, both C files, raw QNX results and separate JUnit and JSON reports for each rule.
+
+Both C programs are self-contained. Compile each with a C11 compiler on the host, or use `qcc -Vgcc_ntox86_64 -std=c11 -O2` for a QNX 8 x86-64 guest and run the binaries there. Execute each command separately so that the expected first failure does not stop the comparison.
+
+```sh
+cc -std=c11 -O2 before.c -o before
+cc -std=c11 -O2 wrist.c -o wrist
+./before linked
+./wrist linked
+```
+
+### Check your own build
+
+In **Reproduce**, download `wrist.c`. Change the `LINKED` branch of `wrist_tick` and compile. Run without a rule argument to emit the complete log. The verifier treats the source and machine of an imported file as unverified. Three reference rules and the original signal inputs must stay unchanged.
+
+```sh
+cc -std=c11 -O2 wrist.c -o wrist
+./wrist > run.txt
+node tools/check_wrist_trial.mjs --candidate run.txt --junit review.xml --json review.json
+```
+
+Or select **Reproduce → Open run.txt** and inspect **My build** at the first disagreement. Use `--html review.html` after building the offline viewer to open the same result without a network. The output stays local. A personal log has no public share link. Removing it restores the four recorded rules. The unmodified `before.c` gives 21 invalid displayed ticks. The supplied `wrist.c` gives zero. A failing display rule exits 1 in the checker. A malformed or incomplete log exits 2.
+
+For different input streams, use the [packet timing tool](PACKET-TIMING.md) to import your own sequence numbers and timestamps.
+
+### How the native wrist test works
+
+The C function `wrist_tick` receives a publication flag, the packet check, two IDs and upstream status. It has no access to the reference verdict. In the QNX build, the two publishers and monitor repeat the message exchanges. The host build uses the same input generation in-process. A separate table of expected decisions comes from the [original monitor run](../evidence/qnx-signal-links.json). The [four-rule run](../evidence/qnx-wrist-trial.json) retains one bit per rule on every tick. The [two-build run](../evidence/qnx-wrist-patch.json) includes source and binary hashes, process details, output and exit codes.
+
+The browser replays just the C decision function in a small, import-free WebAssembly module. It checks the result against a separate JavaScript lookup and the recorded QNX decisions. Without WebAssembly the viewer labels the JavaScript path. Neither path executes binaries from imported files. The browser does not run QNX IPC. Use `python tools/build_wrist_wasm.py --zig /path/to/zig` with [Zig 0.14.1](https://ziglang.org/download/#release-0.14.1) to compare the embedded bytes with a fresh build of [wrist_trial.c](../native/wrist_trial.c).
+
+### Repeat the native wrist checks
+
+Use the QNX 8 SDP and a test guest you control with an SSH alias. These commands compile trusted local source and run temporary executables on that guest. They do not start the kernel logger. Inspect a new capture with `--receipt` or `--patch` before comparing any results. The hash and consistency checks cannot authenticate a machine.
+
+```sh
+python tools/capture_wrist_trial.py --qnx-ssh isolated-guest --out Trial.json
+node tools/check_wrist_trial.mjs --receipt Trial.json
+python tools/capture_wrist_trial.py --qnx-ssh isolated-guest --patch --out Patch.json
+node tools/check_wrist_trial.mjs --patch Patch.json
+```

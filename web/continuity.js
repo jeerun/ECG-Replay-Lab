@@ -15,7 +15,7 @@ import {continuityTools,sequenceView} from "./continuity-tools.js";
 const on=(el,value)=>el.setAttribute("aria-pressed",String(value));
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const publicHost="https://ecg-replay-judges.ember-hosted-preview.workers.dev";
+const publicHost="https://ecg-replay-lab.pages.dev";
 const paths=["E","P"];
 const speeds=[.1,.25,.5,1,2];
 const pathName=id=>id==="E"?"QNX pulse":"1 s poll";

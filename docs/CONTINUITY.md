@@ -1,22 +1,22 @@
 # Follow a QNX publisher handoff
 
-[Replay incident](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&demo=1) · [IPC timeline](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=ipc) · [Step C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=source) · [Timing failure](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest)
+[Replay incident](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&demo=1) · [IPC timeline](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&panel=ipc) · [Step C](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&panel=source) · [Timing failure](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest)
 
 At 5.361273782 s in recording A, two displays would show opposite valve states. The pulse observer has received frame 268. The polling observer still has frame 252. Both had the **same publisher, payloads and clock** until a controlled exit. The host can show exactly when each path caught up.
 
-[![QNX monitor incident report showing open and closed aortic valve views, held samples, frame numbers, timing and source transcript references](../evidence/qnx-handoff.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&compare=1)
+[![QNX monitor incident report showing open and closed aortic valve views, held samples, frame numbers, timing and source transcript references](../evidence/qnx-handoff.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&compare=1)
 
 ## Walk through one incident
 
 1. In **QNX monitor**, open **IPC**. Select the disconnect pulse, confirmation and activation reply in sequence. **Step C** follows recorded observations in the supervisor and publishers. Toggle the raw record to match each timestamp to a transcript line. Stepping moves between observations, with no inferred instructions between them.
 2. Select **Compare gap**. Rotate or zoom to inspect both displays together. Loop the handoff at quarter speed. Move the cursor across the empty region in the polling lane. A missing sample stays blank in the signal trace. The model keeps the last delivered frame and labels the hold.
-3. Open **QNX evidence → Impact**. Pick the [largest right lung difference](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&compare=1&camera=lungs&ns=6001180957). At 6.001180957 s the latest readings are 340.16 and 46.60 mL above model equilibrium. Their sample times differ by 960 ms. Use the lung layer controls to isolate the airways and pulmonary vessels.
-4. Switch to [recording B](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest). The pulse path received every frame. **Timing** locates frame 279, which arrived 45.079465 ms after its scheduled time. The pre-send timestamp accounts for 45.068409 ms of that interval. The remaining 11.056 µs includes the path to the receiver's timestamp. The observations alone cannot explain what delayed the sender.
+3. Open **QNX evidence → Impact**. Pick the [largest right lung difference](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&compare=1&camera=lungs&ns=6001180957). At 6.001180957 s the latest readings are 340.16 and 46.60 mL above model equilibrium. Their sample times differ by 960 ms. Use the lung layer controls to isolate the airways and pulmonary vessels.
+4. Switch to [recording B](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&recording=B&panel=timing&camera=chest). The pulse path received every frame. **Timing** locates frame 279, which arrived 45.079465 ms after its scheduled time. The pre-send timestamp accounts for 45.068409 ms of that interval. The remaining 11.056 µs includes the path to the receiver's timestamp. The observations alone cannot explain what delayed the sender.
 5. In **CI check**, change the loss and delay limits. Select a failed run to reopen the relevant frame. Export a PNG at the current camera pose, or save the transcripts, source, hashes and test results for another developer.
 
 ### Compare the images
 
-Select **X-ray** at the largest lung gap, or use **Compare pixels** at the end of the guided replay. [Open the signed difference](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1) and select **First match**. Both paths now show frame 301. The [visual regression check](PROJECTION.md) exports these two states and verifies three identical sets of native depth planes, recorded separately from IPC timing.
+Select **X-ray** at the largest lung gap, or use **Compare pixels** at the end of the guided replay. [Open the signed difference](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1) and select **First match**. Both paths now show frame 301. The [visual regression check](PROJECTION.md) exports these two states and verifies three identical sets of native depth planes, recorded separately from IPC timing.
 
 ## Where QNX ends and the host begins
 
@@ -54,7 +54,7 @@ The two exits bracket different phases of the poll timer. Both guests used the s
 
 ## Inspect the kernel recordings
 
-[Inspect frame 300](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&camera=lungs) · [Trace the wake-up](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&trace=wake) · [Try the timer change](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&panel=kernel&test=timer&camera=lungs)
+[Inspect frame 300](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&panel=kernel&camera=lungs) · [Trace the wake-up](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&panel=kernel&trace=wake) · [Try the timer change](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&panel=kernel&test=timer&camera=lungs)
 
 Selecting **Kernel** on A or B switches to **K**, a separate instrumented run on one vCPU. A and B contain application timestamps only. Do not use a thread event from K to explain a delay on B.
 

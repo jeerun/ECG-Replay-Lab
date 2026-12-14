@@ -1,10 +1,10 @@
 # From a wrong lung to a QNX message
 
-[Run the nine-second case](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1) or [pause on the rejected reply](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&fault=1). These are synthetic inputs for testing display software. The host replays recorded QNX activity. The anatomy, motion and flow shading are illustrative and have no clinical calibration.
+[Run the nine-second case](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&walk=1) or [pause on the rejected reply](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&fault=1). These are synthetic inputs for testing display software. The host replays recorded QNX activity. The anatomy, motion and flow shading are illustrative and have no clinical calibration.
 
 ## Start with the case guide
 
-[Open the paused guide](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&guide=1). Start with **Wrong reply**, then select **Retry**. The two bars compare the model’s volume change at frame 300. Select either bar to put that reply on the 3D model. The time under **What QNX did** is the kernel interval for the selected message.
+[Open the paused guide](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&guide=1). Start with **Wrong reply**, then select **Retry**. The two bars compare the model’s volume change at frame 300. Select either bar to put that reply on the 3D model. The time under **What QNX did** is the kernel interval for the selected message.
 
 **Pause** and **Continue** control the nine-second replay. The left and right arrow keys move between the three steps. **Full trace** opens the technical view on the same frame. Choose **Case guide** to return.
 
@@ -59,7 +59,7 @@ node tools/check_motion.mjs --policy sequence --html Wrong-worker.html
 
 ## Compare what reached the screen
 
-[Open Valve check](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&compare=1&camera=valve&test=valve). The [display experiment](CONTINUITY.md) and the motion batch are independent recordings. The host matches verified inputs and frame indices. It never subtracts timestamps across the two runs. The 50 Hz model clock is independent of batch execution speed.
+[Open Valve check](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&compare=1&camera=valve&test=valve). The [display experiment](CONTINUITY.md) and the motion batch are independent recordings. The host matches verified inputs and frame indices. It never subtracts timestamps across the two runs. The 50 Hz model clock is independent of batch execution speed.
 
 The host splits the handoff window at each display receipt and holds the most recently delivered frame on each path. It compares the synthetic aortic open state throughout each half-open interval. The diagram projects 126 free-edge points and the corresponding hinge points from the same three leaflet surfaces used in 3D. The percentage compares the enclosed areas in the plane of the ring.
 

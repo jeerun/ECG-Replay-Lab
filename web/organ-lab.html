@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <title>Organ replay · ECG Replay Lab</title>
 <link rel="icon" href="/app-icon.png">
 <link rel="stylesheet" href="/pump-heart.css">
@@ -27,6 +27,8 @@
 <link rel="stylesheet" href="/signal-link.css">
 <link rel="stylesheet" href="/lab-tour.css">
 <link rel="stylesheet" href="/simulation-home.css">
+<link rel="stylesheet" href="/simulation-trial.css">
+<link rel="stylesheet" href="/delivery.css">
 <script type="module" src="/organ-lab.js"></script>
 </head>
 <body>

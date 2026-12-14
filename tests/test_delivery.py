@@ -1,0 +1,170 @@
+"""Exercise the files exported by the browser and Node on a C11 host."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import shutil
+import subprocess
+import tempfile
+import unittest
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+from native.build import host_compiler
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "tools/check_delivery.mjs"
+C = ROOT / "native/delivery.c"
+HEADER = b"sequence,sent_us,received_us\n"
+FOUR = HEADER[:-1] + b",displayed_sequence\n"
+BUG = FOUR + b"70,0,2000,70\n72,24000,39000,72\n71,12000,172000,71\n73,180000,185000,73\n"
+SAFE = BUG.replace(b"172000,71", b"172000,72")
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js required")
+class DeliveryTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory(prefix="Timing kit ")
+        self.addCleanup(work.cleanup)
+        self.folder = Path(work.name)
+
+    def call(self, *args, data=b"", expected=0):
+        result = subprocess.run(args, cwd=self.folder, input=data, timeout=45, capture_output=True)
+        self.assertEqual(result.returncode, expected, (args, result.stdout[:120], result.stderr[:180]))
+        return result.stdout
+
+    def cli(self, *args, **kwargs):
+        return self.call("node", CLI, *args, **kwargs)
+
+    def compile(self, name):
+        try:
+            cc = host_compiler()
+        except SystemExit:
+            self.skipTest("C11 compiler required")
+        exe = self.folder / (name + (".exe" if os.name == "nt" else ""))
+        self.call(cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", name + ".c", "-o", exe.name)
+        return exe
+
+    def build(self):
+        shutil.copyfile(C, self.folder / "delivery.c")
+        return self.compile("delivery")
+
+    def test_kit_compiles_and_both_capture_examples_produce_identical_input(self):
+        self.cli("--example", "bug", "--kit", "test.zip", "--junit", "review.xml", "--json", "summary.json", expected=1)
+        with ZipFile(self.folder / "test.zip") as z:
+            self.assertEqual(set(z.namelist()), {"delivery.c", "record.c", "record.mjs", "packet-recorder.mjs",
+                                                 "START HERE.txt", "LICENSE", "packets.csv", "expected.json", "delivery.xml", "input-log.txt"})
+            self.assertEqual(z.read("delivery.c"), C.read_bytes().replace(b"\r\n", b"\n"))
+            self.assertEqual(z.read("LICENSE"), (ROOT / "LICENSE").read_text(encoding="utf8").encode())
+            self.assertEqual(z.read("packets.csv"), BUG)
+            self.assertEqual(z.read("delivery.xml"), (self.folder / "review.xml").read_bytes())
+            self.assertEqual(z.read("expected.json"), (self.folder / "summary.json").read_bytes())
+            self.assertEqual(ElementTree.fromstring(z.read("delivery.xml")).attrib["failures"], "1")
+            self.assertIn(b"DELIVERY 1 QNX", z.read("input-log.txt"))
+            z.extractall(self.folder)
+        self.assertEqual(self.call("node", "record.mjs"), BUG)
+        self.assertEqual(self.call(self.compile("record")).replace(b"\r\n", b"\n"), BUG)
+        probe = self.compile("delivery")
+        log = self.call(probe, "--check", "display", data=BUG, expected=1)
+        self.assertIn(b"END 4 1 1 1", log)
+        self.assertIn(b"END 4 1 0 0", self.call(probe, "--check", "display", data=SAFE))
+        self.assertIn(b"END 4 1 0 1", self.call(probe, "--check", "transport", data=SAFE, expected=1))
+        (self.folder / "result.txt").write_bytes(log)
+        self.cli("--input", "packets.csv", "--result", "result.txt", "--json", "host.json", expected=1)
+        self.assertEqual((self.folder / "host.json").read_bytes(), (self.folder / "expected.json").read_bytes())
+
+    def test_native_log_is_checked_against_actual_input_and_settings(self):
+        receipt = json.loads((ROOT / "evidence/qnx-delivery.json").read_bytes())
+        self.assertEqual(receipt["source_sha256"], hashlib.sha256(C.read_bytes().replace(b"\r\n", b"\n")).hexdigest())
+        path = self.folder / "result.txt"
+        path.write_bytes(receipt["safe"].encode("ascii"))
+        args = ["--input", "-", "--result", path]
+        self.assertIn(b"PASS", self.cli(*args, data=SAFE.replace(b"\n", b"\r\n")))
+        for data, extra in [(BUG, ()), (SAFE, ("--check", "transport")), (SAFE, ("--budget-ms", "500")),
+                            (SAFE.replace(b"185000", b"185001"), ())]:
+            self.cli(*args, *extra, "--json", "wrong.json", data=data, expected=2)
+            self.assertFalse((self.folder / "wrong.json").exists())
+        path.write_bytes(path.read_bytes().replace(b" 5 72 ", b" 0 71 "))
+        self.cli(*args, data=SAFE, expected=2)
+
+    def test_native_demo_is_measured_and_demo_failure_is_expected(self):
+        exe = self.build()
+        log = self.call(exe, "--demo", expected=1)
+        self.assertIn(b"DELIVERY 1 HOST - - - - - 100000 transport demo", log)
+        self.assertEqual(log.count(b"\nE "), 8)
+        self.cli("--input", "-", "--json", "demo.json", data=log, expected=1)
+        result = json.loads((self.folder / "demo.json").read_bytes())
+        self.assertGreaterEqual(result["reasons"]["late"], 2)
+        self.assertGreaterEqual(result["max_us"], 120000)
+
+    def test_randomized_native_stream_matches_the_independent_host_check(self):
+        rng = random.Random(47)
+        rows = []
+        for i in range(1300):
+            received = 2**53 - 20000000 + i * 7000
+            sent = received - rng.randint(1, 200000)
+            seq = (i + rng.randrange(-4, 4) - 50) % 2**32
+            shown = "-" if i % 9 == 0 else str(seq)
+            rows.append(f"{seq},{sent},{received},{shown}")
+        packet = FOUR + "\n".join(rows).encode("ascii")
+        exe = self.build()
+        for gate in ("display", "transport"):
+            log = self.call(exe, "--check", gate, "--budget-us", "87654", data=packet, expected=1)
+            (self.folder / "run.txt").write_bytes(log)
+            out = self.cli("--check", gate, "--input", "-", "--budget-ms", "87.654",
+                           "--result", "run.txt", data=packet, expected=1)
+            self.assertIn(b"1300 packets", out)
+            self.assertIn(b"87654 us", out)
+
+    def test_native_parser_rejects_malformed_or_oversized_inputs(self):
+        exe = self.build()
+        for bad in (b"", b"1,0,1\n\n", b"1,0,2\n2,1,1", b"01,0,2", b"2,0,2\0", b"1,2,1",
+                    b"4294967296,0,9", b"1,1,2\r", b"1,1,2\x1a", b"0,1,2,3", b"1,0,9007199254740992",
+                    b"1,0,2" + b"8"*130, b"2,0,2\n"*20001):
+            output = self.call(exe, data=HEADER+bad, expected=2)
+            self.assertNotIn(b"END ", output)
+        for args in (["--check", "display"], ["--budget-us", "60000001"], ["--budget-us", "01"],
+                     ["--budget-us", "0"], ["--demo", "--check", "display"], ["--demo", "--demo"], ["--unknown"]):
+            self.call(exe, *args, data=HEADER+b"1,0,2", expected=2)
+        self.assertIn(b"END 1 0 0 0", self.call(exe, data=HEADER+b"4294967295,1,100001"))
+        self.assertIn(b"END 1 1 0 0", self.call(exe, "--check", "display", data=FOUR+b"0,0,100001,-"))
+
+    def test_local_library_observes_wraparound_and_flushes_outside_the_receiver(self):
+        shutil.copyfile(C, self.folder / "delivery.c")
+        (self.folder / "library.c").write_text("""
+#define ECG_DELIVERY_LIBRARY
+#include "delivery.c"
+int main(void) {
+    struct delivery_state s = {0};
+    struct delivery_record a[] = {{1, 10, 30, 0, 999}, {2, 40, 41, 1, 2}};
+    if (delivery_step(&s, UINT32_MAX, 0, 1, 1)) return 1;
+    if (delivery_step(&s, 0, 1, 2, 1)) return 2;
+    if (delivery_step(&s, UINT32_MAX, 0, 2, 1) != (REORDERED|LATE) || s.sequence) return 3;
+    if (delivery_write_csv(stdout, a, 2, 1)) return 4;
+    if (delivery_write_csv(stdout, a, 2, 0)) return 5;
+    a[1].received_us = 20;
+    if (delivery_write_csv(stdout, a, 2, 0) != -1) return 6;
+    if (delivery_write_csv(stdout, a, 20001, 0) != -1) return 7;
+    if (delivery_write_csv(stdout, a, 0, 0) != -1) return 8;
+    return 0;
+}
+""", encoding="ascii")
+        result = self.call(self.compile("library")).replace(b"\r\n", b"\n")
+        self.assertEqual(result, FOUR+b"1,10,30,-\n2,40,41,2\n"+HEADER+b"1,10,30\n2,40,41\n")
+
+    def test_cli_reports_error_without_overwriting_inputs_or_prior_outputs(self):
+        path = self.folder / "capture.csv"
+        path.write_bytes(BUG)
+        for args in (["--input", path, "--json", path], ["--input", path, "--kit", "same", "--json", "same"],
+                     ["--input", path, "--example", "bug"], ["--example", "bogus"], ["--example", "demo", "--check", "display"],
+                     ["--input", path, "--check", "display", "--check", "display"], ["--input", path, "--budget-ms", "-1"]):
+            self.cli(*args, expected=2)
+            self.assertEqual(path.read_bytes(), BUG)
+            self.assertFalse((self.folder / "same").exists())
+        self.cli("--input", "-", "--json", "bad.json", data=b"\xef\xbb\xbf"+SAFE, expected=2)
+        self.assertFalse((self.folder / "bad.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

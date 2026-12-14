@@ -56,3 +56,10 @@ native/motion.c text eol=lf
 web/heart-light.bin binary
 evidence/qnx-signal-links.json text eol=lf
 native/signal_links.c text eol=lf
+native/wrist_trial.c text eol=lf
+evidence/qnx-wrist-trial.json text eol=lf
+evidence/qnx-wrist-patch.json text eol=lf
+native/delivery.c text eol=lf
+evidence/qnx-delivery.json text eol=lf
+examples/packet-timing/*.csv text eol=lf
+examples/packet-timing/*.txt text eol=lf

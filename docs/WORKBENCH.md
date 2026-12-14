@@ -1,6 +1,6 @@
 # ECG Replay Lab field guide
 
-[Project home](../README.md) · [Hosted replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/) · [Build and run](#run-it) · [QNX capture](#what-ran-on-qnx)
+[Project home](../README.md) · [Hosted replay](https://ecg-replay-lab.pages.dev/) · [Build and run](#run-it) · [QNX capture](#what-ran-on-qnx)
 
 The hosted replay contains two recorded studies. Use the desktop app or a local source build for the full set of experiments below. All measurements and models are for software testing.
 

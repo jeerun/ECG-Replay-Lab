@@ -66,21 +66,21 @@ The target exercise produced `PASS`, `LIVE -> STALE DATA -> LIVE` and `True`. At
 
 ## Optional exercise — test a display without a connected guest
 
-Open [Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab). Choose **Inject stale frame** for the heart. Write down the one-decimal readout before and after **Restore & retest**. Use **Scan all frames** to find how often a comparison of rounded values misses a one-row hold across all five windows. Follow the [instrumentation exercise](ORGAN-REPLAY.md#instrument-a-different-host) to run the same check in your build. Explain how a software presentation error differs from the replayed source packets in the first experiment.
+Open [Organ replay](https://ecg-replay-lab.pages.dev/organ-lab). Choose **Inject stale frame** for the heart. Write down the one-decimal readout before and after **Restore & retest**. Use **Scan all frames** to find how often a comparison of rounded values misses a one-row hold across all five windows. Follow the [instrumentation exercise](ORGAN-REPLAY.md#instrument-a-different-host) to run the same check in your build. Explain how a software presentation error differs from the replayed source packets in the first experiment.
 
 ## Challenge — detect the wrong process when time and value agree
 
-Open [Swap workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing). Save the readout, restore routing and save again under a different name. Predict which two fields differ. Run the commands in the [worker exercise](ORGAN-REPLAY.md#swap-the-worker-at-the-same-time) with Node.js 22 or newer. Verify that the first observation fails even when its timestamp, index, number and text all agree. Explain why checking the left volume alone would test a different display binding.
+Open [Swap workers](https://ecg-replay-lab.pages.dev/organ-lab?test=routing). Save the readout, restore routing and save again under a different name. Predict which two fields differ. Run the commands in the [worker exercise](ORGAN-REPLAY.md#swap-the-worker-at-the-same-time) with Node.js 22 or newer. Verify that the first observation fails even when its timestamp, index, number and text all agree. Explain why checking the left volume alone would test a different display binding.
 
 ## Challenge — choose the cache key
 
-[Open the 48-request cache example](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace). Watch the three orange marks. Predict how many will remain if the widget includes sample time in its cache key. Select **Text + time** and open **QNX source rows & CLI**. Which field would distinguish the two rows if the PID were reused on a later run?
+[Open the 48-request cache example](https://ecg-replay-lab.pages.dev/organ-lab?test=trace). Watch the three orange marks. Predict how many will remain if the widget includes sample time in its cache key. Select **Text + time** and open **QNX source rows & CLI**. Which field would distinguish the two rows if the PID were reused on a later run?
 
 Switch to **Sample identity** and confirm all 48 matches. [Run the Python widget and Node checker](ORGAN-REPLAY.md#from-a-failed-job-to-a-portable-report) to share an offline failure with a teammate. As a final check, explain how the same visible text can coexist with three different failures and why a single report cannot establish a physical monitor's refresh time.
 
 ## Extra exercise · A correct reply that arrives late
 
-Open [Priority lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority). At the 4 ms mark the fixed server has yet to deliver a value. Select **Inherit**. Why can the second call return the same pressure earlier? Try **No load** before inspecting the thread priorities. Select **8 ms load** again, then **Zoom to first reply** and **Play both**. Open the guest record and compare the sender, server and background thread priorities.
+Open [Priority lab](https://ecg-replay-lab.pages.dev/organ-lab?test=priority). At the 4 ms mark the fixed server has yet to deliver a value. Select **Inherit**. Why can the second call return the same pressure earlier? Try **No load** before inspecting the thread priorities. Select **8 ms load** again, then **Zoom to first reply** and **Play both**. Open the guest record and compare the sender, server and background thread priorities.
 
 From the checkout, use Node.js 22 or later. The first command should exit 1. The next two should exit 0 on the bundled capture.
 

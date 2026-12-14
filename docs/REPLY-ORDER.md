@@ -1,6 +1,6 @@
 # Replay six replies in any order
 
-[Open order 36](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order) and select the fifth reply. The screen is **BBB**. Select the sixth. The last reply carries valid data from an older revision, and the screen becomes **BAB**. The three letters always represent the heart, lungs and brain, in that order. The displayed left lung volume jumps from 143.9 to 299.1 mL. The three large numbers stay the same.
+[Open order 36](https://ecg-replay-lab.pages.dev/organ-lab?test=order) and select the fifth reply. The screen is **BBB**. Select the sixth. The last reply carries valid data from an older revision, and the screen becomes **BAB**. The three letters always represent the heart, lungs and brain, in that order. The displayed left lung volume jumps from 143.9 to 299.1 mL. The three large numbers stay the same.
 
 | Panel | Frame A, initially visible | Frame B, newer | Main readout on both |
 |---|---|---|---|
@@ -12,9 +12,9 @@ The frames are two synthetic screen revisions. Each panel uses its own model tim
 
 ## Test a C change
 
-[Open Patch lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch). The starting renderer publishes any frame as soon as its three replies arrive. In order 36, B is ready at reply 5. At reply 6 the last lung reply completes A. A is valid but older, and the whole screen goes backwards.
+[Open Patch lab](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=patch). The starting renderer publishes any frame as soon as its three replies arrive. In order 36, B is ready at reply 5. At reply 6 the last lung reply completes A. A is valid but older, and the whole screen goes backwards.
 
-[![The whole-frame renderer matches the first five replies but fails on the sixth. The grid shows failures grouped by final reply.](../evidence/patch-lab.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=patch)
+[![The whole-frame renderer matches the first five replies but fails on the sixth. The grid shows failures grouped by final reply.](../evidence/patch-lab.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=patch)
 
 - **Play both** shows the six replies before and after the change, at one second per reply. Select **Stop** to keep the current screen.
 - **Swap 5 & 6** opens recorded order 35. This time B completes last. Swap back to order 36.
@@ -66,7 +66,7 @@ The host checks the guest executable digest before each execution. The [included
 
 ## Compare two builds
 
-[Try Same score](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=shift). A host simulation delays one paint. Both builds pass all four local rules on 720 orders and both match exactly 4,319 of 4,320 reference screens. Only the location of the missing update changes.
+[Try Same score](https://ecg-replay-lab.pages.dev/organ-lab?test=order&scenario=shift). A host simulation delays one paint. Both builds pass all four local rules on 720 orders and both match exactly 4,319 of 4,320 reference screens. Only the location of the missing update changes.
 
 | Order | Reply 4 | Reply 5 | Before | After | QNX at reply 5 |
 |---|---|---|---|---|---|
@@ -100,9 +100,9 @@ The expected exits are 0, 1, 1 and 0. Before and after use embedded observations
 
 ## Isolate one failing check
 
-[Compare orders 36 and 35](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=map). Keep **Old at end** selected. Each square represents a measured order, left to right and then down. The outline marks the selection. A dot marks the closest order with the opposite result. The two highlighted rows in the comparison are the lung replies. Select either row to replay that exact step. Use the arrow keys on the grid to move one square or row.
+[Compare orders 36 and 35](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=map). Keep **Old at end** selected. Each square represents a measured order, left to right and then down. The outline marks the selection. A dot marks the closest order with the opposite result. The two highlighted rows in the comparison are the lung replies. Select either row to replay that exact step. Use the arrow keys on the grid to move one square or row.
 
-[![Two observed orders one swap apart, with different results for the last screen](../evidence/order-map.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=map)
+[![Two observed orders one swap apart, with different results for the last screen](../evidence/order-map.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=map)
 
 The search counts how many pairs of replies change relative order. This equals the fewest adjacent swaps connecting two permutations. A tie goes to the lower order number. If every order has the same result, the search returns no alternative. Order 35 ends on B but still mixes frames at step three.
 
@@ -117,9 +117,9 @@ Counts are **orders per run**. A single order can break several rules. Every cal
 
 ## Compare with C on QNX
 
-[Delay one update](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold). The browser holds the visible A frame for one extra callback in order 36. All six inputs stay the same. The four rules pass in **720/720** orders because each screen stays coherent, never goes backwards or gets ahead of its inputs, and finishes on B.
+[Delay one update](https://ecg-replay-lab.pages.dev/organ-lab?test=order&scenario=hold). The browser holds the visible A frame for one extra callback in order 36. All six inputs stay the same. The four rules pass in **720/720** orders because each screen stays coherent, never goes backwards or gets ahead of its inputs, and finishes on B.
 
-[![The held update passes all 720 orders. The QNX comparison finds one screen at reply five of order 36.](../evidence/held-update.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold)
+[![The held update passes all 720 orders. The QNX comparison finds one screen at reply five of order 36.](../evidence/held-update.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=order&scenario=hold)
 
 Choose **Replay #36**. The fifth reply completes B, but the host still shows A. Select **Show QNX frame** and watch the left lung. Switch back with **Show delay**, then advance one reply. Both screens now show B. This example deliberately injects a delay on the host. It measures callback order. Display latency in milliseconds is outside the scope of this check.
 
@@ -136,11 +136,11 @@ A project can require the exact behavior of a known renderer in addition to the 
 
 ## Replay the first difference
 
-[Open Frame diff](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff). At reply five of order 36, the host still shows AAA and the recorded C reference shows BBB. Both right lungs read 299.1 mL. The left volumes differ by **155.2 mL**. Select **Next reply** to see both screens return to BBB. **Replay** pauses at the first difference.
+[Open Frame diff](https://ecg-replay-lab.pages.dev/organ-lab?test=order&scenario=hold&tab=diff). At reply five of order 36, the host still shows AAA and the recorded C reference shows BBB. Both right lungs read 299.1 mL. The left volumes differ by **155.2 mL**. Select **Next reply** to see both screens return to BBB. **Replay** pauses at the first difference.
 
 * **Sample IDs** shows each visible revision's source waveform, sample index, worker PID, client PID and full QNX receive ID. Select **Inspect IPC** to find the matching input in this trial. An initial A can be visible before that input arrives.
 * **Play breath** and **Play beat** reconstruct a cycle from the recorded source signals. Drag the chart or use its arrow keys. **Back to reply** restores the actual sample times. Previewing a cycle does not add callbacks to the test.
-* [Zoom in on the heart](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff&organ=heart&zoom=1) to separate 400 and 404 ms. [Inspect the brain](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&scenario=hold&tab=diff&organ=brain&depth=15) to see the pressure difference on a shared atlas. Anatomy is illustrative. Amber highlights the left lung volume difference when 3D is available.
+* [Zoom in on the heart](https://ecg-replay-lab.pages.dev/organ-lab?test=order&scenario=hold&tab=diff&organ=heart&zoom=1) to separate 400 and 404 ms. [Inspect the brain](https://ecg-replay-lab.pages.dev/organ-lab?test=order&scenario=hold&tab=diff&organ=brain&depth=15) to see the pressure difference on a shared atlas. Anatomy is illustrative. Amber highlights the left lung volume difference when 3D is available.
 * **Offline report** packages the selected order, host history and reference. Opening it verifies the evidence and regenerates the selected C and comparison JUnit checksums. **Copy link** preserves the organ, waveform zoom, layer, slice depth and highlight setting on bundled examples. Local observations stay on the host.
 
 **Save C replay** writes one self-contained source file. To reproduce the same file from the repository, choose an unused output path. The generator exits 1 for this deliberate failure and still writes the file.
@@ -174,7 +174,7 @@ The first command needs QNX SDP 8, Node.js and a configured SSH alias. It compar
 
 ## Use C or C++ without a Node runtime
 
-[Select C / C++](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&driver=c&policy=versioned) and choose **Save C test**. One source file contains the adapter, the six synthetic inputs and all 720 recorded orders. You can also export the same file with `node tools/check_order.mjs --policy versioned --c-test renderer.c`.
+[Select C / C++](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=host&driver=c&policy=versioned) and choose **Save C test**. One source file contains the adapter, the six synthetic inputs and all 720 recorded orders. You can also export the same file with `node tools/check_order.mjs --policy versioned --c-test renderer.c`.
 
 ```sh
 cc -std=c11 renderer.c -o renderer
@@ -200,7 +200,7 @@ Only the middle command needs a configured QNX SDP 8 installation, Node.js and a
 
 ## Run your own renderer
 
-Select **Save Node test** in [Host test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=host&policy=versioned), or create the same file from a checkout with Node.js 22 or later. The exported file runs on its own.
+Select **Save Node test** in [Host test](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=host&policy=versioned), or create the same file from a checkout with Node.js 22 or later. The exported file runs on its own.
 
 ```sh
 node tools/check_order.mjs --list
@@ -230,7 +230,7 @@ Two [recorded](../evidence/qnx-order.json) [executions](../evidence/qnx-order-re
 
 All 6! release orders ran once per execution. That gives 4,320 sample exchanges and 4,320 echo exchanges in each run. The measured waits include deliberate controls. The counts describe this finite workload. They do not estimate failure probability, scheduler behavior or production latency.
 
-[![Client requests with separate hold, resume and echo intervals](../evidence/order-timing.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=timing)
+[![Client requests with separate hold, resume and echo intervals](../evidence/order-timing.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=timing)
 
 The raw `ORDER1` line stores server PID, channel and client PIDs. Slots 0 to 2 represent heart, lungs and brain for A. Slots 3 to 5 represent the same panels for B. Each `O` line stores trial number, receive order, release order and four six-digit screen histories. Bits 0 to 2 denote panels displaying B. Each `R` line stores slot, client PID, receive ID, echo ID and five monotonic nanosecond timestamps. These bracket send, receive, reply, return to the client and receipt of the echo. The host keeps 64-bit IDs as decimal strings.
 
@@ -247,9 +247,9 @@ The optional [Perfetto query](../tools/qnx_order.sql) pairs each client `MsgSend
 
 ## Check an 8-bit rollover
 
-[Open Rollover](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=wrap). Start with order 36. Revision A is 255. B is its successor, 0. The fifth reply completes B, but the ordinary comparison `incoming > current` leaves A on screen. A comparison that works for the original A and B can fail when IDs wrap.
+[Open Rollover](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=wrap). Start with order 36. Revision A is 255. B is its successor, 0. The fifth reply completes B, but the ordinary comparison `incoming > current` leaves A on screen. A comparison that works for the original A and B can fail when IDs wrap.
 
-[![The six callbacks leave the display stuck on 255. The grid shows failures for every order at this starting ID.](../evidence/rollover.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order&tab=wrap)
+[![The six callbacks leave the display stuck on 255. The grid shows failures for every order at this starting ID.](../evidence/rollover.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=order&tab=wrap)
 
 Choose **Try next only**. The guard accepts adjacent updates correctly in all 184,320 orders. Now select **Skip one**. The rule rejects 32,256 valid pairs with a forward gap. **Apply fix** tests `delta > 0 && delta < 128`, where `delta` is the unsigned 8-bit difference.
 

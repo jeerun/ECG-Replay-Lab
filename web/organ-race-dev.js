@@ -2,7 +2,7 @@ import {archive} from "./organ-order-kit.js";
 import {raceReport,raceJUnit} from "./pulse-race.js";
 import {debugProgram,debugURL,replayConfig,nextStop} from "./pulse-debug.js";
 
-const adapterHash="88820eee191388815f612c91498fafaa19ae1ea9611c7b536a3879e95bf708b1";
+const adapterHash="4eca1cfc97280f2bf44abd5aa7f6283e52e633312f37862d3934f162a50a7587";
 const json=value=>JSON.stringify(value,null,2)+"\n";
 async function digest(data){
   const bytes=typeof data==="string"?new TextEncoder().encode(data):data;

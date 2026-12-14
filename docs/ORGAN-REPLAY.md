@@ -1,21 +1,21 @@
 # Find an old sample behind the same number
 
-[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) · [Follow a pulse](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation) · [Run from source](../README.md#run-it)
+[Open Organ replay](https://ecg-replay-lab.pages.dev/organ-lab) · [Follow a pulse](https://ecg-replay-lab.pages.dev/organ-lab?view=circulation) · [Run from source](../README.md#run-it)
 
 A new renderer can pass a screenshot test while drawing the wrong sample. At 404 ms the recorded aortic pressure is 130.511639 mmHg. The preceding row is 130.506193 mmHg. Both render as **130.5**. A useful regression test needs to know which row the renderer used.
 
 ## Reproduce a four-millisecond error
 
-1. Open [the recorded lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?beat=404&breath=540&arm=high&preset=obstructed). Select **Heart** and **Inject stale frame**. The host holds the previous row for that readout. The requested cursor stays on 404 ms. The 3D model and displayed values use 400 ms.
+1. Open [the recorded lab](https://ecg-replay-lab.pages.dev/organ-lab?beat=404&breath=540&arm=high&preset=obstructed). Select **Heart** and **Inject stale frame**. The host holds the previous row for that readout. The requested cursor stays on 404 ms. The 3D model and displayed values use 400 ms.
 2. Choose **QNX evidence**. Find worker `29540387`, the selected row `heart.beats[7].samples[100]` and the four guest timestamps. Compare the raw values in [the archived pressure runs](../evidence/qnx-circulation-live.json).
 3. Expand **Reproduce this test in CI** and choose **Save visible readouts**. Close the evidence panel and choose **Export test**. These two files serve different purposes.
 4. Select **Restore & retest**. The requested and displayed samples now agree. The rounded pressure still says **130.5**. **Copy replay link** saves the sample positions and settings, including any active fault.
 
-[![The scanner marks pairs with the same rounded display in orange.](../evidence/organ-scan.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab)
+[![The scanner marks pairs with the same rounded display in orange.](../evidence/organ-scan.png)](https://ecg-replay-lab.pages.dev/organ-lab)
 
 ## Check the samples around a valve event
 
-[Inspect the opening](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation&camera=valve&beat=256) or [inspect the closing](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation&camera=valve&edge=close&beat=484). Select either time below the valve. The animation, flow marker and pressure cursor all use the selected QNX sample. **QNX evidence** shows the source row, native timestamps and the worker's IPC receipt.
+[Inspect the opening](https://ecg-replay-lab.pages.dev/organ-lab?view=circulation&camera=valve&beat=256) or [inspect the closing](https://ecg-replay-lab.pages.dev/organ-lab?view=circulation&camera=valve&edge=close&beat=484). Select either time below the valve. The animation, flow marker and pressure cursor all use the selected QNX sample. **QNX evidence** shows the source row, native timestamps and the worker's IPC receipt.
 
 The [native model](../native/loadstep_model.c) checks for transitions at [four ticks per millisecond](../native/pump_model.h) and publishes a sample every 4 ms. The marker between the buttons locates the event within those 16 ticks. On the eighth beat of the [recorded run](../evidence/qnx-circulation-live.json), the offset depends on where the transition lands.
 
@@ -58,9 +58,9 @@ The scanner tests every adjacent pair once and repeats each request with the cor
 
 ## Swap the worker at the same time
 
-[Open the lung routing simulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing) or choose **Swap workers**. The host expects a right-side sample from the run with four times the left airway resistance. It deliberately binds the corresponding sample from the symmetric run. The recordings come from separate QNX worker executions. The error is injected on the host.
+[Open the lung routing simulation](https://ecg-replay-lab.pages.dev/organ-lab?test=routing) or choose **Swap workers**. The host expects a right-side sample from the run with four times the left airway resistance. It deliberately binds the corresponding sample from the symmetric run. The recordings come from separate QNX worker executions. The error is injected on the host.
 
-[![Lung routing simulation with a wrong process ID at 540 ms and overlapping right volume](../evidence/organ-routing.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing)
+[![Lung routing simulation with a wrong process ID at 540 ms and overlapping right volume](../evidence/organ-routing.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=routing)
 
 | At 540 ms, row 27 | Requested | Initially displayed |
 | --- | ---: | ---: |
@@ -85,17 +85,17 @@ All 251 recorded right volumes agree at full precision across the two settings, 
 
 ## Debug a host cache
 
-[Open Trace inspector](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace). Imagine a widget that skips a refresh whenever its label is unchanged. On each request the widget formats a number and binds a row for the graph, tooltip and evidence view. A cached number can still be right after its binding is wrong.
+[Open Trace inspector](https://ecg-replay-lab.pages.dev/organ-lab?test=trace). Imagine a widget that skips a refresh whenever its label is unchanged. On each request the widget formats a number and binds a row for the graph, tooltip and evidence view. A cached number can still be right after its binding is wrong.
 
-[![The trace inspector shows a different QNX worker despite the same right lung volume, index and time](../evidence/organ-trace.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace&row=23)
+[![The trace inspector shows a different QNX worker despite the same right lung volume, index and time](../evidence/organ-trace.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=trace&row=23)
 
 The example makes 16 requests per widget. The heart and brain visit the samples immediately before and at their peaks. The lung widget changes resistance while paused at 540 ms. The strip shows request order. The horizontal axis in the graph uses the selected signal's own model clock.
 
 | Cache key | Verified | Requests with the wrong binding |
 | --- | ---: | --- |
-| [Text only](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace) | 45 / 48 | 10, 23, 44 |
-| [Text + time](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace&key=time) | 47 / 48 | 23 |
-| [Sample identity](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=trace&key=identity) | 48 / 48 | None |
+| [Text only](https://ecg-replay-lab.pages.dev/organ-lab?test=trace) | 45 / 48 | 10, 23, 44 |
+| [Text + time](https://ecg-replay-lab.pages.dev/organ-lab?test=trace&key=time) | 47 / 48 | 23 |
+| [Sample identity](https://ecg-replay-lab.pages.dev/organ-lab?test=trace&key=identity) | 48 / 48 | None |
 
 1. Select **Next mismatch** to stop at request 23. The right volume agrees. The two left volumes in the graph explain why the underlying runs are different. Open **QNX source rows & CLI** to see both original guest stdout lines. **Save one readout** isolates the exact observation for a single assertion.
 2. Choose **Replay in lab**, then **Restore routing**. **Back to trace** returns to the unmodified failure. For a stale heart or brain row, choose **Restore & retest**. **Inspect** reads the text and source fields actually bound to the visible panels.
@@ -130,13 +130,13 @@ A local capture is never silently replaced by a corrected trace. **Try cache exa
 
 ## Reply order
 
-[Open order 36](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=order). The screen starts on A. The fifth callback brings the last B sample. The sixth brings an older lung sample. Step between callbacks five and six to check the left volume and the visible revision of each panel. **Swap last two** opens a second recorded trial. **Try frame + revision** keeps the original order and changes the publication rule.
+[Open order 36](https://ecg-replay-lab.pages.dev/organ-lab?test=order). The screen starts on A. The fifth callback brings the last B sample. The sixth brings an older lung sample. Step between callbacks five and six to check the left volume and the visible revision of each panel. **Swap last two** opens a second recorded trial. **Try frame + revision** keeps the original order and changes the publication rule.
 
 Select **720 orders** for the smallest number of adjacent swaps that flips one check. **QNX timing** links the same step to the client PID, two 64-bit receive IDs and a trace for Perfetto. **Host test** exports a standalone renderer test. [Review the four checks and return your own results](REPLY-ORDER.md).
 
 ## Key lab
 
-[Open Key lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab). Each widget caches one sample. For each ordered pair, the first request fills the slot. The next one reuses it when every selected field matches. A wrong binding means the slot came from a different worker, waveform or row.
+[Open Key lab](https://ecg-replay-lab.pages.dev/organ-lab?test=keylab). Each widget caches one sample. For each ordered pair, the first request fills the slot. The next one reuses it when every selected field matches. A wrong binding means the slot came from a different worker, waveform or row.
 
 1. Start with **Worker PID** and **Time**. The original five recordings each have a different PID. All 474,609 within-widget pairs pass. On replay, either of two QNX workers can return any waveform. The same key now confuses **1,848** pairs out of 1,898,436.
 2. At 540 ms both lung signals show **299.1 mL** on the right. The requested left volume is **143.9 mL**, but the cache still holds **299.1 mL**. **Play** or scrub to inspect neighboring samples. **Test at 540 ms** restores this case. The four regression tests always use their fixed points.
@@ -161,7 +161,7 @@ A clean key exits 0. The CLI returns 1 for an observed collision and 2 for inval
 
 **Save Node test** exports four cases. **JUnit** describes the same cases and includes the total number of wrong replay pairs. **Evidence → Full Node suite** exports the standalone six-test sweep, one test per widget and scenario. Replace `cacheKey(sample)` with your application's deterministic string function. Run the file directly with `node --test`. Only run code you trust.
 
-For example, change `sample.index` to `sample.index % 128` in the identity key. The four focused cases still pass. The full sweep catches 166 incorrect original heart pairs alone. [Compare rows 0 and 128](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab&run=1&capture=3daa2b630a3fe98a&pair=replay.1.257) or choose **Evidence → 7-bit example**. Select **Alternate samples** to inspect the two poses.
+For example, change `sample.index` to `sample.index % 128` in the identity key. The four focused cases still pass. The full sweep catches 166 incorrect original heart pairs alone. [Compare rows 0 and 128](https://ecg-replay-lab.pages.dev/organ-lab?test=keylab&run=1&capture=3daa2b630a3fe98a&pair=replay.1.257) or choose **Evidence → 7-bit example**. Select **Alternate samples** to inspect the two poses.
 
 Failures from a bundled sweep include a link for the first collision in each affected group. It encodes the run, a prefix of its output digest and two one-based ordinals. Original ordinals count input rows. Replay ordinals count replies. The viewer verifies the recording, checks both ordinals and displays the two stored samples. It cannot verify the developer's custom function. No function or custom key value is sent to the site. A new local recording has no public replay link.
 
@@ -180,7 +180,7 @@ The last test is a positive control that uses one stored reply twice. The host v
 
 ### Inspect QNX timing
 
-[Go to the slowest reply of run 1](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab&tab=timing&call=1253). **Timing** plots each call in capture order on a logarithmic scale. Click a dot, use the reply slider or compare the other worker at the same row. **First** and **Next** return to the current test samples. P50 and P99 use nearest ranks over 2,270 round trips in the selected run.
+[Go to the slowest reply of run 1](https://ecg-replay-lab.pages.dev/organ-lab?test=keylab&tab=timing&call=1253). **Timing** plots each call in capture order on a logarithmic scale. Click a dot, use the reply slider or compare the other worker at the same row. **First** and **Next** return to the current test samples. P50 and P99 use nearest ranks over 2,270 round trips in the selected run.
 
 [Run 1](../evidence/qnx-keylab.json) and [run 2](../evidence/qnx-keylab-repeat.json) used separate processes on **one QNX 8.0.0 x86pc VM**. Each replay worker served all 1,135 rows. Each run recorded 2,270 synchronous exchanges. Afterward the [native controller](../native/keylab_target.c) evaluated 32 keys for 2,373,045 ordered pairs in memory, or 75,937,440 key comparisons per run. [Python](../tools/capture_keylab.py) groups projected tuples independently. [JavaScript](../web/organ-keylab.js) counts field agreement patterns. Both check the guest totals.
 
@@ -195,13 +195,13 @@ The optional last command uses Perfetto Trace Processor. [The SQL query](../tool
 
 ## Pair map
 
-[Open the brain map](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map) or choose **Pair map** in the offline lab. The horizontal axis selects the first request, the vertical axis the second. The edge profiles use the original pressures or volumes in sample order. Blue marks equal one-decimal labels. The mint diagonal repeats the same source row. Orange marks a different row returned under the selected key.
+[Open the brain map](https://ecg-replay-lab.pages.dev/organ-lab?test=map) or choose **Pair map** in the offline lab. The horizontal axis selects the first request, the vertical axis the second. The edge profiles use the original pressures or volumes in sample order. Blue marks equal one-decimal labels. The mint diagonal repeats the same source row. Orange marks a different row returned under the selected key.
 
 | Widget | Rows across its windows | Ordered pairs | Text only errors | Text + time errors | Sample identity errors |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Heart](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map&widget=heart&key=text) | 211 | 44,521 | 64 | 0 | 0 |
-| [Lungs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map&widget=lungs&key=time&x=28&y=279) | 502 | 252,004 | 7,342 | 502 | 0 |
-| [Brain](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=map) | 422 | 178,084 | 1,854 | 4 | 0 |
+| [Heart](https://ecg-replay-lab.pages.dev/organ-lab?test=map&widget=heart&key=text) | 211 | 44,521 | 64 | 0 | 0 |
+| [Lungs](https://ecg-replay-lab.pages.dev/organ-lab?test=map&widget=lungs&key=time&x=28&y=279) | 502 | 252,004 | 7,342 | 502 | 0 |
+| [Brain](https://ecg-replay-lab.pages.dev/organ-lab?test=map) | 422 | 178,084 | 1,854 | 4 | 0 |
 | **Total** | **1,135** | **474,609** | **9,260** | **506** | **0** |
 
 The sweep includes every ordered pair within each widget, including transitions between its two worker recordings and 1,135 self transitions. Each pair starts with an empty cache. Every key gets two requests. This is complete coverage of two-step inputs in these recorded windows, with one slot per widget. It gives no guarantee about longer histories, other recordings or a different host.
@@ -232,16 +232,16 @@ The compact map can be checked offline for input and decision consistency. Reche
 
 ## Reduce failure
 
-[Inspect request 10,000](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) or open **Reduce 10k requests** in the offline lab. A small reference host keeps one cache entry per widget. Every request resolves a synthetic signal and a time against the five archived QNX organ workers. The reference host decides whether to reuse a sample. The verifier independently checks the PID, waveform fingerprint, sample index, time, value and formatted label.
+[Inspect request 10,000](https://ecg-replay-lab.pages.dev/organ-lab?test=reduce&inspect=10000) or open **Reduce 10k requests** in the offline lab. A small reference host keeps one cache entry per widget. Every request resolves a synthetic signal and a time against the five archived QNX organ workers. The reference host decides whether to reuse a sample. The verifier independently checks the PID, waveform fingerprint, sample index, time, value and formatted label.
 
 | Cache key | Wrong bindings in the 10,000-request run | What goes wrong |
 | --- | ---: | --- |
-| [Text only](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&case=stress&key=text&inspect=13&row=13&original=text) | 909 | 908 heart transitions from 840 to 0 ms, plus one switch between lung workers |
-| [Text + time](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000) | 1 | The lung workers have exactly the same right volume at 540 ms |
-| [Sample identity](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000&key=identity) | 0 | PID, waveform SHA-256 and row identify the source for this workload |
+| [Text only](https://ecg-replay-lab.pages.dev/organ-lab?test=reduce&case=stress&key=text&inspect=13&row=13&original=text) | 909 | 908 heart transitions from 840 to 0 ms, plus one switch between lung workers |
+| [Text + time](https://ecg-replay-lab.pages.dev/organ-lab?test=reduce&inspect=10000) | 1 | The lung workers have exactly the same right volume at 540 ms |
+| [Sample identity](https://ecg-replay-lab.pages.dev/organ-lab?test=reduce&inspect=10000&key=identity) | 0 | PID, waveform SHA-256 and row identify the source for this workload |
 
 1. With **Text + time**, choose **Slowest**. Request 9,818 took 687.302 µs and returned the right sample. **Next failure** selects request 10,000. It took 1.640 µs and reused the binding written by request 1. The requested left volume is 143.9 mL. The returned row has 299.1 mL.
-2. Choose [**Zoom in**](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=reduce&inspect=10000&zoom=9980) to inspect 21 neighboring calls. The full chart shows the peak per column. In the detail view every bar is one call, with its duration on a log(1 + ns) or linear scale. The three colors divide the bar in proportion to delivery, service and return. Click the bar or move the slider with the arrow keys. Orange marks an incorrect binding.
+2. Choose [**Zoom in**](https://ecg-replay-lab.pages.dev/organ-lab?test=reduce&inspect=10000&zoom=9980) to inspect 21 neighboring calls. The full chart shows the peak per column. In the detail view every bar is one call, with its duration on a log(1 + ns) or linear scale. The three colors divide the bar in proportion to delivery, service and return. Click the bar or move the slider with the arrow keys. Orange marks an incorrect binding.
 3. Select **Writer #1** to see the call that supplied the cached sample. The arrows follow only reads of that entry. The first read is request 12. **Last read #10,000** takes you back to the failure. **Cold replay** below stays on the reduced inputs while you inspect other calls.
 4. **First only** and **Second only** each pass from an empty cache. **Both** fails under Text + time. **Try sample identity** makes both pass. The smaller timing bar below the source table comes from a separate short QNX run, when available. The original timing remains on the upper chart.
 5. **Save 209 bytes** exports `requests.json`. This file holds only two requests. **Open test** accepts it on another machine. **JUnit** follows the currently selected key and trial. **QNX run** and **Perfetto** export the full measurement, including all three policies.
@@ -310,7 +310,7 @@ trace_processor_shell query --format csv -f tools/qnx_cache.sql stress.trace.jso
 
 ## Compare builds
 
-[Open the comparison](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare). Two simulated changes replay the same three requests against the same five-worker dataset. The primary readouts stay at 130.5 mmHg, 299.1 mL and 86.2 mmHg across all three captures. A score alone hides a new error.
+[Open the comparison](https://ecg-replay-lab.pages.dev/organ-lab?test=compare). Two simulated changes replay the same three requests against the same five-worker dataset. The primary readouts stay at 130.5 mmHg, 299.1 mL and 86.2 mmHg across all three captures. A score alone hides a new error.
 
 | Request | [Before](../evidence/organ-readouts.json) | [Patch A](../evidence/organ-patch-a.json) | [Patch B](../evidence/organ-patch-b.json) |
 |---|---|---|---|
@@ -319,7 +319,7 @@ trace_processor_shell query --format csv -f tools/qnx_cache.sql stress.trace.jso
 | Brain at 404 ms | Pass | Pass | Pass |
 | Passed | 2 / 3 | 2 / 3 | 3 / 3 |
 
-[![The two builds both pass two checks. The right volume and time agree, but the after column points to another lung worker.](../evidence/build-comparison.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=compare&patch=a&row=2&side=after)
+[![The two builds both pass two checks. The right volume and time agree, but the after column points to another lung worker.](../evidence/build-comparison.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=compare&patch=a&row=2&side=after)
 
 1. Toggle **Before** and **After** on the heart. The white ring moves between two adjacent source rows. **Inspect lungs** opens the new failure. The right volume agrees to all recorded digits. The plot uses the two workers’ left volumes to show which recording the readout came from.
 2. With the lungs selected, choose **Save one request**. The 629-byte `request.json` includes just the two bindings. Drop it on Organ replay, choose **Open test**, or run `node tools/check_organ_replay.mjs --repro request.json`. The command reproduces the lung failure and exits 1. A single request cannot establish that a whole build passed.
@@ -391,7 +391,7 @@ The browser captures visible panels only. A phone or expanded panel may yield a 
 
 ## Read the experiment clocks
 
-[![Pressure comparison with both response curves and a shared aortic input](../evidence/organ-circulation.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=circulation)
+[![Pressure comparison with both response curves and a shared aortic input](../evidence/organ-circulation.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=circulation)
 
 - **Heart and brain.** [One cardiac worker](../native/loadstep_target.c) supplies the aortic input for [two cerebral workers](../native/cerebral_target.c). **Circulation → Follow pulse** steps through beat 8 at 145% afterload. Opening occurs at 254.25 ms. The first 4 ms grid point after opening is 256 ms. Aortic pressure peaks at 404 ms. Changing cerebral compliance from 0.08 to 0.32 mL/mmHg moves the sampled response peak from 496 to 636 ms. The 92 and 232 ms intervals are differences between model peaks. **Export curves** writes all 211 rows and the three worker IDs.
 - **Guest execution.** Under **QNX evidence**, Send → Receive → Done → Reply uses the guest monotonic clock. Worker `29696035` recorded 11.578917 ms of computation and a 12.009595 ms IPC round trip for its run. Playback speed and simulated pressure timing do not change these recorded measurements.
@@ -403,9 +403,9 @@ The public site plays archived QNX 8.0.0 experiments. It validates pinned file d
 
 ## Two clocks, one display
 
-[Open Body replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body). The heart and cerebral views follow one 840 ms beat sampled every 4 ms. The lungs follow a separate 5,000 ms breath sampled every 20 ms. Their phases meet again after **105 seconds**, or 125 beats and 21 breaths.
+[Open Body replay](https://ecg-replay-lab.pages.dev/organ-lab?view=body). The heart and cerebral views follow one 840 ms beat sampled every 4 ms. The lungs follow a separate 5,000 ms breath sampled every 20 ms. Their phases meet again after **105 seconds**, or 125 beats and 21 breaths.
 
-[![Cerebral, cardiac and breathing signals shown together at 101,204 ms with a coronal section and the two sample clocks.](../evidence/body-replay.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=body)
+[![Cerebral, cardiac and breathing signals shown together at 101,204 ms with a coronal section and the two sample clocks.](../evidence/body-replay.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=body)
 
 1. Choose **Guided replay** to follow the two clocks, or select a point on a trace. Use **Valve**, **Airway** or **Section** to inspect the same instant.
 2. At **101,204 ms**, the beat is at 404 ms. The last published lung sample is at 1,200 ms. With the 4× resistance recording, the left volume is 235.7 mL.

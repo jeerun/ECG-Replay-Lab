@@ -1,10 +1,10 @@
 # When do two displays agree again?
 
-[Compare the films](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1) · [Show the difference](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1) · [Open the native runs](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=projection)
+[Compare the films](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1) · [Show the difference](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&subtract=1) · [Open the native runs](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=projection)
 
 A screen can look plausible while it holds an old frame. In recording A, the primary publisher exits after frame 252. When the pulse path receives frame 300, the timer path is still showing frame 252. The model clocks differ by 960 ms. Twenty milliseconds later, both backups have delivered frame 301.
 
-[![Linked synthetic frontal projections, receipt history, QNX process IDs, raw transcript lines and signal traces](../evidence/qnx-projection.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&pixel=188008)
+[![Linked synthetic frontal projections, receipt history, QNX process IDs, raw transcript lines and signal traces](../evidence/qnx-projection.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&pixel=188008)
 
 ## Inspect a pixel
 
@@ -23,13 +23,13 @@ These counts use the default window with bones visible. A matching image does no
 
 ## Scan the full recording
 
-[Run scan](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960) tests how long the two images disagree across a recording, including differences after their first match. The QNX supervisor timestamps each receipt. The host models two displays that update immediately and hold each sample. A physical display can refresh more slowly. This check measures a reconstructed signal history and makes no claim about visible flicker.
+[Run scan](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960) tests how long the two images disagree across a recording, including differences after their first match. The QNX supervisor timestamps each receipt. The host models two displays that update immediately and hold each sample. A physical display can refresh more slowly. This check measures a reconstructed signal history and makes no claim about visible flicker.
 
-[![Display differences across QNX recording A. The map shows time above a brightness limit of eight at each pixel. The chart links the largest area to frames 300 and 252.](../evidence/qnx-duration.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960)
+[![Display differences across QNX recording A. The map shows time above a brightness limit of eight at each pixel. The chart links the largest area to frames 300 and 252.](../evidence/qnx-duration.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960)
 
 1. Open **QNX evidence → Run scan**. The grayscale backdrop is the polling image at the largest affected area. The color at each pixel shows accumulated time above the selected limit. The legend rescales for each result. Choose **Longest** for the pixel with the highest total.
 2. Select a point or use the arrow keys. The selection jumps to the first interval with the largest brightness change at that pixel. Use **Inspect pair** to open the corresponding signed difference in the monitor.
-3. Choose **After match** to see the longest individual interval over the limit after the first shared backup sample. [This later pair](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960&ns=6941982697&scan_pixel=234577) lasted 18.747 µs. The pulse path held frame 346 while the polling path already had 347. At (81, 458), brightness was 99 and 111. The difference was −12.
+3. Choose **After match** to see the longest individual interval over the limit after the first shared backup sample. [This later pair](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&duration_ms=960&ns=6941982697&scan_pixel=234577) lasted 18.747 µs. The pulse path held frame 346 while the polling path already had 347. At (81, 458), brightness was 99 and 111. The difference was −12.
 4. Adjust **Allowed time** to rerun the gate instantly. Clear the field to measure without a pass/fail decision. **Copy link** pins the recording, time limits, interval, pixel and display settings. Only bundled recordings have public links.
 
 In A, early exit, the first sample arrives at 1,364,739 ns. The replay ends at 8,400,000,000 ns. The host partitions this span at each distinct receipt timestamp. Each interval includes its start and excludes its end. A shared primary message counts once. When both sequences match, the verified sample table and identical display settings guarantee identical images. For other intervals the host checks all 262,144 pixels. The interval counts once if even one absolute difference is strictly greater than the brightness limit.
@@ -53,13 +53,13 @@ The scan defaults to a zero brightness tolerance. Without `--max-duration-ms` th
 
 ## Test a refresh clock
 
-[Open the 60 Hz test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=0) or choose **Screen refresh** from **Run scan**. A hit is one refresh where at least one pixel differs by more than the brightness limit. The test uses a common, ideal refresh clock for both screens. The recorded QNX guest provides the times when data reached the supervisor. No physical display is involved.
+[Open the 60 Hz test](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=0) or choose **Screen refresh** from **Run scan**. A hit is one refresh where at least one pixel differs by more than the brightness limit. The test uses a common, ideal refresh clock for both screens. The recorded QNX guest provides the times when data reached the supervisor. No physical display is involved.
 
-[![The host samples frames 346 and 347 on tick 416. Nine pixels exceed the brightness limit. A magnifier shows their location near the lung boundary.](../evidence/qnx-refresh.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=0)
+[![The host samples frames 346 and 347 on tick 416. Nine pixels exceed the brightness limit. A magnifier shows their location near the lung boundary.](../evidence/qnx-refresh.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=0)
 
 1. Select **On receipt**. At 6.941982697 s on recording A, the poll path has just received #347. The pulse path still holds #346. The pair lasts 18.747 µs at the receiver. The model holds the sampled pair until the next refresh, about 16.667 ms later.
 2. Choose **1 ns earlier**. Both histories still hold #346. Every tick in this clock alignment passes. The zero-tolerance gate on the number of hits still fails because it tests the worst offset, independent of which offset is on screen.
-3. Set **Allow up to** to 1. The 60 Hz check passes. Now choose [50 Hz and Most hits](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=50&max_hits=1&offset=55902400&tick=342). Ticks 342 and 348 both land in over-limit intervals. The check now fails with the same allowance.
+3. Set **Allow up to** to 1. The 60 Hz check passes. Now choose [50 Hz and Most hits](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=50&max_hits=1&offset=55902400&tick=342). Ticks 342 and 348 both land in over-limit intervals. The check now fails with the same allowance.
 4. Choose **Next pixel**, **Inspect tick** and **← Refresh** to follow the point through a 3× signed image and return to the same tick. **Copy link** preserves the recording, brightness limit, window, rate, offset, tick and probe. The color overlay highlights only pixels above the limit. Orange means pulse is brighter and blue means poll is brighter.
 
 ### Reproduce the check
@@ -76,7 +76,7 @@ The browser and CLI share `result.json`, `result.junit.xml`, `phases.csv` and `t
 
 ### Check another recording
 
-[Run the same 60 Hz test on B](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=1&recording=B). With the same synthetic samples and tolerance of 8, early exit B has 33.133506% offset exposure and a maximum of two hits. The allowance of one that passes A fails B. These are separate recordings. Their difference does not establish a cause.
+[Run the same 60 Hz test on B](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&camera=film&compare=1&test=scan&scan_limit=8&refresh_hz=60&max_hits=1&recording=B). With the same synthetic samples and tolerance of 8, early exit B has 33.133506% offset exposure and a maximum of two hits. The allowance of one that passes A fails B. These are separate recordings. Their difference does not establish a cause.
 
 ```sh
 node tools/check_projection.mjs --scan --recording B --max-pixel-delta 8 --refresh-hz 60 --max-refresh-hits 1

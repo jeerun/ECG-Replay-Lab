@@ -2,11 +2,11 @@
 
 A display can freeze and its watchdog can stay silent. Can the code that handles a request also check its timer in time?
 
-[Follow one packet](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog) · [Open the counterexample](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&deadline=36&lane=separate&run=9&hold=25&panel=proof) · [Editor download](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/watchdog.zip)
+[Follow one packet](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog) · [Open the counterexample](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&vm=C&deadline=36&lane=separate&run=9&hold=25&panel=proof) · [Editor download](https://ecg-replay-lab.pages.dev/downloads/watchdog.zip)
 
 ## Follow the signal in 35 seconds
 
-[Play the guided run](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&guide=1). Use the arrows to move between six chapters. The camera follows the simulated link. On the guest clock the replay pauses briefly on the exact pulse check, including one that occurs only a few microseconds before close. The host verdict always uses the recorded nanoseconds.
+[Play the guided run](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&guide=1). Use the arrows to move between six chapters. The camera follows the simulated link. On the guest clock the replay pauses briefly on the exact pulse check, including one that occurs only a few microseconds before close. The host verdict always uses the recorded nanoseconds.
 
 While the full surfaces load, a rotating preview draws 304,048 points from eight tissue layers. The WebGL and software paths use the same 3 mm slices. The moving light and organ motion are illustrative. Only guest recordings feed watchdog results. On wide screens, the entry graphs show all 64 receive-to-close times for each recording on one linear scale. Each column and peak comes from the verified capture. To regenerate the scan, run `python tools/prepare_signal_scan.py` using the included [heart](../web/HEART-CREDITS.txt), [lung](../web/LUNG-CREDITS.txt), [brain and body](../web/BRAIN-CREDITS.txt) models.
 
@@ -14,11 +14,11 @@ The hosted build delta-encodes the five static meshes with `tools/pack_surfaces.
 
 ## Reproduce a stale pulse
 
-[Debug a false alert](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race) walks through the case on the actual replay controls. **Inside** reveals the bones, muscles and vessels below the virtual display. Switch to **Wrist** for the outer surface or **Body** to locate the device. The close-up uses the [same coordinate frame](../web/BRAIN-CREDITS.txt) for the hand and interior structures. The display shows a simulated packet ID. No wrist measurements were taken.
+[Debug a false alert](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race) walks through the case on the actual replay controls. **Inside** reveals the bones, muscles and vessels below the virtual display. Switch to **Wrist** for the outer surface or **Body** to locate the device. The close-up uses the [same coordinate frame](../web/BRAIN-CREDITS.txt) for the hand and interior structures. The display shows a simulated packet ID. No wrist measurements were taken.
 
-Use the highlighted button or **Show me**. **Back** revisits a step. **Exit** restores the previous case and breakpoints. **Finish** keeps the fixed check open in **Debug C**. For a disconnected walkthrough, open the [portable lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/organ-replay.html) from disk and select **Tour** next to **Signal integrity**. At the end choose **Try Debug C**. Neither route requires a running guest, a login or an API key.
+Use the highlighted button or **Show me**. **Back** revisits a step. **Exit** restores the previous case and breakpoints. **Finish** keeps the fixed check open in **Debug C**. For a disconnected walkthrough, open the [portable lab](https://ecg-replay-lab.pages.dev/downloads/organ-replay.html) from disk and select **Tour** next to **Signal integrity**. At the end choose **Try Debug C**. Neither route requires a running guest, a login or an API key.
 
-[Watch the 20-second fix](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1) or [start at the failing check](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending). Both requests ask for the same synthetic packet, 280. If the observer sees only a pending flag, the first pulse can wrongly trigger a warning for the second request. The two tickets distinguish the requests even though their replies carry the same value.
+[Watch the 20-second fix](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&panel=race&demo=1) or [start at the failing check](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending). Both requests ask for the same synthetic packet, 280. If the observer sees only a pending flag, the first pulse can wrongly trigger a warning for the second request. The two tickets distinguish the requests even though their replies carry the same value.
 
 1. In **Pulse race**, order 16 stops at step 4. The observer holds pulse 41. The handler has already closed 41 and opened 42. The pending flag is true.
 2. Choose **Pass in 1 swap**. Order 19 checks pulse 41 just before 42 opens. Every intermediate order in a suggested path is legal. The search tries adjacent swaps breadth first.
@@ -57,7 +57,7 @@ With a QNX SDP environment, cross-compile an export using `qcc -Vgcc_ntox86_64 -
 
 ## Step through the recording in VS Code
 
-[Open Debug C on line 33](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33). At step 4 the old pulse is 41, the active ticket is 42 and the pending flag is 1. The red markers stop on both invocations of the same line. **Run** stops again at step 6. **Run back** returns to step 4. Toggle **Breakpoint** or click the active line number to change the stop. An incorrect decision also stops a run. **Timeline** returns to all 22 orders.
+[Open Debug C on line 33](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&panel=race&order=16&step=4&guard=pending&debug=1&cpu=2&breaks=33). At step 4 the old pulse is 41, the active ticket is 42 and the pending flag is 1. The red markers stop on both invocations of the same line. **Run** stops again at step 6. **Run back** returns to step 4. Toggle **Breakpoint** or click the active line number to change the stop. An incorrect decision also stops a run. **Timeline** returns to all 22 orders.
 
 1. Choose **VS Code kit** in Debug C. Extract the ZIP and open its folder. The folder carries the selected order, step, guard, guest and line stops plus a second configuration for comparison. The general editor download also includes both launch configurations for order 16.
 2. Review the local package and install `ECG-Pulse.vsix` with **Extensions → … → Install from VSIX…**. The optional extension is unsigned. The [source](https://github.com/jeerun/ECG-Replay-Lab/tree/main/tools/pulse-debug) and `python tools/build_pulse_debugger.py` produce the same package locally.
@@ -68,7 +68,7 @@ The web and [VS Code debugger](https://code.visualstudio.com/api/extension-guide
 
 ## Inspect one pulse at two time scales
 
-[Open request 35 on C](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&run=9&hold=25&panel=timing). **Pulse timing** compares all three recordings relative to their own MsgReceive timestamps. The lower plot magnifies the logged interval between the selected receiver's pending check and close. **Replay gap** takes four seconds. Select either timestamp, move the cursor by 1 ns, then choose **Open 3D frame**. **Source rows** opens the two corresponding raw records.
+[Open request 35 on C](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&run=9&hold=25&panel=timing). **Pulse timing** compares all three recordings relative to their own MsgReceive timestamps. The lower plot magnifies the logged interval between the selected receiver's pending check and close. **Replay gap** takes four seconds. Select either timestamp, move the cursor by 1 ns, then choose **Open 3D frame**. **Source rows** opens the two corresponding raw records.
 
 For C at 36 ms the separate receiver logs a check at +106.342180 ms and a close at +106.350885 ms. Their difference is 8,705 ns, below the 1 ms resolution reported by `clock_getres`. The 1 ns cursor is a replay control. The alarm bit on PULSE line 313 records what the thread observed. The graph does not establish physical clock accuracy, interrupt latency or a cause for the delay.
 
@@ -114,7 +114,7 @@ For each request the host sets one bit per rejected deadline. It keeps a shortes
 
 ## Compare the same request across runs
 
-[Compare all 64](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&hold=25&run=9&panel=proof&why=compare&pair=35) matches each run number and requested hold to guest B. The order rotates across runs. Each bar starts at its own `MsgReceive`. Its end marks the close of the pending interval. The ring marks the selected pulse check. Select a bar to replay that check, then open **Guest evidence** to inspect the source lines.
+[Compare all 64](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&vm=C&lane=separate&deadline=36&hold=25&run=9&panel=proof&why=compare&pair=35) matches each run number and requested hold to guest B. The order rotates across runs. Each bar starts at its own `MsgReceive`. Its end marks the close of the pending interval. The ring marks the selected pulse check. Select a bar to replay that check, then open **Guest evidence** to inspect the source lines.
 
 At 36 ms the separate receiver changes from quiet to alert on four controls, requests 31, 32, 35 and 38. On request 35 the pending interval grows from 25.675126 to 106.350885 ms. This is a measured difference of 80.675759 ms. The two guest clocks have independent origins. These records cannot establish the cause of the delay.
 
@@ -152,6 +152,6 @@ node tools/check_timer.mjs --file native/timer_layout.c --from linux --fixed nam
 node tools/check_timer.mjs --file named.c
 ```
 
-The [timer port note](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/TIMER-PORT.md) explains the two recorded field layouts and limits of the source checker. See [Timer check](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=watchdog&panel=timer) for an interactive comparison.
+The [timer port note](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/TIMER-PORT.md) explains the two recorded field layouts and limits of the source checker. See [Timer check](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=watchdog&panel=timer) for an interactive comparison.
 
 This experiment tests software with synthetic input. It has no patient connection, clinical alarm function or guaranteed scheduling bound.

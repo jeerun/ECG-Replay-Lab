@@ -4,6 +4,7 @@ No Node installation, external service or deployed secret is needed to build it.
 The module graph is acyclic. Resolve dependencies before their parents so each
 import can use a local blob URL without an HTTP server or a dynamic evaluator.
 """
+import argparse
 import base64
 import gzip
 import hashlib
@@ -13,11 +14,12 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-SITE = "https://ecg-replay-judges.ember-hosted-preview.workers.dev"
+DEFAULT_HOST = "ecg-replay-lab.pages.dev"
+SITE = "https://" + DEFAULT_HOST
 DATA = (
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
     "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "projection.bin", "pulmonary.bin", "heart-light.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -36,7 +38,32 @@ def replace_once(text, old, new):
     return text.replace(old, new)
 
 
-def module_graph():
+def public_host(value):
+    """Only accept one bare public DNS hostname for links embedded at build time."""
+    labels = value.lower().split(".")
+    if (not value.isascii() or len(value) > 253 or len(labels) < 2 or
+            not re.fullmatch(r"[a-z][a-z0-9-]*", labels[-1]) or
+            any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", s) for s in labels)):
+        raise ValueError("Specify a DNS hostname such as ecg.example.org without a scheme, path or port.")
+    return ".".join(labels)
+
+
+def build_host_arg(description):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--public-host", type=public_host, default=DEFAULT_HOST, metavar="HOST",
+                        help="HTTPS domain of this deployment, also used for links copied from offline files")
+    return parser.parse_args().public_host
+
+
+def site_module(text, host):
+    """Bind links without redirecting any API request, changing QNX data or trusting URL parameters."""
+    if host == DEFAULT_HOST:
+        return text
+    origin = "https://" + public_host(host)
+    return text.replace(SITE, origin)
+
+
+def module_graph(host=DEFAULT_HOST):
     modules = {}
 
     def visit(name, seen):
@@ -44,7 +71,7 @@ def module_graph():
             raise ValueError("Portable module import cycle")
         if name in modules:
             return
-        text = (WEB / name).read_text(encoding="utf-8")
+        text = site_module((WEB / name).read_text(encoding="utf-8"), host)
         for child in sorted(set(MODULE.findall(text))):
             visit(child, (*seen, name))
         text = MODULE.sub(lambda m: '"@replay/' + m[1] + '"', text)
@@ -104,7 +131,8 @@ BOOTSTRAP = r"""(async()=>{
 });"""
 
 
-def render():
+def render(host=DEFAULT_HOST):
+    origin = "https://" + public_host(host)
     files = {}
     for name in DATA:
         path = ROOT / "evidence" / name if name.startswith("qnx-") else WEB / name
@@ -123,7 +151,7 @@ def render():
         if path.suffix in (".json", ".txt", ".c"):
             data = data.replace(b"\r\n", b"\n")
         files[name] = [MIME[Path(name).suffix], b64(data)]
-    bundle = json.dumps({"files": files, "modules": module_graph()},
+    bundle = json.dumps({"files": files, "modules": module_graph(host)},
                         ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     compressed = gzip.compress(bundle, compresslevel=5, mtime=0)
     envelope = b64(compressed)
@@ -131,24 +159,30 @@ def render():
     page = (WEB / "organ-lab.html").read_text(encoding="utf-8")
     page = replace_once(page, '<html lang="en">', '<html lang="en" data-offline-start="">')
     links = hashlib.sha256(base64.b64decode(files["qnx-signal-links.json"][1])).hexdigest()
+    wrist = hashlib.sha256(base64.b64decode(files["qnx-wrist-trial.json"][1])).hexdigest()
+    patch = hashlib.sha256(base64.b64decode(files["qnx-wrist-patch.json"][1])).hexdigest()
+    delivery = hashlib.sha256(base64.b64decode(files["qnx-delivery.json"][1])).hexdigest()
     motion = hashlib.sha256(base64.b64decode(files["qnx-motion.json"][1])).hexdigest()
     film = hashlib.sha256(base64.b64decode(files["qnx-projection.json"][1])).hexdigest()
     page = replace_once(page, '<meta charset="utf-8">',
                         f'<meta charset="utf-8">\n<meta name="projection-record" content="{film}">\n'
                         f'<meta name="motion-record" content="{motion}">\n'
                         f'<meta name="signal-links-record" content="{links}">\n'
+                        f'<meta name="wrist-trial-record" content="{wrist}">\n'
+                        f'<meta name="wrist-patch-record" content="{patch}">\n'
+                        f'<meta name="delivery-record" content="{delivery}">\n'
                         '<meta name="projection-scan" content="1">\n'
                         '<meta name="projection-refresh" content="1">')
     icon = "data:image/png;base64," + b64((WEB / "app-icon.png").read_bytes())
     for attr in ("href", "src"):
         page = replace_once(page, f'{attr}="/app-icon.png"', f'{attr}="{icon}"')
-    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "signal-link.css", "lab-tour.css", "simulation-home.css"):
+    for name in ("pump-heart.css", "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "signal-link.css", "lab-tour.css", "simulation-home.css", "simulation-trial.css", "delivery.css"):
         sheet = (WEB / name).read_text(encoding="utf-8")
         page = replace_once(page, f'<link rel="stylesheet" href="/{name}">', f"<style>{sheet}</style>")
     page = replace_once(page, '<script type="module" src="/organ-lab.js"></script>', "")
     sha = b64(hashlib.sha256(loader.encode("utf-8")).digest())
-    page = replace_once(page, "script-src 'self'; connect-src 'self';",
-                        f"script-src 'sha256-{sha}' blob:; connect-src blob:;")
+    page = replace_once(page, "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self';",
+                        f"script-src 'sha256-{sha}' blob: 'wasm-unsafe-eval'; connect-src blob:;")
     page = replace_once(page, "Copy replay link", "Copy web link")
     page = page.replace('href="/organ-lab?view=sensors&amp;replay=sync"', 'href="#view=sensors&amp;replay=sync"')
     page = page.replace('href="/organ-lab?view=sensors"', 'href="#view=sensors"')
@@ -157,7 +191,7 @@ def render():
     page = page.replace('href="/organ-lab?view=circulation"', 'href="#view=circulation"')
     page = page.replace('href="/anatomy"', 'href="#view=simulation"')
     page = page.replace('href="/organ-lab"', 'href="#beat=404"')
-    page = page.replace('href="/replay-studio', 'target="_blank" rel="noopener noreferrer" href="' + SITE + '/replay-studio')
+    page = page.replace('href="/replay-studio', 'target="_blank" rel="noopener noreferrer" href="' + origin + '/replay-studio')
     page = replace_once(page, "Regression studio</span>", "Regression studio ↗</span>")
     page = replace_once(page, "Studio</span>", "Studio ↗</span>")
     for name in ("heart", "lung", "brain", "three"):
@@ -173,6 +207,8 @@ def render():
                         '<script id="order-report" type="application/octet-stream" data-digest=""></script>'
                         '<script id="continuity-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="links-import" type="application/octet-stream" data-digest=""></script>'
+                        '<script id="wrist-import" type="application/octet-stream" data-digest=""></script>'
+                        '<script id="delivery-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="motion-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="kernel-import" type="application/octet-stream" data-digest=""></script>'
                         '<script id="host-trace" type="application/octet-stream" data-digest=""></script>'
@@ -182,7 +218,8 @@ def render():
 
 
 if __name__ == "__main__":
+    host = build_host_arg(__doc__)
     output = ROOT / "build" / "ECG-Organ-Replay.html"
     output.parent.mkdir(exist_ok=True)
-    output.write_bytes(render())
+    output.write_bytes(render(host))
     print(f"Built {output.name} ({output.stat().st_size:,} bytes)")

@@ -1,0 +1,44 @@
+name: ECG Replay Lab packet check
+description: Check packet timing or displayed sequence numbers and verify an optional native receipt
+inputs:
+  trace:
+    description: CSV path relative to the checked-out workspace
+    required: true
+  check:
+    description: Use transport for delivery rules or display for the observed screen
+    required: false
+    default: transport
+  budget-ms:
+    description: Inclusive age limit in milliseconds
+    required: false
+    default: '100'
+  result:
+    description: Optional delivery.c result.txt from QNX or a host build
+    required: false
+    default: ''
+  kit:
+    description: Include a reproduction ZIP containing the trace and C source in the temporary report folder
+    required: false
+    default: 'false'
+outputs:
+  verdict:
+    description: pass, fail or invalid
+    value: ${{ steps.check.outputs.verdict }}
+  line:
+    description: First failing CSV line with header counted as line 1, empty for a pass
+    value: ${{ steps.check.outputs.line }}
+  reports:
+    description: Temporary folder containing result.json, junit.xml and the optional test.zip
+    value: ${{ steps.check.outputs.reports }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        ECG_TRACE: ${{ inputs.trace }}
+        ECG_CHECK: ${{ inputs.check }}
+        ECG_BUDGET: ${{ inputs.budget-ms }}
+        ECG_NATIVE: ${{ inputs.result }}
+        ECG_KIT: ${{ inputs.kit }}
+      run: node "$GITHUB_ACTION_PATH/tools/delivery_action.mjs"

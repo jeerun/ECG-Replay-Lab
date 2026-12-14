@@ -10,15 +10,16 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app import public_asset
-from tools.build_organ_offline import render as offline_lab
+from tools.build_organ_offline import DEFAULT_HOST, build_host_arg, public_host, render as offline_lab, site_module
 from tools.pack_surfaces import add_transport
 from tools.build_sensor_workspace import workspace as packet_workspace
 from tools.build_watchdog_workspace import workspace as watchdog_workspace
 
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
-    "simulation-home.css", "simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
+    "simulation-home.css", "simulation-trial.css", "delivery.css", "simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
     "simulation-plots.js", "simulation-scene.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
+    "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js",
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
@@ -28,7 +29,7 @@ ASSETS = (
     "organ-lab.css", "organ-bit.css", "organ-recovery.css", "organ-priority.css", "organ-compare.css", "organ-reducer.css", "organ-cache-view.css", "organ-key-view.css", "organ-order.css", "organ-order-wrap.css", "organ-body.css", "organ-sensors.css", "organ-wrist.css", "organ-watchdog.css", "organ-race.css", "continuity.css", "motion.css", "signal-link.css", "lab-tour.css", "lab-tour.js", "replay-tour.js", "organ-tour.js", "organ-lab.js", "organ-location.js", "organ-panel.js", "organ-lungs.js", "organ-proof.js", "organ-data.js",
     "heart-anatomy.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "projection.bin", "pulmonary.bin", "heart-light.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp", "pump-heart.js", "pump-heart.css",
     "cardiac-scene.js", "section-view.js", "lung-scene.js", "lung-paths.js", "circulation-data.js",
-    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "native-pair.js", "brain-pair.js", "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "replay-intro.css", "replay-theatre.css", "replay-dock.css", "replay-scrub.css",
     "replay-intro.js", "signal-scan.js", "organ-assets.js", "organ-arrival.js", "organ-timing.js", "continuity.js", "continuity-film.js", "projection.js", "projection-scan.js", "projection-refresh.js", "motion-data.js", "motion-report.js", "motion-loop.js", "motion-valve.js", "motion-scene.js", "motion-inspector.js", "motion-guide.js", "signal-link-data.js", "signal-link-report.js", "signal-link-view.js", "signal-link-plot.js", "signal-link-pairs.js", "signal-link-proof.js", "motion-copilot.js", "motion-assistant.js", "continuity-refresh.js", "continuity-scan.js", "continuity-scene.js", "continuity-valve.js", "continuity-card.js", "continuity-kernel.js", "continuity-inspector.js", "continuity-debug.js", "continuity-data.js", "continuity-display.js",
               "continuity-tools.js", "continuity-report.js", "organ-race.js", "pulse-race.js", "pulse-debug.js", "organ-race-dev.js", "replay-theatre.js", "replay-dock.js", "replay-scrub.js", "replay-theatre-brain.js",
@@ -188,8 +189,15 @@ section{border-top:1px solid #304953}pre{white-space:pre-wrap;overflow-wrap:anyw
 <main><h1>Atlas credits and licenses</h1>""" + "".join(sections) + "</main></body></html>").encode("utf-8")
 
 
-def build_site():
+def build_site(host=DEFAULT_HOST, *, destination=None):
+    host = public_host(host)
+    public = PUBLIC if destination is None else destination
     files = {name: public_asset("/" + name)[0] for name in ASSETS}
+    if host != DEFAULT_HOST:
+        for name in ASSETS:
+            if name.endswith(".js"):
+                script = files[name].decode("utf-8")
+                files[name] = site_module(script, host).encode("utf-8")
     add_transport(files)
     organ = public_asset("/organ-lab")[0].decode("utf-8")
     organ = replace_once(organ, '<a href="/">Dashboard</a>', "")
@@ -205,7 +213,7 @@ def build_site():
     files["downloads/packet-debugger.zip"] = workspace
     organ = replace_once(organ, "<head>", '<head><meta name="packet-workspace" content="' +
                          hashlib.sha256(workspace).hexdigest() + '">')
-    portable = offline_lab()
+    portable = offline_lab(host)
     files["downloads/organ-replay.html"] = portable
     digest = hashlib.sha256(portable).hexdigest()
     organ = replace_once(organ, '<button id="copy"',
@@ -224,14 +232,15 @@ def build_site():
     files["replay-studio.html"] = studio("/replay-studio", files)
     files["replay-studio/control.html"] = studio("/replay-studio/control", files)
     for relative, data in files.items():
-        path = PUBLIC / relative
+        path = public / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    return PUBLIC
+    return public
 
 
 def main():
-    print(f"Judge site ready in {build_site()}")
+    host = build_host_arg(__doc__)
+    print(f"Judge site ready in {build_site(host)} for https://{host}")
 
 
 if __name__ == "__main__":

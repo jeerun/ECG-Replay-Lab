@@ -4,6 +4,29 @@ QNX 8.0.0  ·  Developer Tooling & Host Tools
 Extract this ZIP before opening a report. The reports work in a browser
 without a network connection, an API key, a QNX installation or a server.
 
+Test your own receiver
+
+Open packet-timing/Display-check.html. Packet 71 arrived after 72.
+Choose Compare fix. The second screen held 72 and passes. View IPC
+shows which QNX process checked the packet. Browser test starts a new
+stream without a network. Select Inject delay to stop at a late arrival.
+
+Extract packet-timing/bug.zip to try the C and JavaScript recorders.
+Open file accepts a CSV or result.txt. Export test saves JUnit XML,
+the current CSV and a runnable test kit. Check result.txt compares
+the whole native run against your selected data and limit.
+
+Test a wrist fix
+
+Open wrist-test/Wrist-test.html. At 96 ms a good oxygen sample disappears
+when the wrist ID changes. Click Use ID at capture, then Check the source.
+The fourth rule matches all 4,158 scored ticks across both recordings.
+Select See C change to compare the two QNX runs. The folder contains
+before.c, wrist.c, native logs and the four JUnit and JSON reports.
+Three failing rules are the negative controls. Only linked should pass.
+Reproduce and Open run.txt also accept the output of your own build.
+Compare before.txt with wrist.txt in the wrist-test folder.
+
 Trace one wrong worker
 
 Open trace/continuity/Wrong-worker.html and select Step through C.
@@ -80,10 +103,10 @@ In the current CI artifact, open ECG-Organ-Replay.html for the offline
 3D heart, lung and brain viewer. Choose Scan all frames, then Replay this
 frame and Restore & retest. To save your own copy from the hosted site,
 choose Save offline lab at the sample you want to share.
-https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab
+https://ecg-replay-lab.pages.dev/organ-lab
 
 Hosted 3D replay
-https://ecg-replay-judges.ember-hosted-preview.workers.dev/
+https://ecg-replay-lab.pages.dev/
 
 Source and reproduction instructions
 https://github.com/jeerun/ECG-Replay-Lab

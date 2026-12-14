@@ -18,7 +18,7 @@ const guide=[
   ["Look inside a vessel","Aortic flow from the replay drives these simulated cells. Select Side view to see the vessel wall.","image","vessel"],
   ["Follow a signal","The brain and aorta share a clock. Drag the Slice slider to look inside the brain.","image","brain"],
   ["Spot a wrong wrist ID","SpO₂ reads 98%, but its wrist ID is one beat old. Open QNX trace to see why the value was held.","monitor","wrist"],
-  ["Check the QNX evidence","QNX recorded the message exchange. Select Replay IPC to step through it, or Compare clean to test the same tick.","proof","wrist"]
+  ["Check the QNX evidence","Replay IPC steps through the QNX messages. Choose Test a fix to try four display rules on both runs.","proof","wrist"]
 ];
 const label=(el,text)=>{el.title=text;el.setAttribute("aria-label",text);};
 
@@ -29,7 +29,7 @@ async function loadProof(startRead,read,offline){
     external?atob(imported.textContent):read(linkFile),read(sensorSource)]);
   const proof=await verifyLinks(raw,guard,sensorTables(data),{bundled:!external});
   if(external&&proof.hash!==imported.dataset.digest)throw Error("Unexpected imported replay.");
-  return {data,runs:proof.runs,external};
+  return {data,runs:proof.runs,proof,external};
 }
 
 export async function mountSimulation(startRead,query,{read,offline,model,scan,endPreview}){
@@ -67,12 +67,13 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   const slots=channels.map((_,k)=>root.querySelector('[data-channel="'+k+'"]'));
   const values=slots.map((_,k)=>$("value-"+k));
   const pins=[1,2,3].map(k=>[k,$("pin-"+k)]);
-  const state=initialState(query,reduced.matches);
-  let runs,data,scene,plots,ready=false,external=false;
+  const trialLink=query.get("panel")==="trial";
+  const state=initialState(trialLink&&!query.has("ms")?new URLSearchParams({mode:"faults"}):query,reduced.matches);
+  let runs,data,proof,scene,plots,ready=false,external=false;
   let frame=0,last=0,position=state.ms,stop=null,wasPlaying=false;
   const debug=mountDebugger(root,reduced);
   $("messages").onclick=()=>{seek(state.ms);debug(runs[state.mode],state.ms);};
-  let trace=query.get("panel")==="trace",expanded=false,saved=null,tour=-1;
+  let trace=trialLink||query.get("panel")==="trace",expanded=false,saved=null,tour=-1;
   let clear,queued=["quick","play"].includes(query.get("tour")),requestedFault=false,rendererState="loading";
   const current=()=>runs[state.mode].rows[state.ms/step];
   const drawFlow=flowPlot($("flow"));
@@ -92,6 +93,69 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget)&&e.relatedTarget!==$("tools"))menu(false);
   });
 
+  const delivery=$("delivery");
+  let liveAttempt=0,openDelivery;
+  async function liveTest(args=null){
+    if(!ready){notice("Wait for recording verification to finish.");return;}
+    setAuto(false);menu(false);seek(state.ms);
+    if(openDelivery){openDelivery(args);return;}
+    const request=++liveAttempt;
+    delivery.innerHTML='<div class="dv-pending"><b id="dv-title">Checking the QNX timing examples…</b><button>Close</button></div>';
+    delivery.querySelector("button").onclick=()=>delivery.close();
+    delivery.showModal();
+    try{
+      const {prepareDelivery}=await import("./delivery-view.js");
+      const mount=await prepareDelivery(read);
+      if(!delivery.open||request!==liveAttempt)return;
+      openDelivery=mount(delivery,{template:$("offline")?offlineCopy:null});
+      openDelivery(args);
+    }catch{
+      if(request!==liveAttempt)return;
+      openDelivery=null;
+      if(delivery.open)delivery.querySelector("#dv-title").textContent="Timing check unavailable. Open an unmodified copy of the viewer.";
+    }
+  }
+  $("live").onclick=()=>liveTest();
+  const trialDialog=$("trial");
+  let openTest,returnTest,attempt=0;
+  async function testFix(params){
+    if(!ready){notice("Wait for recording verification to finish.");return;}
+    setAuto(false);menu(false);seek(state.ms);
+    if(openTest){openTest(params);return;}
+    const currentAttempt=++attempt;
+    trialDialog.innerHTML=`<div class="wt-pending">
+      <p id="wt-title" role="status">Checking 4,200 display ticks against QNX…</p>
+      <button type="button">Close</button></div>`;
+    trialDialog.querySelector("button").onclick=()=>trialDialog.close();
+    trialDialog.showModal();
+    try{
+      const {prepareTrial}=await import("./simulation-trial.js");
+      const create=await prepareTrial(read,proof);
+      if(!trialDialog.open||currentAttempt!==attempt)return;
+      openTest=create(trialDialog,{home,offline,external,reduced,template:$("offline")?offlineCopy:null,view({ms,mode,link}){
+        if(tour>=0)exitTour();
+        returnTest={ms,mode,link};
+        Object.assign(state,{camera:"wrist",slot:6,mode,detail:false,playing:false,ms});
+        setExpand(false);showPanel(true);seek(ms);
+        $("fix").focus({preventScroll:true});
+        alignProof();
+      }});
+      openTest(params);
+    }catch{
+      if(currentAttempt!==attempt)return;
+      openTest=null;
+      if(trialDialog.open)trialDialog.querySelector("#wt-title").textContent="Wrist test unavailable. Reload to verify the original QNX files.";
+    }
+  }
+  $("fix").onclick=()=>{
+    if(returnTest?.ms===state.ms&&returnTest.mode===state.mode)return testFix(returnTest.link);
+    testFix(state.ms===binding.start&&state.mode==="faults"?null:simulationParams(state));
+  };
+  $("rule-entry").onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!ready)return;
+    e.preventDefault();$("tools").focus();testFix();
+  };
+
   function showStatus(value){
     rendererState=value;
     const error=value==="error",loading=value==="loading"||!ready;
@@ -107,6 +171,11 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
       const rect=el.getBoundingClientRect();
       if(rect.top<0||rect.bottom>innerHeight)el.scrollIntoView({behavior:reduced.matches?"instant":"smooth",block});
     }
+  }
+  function alignProof(animate=true){
+    if(tour<0&&narrow.matches)root.querySelector(".sm-monitor").scrollIntoView({
+      behavior:animate&&!reduced.matches?"smooth":"instant",block:"end"
+    });
   }
   function showPanel(value,bring=false){
     trace=value;
@@ -272,9 +341,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     Object.assign(state,{mode:"faults",playing:false,slot:event.slot,camera:cameras[event.slot],detail:false,ms:event.start});
     position=state.ms;
     setExpand(false);showPanel(true);sync();
-    if(tour<0&&narrow.matches){
-      $("title").closest(".sm-caption").scrollIntoView({behavior:reduced.matches?"instant":"smooth",block:"start"});
-    }
+    alignProof();
   }
   function replay(){
     if(!ready){
@@ -432,6 +499,14 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     };
   }
   for(const [k,el] of pins)el.onclick=()=>choose("chest",k,k===1);
+  async function offlineCopy(link){
+    const digest=document.querySelector("meta[name=simulation-pack]")?.content||document.getElementById("portable")?.dataset.sha256;
+    const response=await fetch("/downloads/organ-replay",{redirect:"error",cache:"no-store"});
+    if(!response.ok)throw Error("Unavailable viewer.");
+    const template=await response.text(),slot='data-offline-start=""';
+    if(await sha256(template)!==digest||template.split(slot).length!==2)throw Error("Unexpected viewer.");
+    return template.replace(slot,'data-offline-start="'+encodeURIComponent(link.toString())+'"');
+  }
   if($("offline"))$("offline").onclick=async()=>{
     if(!ready){notice("Wait for verification to finish.");return;}
     menu(false);seek(state.ms);
@@ -439,12 +514,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(trace)link.set("panel","trace");
     button.disabled=true;notice("Checking the offline viewer…");
     try{
-      const digest=document.querySelector("meta[name=simulation-pack]")?.content||document.getElementById("portable")?.dataset.sha256;
-      const response=await fetch("/downloads/organ-replay",{redirect:"error",cache:"no-store"});
-      if(!response.ok)throw Error("Unavailable viewer.");
-      const template=await response.text(),slot='data-offline-start=""';
-      if(await sha256(template)!==digest||template.split(slot).length!==2)throw Error("Unexpected viewer.");
-      const html=template.replace(slot,'data-offline-start="'+encodeURIComponent(link.toString())+'"');
+      const html=await offlineCopy(link);
       const a=document.createElement("a");
       a.href=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
       a.download="ECG-Replay-"+link.get("camera")+"-"+link.get("ms")+"ms.html";
@@ -457,7 +527,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     seek(state.ms);
     const link=simulationParams(state);
     if(trace)link.set("panel","trace");
-    const url=offline?new URL("https://ecg-replay-judges.ember-hosted-preview.workers.dev/"):new URL(home,location.origin);
+    const url=offline?new URL("https://ecg-replay-lab.pages.dev/"):new URL(home,location.origin);
     url.search=link;
     try{
       await navigator.clipboard.writeText(url.href);
@@ -465,7 +535,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     }catch{window.prompt("Copy this replay link",url.href);}
   };
   document.addEventListener("keydown",e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||$("ipc").open)return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||$("ipc").open||trialDialog.open||delivery.open)return;
     if(e.key==="Escape"){
       if(!$("menu").hidden){menu(false);$("tools").focus();}
       else if(tour>=0)exitTour();
@@ -498,7 +568,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(ready)paint();
   }).catch(()=>{scene=null;showStatus("error");});
   try{
-    ({data,runs,external}=await pending);
+    ({data,runs,proof,external}=await pending);
     plots=monitorPlots(slots.map((_,k)=>$("plot-"+k)),runs,colors);
   }catch{
     root.dataset.ready="error";root.dataset.render="error";
@@ -518,6 +588,11 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(query.get("tour")==="play"&&!reduced.matches)setAuto(true);
   }
   else if(requestedFault)replay();
-  else {showPanel(trace);sync();}
+  else {
+    showPanel(trace);sync();
+    if(trace)alignProof(false);
+    if(trialLink)testFix(query);
+    if(query.get("panel")==="delivery")liveTest(query);
+  }
   await setup;
 }

@@ -29,7 +29,7 @@ const shapes={
 export const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24">${shapes[k]}</svg>`;
 export const colors=["#ffc478","#ff9183","#55dfc2","#78c7ff","#ceabff","#badf88","#66dfe9"];
 const small=(id,k,title)=>`<button class="sm-icon" id="sm-${id}" title="${title}" aria-label="${title}">${icon(k)}</button>`;
-const website="https://ecg-replay-judges.ember-hosted-preview.workers.dev";
+const website="https://ecg-replay-lab.pages.dev";
 export function shell({offline,hosted}){
   const organ=offline?"#":"/organ-lab?";
   const studio=offline?website+"/replay-studio":"/replay-studio";
@@ -49,6 +49,7 @@ export function shell({offline,hosted}){
       <div class="sm-menu" id="sm-menu" hidden>
         <a href="${alignment}">Signal alignment <span>Compare seven inputs</span></a>
         <a href="${organ}view=continuity">QNX monitor <span>Inspect messages and timing</span></a>
+        <a id="sm-rule-entry" href="${offline?"#":"?"}view=simulation&amp;panel=trial" aria-haspopup="dialog">Wrist test <span>Compare four C rules on QNX</span></a>
         <a href="${organ}view=body">Body replay <span>Follow the heart and lung clocks</span></a>
         <a href="${organ}view=sensors">Sensor lab <span>Check each source</span></a>
         <a href="${organ}beat=404">Organ replay <span>Explore individual models</span></a>
@@ -120,10 +121,10 @@ export function shell({offline,hosted}){
           <div class="sm-fields"><p></p><p>Send</p><p>Receive</p><p>Reply</p><p>Span</p></div>
           ${["Sensors","Optical"].map((n,i)=>`<div class="sm-ipc" id="sm-ipc-${i}"><b>${n}</b><span></span><span></span><span></span><strong></strong></div>`).join("")}
         </div>
-        <p class="sm-muted" id="sm-pids"></p>
+        <div class="sm-proof-ref"><p class="sm-muted" id="sm-pids"></p><a id="sm-inspect">Inspect trace ${icon("arrow")}</a></div>
         <div class="sm-actions">
           <button id="sm-compare">Compare clean</button>
-          <a class="sm-primary" id="sm-inspect">Inspect trace ${icon("arrow")}</a>
+          <button class="sm-primary" id="sm-fix" aria-haspopup="dialog" title="Test four wrist display rules against QNX">Test a fix ${icon("arrow")}</button>
         </div>
         <div class="sm-cases"><label for="sm-case">Jump to fault</label><select id="sm-case">
           <option value="">Select an event</option>
@@ -142,7 +143,8 @@ export function shell({offline,hosted}){
       </div>
       <div class="sm-investigate">
         <button id="sm-fault">${icon("fault")}<span>Replay fault</span></button>
-        <button id="sm-evidence" class="sm-primary">QNX trace ${icon("arrow")}</button>
+        <button id="sm-evidence">QNX trace ${icon("arrow")}</button>
+        <button class="sm-primary" id="sm-live" aria-haspopup="dialog">${icon("pulse")}<span>Run live test</span></button>
       </div>
     </section>
     <div class="sm-context">
@@ -150,5 +152,7 @@ export function shell({offline,hosted}){
       <span class="sm-note">Synthetic signals · For software testing only</span>
     </div>
   </div>
+  <dialog id="sm-trial" aria-labelledby="wt-title"></dialog>
+  <dialog id="sm-delivery" aria-labelledby="dv-title"></dialog>
   <span id="sm-notice" role="status" aria-live="polite"></span>`;
 }

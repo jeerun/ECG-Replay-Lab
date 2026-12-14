@@ -1,10 +1,14 @@
 # ECG Replay Lab on Cloudflare
 
-[Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist) opens three synchronized views at the first stale wrist packet. Select **QNX IPC** to compare two recorded monitor builds, or **Compare C tests** to try eight packet guards. Both comparisons work offline after you save the lab. [Reproduce the recordings and export JUnit](../docs/SENSOR-LAB.md).
+**[Open the public replay](https://ecg-replay-lab.pages.dev/)** · [Take a tour](https://ecg-replay-lab.pages.dev/?tour=quick) · [Test a fix](https://ecg-replay-lab.pages.dev/?view=simulation&panel=trial)
 
-[Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) plays five recorded QNX runs. It checks the bundled circulation and ventilation files in the browser. Users can scan for stale samples, reopen their exported tests locally, inspect guest timing and download CSV without sending questions or test files to a server. [Reproduce the scan](../docs/ORGAN-REPLAY.md)
+The primary address is a Cloudflare Pages project. The existing Worker continues to serve older links and handles the AI requests through a [service binding](https://developers.cloudflare.com/pages/functions/bindings/#service-bindings). Only `/api/*` invokes the Pages function. The three replay endpoints pass a same-origin request to the Worker. The API key stays on the Worker. Preview deployments have no AI binding.
 
-[Swap lung workers](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=routing) to try a different host failure. A sample from another QNX run has the expected time and exactly the same right volume. Choose **Restore routing** to see which identifiers change. The verifier tests 251 substitutions and 251 correct bindings separately from the stale-frame scan.
+[Wrist replay](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=wrist) opens three synchronized views at the first stale wrist packet. Select **QNX IPC** to compare two recorded monitor builds, or **Compare C tests** to try eight packet guards. Both comparisons work offline after you save the lab. [Reproduce the recordings and export JUnit](../docs/SENSOR-LAB.md).
+
+[Organ replay](https://ecg-replay-lab.pages.dev/organ-lab) plays five recorded QNX runs. It checks the bundled circulation and ventilation files in the browser. Users can scan for stale samples, reopen their exported tests locally, inspect guest timing and download CSV without sending questions or test files to a server. [Reproduce the scan](../docs/ORGAN-REPLAY.md)
+
+[Swap lung workers](https://ecg-replay-lab.pages.dev/organ-lab?test=routing) to try a different host failure. A sample from another QNX run has the expected time and exactly the same right volume. Choose **Restore routing** to see which identifiers change. The verifier tests 251 substitutions and 251 correct bindings separately from the stale-frame scan.
 
 **Save offline lab** downloads the standalone viewer and saves the paused position locally. The static bundle includes only the organ viewer, atlas files, attributions and recorded studies. Rebuild it with `python3 tools/build_organ_offline.py`. The portable lab makes no API requests.
 
@@ -23,7 +27,7 @@ The home page and the recorded studies offer **Take a tour**. The same menu open
 
 ## Debug Copilot in the organ inspector
 
-Open the [nine-second routing case](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=continuity&walk=1) and select **Debug Copilot**. Local AI classifies a question in the browser. All modes obtain their numbers, line references and links from the same verified in-memory captures.
+Open the [nine-second routing case](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&walk=1) and select **Debug Copilot**. Local AI classifies a question in the browser. All modes obtain their numbers, line references and links from the same verified in-memory captures.
 
 The public inspector offers two optional remote modes on its configured HTTPS origin. Each question uses `POST /api/replay-ai/debug`. Its JSON contains the question, organ code and replay state. Imported files, raw trace lines and earlier questions stay on the host. Remote processing uses the same billing selection and model configuration as the studio. **My API key** sends a single request through the operator’s Worker with the key in its authorization header. The inspector clears the field at submission. Only use this mode with an operator you trust.
 
@@ -52,7 +56,7 @@ Extract the Cloudflare ZIP. In the directory containing `wrangler.jsonc`, use No
 
 Open the local address Wrangler prints. A preview still calls OpenAI if you explicitly submit a valid personal key. Use Local AI for an offline demonstration.
 
-## Publish the site
+## Publish the Worker
 
 Review the static QNX examples and their redistribution licenses first. Choose a unique Worker name in the config if necessary. To publish, deploy from the project folder to your own Cloudflare account.
 
@@ -76,6 +80,33 @@ Delete OPENAI_API_KEY from the Worker settings and deploy that change, or run th
     npx wrangler@4.173.1 secret delete OPENAI_API_KEY
 
 Revoke the dedicated event key in OpenAI as well. New Demo AI requests will be unavailable. The site, offline evidence, Local AI and My API key remain usable. A request already submitted to OpenAI can still complete.
+
+## Publish a Pages address
+
+After the Worker is available in the same account, build the site from the repository. Choose your own project name and supply it consistently to the build and deployment. If you changed the Worker name, first update its name in `cloudflare/wrangler.jsonc` so the service binding points to it.
+
+    python tools/build_judge_pages.py --project your-project
+    node --test cloudflare/pages.test.mjs
+
+The output directory is `build/judge-pages`. The Pages config, the route allowlist and the binding travel together. Use Wrangler with a Cloudflare account that has Pages project access. From that directory, create a [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) project once if needed. With Wrangler 4.173.1, `--force` explicitly selects Pages when the CLI would otherwise create a Workers deployment.
+
+    npx wrangler@4.173.1 pages project create your-project --production-branch main --force
+    npx wrangler@4.173.1 pages deploy --project-name your-project --branch main --force
+
+If Pages assigns a suffixed domain, rerun the build with `--project your-project --host your-project-suffix.pages.dev` before deploying. The host setting controls the offline web links and which production hostname may reach the Worker. Leave the production dashboard secret in one place. No key is needed to build the project or run the tests.
+
+## Use a team domain
+
+The normal build keeps the existing public address. To use a second HTTPS hostname on the **same Worker**, configure the [custom domain in Cloudflare](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) for this project. Keep the original Worker address active for existing links and offline files. The commands below only build local files. They never change DNS, register a domain or deploy anything.
+
+Replace `ecg.example.org` with the name you control. Use a bare DNS hostname on both commands.
+
+    py -3 tools/build_judge_worker.py --public-host ecg.example.org
+    py -3 tools/build_organ_offline.py --public-host ecg.example.org
+
+The portable file uses that address for web links. The hosted Debug Copilot accepts the configured HTTPS origin and the original deployment. Requests go to the relative `/api/replay-ai/debug` endpoint on the site the visitor opened. The portable viewer keeps only local question processing. Rebuild without the switch to restore the original configuration.
+
+After deploying a new address, check **Replay fault → Test a fix → Reproduce → Save offline test**. Open the downloaded file and use **Copy this test link**. Confirm the URL includes the intended host, rule, run and time. Check that old links still open before updating any external references.
 
 ## Rebuild from the source checkout
 

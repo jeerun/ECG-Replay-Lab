@@ -309,7 +309,7 @@ export function keySweepSource(study,mask){
     }
   }
   // Never serialize any user-defined key, path or other local input into a URL.
-  const url=study.capture<0?"":"https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=keylab"+
+  const url=study.capture<0?"":"https://ecg-replay-lab.pages.dev/organ-lab?test=keylab"+
     "&run="+(study.capture+1)+"&capture="+study.hash.slice(0,16)+"&pair=";
   return sourceHeader(study,selectedFields(mask),
     "Each test checks every ordered pair for one widget. Failures show the first collision.")+

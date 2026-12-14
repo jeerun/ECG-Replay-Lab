@@ -58,5 +58,5 @@ export function debugURL(program,step,breakpoints=[]){
     order:String(program.id),step:String(step),debug:"1"});
   if(program.cpu===2)q.set("cpu","2");
   if(breakpoints.length)q.set("breaks",[...breakpoints].sort((a,b)=>a-b).join(","));
-  return "https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?"+q;
+  return "https://ecg-replay-lab.pages.dev/organ-lab?"+q;
 }

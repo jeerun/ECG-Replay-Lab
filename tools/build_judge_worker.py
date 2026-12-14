@@ -8,6 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools.build_judge_site import build_site
+from tools.build_organ_offline import build_host_arg
 from tools.pack_surfaces import SURFACES, packed_path
 import replay_ai
 
@@ -35,9 +36,7 @@ def build_worker():
     return [*files, "studies.json"]
 
 
-def main():
-    files = build_worker()
-    public = build_site()
+def public_files(public, *, extra=()):
     # Never bundle .dev.vars, Wrangler state or arbitrary files left by a local preview.
     (public / "_headers").write_text("/*\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n"
                                      "  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache\n", encoding="utf-8")
@@ -50,15 +49,26 @@ def main():
                               "downloads/watchdog.zip",
                               "downloads/no-worse-5840.replay.zip", "downloads/budget-2480.replay.zip"}
     expected.update(packed_path(name) for name in SURFACES)
+    expected.update(extra)
     actual = {p.relative_to(public).as_posix() for p in public.rglob("*") if p.is_file()}
     if actual != expected:
         raise ValueError(f"Unexpected public manifest difference: {actual ^ expected}")
+    if any(item.is_symlink() for item in public.rglob("*")):
+        raise ValueError("Unexpected symlink in the deployment folder.")
+    return actual
+
+
+def main():
+    host = build_host_arg(__doc__)
+    files = build_worker()
+    public = build_site(host)
+    actual = public_files(public)
     path = OUT.parent / "ECG-Replay-Lab-Cloudflare.zip"
     with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
         for name in sorted(files + ["public/" + s for s in actual]):
             archive.write(OUT / name, "ecg-replay-judges/" + name)
         archive.write(WORKER / "README.md", "ecg-replay-judges/README.md")
-    print(f"Built {path.name} with {len(actual)} public assets and no environment files.")
+    print(f"Built {path.name} for https://{host} with {len(actual)} public assets and no environment files.")
 
 
 if __name__ == "__main__":

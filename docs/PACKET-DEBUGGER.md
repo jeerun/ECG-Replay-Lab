@@ -1,6 +1,6 @@
 # Debug a packet in your editor
 
-[Download the workspace](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip) · [Open the 3D replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors) · [Read the protocol](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/SENSOR-LAB.md)
+[Download the workspace](https://ecg-replay-lab.pages.dev/downloads/packet-debugger.zip) · [Open the 3D replay](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors) · [Read the protocol](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/SENSOR-LAB.md)
 
 Extract the archive and open the **ECG-Packet-Debugger** folder. The checks run on Node.js 22 or newer, without installation of packages or extensions. You can work offline. All inputs are synthetic software tests.
 
@@ -24,7 +24,7 @@ Run **ECG: Compare QNX monitors**. The candidate omits the sequence check in `se
 
 Run **ECG: Compare clean monitors**. All 157,500 decisions agree. To inspect your own fault replay, save `--record` or `--dump` output as a text file, open it, then run **ECG: Inspect active replies**. A dump has no header, so both line numbers move up by one. Use `--mode clean` for your own clean file in the terminal.
 
-In [Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist), select **QNX IPC → Inspect 230 changes**. Choose the wrist and **Open reference packet**. The input is `packets.txt` line 841, column 133. The monitor's response is `candidate.txt` line 842, column 14. The packet and the response use different formats.
+In [Wrist replay](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=wrist), select **QNX IPC → Inspect 230 changes**. Choose the wrist and **Open reference packet**. The input is `packets.txt` line 841, column 133. The monitor's response is `candidate.txt` line 842, column 14. The packet and the response use different formats.
 
 ```sh
 node tools/check_wrist.mjs --replies candidate.txt --diagnostics

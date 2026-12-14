@@ -36,7 +36,10 @@ const make=(name,text,cls)=>{
   if(text)el.textContent=text;if(cls)el.className=cls;
   return el;
 };
-const remoteHost=()=>location.protocol==="https:"&&location.hostname==="ecg-replay-judges.ember-hosted-preview.workers.dev";
+// A hosted build may add one explicit HTTPS origin for the same Worker.
+// Keep personal and demo requests relative to the site the visitor opened.
+const remoteOrigins=["https://ecg-replay-lab.pages.dev","https://ecg-replay-judges.ember-hosted-preview.workers.dev"];
+const remoteHost=()=>remoteOrigins.includes(location.origin);
 
 export function mountMotionCopilot({offline,proof,trial,policy}){
   document.getElementById("ct-shell").insertAdjacentHTML("beforeend",layout);

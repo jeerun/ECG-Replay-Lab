@@ -69,7 +69,7 @@ export async function mountSensors(data,query,options){
   let fileVersion=0;
   const isLocal=()=>typeof state.mode!=="string";
   function url(){
-    const link=new URL("/organ-lab",offline?"https://ecg-replay-judges.ember-hosted-preview.workers.dev":location.origin);
+    const link=new URL("/organ-lab",offline?"https://ecg-replay-lab.pages.dev":location.origin);
     link.search=isLocal()?"view=sensors":sensorParams(state).toString();return link;
   }
   function stamp(){

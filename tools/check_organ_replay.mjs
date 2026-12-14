@@ -100,7 +100,7 @@ async function checkCurves(data,input,output){
         query.set("camera","brain");
         query.set("arm",lowChanged?"low":"high");
       }else if(closest.kind==="aortic_close")query.set("edge","close");
-      const link="https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?"+query;
+      const link="https://ecg-replay-lab.pages.dev/organ-lab?"+query;
       const message=id+" · "+issues.join(" | ");
       bad.push("FAIL "+message+"\nReference "+link);
       // Field values are restricted to the tokens above. Only URLs contain XML delimiters.

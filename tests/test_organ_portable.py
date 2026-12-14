@@ -23,6 +23,34 @@ class PortableReplay(unittest.TestCase):
         cls.archive = b64decode(envelope[1], validate=True)
         cls.bundle = json.loads(gzip.decompress(cls.archive))
 
+    def test_team_domain_updates_offline_links_and_preserves_the_same_origin_api(self):
+        name = "ecg.team.test"
+        self.assertEqual(pack.public_host("ECG.Team.test"), name)
+        modified = pack.module_graph(name)
+        original = self.bundle["modules"]
+        self.assertEqual(set(modified), set(original))
+        for module, source in original.items():
+            self.assertEqual(modified[module], source.replace(pack.SITE, "https://" + name))
+            self.assertNotIn(pack.DEFAULT_HOST, modified[module])
+        for module in ("simulation-view.js", "simulation-trial.js", "simulation-ui.js", "organ-lab.js"):
+            self.assertIn("https://" + name, modified[module], module)
+        module = "motion-copilot.js"
+        code = (pack.WEB / module).read_text(encoding="utf-8")
+        adapted = pack.site_module(code, name)
+        allow = json.loads(re.search(r"const remoteOrigins=(\[.*?\]);", adapted)[1])
+        self.assertEqual(allow, ["https://" + name, "https://ecg-replay-judges.ember-hosted-preview.workers.dev"])
+        self.assertIn('fetch("/api/replay-ai/debug"', adapted)
+        self.assertIn('const remote=!offline&&remoteHost()', adapted)
+        self.assertEqual(pack.site_module(code, pack.DEFAULT_HOST), code)
+
+    def test_domain_setting_rejects_urls_and_non_dns_input(self):
+        for host in ("", "user@team.test", "site.test/file", "site.test:123", "http://team.test",
+                     "a.test?url=b", "site.test#fragment", "site.test.", ".site.test", "*.site.test", "a..test",
+                     "site.test\n", "site.test\"", " team.test", "a-b-.test", "-ecg.test", "b.test/../../",
+                     "127.0.0.1", "localhost", "ecg-ทดสอบ.test", "x" * 64 + ".test", "app." * 64 + "test"):
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                pack.public_host(host)
+
     def test_dialogs_and_playback_controls_have_unique_ids(self):
         ids = re.findall(r'\bid="([^"]+)"', self.page)
         self.assertEqual(len(ids), len(set(ids)))
@@ -31,7 +59,7 @@ class PortableReplay(unittest.TestCase):
     def test_load_script_and_payload_are_bound_to_their_digests(self):
         loader, = re.findall("<script>(.*?)</script>", self.page, re.S)
         digest = b64encode(hashlib.sha256(loader.encode()).digest()).decode()
-        self.assertIn(f"script-src 'sha256-{digest}' blob:; connect-src blob:;", self.page)
+        self.assertIn(f"script-src 'sha256-{digest}' blob: 'wasm-unsafe-eval'; connect-src blob:;", self.page)
         self.assertIn(hashlib.sha256(self.archive).hexdigest(), loader)
         self.assertEqual(self.page.count('data-offline-start=""'), 1)
         self.assertEqual(self.page.count('<script id="host-trace" type="application/octet-stream" data-digest=""></script>'), 1)

@@ -27,6 +27,8 @@ ASSETS = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/
           "/simulation.js": ("simulation.js", "text/javascript")}
 ASSETS.update({"/anatomy": ("simulation-home.html", "text/html"),
                "/simulation-home.css": ("simulation-home.css", "text/css"),
+               "/simulation-trial.css": ("simulation-trial.css", "text/css"),
+               "/delivery.css": ("delivery.css", "text/css"),
                "/organ-lab": ("organ-lab.html", "text/html"),
                "/organ-lab.css": ("organ-lab.css", "text/css"),
                "/organ-bit.css": ("organ-bit.css", "text/css"),
@@ -58,6 +60,7 @@ ASSETS.update({"/anatomy": ("simulation-home.html", "text/html"),
                "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
 for asset in ("simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
               "simulation-plots.js", "simulation-scene.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
+              "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js",
               "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
@@ -330,7 +333,7 @@ def public_asset(route):
         return (ROOT / "native/sensor_guard.c").read_bytes(), "text/plain", None
     if route == "/clock-replay.txt":
         return (ROOT / "native/clock_replay.c").read_bytes(), "text/plain", None
-    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json", "/qnx-cache.json", "/qnx-cache-10k.json", "/qnx-cache-map.json", "/qnx-cache-brain.json", "/qnx-order.json", "/qnx-order-repeat.json", "/qnx-renderers.json", "/qnx-frame-diff.json", "/qnx-patch.json", "/qnx-rollover.json", "/qnx-clocks.json", "/qnx-sensors.json", "/qnx-sensor-tests.json", "/qnx-projection.json", "/qnx-motion.json", "/qnx-signal-links.json", "/qnx-continuity.json", "/qnx-continuity-repeat.json", "/qnx-continuity-traced.json", "/qnx-kernel.json", "/qnx-continuity-offset.json", "/qnx-kernel-offset.json", "/qnx-continuity-traced-repeat.json", "/qnx-continuity-offset-repeat.json", "/qnx-kernel-traced-repeat.json", "/qnx-kernel-offset-repeat.json", "/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/qnx-keylab.json", "/qnx-keylab-repeat.json"):
+    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json", "/qnx-cache.json", "/qnx-cache-10k.json", "/qnx-cache-map.json", "/qnx-cache-brain.json", "/qnx-order.json", "/qnx-order-repeat.json", "/qnx-renderers.json", "/qnx-frame-diff.json", "/qnx-patch.json", "/qnx-rollover.json", "/qnx-clocks.json", "/qnx-sensors.json", "/qnx-sensor-tests.json", "/qnx-projection.json", "/qnx-motion.json", "/qnx-signal-links.json", "/qnx-wrist-trial.json", "/qnx-wrist-patch.json", "/qnx-delivery.json", "/qnx-continuity.json", "/qnx-continuity-repeat.json", "/qnx-continuity-traced.json", "/qnx-kernel.json", "/qnx-continuity-offset.json", "/qnx-kernel-offset.json", "/qnx-continuity-traced-repeat.json", "/qnx-continuity-offset-repeat.json", "/qnx-kernel-traced-repeat.json", "/qnx-kernel-offset-repeat.json", "/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/qnx-keylab.json", "/qnx-keylab-repeat.json"):
         return (ROOT / "evidence" / route[1:]).read_bytes(), "application/json", None
     if route in POLICY_FILES:
         name = POLICY_FILES[route]
@@ -410,7 +413,8 @@ def public_asset(route):
     return None
 
 
-def serve(bench, port, desktop_stdin=False, library_dir=None):
+def serve(bench, port, desktop_stdin=False, library_dir=None, delivery_ssh=None):
+    from delivery_target import DeliveryTarget, MAX_BYTES as MAX_DELIVERY_BYTES
     from section_live import SectionWorker, MAX_SECTION_BYTES
     from caliper_target import CaliperTarget
     from brain_section_target import BrainSectionTarget
@@ -443,6 +447,7 @@ def serve(bench, port, desktop_stdin=False, library_dir=None):
     previews = deque(maxlen=32)
     preview_lock = threading.Lock()
     ai_slots = threading.BoundedSemaphore(3)
+    packets = DeliveryTarget(delivery_ssh or bench.bridge.section_ssh)
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -524,6 +529,8 @@ def serve(bench, port, desktop_stdin=False, library_dir=None):
             except (OSError, ValueError):
                 return self.send_body(503, {"error": "This packaged asset is unavailable."})
             if asset:
+                if route == "/anatomy":
+                    asset = (packets.page(asset[0]), *asset[1:])
                 self.send_body(200, *asset)
             elif route in ("/api/origin-window/status", "/api/origins/status", "/api/transit/status", "/api/ventilation/status", "/api/frame-budget/status", "/api/paint-queue/status", "/api/display-clock/status", "/api/refresh/status", "/api/loadstep/status", "/api/brain/status", "/api/breakpoint/status"):
                 self.send_body(200, {"live_configured": bool(bench.bridge.section_ssh)})
@@ -569,6 +576,16 @@ def serve(bench, port, desktop_stdin=False, library_dir=None):
             try:
                 size = int(self.headers.get("Content-Length", "-1"))
                 route = urlsplit(self.path).path
+                if route == "/api/delivery/run":
+                    if (not self.headers.get("Origin") or self.headers.get("X-ECG-Test") != packets.token
+                            or self.headers.get_content_type() != "application/octet-stream"):
+                        return self.send_body(403, {"error": "Start the test from the local simulation."})
+                    if not 0 < size <= MAX_DELIVERY_BYTES:
+                        return self.send_body(413, {"error": "Expected a packet test up to 3 MiB."})
+                    body = self.rfile.read(size)
+                    if len(body) != size:
+                        raise ValueError("Incomplete packet test.")
+                    return self.send_body(200, packets.execute(body), "text/plain")
                 if route == "/api/origin-window/open-ci-bundle":
                     from paired_ci_bundle import MAX_BUNDLE_BYTES, inspect_bundle
                     if not 0 < size <= MAX_BUNDLE_BYTES:
@@ -798,6 +815,7 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--timeout-ms", type=int, default=500)
     parser.add_argument("--qnx-ssh", metavar="USER@HOST", help="SSH destination or config alias for a QNX guest")
+    parser.add_argument("--delivery-ssh", metavar="ALIAS", help="Use a configured QNX 8 guest only for packet timing")
     parser.add_argument("--ssh-port", type=int)
     parser.add_argument("--ssh-config", default=os.getenv("ECG_SSH_CONFIG"))
     parser.add_argument("--guest-path", default="/tmp/ecg-qnx")
@@ -809,6 +827,14 @@ def main():
     if args.evidence and not args.run:
         parser.error("--evidence requires --run")
     try:
+        delivery_ssh = None
+        if args.delivery_ssh:
+            from tools.guest_probe import ssh_command
+            if args.qnx_ssh or args.run or args.ssh_port:
+                parser.error("Use --delivery-ssh on its own with an SSH alias. Configure the port in --ssh-config.")
+            if not (ROOT / "build/ecg-delivery-qnx").is_file():
+                parser.error("Build the packet executable first with python native/build.py delivery-qnx.")
+            delivery_ssh = ssh_command(args.delivery_ssh, Path(args.ssh_config) if args.ssh_config else None)
         plan = validate_plan(json.loads(args.run.read_text(encoding="utf-8"))) if args.run else None
         bridge = Bridge(args.timeout_ms, args.qnx_ssh, args.guest_path, args.ssh_port, args.ssh_config)
         try:
@@ -831,7 +857,7 @@ def main():
                 args.evidence.write_text(json.dumps(evidence, separators=(",", ":")) + "\n", encoding="utf-8")
             print(json.dumps({k:evidence[k] for k in ("backend", "verdict", "metrics", "error")}))
             return 0 if evidence["verdict"] == "PASS" else 1
-        serve(bench, args.port, args.desktop_stdin, args.library_dir)
+        serve(bench, args.port, args.desktop_stdin, args.library_dir, delivery_ssh)
     except KeyboardInterrupt:
         pass
     finally:

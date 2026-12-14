@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Check offline answers, replay warnings and verified evidence selection
         run: |
-          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs tests/test_order.mjs tests/test_rollover.mjs tests/test_body.mjs tests/test_sensors.mjs tests/test_wrist.mjs cloudflare/policy.test.mjs
+          node --test tests/test_replay_question_model.mjs tests/test_replay_question_view.mjs tests/test_simulation_alerts.mjs tests/test_organ_replay.mjs tests/test_organ_compare.mjs tests/test_cache_reducer.mjs tests/test_keylab.mjs tests/test_order.mjs tests/test_rollover.mjs tests/test_body.mjs tests/test_sensors.mjs tests/test_wrist.mjs cloudflare/policy.test.mjs cloudflare/pages.test.mjs
           python3 -m unittest discover -s tests -p test_replay_ai.py
           python3 -m unittest discover -s tests -p test_organ_portable.py
           python3 -m unittest discover -s tests -p test_capture_keylab.py
@@ -63,7 +63,8 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/test_continuity.mjs tests/test_projection.mjs tests/test_motion.mjs
-          node --test tests/test_signal_links.mjs tests/test_simulation_home.mjs
+          node --test tests/test_signal_links.mjs tests/test_simulation_home.mjs tests/test_wrist_trial.mjs
+          CC=cc python3 -m unittest discover -s tests -p test_wrist_trial.py -v
           python3 -m unittest discover -s tests -p test_motion.py -v
           python3 -m unittest discover -s tests -p test_projection.py -v
           python3 -m unittest discover -s tests -p test_continuity.py -v
@@ -238,6 +239,91 @@ jobs:
           cp build/ECG-Watchdog.zip build/replay-examples/
           cp -R build/monitor-replies build/timer build/watchdog build/continuity build/replay-examples/
           cp docs/developer-tooling-demo.mp4 build/replay-examples/walkthrough.mp4
+      - name: Compare packet delivery and display behavior with the QNX runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/test_delivery.mjs tests/test_delivery_action.mjs
+          CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
+          folder=build/replay-examples/packet-timing
+          mkdir -p "$folder"
+          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json "$folder/"
+          for example in bug safe demo bridge; do
+            code=0
+            node tools/check_delivery.mjs --example "$example" --json "$folder/$example.json" \
+              --junit "$folder/$example.xml" --kit "$folder/$example.zip" || code=$?
+            if [ "$example" = safe ]; then test "$code" -eq 0; else test "$code" -eq 1; fi
+          done
+          code=0
+          node tools/check_delivery.mjs --input examples/packet-timing/browser.csv --result examples/packet-timing/qnx-result.txt \
+            --json "$folder/verified.json" || code=$?
+          test "$code" -eq 1
+          cmp "$folder/verified.json" "$folder/bridge.json"
+          code=0
+          node tools/check_delivery.mjs --example bug --html "$folder/Display-check.html" || code=$?
+          test "$code" -eq 1
+          for example in bug safe; do
+            unzip -q "$folder/$example.zip" -d "$RUNNER_TEMP/packet-$example"
+            cc -std=c11 -O2 "$RUNNER_TEMP/packet-$example/delivery.c" -o "$RUNNER_TEMP/check-delivery"
+            input="$RUNNER_TEMP/packet-$example/packets.csv"
+            result="$folder/$example-host.txt"
+            code=0
+            "$RUNNER_TEMP/check-delivery" --check display < "$input" > "$result" || code=$?
+            if [ "$example" = safe ]; then test "$code" -eq 0; else test "$code" -eq 1; fi
+            check=0
+            node tools/check_delivery.mjs --input "$input" --result "$result" --json "$folder/$example-host.json" || check=$?
+            test "$code" -eq "$check"
+            cmp "$folder/$example-host.json" "$folder/$example.json"
+          done
+          echo '### Packet timing' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The Linux build and two recorded QNX processes agree on every decision. In packet-timing, open Display-check.html or unzip bug.zip to capture a new application trace. Both streams deliver #71 late. Only the screen that kept #72 passes.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the reusable action against the passing application log
+        id: packets
+        uses: ./
+        with:
+          trace: examples/packet-timing/safe.csv
+          check: display
+          budget-ms: '100'
+          result: build/replay-examples/packet-timing/safe-host.txt
+          kit: 'true'
+      - name: Compare the action with the recorded QNX result
+        shell: bash
+        env:
+          REPORTS: ${{ steps.packets.outputs.reports }}
+          VERDICT: ${{ steps.packets.outputs.verdict }}
+        run: |
+          set -euo pipefail
+          test "$VERDICT" = pass
+          test -s "$REPORTS/test.zip"
+          cmp "$REPORTS/result.json" build/replay-examples/packet-timing/safe.json
+          cmp "$REPORTS/junit.xml" build/replay-examples/packet-timing/safe.xml
+      - name: Replay all four wrist rules against QNX and keep the first failing tick
+        shell: bash
+        run: |
+          set -euo pipefail
+          folder=build/replay-examples/wrist-test
+          mkdir -p "$folder"
+          for rule in packet latest sample linked; do
+            code=0
+            node tools/check_wrist_trial.mjs --rule "$rule" --junit "$folder/$rule.xml" \
+              --json "$folder/$rule.json" || code=$?
+            if [ "$rule" = linked ]; then test "$code" -eq 0; else test "$code" -eq 1; fi
+          done
+          code=0
+          node tools/check_wrist_trial.mjs --rule latest --c "$folder/wrist.c" --before-c "$folder/before.c" \
+            --html "$folder/Wrist-test.html" || code=$?
+          test "$code" -eq 1
+          cp evidence/qnx-wrist-patch.json evidence/qnx-wrist-trial.json "$folder/"
+          for version in before wrist; do
+            cc -std=c11 -O2 "$folder/$version.c" -o "$RUNNER_TEMP/$version"
+            "$RUNNER_TEMP/$version" > "$folder/$version.txt"
+            code=0
+            node tools/check_wrist_trial.mjs --candidate "$folder/$version.txt" \
+              --junit "$folder/$version-local.xml" --json "$folder/$version-local.json" || code=$?
+            if [ "$version" = before ]; then test "$code" -eq 1; else test "$code" -eq 0; fi
+          done
+          echo '### Wrist display checks on QNX 8.0' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Open wrist-test/Wrist-test.html at the first hidden good sample. The linked rule matches all 4,158 scored ticks. The other three policies fail as expected. Load before.txt and wrist.txt under Reproduce to compare fresh CI builds. Both C files and JUnit reports are in the same folder.' >> "$GITHUB_STEP_SUMMARY"
       - name: Check host readouts, build comparisons and QNX reports in a disconnected browser
         shell: bash
         run: |

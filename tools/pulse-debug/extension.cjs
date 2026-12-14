@@ -21,7 +21,7 @@ exports.activate=async function(context){
     const session=vscode.debug.activeDebugSession;
     if(session?.type!=="ecg-pulse")return;
     const {url}=await session.customRequest("ecgReplayLink");
-    if(!url.startsWith("https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?"))
+    if(!url.startsWith("https://ecg-replay-lab.pages.dev/organ-lab?"))
       throw Error("Invalid replay address.");
     await vscode.env.clipboard.writeText(url);
     vscode.window.setStatusBarMessage("Copied 3D replay link",3000);

@@ -45,7 +45,7 @@ export async function mountBody(data,query,options){
     put("notice",text);$("notice").hidden=!text;
   }
   function url(){
-    const link=new URL("/organ-lab",offline?"https://ecg-replay-judges.ember-hosted-preview.workers.dev":location.origin);
+    const link=new URL("/organ-lab",offline?"https://ecg-replay-lab.pages.dev":location.origin);
     link.search=bodyParams(state).toString();return link;
   }
   function stamp(){

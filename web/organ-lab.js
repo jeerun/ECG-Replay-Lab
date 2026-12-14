@@ -83,7 +83,7 @@ function displayTest(){
     "Each readout matches its recorded worker, timestamp and original value.";
 }
 function currentURL(){
-  const url=new URL("/organ-lab",offline?"https://ecg-replay-judges.ember-hosted-preview.workers.dev":location.origin);
+  const url=new URL("/organ-lab",offline?"https://ecg-replay-lab.pages.dev":location.origin);
   for(const [key,value] of Object.entries(state))if(value!==null)url.searchParams.set(key,value);
   if(circuitMode){
     url.searchParams.set("view","circulation");

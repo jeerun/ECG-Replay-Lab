@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
@@ -40,15 +41,32 @@ def verify_web(project):
             with urlopen(req, timeout=5) as response:
                 return json.load(response)
 
+        with urlopen(match[0]+"/anatomy", timeout=5) as response:
+            key = re.search(rb'name="delivery-runner" content="host" data-token="([a-f0-9]{48})"', response.read())
+        check(key, "Missing local C packet checker")
+        headers = {"Content-Type": "application/octet-stream", "X-ECG-Test": key[1].decode(), "Origin": match[0]}
+        sample = (project / "examples/packet-timing/safe.csv").read_bytes()
+        payload = b"RUN 100000 display\n"+sample
+        path = match[0]+"/api/delivery/run"
+        for override in ({"X-ECG-Test": "invalid"}, {"Origin": "https://example.invalid"}):
+            try:
+                with urlopen(Request(path, data=payload, headers={**headers, **override}), timeout=5):
+                    raise AssertionError("Invalid packet run accepted")
+            except HTTPError as error:
+                check(error.code == 403, "Unexpected packet access result")
+        with urlopen(Request(path, data=payload, headers=headers), timeout=10) as response:
+            check(response.read().endswith(b"END 4 1 0 0\n"), "Incorrect native packet check")
+
         # Validate the routes through the production HTTP server before starting a trial.
-        for route in ("/anatomy", "/simulation-home.css", "/simulation-entry.js", "/simulation-view.js",
+        for route in ("/anatomy", "/simulation-home.css", "/simulation-trial.css", "/delivery.css", "/simulation-entry.js", "/simulation-view.js",
                       "/simulation-ui.js", "/simulation-data.js", "/simulation-plots.js", "/simulation-scene.js",
                       "/simulation-vessel.js", "/simulation-debug.js", "/simulation-ipc.js",
+                      "/simulation-trial.js", "/wrist-trial.js", "/delivery-data.js", "/delivery-kit.js", "/delivery-view.js", "/delivery-chart.js",
                       "/qnx-watchdog.json", "/organ-watchdog.js", "/organ-watchdog-tour.js", "/organ-watchdog.css", "/organ-watchdog-plot.js",
                       "/organ-watchdog-tools.js", "/organ-flight.js", "/watchdog-data.js", "/watchdog-report.js",
                       "/signal-scan.js", "/signal-scan.bin", "/forearm.bin", "/lab-tour.css", "/lab-tour.js", "/replay-tour.js", "/organ-tour.js", "/organ-assets.js", "/organ-arrival.js", "/organ-timing.js", "/organ-race.js", "/pulse-race.js", "/pulse-debug.js", "/organ-race-dev.js", "/organ-race.css",
                       "/replay-intro.js", "/replay-intro.css", "/timer-check.js",
-                      "/qnx-projection.json", "/qnx-motion.json", "/qnx-signal-links.json", "/qnx-continuity.json", "/qnx-continuity-repeat.json", "/qnx-continuity-traced.json", "/qnx-kernel.json", "/qnx-continuity-offset.json", "/qnx-kernel-offset.json", "/qnx-continuity-traced-repeat.json", "/qnx-continuity-offset-repeat.json", "/qnx-kernel-traced-repeat.json", "/qnx-kernel-offset-repeat.json", "/continuity.js", "/continuity-data.js", "/continuity-film.js", "/projection.js", "/projection-scan.js", "/projection-refresh.js", "/motion-data.js", "/motion-report.js", "/motion-loop.js", "/motion-valve.js", "/motion-scene.js", "/motion-inspector.js", "/motion-guide.js", "/signal-link-data.js", "/signal-link-report.js", "/signal-link-view.js", "/signal-link-plot.js", "/signal-link-pairs.js", "/signal-link-proof.js", "/motion-copilot.js", "/motion-assistant.js", "/continuity-refresh.js", "/continuity-scan.js", "/continuity-scene.js", "/continuity-valve.js", "/continuity-card.js", "/continuity-kernel.js", "/continuity-inspector.js", "/continuity-debug.js",
+                      "/qnx-projection.json", "/qnx-motion.json", "/qnx-signal-links.json", "/qnx-wrist-trial.json", "/qnx-wrist-patch.json", "/qnx-delivery.json", "/qnx-continuity.json", "/qnx-continuity-repeat.json", "/qnx-continuity-traced.json", "/qnx-kernel.json", "/qnx-continuity-offset.json", "/qnx-kernel-offset.json", "/qnx-continuity-traced-repeat.json", "/qnx-continuity-offset-repeat.json", "/qnx-kernel-traced-repeat.json", "/qnx-kernel-offset-repeat.json", "/continuity.js", "/continuity-data.js", "/continuity-film.js", "/projection.js", "/projection-scan.js", "/projection-refresh.js", "/motion-data.js", "/motion-report.js", "/motion-loop.js", "/motion-valve.js", "/motion-scene.js", "/motion-inspector.js", "/motion-guide.js", "/signal-link-data.js", "/signal-link-report.js", "/signal-link-view.js", "/signal-link-plot.js", "/signal-link-pairs.js", "/signal-link-proof.js", "/motion-copilot.js", "/motion-assistant.js", "/continuity-refresh.js", "/continuity-scan.js", "/continuity-scene.js", "/continuity-valve.js", "/continuity-card.js", "/continuity-kernel.js", "/continuity-inspector.js", "/continuity-debug.js",
                       "/continuity-display.js", "/continuity-tools.js", "/continuity-report.js", "/continuity.css", "/motion.css", "/signal-link.css", "/thorax.bin", "/projection.bin", "/pulmonary.bin", "/heart-light.bin",
                       "/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/organ-monitor.js", "/organ-monitor-view.js", "/organ-wrist.css", "/organ-wrist-data.js", "/organ-wrist-view.js",
                       "/replay-dock.js", "/replay-dock.css", "/replay-scrub.js", "/replay-scrub.css",
@@ -254,17 +272,17 @@ if __name__ == "__main__":
         project = Path(directory)
         (project / "docs").mkdir()
         (project / "cloudflare").mkdir()
-        for name in ("LICENSE", "cloudflare/policy.mjs", "docs/PACKET-DEBUGGER.md", "docs/WATCHDOG.md", "app.py", "bench.py", "plans.py",
+        for name in ("LICENSE", "cloudflare/policy.mjs", "docs/PACKET-DEBUGGER.md", "docs/WATCHDOG.md", "action.yml", "app.py", "bench.py", "plans.py", "delivery_target.py",
                      "run_library.py", "recorder.py", "stack_notes.py"):
             shutil.copyfile(ROOT / name, project / name)
         for name in ("comparison_verifier.py", "policy_lab.py", "verify_policy_target.py", "section_live.py", "section_proof.py", "caliper_target.py", "pump_target.py", "window_target.py", "replay_repeat.py", "replay_ci_job.py", "replay_ci_review.py", "replay_ai.py", "paired_ci_bundle.py", "origin_target.py", "transit_target.py", "ventilation_target.py", "loadstep_target.py", "cerebral_target.py", "brain_section_target.py", "breakpoint_target.py", "challenge_target.py", "receipt_json.py", "doppler_target.py", "rounds_proof.py"):
             shutil.copyfile(ROOT / name, project / name)
-        for name in ("native", "scenarios", "tests", "web", "tools"):
+        for name in ("native", "scenarios", "tests", "web", "tools", "examples"):
             shutil.copytree(ROOT / name, project / name, ignore=shutil.ignore_patterns("__pycache__"))
         (project / "evidence").mkdir()
         for name in ("watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
                      "pulse-race-1.txt", "pulse-race-2.txt", "pulse-race-host.txt", "pulse-race-builds.json", "qnx-timer-layout.json", "qnx-timer-linux.json",
-                     "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
+                     "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
                      "qnx-flight-recorder.json", "qnx-instrumented-cadence-fail.json", "qnx-stage-1-comparison.json",
                      "valve-timeline.trace.json", "policy-window.json", "policy-trial-case.json", "receipt-race-pressure.csv", "receipt-race-target.json", "queue-probe-ipc.trace.json", "queue-probe-target.json", "frame-budget-window.csv", "frame-budget-target.json", "paint-queue-target.json", "paint-queue.trace.json", "display-clock.json", "receiver-clock.trace.json", "refresh-target.json", "regression-case-mixed.json", "rule-delta-nominal.json", "regression-case.json", "regression-case-below.json", "rule-sweep-witness.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "load-map-proof.json", "studio-pair-point.json", "studio-breakpoints.json", "qnx-breakpoint-worker.json", "studio-native-breakpoint-proof.json", "qnx-cerebral.json", "qnx-cerebral-transcripts.json.gz", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "circulation-stale-figure.svg", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "qnx-brain-sections.json",
                      "qnx-brain-section-transcripts.json.gz", "qnx-brain-section-filmed.json", "qnx-bci-study.json", "qnx-bci-transcripts.json.gz",
@@ -392,7 +410,7 @@ if __name__ == "__main__":
                             "tests/test_cardiac_section.mjs", "tests/test_caliper.mjs", "tests/test_pump_client.mjs", "tests/test_loadstep_tracer.mjs", "tests/test_valve_timing.mjs", "tests/test_valve_pair.mjs", "tests/test_circulation.mjs", "tests/test_studio.mjs", "tests/test_studio_pair.mjs", "tests/test_studio_pair_point.mjs", "tests/test_studio_pair_cli.mjs", "tests/test_studio_breakpoint.mjs", "tests/test_studio_breakpoint_report.mjs", "tests/test_studio_native_breakpoint.mjs", "tests/test_studio_native_check.mjs", "tests/test_studio_trigger_scope.mjs", "tests/test_load_map.mjs", "tests/test_load_map_proof.mjs", "tests/test_rule_sweep.mjs", "tests/test_rule_sweep_budget.mjs", "tests/test_regression_case.mjs", "tests/test_rule_delta.mjs", "tests/test_policy_trial.mjs", "tests/test_policy_window.mjs", "tests/test_policy_intervals.mjs", "tests/test_policy_trace_cli.mjs", "tests/test_brain_slice_geometry.mjs", "tests/test_replay_comparison.mjs", "tests/test_replay_question_model.mjs", "tests/test_replay_question_view.mjs", "tests/test_simulation_alerts.mjs", "tests/test_organ_replay.mjs", "tests/test_organ_compare.mjs", "tests/test_cache_reducer.mjs", "tests/test_keylab.mjs", "tests/test_order.mjs", "tests/test_qnx_bit.mjs", "tests/test_recovery.mjs", "tests/test_priority.mjs", "tests/test_window_frontier.mjs", "tests/test_robust_window.mjs", "tests/test_tracer_timing.mjs", "tests/test_origin_window.mjs", "tests/test_origin_model.mjs", "tests/test_origin_proof.mjs", "tests/test_transit_data.mjs", "tests/test_echo_data.mjs", "tests/test_echo_imaging.mjs", "tests/test_echo_dicom.mjs", "tests/test_pressure_residual.mjs", "tests/test_beat_scan.mjs", "tests/test_race_lineage.mjs", "tests/test_race_lineage_proof.mjs", "tests/test_race_pressure.mjs", "tests/test_race_exposure.mjs", "tests/test_receipt_race.mjs", "tests/test_queue_ipc_trace.mjs", "tests/test_queue_microscope.mjs", "tests/test_frame_budget.mjs", "tests/test_paint_queue_trace.mjs", "tests/test_paint_queue.mjs", "tests/test_receiver_clock.mjs", "tests/test_refresh_audit.mjs", "tests/test_qnx_profile.mjs", "tests/test_qnx_compare.mjs", "tests/test_qnx_timing.mjs", "tests/test_host_waveforms.mjs", "tests/test_circulation_diff.mjs", "tests/test_circulation_sections.mjs", "tests/test_freshness_inspect.mjs", "tests/test_freshness_clock.mjs", "tests/test_rounds_session.mjs",
                             "tests/test_doppler_spectrum.mjs", "tests/test_doppler_review.mjs",
                             "tests/test_doppler_blind.mjs", "tests/test_doppler_pulse.mjs",
-                            "tests/test_continuity.mjs", "tests/test_motion.mjs", "tests/test_signal_links.mjs", "tests/test_simulation_home.mjs", "tests/test_projection.mjs", "tests/test_watchdog.mjs", "tests/test_race.mjs", "tests/test_pulse_debug.mjs", "tests/test_guided_lab.mjs", "tests/test_timer_check.mjs"], cwd=project, check=True)
+                            "tests/test_continuity.mjs", "tests/test_motion.mjs", "tests/test_signal_links.mjs", "tests/test_wrist_trial.mjs", "tests/test_delivery.mjs", "tests/test_delivery_action.mjs", "tests/test_simulation_home.mjs", "tests/test_projection.mjs", "tests/test_watchdog.mjs", "tests/test_race.mjs", "tests/test_pulse_debug.mjs", "tests/test_guided_lab.mjs", "tests/test_timer_check.mjs"], cwd=project, check=True)
         else:
             print("Skipping JavaScript cadence tests (Node.js is unavailable).", flush=True)
         verify_web(project)

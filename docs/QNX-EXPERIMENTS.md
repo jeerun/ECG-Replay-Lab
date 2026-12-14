@@ -1,14 +1,14 @@
 # From QNX messages to a host regression test
 
-[Open Organ replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab) or open `ECG-Organ-Replay.html` from the [replay-examples artifact](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml). The browser reads recorded runs. All signals in these experiments are synthetic. The anatomical views illustrate the selected sample for software testing.
+[Open Organ replay](https://ecg-replay-lab.pages.dev/organ-lab) or open `ECG-Organ-Replay.html` from the [replay-examples artifact](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml). The browser reads recorded runs. All signals in these experiments are synthetic. The anatomical views illustrate the selected sample for software testing.
 
 ## Can the same reply arrive too late?
 
-[![Two QNX calls at the first reply. The inherited server has answered while the fixed server is still waiting.](../evidence/qnx-priority.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority&policy=inherit&zoom=first&at=53950)
+[![Two QNX calls at the first reply. The inherited server has answered while the fixed server is still waiting.](../evidence/qnx-priority.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=priority&policy=inherit&zoom=first&at=53950)
 
-1. Open [Priority lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority). The display client has priority 20, the heart server starts at 12 and a background thread at 16 competes for CPU 0. At the 4 ms budget the fixed channel is still waiting. Select **Inherit** at the same cursor position. The 404 ms sample is available.
+1. Open [Priority lab](https://ecg-replay-lab.pages.dev/organ-lab?test=priority). The display client has priority 20, the heart server starts at 12 and a background thread at 16 competes for CPU 0. At the 4 ms budget the fixed channel is still waiting. Select **Inherit** at the same cursor position. The 404 ms sample is available.
 2. Select **Zoom to first reply** and **Play both**. In run 1 the inherited call finishes in 53.95 µs. The fixed call takes 8.146 ms. Each lane starts at its own send. The striped intervals show elapsed time inside the background job. Select **At reply** on the fixed lane to see the same pressure arrive late.
-3. Select [9 ms](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority&budget=9000). Exactly 16 fixed calls exceed it. Try **No load**. Without competing work, the fixed channel has the shorter median on this guest. Use the run chart, **Slowest** and the guest record to inspect individual calls.
+3. Select [9 ms](https://ecg-replay-lab.pages.dev/organ-lab?test=priority&budget=9000). Exactly 16 fixed calls exceed it. Try **No load**. Without competing work, the fixed channel has the shorter median on this guest. Use the run chart, **Slowest** and the guest record to inspect individual calls.
 
 | Background CPU target | Server policy | Effective priority after receive | Median | P95 | Over 4 ms |
 |---|---|---:|---:|---:|---:|
@@ -47,9 +47,9 @@ For run 1, the fixed loaded call spends 8,142,189 ns from send to server receipt
 
 ### Will an experiment that works once repeat?
 
-Open [Budget sweep at the original edge](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority&record=pair&budget=8145&focus=edge). A useful threshold for this experiment should reveal a miss on the loaded fixed channel and allow the three controls to pass. This prediction differs from a production requirement that every call finish on time.
+Open [Budget sweep at the original edge](https://ecg-replay-lab.pages.dev/organ-lab?test=priority&record=pair&budget=8145&focus=edge). A useful threshold for this experiment should reveal a miss on the loaded fixed channel and allow the three controls to pass. This prediction differs from a production requirement that every call finish on time.
 
-[![The first 128 predictions hold. A later call contradicts one of them.](../evidence/qnx-priority-sweep.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=priority&record=pair&budget=8145&focus=edge)
+[![The first 128 predictions hold. A later call contradicts one of them.](../evidence/qnx-priority-sweep.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=priority&record=pair&budget=8145&focus=edge)
 
 1. Start at **4 ms**. All 256 calls across two recordings match the predicted pattern. The [later capture](../evidence/qnx-priority-repeat.json) used the same binary and 32 new process IDs on the same VM. All of its clocks follow the first recording.
 2. Select **Try original edge**. The largest whole-microsecond budget that separated all original calls was 8,145 µs. On the second capture it predicts 127 of 128 outcomes correctly. Choose **Inspect run 11** to see the exception. The fixed call took 8,125,003 ns, finishing 19,997 ns before that limit. This timely reply breaks the prediction.
@@ -69,9 +69,9 @@ To compare a new capture against the first one, add `--verify new-priority.json`
 
 ## What happens when the worker stops replying?
 
-[![A failed request still displays the preceding sample at 130.5 mmHg](../evidence/qnx-recovery.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=recovery)
+[![A failed request still displays the preceding sample at 130.5 mmHg](../evidence/qnx-recovery.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=recovery)
 
-1. Open [QNX recovery](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=recovery). The host requested beat 8 at 404 ms. The previous sample at 400 ms reads 130.506193 mmHg. The requested sample reads 130.511639. Both round to **130.5**.
+1. Open [QNX recovery](https://ecg-replay-lab.pages.dev/organ-lab?test=recovery). The host requested beat 8 at 404 ms. The previous sample at 400 ms reads 130.506193 mmHg. The requested sample reads 130.511639. Both round to **130.5**.
 2. Select **Mark missing**. The model stays at the last available shape and the numeric readout clears. **Retry request** receives the 404 ms sample from a replacement PID.
 3. Select **Timeout**, then **Slowest**. Follow the caller and worker lanes. The same worker retries successfully after the late reply fails. Use **Trace JSON** to inspect this run in a [Perfetto-compatible trace viewer](https://perfetto.dev/docs/getting-started/other-formats).
 
@@ -121,9 +121,9 @@ For run 1 the result includes the following guest intervals in nanoseconds.
 
 ## Can a one-bit edit change only one side?
 
-[![One-bit source comparison with synchronized lung views and the left volume gap at 700 ms](../evidence/one-bit.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=bit)
+[![One-bit source comparison with synchronized lung views and the left volume gap at 700 ms](../evidence/one-bit.png)](https://ecg-replay-lab.pages.dev/organ-lab?test=bit)
 
-Open [One-bit test](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?test=bit) and select **Peak gap**. Both workers use the same airway pressure input. At 700 ms the left volume changes from 171.361361 to 283.925551 mL. The right volume stays at 321.270563 mL. Select **Right volume** to see the overlapping traces. Amber on the 3D model follows the magnitude of the left volume difference.
+Open [One-bit test](https://ecg-replay-lab.pages.dev/organ-lab?test=bit) and select **Peak gap**. Both workers use the same airway pressure input. At 700 ms the left volume changes from 171.361361 to 283.925551 mL. The right volume stays at 321.270563 mL. Select **Right volume** to see the overlapping traces. Amber on the 3D model follows the magnitude of the left volume difference.
 
 Four separate QNX processes ran the [ventilation model](../native/ventilation.awk) over the same five seconds, with a sample every 20 ms including both endpoints. [The capture](../evidence/qnx-one-bit.json) includes the baseline source and all four raw outputs. The [host verifier](../tools/check_qnx_bit.py) reconstructs the edits, checks the source and interpreter fingerprints, then checks each emitted waveform against the model.
 

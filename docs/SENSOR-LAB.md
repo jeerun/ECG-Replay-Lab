@@ -1,6 +1,6 @@
 # Find a stale packet behind a matching number
 
-[Open Sensor lab](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors) · [Build from source](../README.md#run-it) · [Monitor source](../native/sensor_guard.c) · [QNX run records](../evidence/qnx-sensors.json)
+[Open Sensor lab](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors) · [Build from source](../README.md#run-it) · [Monitor source](../native/sensor_guard.c) · [QNX run records](../evidence/qnx-sensors.json)
 
 A test that compares only displayed values can give a broken renderer a passing score. Sensor lab lets you stop a six-channel display, find which packet it used and export a test small enough to run in a build.
 
@@ -8,7 +8,7 @@ The web demo uses recorded, synthetic data. It needs no login or attached target
 
 ## Compare the same sample one beat apart
 
-[Open Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist). Use **Wrist replay** in Sensor lab to come back to it. All three cameras use the same replay clock. Rotate a view, change the brain section, or step by one 12 ms wrist publication. The anatomy follows the reference recordings. The band shows the sequence the display received. The four charts plot received values and the six masks below them show the recorded monitor decisions.
+[Open Wrist replay](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=wrist). Use **Wrist replay** in Sensor lab to come back to it. All three cameras use the same replay clock. Rotate a view, change the brain section, or step by one 12 ms wrist publication. The anatomy follows the reference recordings. The band shows the sequence the display received. The four charts plot received values and the six masks below them show the recorded monitor decisions.
 
 1. At 3,360 ms the band reads **00210**. Switch to **Clean control**. The number on the band changes to **00280**. Both versions display **108.6**.
 2. Return to **Fault injection**. Use **← 2,520 ms** to find the original packet. The wrist matches there. The two lung channels still show mask **34** because they have traded places, changing both the channel (2) and payload (32).
@@ -46,7 +46,7 @@ The last command requires captures from Windows and QNX 8.0.0 x86pc. It checks b
 
 ## Compare two monitors on QNX
 
-Open [Wrist replay](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors&replay=wrist) and choose **QNX IPC**. The VM ran two builds of the [native monitor](../native/sensor_guard.c). Both use a child process to send six packets in one `MsgSend`. The receiver checks the sender PID and model time, then returns six field masks with `MsgReply`. At 3,360 ms, look at message 841. The payload PID identifies the recorded aortic source. The producer PID belongs to the separate process sending this message.
+Open [Wrist replay](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=wrist) and choose **QNX IPC**. The VM ran two builds of the [native monitor](../native/sensor_guard.c). Both use a child process to send six packets in one `MsgSend`. The receiver checks the sender PID and model time, then returns six field masks with `MsgReply`. At 3,360 ms, look at message 841. The payload PID identifies the recorded aortic source. The producer PID belongs to the separate process sending this message.
 
 The [reference build](../evidence/qnx-sensors.json) compares the sequence against the publication expected at that channel's cadence. The [second build](../evidence/qnx-sensors-no-sequence.json) omits exactly that statement. Both ran the same eight streams and processed **210,000 messages per build**. The table shows what happened during the fault stream alone.
 
@@ -116,13 +116,13 @@ The control exits 0. The next two commands deliberately exit 1. There are nine d
 
 Select the observed sequence **210** in the packet inspector to open the same trace in the browser. **Go to 2,520 ms** navigates to the earlier reference publication. The link appears only if all five received fields match that reference. **Return to 3,360 ms** and choose **Test this packet**. You can select other fields, type a line number or use the arrow keys in the trace to step through neighboring packets.
 
-[![Line 841 points to a wrist packet from 840 ms earlier.](../evidence/packet-trace.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)
+[![Line 841 points to a wrist packet from 840 ms earlier.](../evidence/packet-trace.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors)
 
 ## Turn it into a regression test
 
 Open **Test a guard**. A guard decides whether to accept a packet. Every rule rejects an absent packet or a different display value. Toggle the five additional field checks, or try the three presets. The host examines all 32 subsets to find a smallest set that covers this replay.
 
-[![The fitted guard catches the replay but misses mutations to channel, source PID and row.](../evidence/sensor-guard.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/organ-lab?view=sensors)
+[![The fitted guard catches the replay but misses mutations to channel, source PID and row.](../evidence/sensor-guard.png)](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors)
 
 | Preset | Missed in the 535 faulty checks | Missed in 945,000 isolated mutations | Wrist tests passed |
 |---|---:|---:|---:|
@@ -149,7 +149,7 @@ By default, the CLI and JUnit grade the stream. With `--guard` they grade eight 
 
 ## Move a test between the browser, an editor and QNX
 
-Choose **VS Code kit** in the hosted guard dialog or [download the example](https://ecg-replay-judges.ember-hosted-preview.workers.dev/downloads/packet-debugger.zip). It contains the original wrist experiment. Extract it and follow the [editor guide](PACKET-DEBUGGER.md). Build the same archive from a checkout with `python tools/build_sensor_workspace.py`.
+Choose **VS Code kit** in the hosted guard dialog or [download the example](https://ecg-replay-lab.pages.dev/downloads/packet-debugger.zip). It contains the original wrist experiment. Extract it and follow the [editor guide](PACKET-DEBUGGER.md). Build the same archive from a checkout with `python tools/build_sensor_workspace.py`.
 
 To use any selected tick, choose **Save C test**. In the exported file change only the five `CHECK_` values. **Open C test** reloads those settings and the original position in the same stream. The browser and CLI regenerate the source and compare the entire file after normalizing CRLF. They reject other changes. Compile manually when testing a different predicate.
 

@@ -375,6 +375,11 @@
 #dv-diff .dv-start strong,#dv-diff .dv-start span{display:block;font-size:14px;line-height:1.45}
 #dv-diff .dv-start span{color:#b6c9d4;margin-top:3px}
 #sm-delivery #dv-start-kit{flex:none;color:var(--mint);border-color:#3e807d}
+#sm-delivery #dv-ctest{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-top:4px;padding:3px 0;font-size:13px;color:var(--mint);font-weight:600;border:0;background:none;text-align:left;white-space:normal}
+#sm-delivery #dv-ctest:hover{text-decoration:underline;text-underline-offset:4px}
+#dv-ctest small{font-size:11px;color:#b6c9d4;white-space:nowrap}
+#dv-ctest:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+@media(max-width:600px){#sm-delivery #dv-ctest{min-height:40px}}
 @media(max-width:620px){
   #dv-diff .dv-start{display:grid;gap:10px;padding:11px;margin:10px 0}
   #dv-diff .dv-start span{font-size:13px}

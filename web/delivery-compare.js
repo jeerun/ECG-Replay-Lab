@@ -27,7 +27,9 @@ export const comparisonPane=`
       <label class="dv-limit-input">Limit in ms<input id="dv-diff-budget" type="text" maxlength="9" inputmode="decimal"></label>
     </div>
     <div class="dv-start" id="dv-diff-start" hidden>
-      <div><strong id="dv-start-title"></strong><span id="dv-start-note"></span></div>
+      <div><strong id="dv-start-title"></strong><span id="dv-start-note"></span>
+        <button type="button" id="dv-ctest">Add tests to a CMake project <small>ZIP ↓</small></button>
+      </div>
       <button id="dv-start-kit"></button>
     </div>
     <div id="dv-diff-result" hidden>
@@ -329,6 +331,25 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
       }
     }
   }
+  $("ctest").onclick=async()=>{
+    const button=$("ctest"),view=epoch,info=button.querySelector("small");
+    const failure="Could not verify the CMake example. Try again or get the starter kit.";
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    if($("error").textContent===failure)error();
+    button.disabled=true;info.textContent="Checking…";
+    try{
+      const response=await fetch(new URL("./downloads/receiver-ctest.zip",import.meta.url),
+        {redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
+      if(!response.ok)throw Error();
+      const bytes=await response.arrayBuffer();
+      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+      const digest=Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
+      if(digest!=="41a2578586bea51231aecd7398e80da7253d8f22b6b6afe50b8c455e268913fe")throw Error();
+      if(view===epoch&&visible())download("receiver-ctest.zip",bytes,"application/zip");
+    }catch{
+      if(view===epoch&&visible())error(failure);
+    }finally{clearTimeout(timeout);button.disabled=false;info.textContent="ZIP ↓";}
+  };
   $("start-kit").onclick=()=>{
     const picked=sides.before||sides.after;
     if(!picked){download("receiver-starter.zip",receiverStarter(proof),"application/zip");return;}

@@ -5,6 +5,7 @@ host reference and to the other build. No uploaded source is accepted by the
 web service. This developer command compiles and executes local code.
 """
 import argparse
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -25,6 +26,15 @@ SOURCES = ("test_receiver.c", "delivery.c", "receiver.h")
 HEADER = b"sequence,sent_us,received_us"
 DISPLAY = HEADER + b",displayed_sequence"
 SYSTEM = b"SYSTEM QNX 8.0.0 x86pc"
+
+
+@dataclass(frozen=True)
+class Fixture:
+    sources: dict[str, bytes]
+    canonical: bytes
+    arrivals: list[bytes]
+    observed: bool
+    ms: str
 
 
 def digest(raw):
@@ -60,6 +70,16 @@ def run_program(folder, ssh):
     if ssh:
         rel = folder.relative_to(ROOT)
         binary = compile_qnx(rel, rel / "test_receiver.c", rel / "target")
+    else:
+        subprocess.run([host_compiler(), "-O2", "-std=c11", "test_receiver.c", "-o", program.name],
+                       cwd=folder, check=True, timeout=60)
+        binary = program.read_bytes()
+    return execute_receiver(program, binary, ssh)
+
+
+def execute_receiver(program, binary, ssh):
+    """Run a trusted receiver test built by the CLI or a consumer's CMake project."""
+    if ssh:
         # Fixed command. The only substitution is the hex digest of our new ELF.
         command = COMMAND.replace("EXPECTED_DIGEST", digest(binary)).rstrip() + " --csv\n"
         result = subprocess.run([*ssh, command], input=binary, capture_output=True, timeout=60)
@@ -68,10 +88,7 @@ def run_program(folder, ssh):
             raise ValueError("QNX platform or ELF digest did not match.")
         data = result.stdout[len(prefix):]
     else:
-        subprocess.run([host_compiler(), "-O2", "-std=c11", "test_receiver.c", "-o", program.name],
-                       cwd=folder, check=True, timeout=60)
-        binary = program.read_bytes()
-        result = subprocess.run([program, "--csv"], cwd=folder, stdin=subprocess.DEVNULL,
+        result = subprocess.run([program, "--csv"], cwd=program.parent, stdin=subprocess.DEVNULL,
                                 capture_output=True, timeout=60)
         data = result.stdout
     if result.returncode not in (0, 1) or not data or len(data) > 3 * 1024 * 1024:
@@ -79,14 +96,14 @@ def run_program(folder, ssh):
     return result.returncode, data, digest(binary)
 
 
-def evaluate(folder, name, arrivals, observed, ms, html, ssh=None):
-    status, data, program = run_program(folder, ssh)
-    data = validate_output(data, arrivals)
+def score_receiver(folder, name, fixture, execution, html=False):
+    status, data, program = execution
+    data = validate_output(data, fixture.arrivals)
     output = folder / "reports"
     (output / f"{name}.csv").write_bytes(data)
-    args = ["--input", f"{name}.csv", "--check", "display", "--budget-ms", ms,
+    args = ["--input", f"{name}.csv", "--check", "display", "--budget-ms", fixture.ms,
             "--json", f"{name}.json", "--junit", f"{name}.xml"]
-    if observed:
+    if fixture.observed:
         args.extend(["--before", "../input.csv", "--changes", f"{name}-changes.csv"])
     if html:
         args.extend(["--html", f"{name}.html"])
@@ -120,49 +137,57 @@ def first_difference(host, target):
     return None
 
 
-def check(source, out, receiver=None, ssh=None, budget=100000, html=False):
+def freeze_receiver(folder, source, budget):
+    """Generate the same C fixture as the browser from numeric arrivals alone."""
     if not 1 <= budget <= 60000000:
         raise ValueError("Use a limit from 1 to 60000000 microseconds.")
-    if out.exists() or out.is_symlink() or not out.parent.is_dir():
-        raise ValueError("Choose a new output folder in an existing directory.")
-    if html and not (ROOT / "build/ECG-Organ-Replay.html").is_file():
-        raise ValueError("Build the portable viewer first with python tools/build_organ_offline.py.")
     data = checked_file(source, 3 * 1024 * 1024).replace(b"\r\n", b"\n")
     if data.partition(b"\n")[0] not in (HEADER, DISPLAY):
         raise ValueError("Use a CSV starting with sequence,sent_us,received_us.")
     observed = data.startswith(DISPLAY)
     ms = f"{budget // 1000}.{budget % 1000:03d}"
+    (folder / "input.csv").write_bytes(data)
+    kit = score(folder, "--input", "input.csv", "--budget-ms", ms, "--kit", "fixture.zip")
+    if kit.returncode not in (0, 1):
+        raise ValueError("Cannot build the receiver test. Check input.csv with tools/check_delivery.mjs.")
+    # Only the checkout's generator supplies C files. The optional developer
+    # header is a separate, explicit local input. No path comes from a CSV.
+    with ZipFile(folder / "fixture.zip") as z:
+        sources = {name: z.read(name) for name in SOURCES}
+        canonical = z.read("packets.csv")
+    arrivals = [b",".join(row.split(b",")[:3]) for row in canonical.splitlines()[1:]]
+    return Fixture(sources, canonical, arrivals, observed, ms)
+
+
+def check(source, out, receiver=None, ssh=None, budget=100000, html=False):
+    if out.exists() or out.is_symlink() or not out.parent.is_dir():
+        raise ValueError("Choose a new output folder in an existing directory.")
+    if html and not (ROOT / "build/ECG-Organ-Replay.html").is_file():
+        raise ValueError("Build the portable viewer first with python tools/build_organ_offline.py.")
     base = ROOT / "build"
     base.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=base, prefix="receiver-") as temp:
         folder = Path(temp)
         reports = folder / "reports"
         reports.mkdir()
-        (folder / "input.csv").write_bytes(data)
-        kit = score(folder, "--input", "input.csv", "--budget-ms", ms, "--kit", "fixture.zip")
-        if kit.returncode not in (0, 1):
-            raise ValueError("Cannot build the receiver test. Check input.csv with tools/check_delivery.mjs.")
-        # Only the checkout's generator supplies C files. The optional developer
-        # header is a separate, explicit local input. No path comes from a CSV.
-        with ZipFile(folder / "fixture.zip") as z:
-            sources = {name: z.read(name) for name in SOURCES}
-            canonical = z.read("packets.csv")
+        fixture = freeze_receiver(folder, source, budget)
+        sources = fixture.sources.copy()
         if receiver is not None:
             sources["receiver.h"] = checked_file(receiver, 1024 * 1024).replace(b"\r\n", b"\n")
         for name, contents in sources.items():
             (folder / name).write_bytes(contents)
-        arrivals = [b",".join(row.split(b",")[:3]) for row in canonical.splitlines()[1:]]
-        host, reference = evaluate(folder, "host", arrivals, observed, ms, html, None)
+        host, reference = score_receiver(folder, "host", fixture, run_program(folder, None), html)
+        packets = len(fixture.arrivals)
         receipt = {
-            "schema": "ecg-receiver-run/v1", "packets": len(arrivals), "budget_us": budget,
-            "input_sha256": digest(canonical), "previous_display": observed,
+            "schema": "ecg-receiver-run/v1", "packets": packets, "budget_us": budget,
+            "input_sha256": digest(fixture.canonical), "previous_display": fixture.observed,
             "sources": {name: digest(contents) for name, contents in sources.items()},
             "host": host, "qnx": None, "same_display": None, "first_difference": None,
             "pass": host["pass"],
         }
         if ssh:
-            target, actual = evaluate(folder, "qnx", arrivals, observed, ms, html, ssh)
-            compare = ["--before", "host.csv", "--input", "qnx.csv", "--budget-ms", ms,
+            target, actual = score_receiver(folder, "qnx", fixture, run_program(folder, ssh), html)
+            compare = ["--before", "host.csv", "--input", "qnx.csv", "--budget-ms", fixture.ms,
                        "--platform", "--changes", "platform-changes.csv"]
             if html:
                 compare.extend(["--html", "platform.html"])
@@ -174,7 +199,7 @@ def check(source, out, receiver=None, ssh=None, budget=100000, html=False):
             receipt["first_difference"] = first_difference(reference, actual)
             receipt["pass"] = host["pass"] and target["pass"] and receipt["same_display"]
             if receipt["same_display"]:
-                print(f"Host and QNX agree on {len(arrivals):,} of {len(arrivals):,} display decisions.")
+                print(f"Host and QNX agree on {packets:,} of {packets:,} display decisions.")
                 if not receipt["pass"]:
                     print("Both builds fail the display check.")
             else:

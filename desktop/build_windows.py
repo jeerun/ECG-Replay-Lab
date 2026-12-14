@@ -96,6 +96,7 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-wrist-trial.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-wrist-patch.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-delivery.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/receiver-ctest.zip") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity-repeat.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity-traced.json") + ":evidence",

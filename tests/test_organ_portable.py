@@ -23,6 +23,17 @@ class PortableReplay(unittest.TestCase):
         cls.archive = b64decode(envelope[1], validate=True)
         cls.bundle = json.loads(gzip.decompress(cls.archive))
 
+    def test_receiver_download_is_identical_in_the_local_server_and_offline_module(self):
+        from app import public_asset
+        key = "downloads/receiver-ctest.zip"
+        data, mime, filename = public_asset("/" + key)
+        self.assertEqual(filename, "receiver-ctest.zip")
+        self.assertEqual(mime, "application/zip")
+        self.assertEqual(b64decode(self.bundle["files"][key][1], validate=True), data)
+        module = self.bundle["modules"]["delivery-compare.js"]
+        self.assertIn(hashlib.sha256(data).hexdigest(), module)
+        self.assertIn('globalThis.ecgAsset("./downloads/receiver-ctest.zip")', module)
+
     def test_team_domain_updates_offline_links_and_preserves_the_same_origin_api(self):
         name = "ecg.team.test"
         self.assertEqual(pack.public_host("ECG.Team.test"), name)
@@ -75,6 +86,9 @@ class PortableReplay(unittest.TestCase):
         for name, (mime, encoded) in files.items():
             self.assertTrue(mime)
             origin = (pack.ROOT / "evidence" if name.startswith("qnx-") else pack.WEB) / name
+            if name == "downloads/receiver-ctest.zip":
+                self.assertEqual(mime, "application/zip")
+                origin = pack.ROOT / "evidence/receiver-ctest.zip"
             if name == "clock-replay.txt":
                 origin = pack.ROOT / "native" / "clock_replay.c"
             if name == "sensor-guard.txt":

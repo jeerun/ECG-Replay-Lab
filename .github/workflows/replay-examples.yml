@@ -245,9 +245,17 @@ jobs:
           set -euo pipefail
           node --test tests/test_delivery.mjs tests/test_delivery_action.mjs
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
+          python3 tools/build_receiver_example.py
+          CC=cc python3 -m unittest discover -s tests -p 'test_receiver_ctest.py' -v
           folder=build/replay-examples/packet-timing
           mkdir -p "$folder"
           cp docs/PACKET-TIMING.md evidence/qnx-delivery.json evidence/qnx-receiver-limit.json "$folder/"
+          cp -R evidence/qnx-ctest evidence/receiver-ctest.zip "$folder/"
+          node tools/check_delivery.mjs --before "$folder/qnx-ctest/rollover-bug.csv" \
+            --input "$folder/qnx-ctest/rollover-fixed.csv" --changes "$folder/rollover-changes.csv" \
+            --html "$folder/Counter-rollover.html"
+          grep -Fx '5,0,4294967295,0,0,fixed' "$folder/rollover-changes.csv"
+          echo 'Open Counter-rollover.html in packet-timing. At CSV line 5 the 32-bit counter wraps to zero. The corrected product library fixes all four decisions. CTest compared the two Linux builds with the recorded QNX results.' >> "$GITHUB_STEP_SUMMARY"
           for example in bug safe demo bridge regressed; do
             code=0
             node tools/check_delivery.mjs --example "$example" --json "$folder/$example.json" \

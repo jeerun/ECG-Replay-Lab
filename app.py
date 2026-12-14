@@ -313,6 +313,9 @@ def public_asset(route):
     if route in ("/ci-job", "/replay-studio", "/replay-studio/control",
                  "/api/origin-window/ci-job-example", "/api/origin-window/ci-job-control"):
         return hosted_ci_report(route)
+    if route == "/downloads/receiver-ctest.zip":
+        name = "receiver-ctest.zip"
+        return (ROOT / "evidence" / name).read_bytes(), "application/zip", name
     if route == "/api/origin-window/ci-bundle-control":
         name = "budget-2480.replay.zip"
         return (ROOT / "evidence" / name).read_bytes(), "application/zip", name

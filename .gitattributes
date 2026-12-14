@@ -65,3 +65,5 @@ evidence/qnx-receiver-limit.json text eol=lf
 examples/packet-timing/*.h text eol=lf
 examples/packet-timing/*.csv text eol=lf
 examples/packet-timing/*.txt text eol=lf
+evidence/qnx-ctest/*.csv text eol=lf
+evidence/qnx-ctest/*.json text eol=lf

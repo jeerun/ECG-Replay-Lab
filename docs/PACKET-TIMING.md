@@ -27,6 +27,8 @@ The [3D anatomy and wrist study](SIGNAL-LINKS.md#test-a-wrist-fix) use recorded 
 
 The [negative control](../examples/packet-timing/stuck-on-target.h) deliberately leaves the application paused after the first hold in the `__QNXNTO__` branch. This isolates a failure that a host build alone cannot exercise. The corrected code evaluates each arrival. The same C source was compiled for Windows x64 and QNX 8.0.0 x86-64 in each run. The [platform records](../evidence/qnx-delivery.json) tie the two receiver headers, frozen C test, executable hashes and observed outputs together. This test checks application decisions. Use [View IPC](#run-on-a-qnx-guest) for separate message timing measurements.
 
+**Already building a library?** [Connect your CMake target](#test-an-existing-cmake-library) once. Every capture gets a separate CTest entry.
+
 ### Test your C function from a checkout
 
 Start with a local run. Use Python 3.11+, Node.js 22.12+ and a C11 compiler on PATH or in `CC`. Use a fresh output folder for each invocation.
@@ -66,6 +68,58 @@ The [generator](../examples/packet-timing/make_limit.py) swaps two adjacent arri
 python examples/packet-timing/make_limit.py limit.csv
 python tools/check_receiver.py --input limit.csv --receiver examples/packet-timing/stuck-on-target.h --qnx-ssh lab-guest --out limit-fault
 ```
+
+## Test an existing CMake library
+
+[Download the source example](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip) or choose **Add tests to a CMake project** in [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files). The [same ZIP](../evidence/receiver-ctest.zip) is embedded in the offline viewer. Extract it and open `README.md`. To verify its contents against a full checkout, run `python tools/build_receiver_example.py` in that checkout.
+
+The [example application](../examples/packet-timing/cmake) links its own screen library into two C tests. One replays a [browser delay](../examples/packet-timing/browser.csv). The other catches a counter that wraps from 4,294,967,295 to 0. A receiver that compares packet numbers with `<=` gets stuck. Run these commands at the extracted folder or repository root with a C11 toolchain, CMake 3.20+, Python 3.11+ and Node.js 22.12+.
+
+```sh
+cmake -S examples/packet-timing/cmake -B build/screen -DCMAKE_BUILD_TYPE=Release
+cmake --build build/screen --config Release
+ctest --test-dir build/screen -C Release -L ecg-replay --no-tests=error --output-on-failure
+```
+
+Both tests should pass. Reconfigure with `-DDEMO_WRAP_BUG=ON`, rebuild and run CTest again. Only `ecg_screen_rollover` fails. CTest prints `CSV line 5, packet 0, expected 0, displayed 4294967295`. Set the option back to `OFF` and rebuild to check the fix.
+
+| QNX 8 guest output | Expected behavior | Mismatches |
+| --- | --- | --- |
+| [Delayed #16](../evidence/qnx-ctest/browser.csv) · [receipt](../evidence/qnx-ctest/browser.json) | Keep #20 on screen | 0 of 20 |
+| [Counter bug enabled](../evidence/qnx-ctest/rollover-bug.csv) · [receipt](../evidence/qnx-ctest/rollover-bug.json) | Accept #0 after #4294967295 | 4 of 7 |
+| [Corrected counter](../evidence/qnx-ctest/rollover-fixed.csv) · [receipt](../evidence/qnx-ctest/rollover-fixed.json) | Show #0 and later #1 | 0 of 7 |
+
+Open [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files) and drop the two rollover CSVs into Before and After. Select **4 fixed**. These are recorded QNX runs of an example application on synthetic inputs. The development team decides whether this reference policy suits its product.
+
+### Connect your code once
+
+In your top-level CMake project, enable C and CTest. Include the module from a trusted checkout. Replace `my_screen` with your existing library target.
+
+```cmake
+include(CTest)
+include("${CMAKE_CURRENT_SOURCE_DIR}/vendor/ECG-Replay-Lab/cmake/ECGReceiver.cmake")
+ecg_add_receiver_tests(
+  SUITE display TARGET my_screen ADAPTER tests/adapter.h LIMIT_US 100000
+  CAPTURES tests/delay.csv tests/rollover.csv)
+```
+
+1. Adapt [these two calls](../examples/packet-timing/cmake/adapter.h) to deliver one message and read the resulting screen state. Return 1 and set `*shown` for a visible packet, 0 for a blank screen or -1 on an error. Packet 0 is a valid reading. A C++ library can expose a C interface.
+2. Add a file to `CAPTURES` per scenario. Paths are relative to the calling source directory. Use distinct filenames, a single stream per file and the [CSV format](#capture-your-own-stream). Test expectations come from packet numbers, timing and the limit. The optional fourth column describes the old display.
+3. Build and run CTest. Every case starts in its own process. Changing a CSV triggers regeneration at build time. Testing a changed sequence against an outdated fixture fails with a rebuild message. `BUILD_TESTING=OFF` omits the receiver targets. For a different limit, add a second suite with a different name.
+
+The latest scored CSV and JSON receipt appear under `<build>/ecg-replay/<suite>/<case>/results/[configuration]/`. The receipt includes hashes of the input, test source, executable and log. A mismatch produces a valid log. A setup or transport error leaves the last completed result in place. Check the current CTest exit code before using a log. Keep captures, generated code, binaries and reports within the data owner's environment.
+
+### Run CTest on QNX
+
+Activate QNX SDP 8 and configure a separate build directory with Ninja. Replace `lab-guest` with an [existing trusted alias](#run-on-a-qnx-guest). Use `-DECG_REPLAY_SSH_CONFIG=/path/to/config` for a separate SSH config. The example uses the [QNX cross-compilation settings in CMake](https://cmake.org/cmake/help/latest/manual/cmake-toolchains.7.html#cross-compiling-for-qnx) for x86-64. When adding this to a product, select its own QNX toolchain or pass the absolute path to [our example toolchain](../cmake/qnx8-x86_64.cmake) as `CMAKE_TOOLCHAIN_FILE`.
+
+```sh
+cmake -G Ninja -S examples/packet-timing/cmake -B build/screen-qnx -DCMAKE_BUILD_TYPE=Release -DEXAMPLE_QNX8=ON -DECG_REPLAY_QNX_SSH=lab-guest
+cmake --build build/screen-qnx
+ctest --test-dir build/screen-qnx -L ecg-replay --no-tests=error -V
+```
+
+The host builds the linked tests. CTest sends each executable with its embedded numeric arrivals to the selected QNX 8.0.0 x86-64 guest. The guest checks the transferred binary's SHA-256 and returns the display log. The host checks every row and scores it independently. Shared libraries used by the application must already be available on that guest. Omit the SSH alias to cross-compile only. Only run trusted code on a test system.
 
 ## Compare two builds
 

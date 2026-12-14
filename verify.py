@@ -277,10 +277,11 @@ if __name__ == "__main__":
             shutil.copyfile(ROOT / name, project / name)
         for name in ("comparison_verifier.py", "policy_lab.py", "verify_policy_target.py", "section_live.py", "section_proof.py", "caliper_target.py", "pump_target.py", "window_target.py", "replay_repeat.py", "replay_ci_job.py", "replay_ci_review.py", "replay_ai.py", "paired_ci_bundle.py", "origin_target.py", "transit_target.py", "ventilation_target.py", "loadstep_target.py", "cerebral_target.py", "brain_section_target.py", "breakpoint_target.py", "challenge_target.py", "receipt_json.py", "doppler_target.py", "rounds_proof.py"):
             shutil.copyfile(ROOT / name, project / name)
-        for name in ("native", "scenarios", "tests", "web", "tools", "examples"):
+        for name in ("native", "scenarios", "tests", "web", "tools", "examples", "cmake"):
             shutil.copytree(ROOT / name, project / name, ignore=shutil.ignore_patterns("__pycache__"))
         (project / "evidence").mkdir()
-        for name in ("watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
+        shutil.copytree(ROOT / "evidence/qnx-ctest", project / "evidence/qnx-ctest")
+        for name in ("receiver-ctest.zip", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
                      "pulse-race-1.txt", "pulse-race-2.txt", "pulse-race-host.txt", "pulse-race-builds.json", "qnx-timer-layout.json", "qnx-timer-linux.json",
                      "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-receiver-limit.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "organ-readouts.json", "organ-patch-a.json", "organ-patch-b.json",
                      "qnx-flight-recorder.json", "qnx-instrumented-cadence-fail.json", "qnx-stage-1-comparison.json",
@@ -291,6 +292,7 @@ if __name__ == "__main__":
                      "qnx-heart-sections.json", "qnx-heart-sections.ndjson.gz", "qnx-slice-stack.json", "qnx-slice-stack-transcript.json.gz", "caliper-planes.bin.gz", "qnx-caliper-checks.json", "qnx-origin.json", "qnx-origin-window.json", "qnx-tolerance-change.json", "replay-ci-job.html", "no-worse-5840.replay.zip", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "paired-ci.junit.xml", "qnx-robust-window.json", "qnx-origin-opposing.json", "qnx-transit.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-loadstep.json", "qnx-loadstep-filmed.json", "qnx-loadstep-transcripts.json.gz", "qnx-pump.json", "qnx-pump-transcripts.json.gz", "qnx-pump-repeat.json", "qnx-freshness.json", "qnx-freshness-live.json", "qnx-doppler.json", "qnx-doppler-transcripts.json.gz", "qnx-doppler-live.json",
                      "qnx-doppler-control.json", "qnx-doppler-pair-live.json", "qnx-doppler-pulse-live.json", "qnx-rounds.json", "qnx-rounds-repeat.json"):
             shutil.copyfile(ROOT / "evidence" / name, project / "evidence" / name)
+        run("tools/build_receiver_example.py", cwd=project)
         for args in (["native/build.py", "host"], ["native/build.py", "test"], ["native/build.py", "caliper-host"], ["native/build.py", "pump-host"], ["native/build.py", "doppler-host"], ["native/build.py", "loadstep-host"], ["native/build.py", "cerebral-host"], ["native/build.py", "bci-host"],
                      ["-m", "unittest", "discover", "-s", "tests", "-v"], ["native/check_transport.py"],
                      ["app.py", "--verify-origin-window", "evidence/qnx-tolerance-change.json", "--tolerance-sweep", "--compare-replays"],

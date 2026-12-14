@@ -1357,6 +1357,8 @@ def delivery_check(browser, page, width, errors):
     # same pinned QNX arrivals, then reject a different clock in a user CSV.
     loc("#dv-compare-files").click()
     expect(loc("#dv-start-kit")).to_have_text("Get starter kit")
+    require(download(page, "#dv-ctest") == (ROOT / "evidence/receiver-ctest.zip").read_bytes(),
+            "Offline CTest download differs from the checked source and QNX observations")
     loc("#dv-diff-swap").click()
     loc("#dv-platform-example").click()
     expect(loc("#dv-before-label")).to_have_text("Host")

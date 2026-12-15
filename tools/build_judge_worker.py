@@ -46,7 +46,7 @@ def public_files(public, *, extra=()):
                               "brain-credits.html", "BRAIN-CREDITS.txt", "_headers",
                               "downloads/replay-ci-job.html", "downloads/replay-ci-control.html",
                               "downloads/organ-replay.html", "downloads/packet-debugger.zip",
-                              "downloads/watchdog.zip", "downloads/receiver-ctest.zip",
+                              "downloads/watchdog.zip", "downloads/receiver-ctest.zip", "downloads/receiver-zero.zip",
                               "downloads/no-worse-5840.replay.zip", "downloads/budget-2480.replay.zip"}
     expected.update(packed_path(name) for name in SURFACES)
     expected.update(extra)

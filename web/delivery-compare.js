@@ -381,22 +381,34 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
   };
 }
 
-// Both entry points use the same pinned source archive and offline resource.
-export async function downloadCTest(button,active,download,error){
+// The same pinned archives are available on the site and in the offline viewer.
+export function downloadCTest(button,active,download,error){
+  return downloadArchive(button,active,download,error,new URL("./downloads/receiver-ctest.zip",import.meta.url),
+    "receiver-ctest.zip","ebcb5d6eaa353557e16fea65ad52c4bcab3c9f1ba1d2d6445bb77a76e28504fa",
+    "Could not verify the CMake example. Try again or get the starter kit.");
+}
+
+export function downloadRollover(button,active,download,error){
+  return downloadArchive(button,active,download,error,new URL("./downloads/receiver-zero.zip",import.meta.url),
+    "receiver-zero.zip","7d6091bbaa2f48288473e88219204e58f348f7789b6192efdb102addfd9ea8f7",
+    "Could not verify the rollover files. Try reloading the viewer.");
+}
+
+async function downloadArchive(button,active,download,error,url,name,expected,failure){
   const info=button.querySelector("small"),initial=info.textContent;
-  const failure="Could not verify the CMake example. Try again or get the starter kit.";
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
   error();
   button.disabled=true;info.textContent="Checking…";
   try{
-    const response=await fetch(new URL("./downloads/receiver-ctest.zip",import.meta.url),
+    const response=await fetch(url,
       {redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",signal:controller.signal});
     if(!response.ok)throw Error();
     const bytes=await response.arrayBuffer();
     const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
     const digest=Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
-    if(digest!=="ebcb5d6eaa353557e16fea65ad52c4bcab3c9f1ba1d2d6445bb77a76e28504fa")throw Error();
-    if(active())download("receiver-ctest.zip",bytes,"application/zip");
+    if(digest!==expected)throw Error();
+    if(active()){download(name,bytes,"application/zip");return true;}
+    return false;
   }catch{
     if(active())error(failure);
   }finally{clearTimeout(timeout);button.disabled=false;info.textContent=initial;}

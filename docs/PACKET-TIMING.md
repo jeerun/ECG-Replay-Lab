@@ -241,7 +241,7 @@ python tools/isolate_receiver.py --input packets.csv --receiver old.h --correcte
 node tools/check_fix.mjs --input work/validation.json --original old.h --candidate new.h --packets packets.csv --junit results.xml
 ```
 
-Open `work/validation.json` in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) or **Open validation.json**. The browser checks the file locally. **Check headers** compares either C header with both runs after normalizing Windows line endings. A mismatch pauses report export until you choose the right file or remove the optional check. Header checks do not run source. Use the same CLI command with `--require-qnx` for a saved host and QNX pair. Missing evidence or a mismatched source file exits 2. Reports identify the executable hashes supplied by the runner. A digest comparison alone cannot attest who built a program or where it ran.
+Open `work/validation.json` in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) or **Open validation.json**. The browser checks the file locally. **Check files** compares either C header with both runs after normalizing Windows line endings. To verify a separate input file, select its CSV with the validation and optional QNX logs or choose **Check files → Choose input CSV** later. The check covers every arrival, the original column layout and the canonical CSV digest. A mismatch pauses report export until you choose the right file or remove the optional check. Header checks do not run source. Use the same CLI command with `--require-qnx` for a saved host and QNX pair. Missing evidence or a mismatched source file exits 2. Reports identify the executable hashes supplied by the runner. A digest comparison alone cannot attest who built a program or where it ran.
 
 The build check action can verify the same result after your trusted job has generated the files. Check out this project alongside your application or pin the action to a reviewed revision. Here the project is checked out into `lab` and all other paths are relative to the workspace.
 
@@ -257,6 +257,17 @@ The build check action can verify the same result after your trusted job has gen
 ```
 
 The `validation` gate reports the number of matching headers in `headers-matched`. It annotates the original CSV line for a failed replacement, mapping a reduced error back to the full input. The runner saves `review.html`, `review.json`, `review.md` and `review.xml`. Review summaries contain packet IDs and hashes. Keep complete captures and raw validation files in your trusted environment.
+
+### Distinguish a valid zero from a blank display
+
+[Download the rollover files](https://ecg-replay-lab.pages.dev/downloads/receiver-zero.zip) or choose **Rollover files** in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results). This separate recording uses a 37,500 µs age limit. The first arrival misses it by one microsecond. The second lands exactly on the limit. Both replacement headers pass this two-packet regression test.
+
+1. Extract the ZIP. Choose the four files inside **Trial** together. The browser checks the original CSV, the validation and two QNX runs. The trial app mistakenly treats sequence zero as blank on the target.
+2. At arrival 130, the counter wraps from 4294967295 to 0. The trial returns a blank display. **Next error** visits a duplicate, a reordered packet and a reversed send timestamp. Each should keep zero on screen. In **Timing data**, `-` means blank and `0` is a valid display.
+3. Select **Check files**. Choose `Source/trial.h` for the candidate and `Source/original.h` for the original. Try `Source/fixed.h` as the trial candidate to see how a mismatched header pauses exports.
+4. **Clear files** and choose the four files in **Fixed**. All 513 displays match in both QNX runs. The corrected code uses the validity flag independently of the sequence value.
+
+The archive includes CLI commands and instructions for reproducing the application branches on a host without a QNX guest. The host exercise reproduces display decisions. Recording new message timings requires QNX.
 
 ### Compare QNX reply times
 

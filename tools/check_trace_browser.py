@@ -9,6 +9,7 @@ import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -1412,6 +1413,41 @@ def build_review_check(page, width):
         loc("#dv-bk-fx-clear").click()
         expect(loc("#dv-bk-drop")).to_be_visible()
         expect(loc("#dv-bk-fx-sha")).to_have_text("")
+        # The rollover case adds the original capture to the two logs and
+        # validation. A bad capture must prevent inspection or export.
+        rollover = download(page, "#dv-bk-zero")
+        require(rollover == (ROOT / "evidence/receiver-zero.zip").read_bytes(), "Wrong rollover sample")
+        with ZipFile(BytesIO(rollover)) as archive:
+            def payload(name):
+                return {"name": name.split("/")[-1], "mimeType": "application/octet-stream", "buffer": archive.read(name)}
+
+            group = [payload("Trial/" + n) for n in ("trace-repeat.json", "packets.csv", "validation.json", "trace.json")]
+            wrong = {**group[1], "buffer": group[1]["buffer"].replace(b"962499", b"962498", 1)}
+            picker = loc("#dv-bk-files")
+            picker.set_input_files([group[0], wrong, *group[2:]])
+            expect(loc("#dv-error")).to_contain_text("CSV does not match")
+            expect(loc("#dv-bk-ip-path")).to_be_hidden()
+            picker.set_input_files(group)
+            expect(loc("#dv-bk-ip-path")).to_contain_text("got #0 and returned Blank")
+            expect(loc("#dv-bk-fx-check")).to_contain_text("CSV matched")
+            loc("#dv-bk-ip-compare").click()
+            expect(loc("#dv-bk-tm-note")).to_contain_text("Expected #0")
+            expect(loc("#dv-bk-tm-note")).to_contain_text("Run 2 Blank")
+            loc("#dv-bk-fx-check").click()
+            loc("#dv-bk-fx-input-capture").set_input_files(wrong)
+            expect(loc("#dv-bk-ip-csv")).to_be_disabled()
+            loc("#dv-bk-fx-input-candidate").set_input_files(payload("Source/fixed.h"))
+            expect(loc("#dv-bk-fx-state-candidate")).to_have_class(re.compile(r"\bbk-bad\b"))
+            loc("#dv-bk-fx-input-capture").set_input_files(group[1])
+            expect(loc("#dv-bk-fx-state-capture")).to_contain_text("Matched all 513")
+            expect(loc("#dv-bk-ip-csv")).to_be_disabled()
+            loc("#dv-bk-fx-input-candidate").set_input_files(payload("Source/trial.h"))
+            expect(loc("#dv-bk-ip-csv")).to_be_enabled()
+            require(download(page, "#dv-bk-ip-csv").splitlines()[130].split(b",")[3:6] == [b"0", b"-", b"-"],
+                    "A blank display must be distinct from a valid zero")
+            loc("#dv-bk-fx-clear").click()
+            expect(loc("#dv-bk-fx-check")).to_have_text("Check files")
+            expect(loc("#dv-bk-fx-state-capture")).to_have_text("No file selected")
         # Import the downloaded sample with the validation between the logs.
         # Reject a duplicate before showing either run, then compare both files.
         with ZipFile(BytesIO(download(page, "#dv-bk-sample"))) as pair:

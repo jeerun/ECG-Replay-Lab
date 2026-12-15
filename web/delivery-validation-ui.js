@@ -2,7 +2,21 @@ import {messagePane,mountMessages} from "./delivery-ipc-ui.js";
 import {icon} from "./simulation-ui.js";
 import {archive} from "./organ-order-kit.js";
 import {fixReport,fixChanges,fixMarkdown,fixHTML,fixJUnit,fixMarks,verdictText,maxHeaderBytes,checkFixHeader} from "./delivery-validation.js";
+import {checkReviewInput} from "./delivery-review.js";
+import {maxFile} from "./delivery-data.js";
 import {prefixFiles} from "./delivery-validation-example.js";
+
+// Use the same capture check as the CLI, including the original presence
+// or absence of a displayed-sequence column. Never retain the File object.
+export async function checkCaptureFile(result,file){
+  if(!file.size||file.size>maxFile)throw Error("Choose an input CSV from 1 byte to 3 MiB.");
+  try{
+    const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+    await checkReviewInput(result.full.before,raw);
+  }catch{
+    throw Error("The CSV does not match the full test. Choose the original packet capture.");
+  }
+}
 
 const qty=n=>n.toLocaleString("en-US");
 const label=n=>n===null?"Blank":"#"+n;
@@ -14,21 +28,21 @@ export const validationPane=`
       <h3 role="status" id="dv-bk-fx-title"></h3></div>
     <div class="bk-buttons">
       <button id="dv-bk-fx-switch" class="sm-primary"></button>
-      <button id="dv-bk-fx-check" aria-controls="dv-bk-fx-headers" aria-expanded="false">Check headers</button>
+      <button id="dv-bk-fx-check" aria-controls="dv-bk-fx-headers" aria-expanded="false">Check files</button>
       <button id="dv-bk-fx-clear">Clear files</button>
     </div>
   </div>
   <p id="dv-bk-fx-intro"></p>
-  <section id="dv-bk-fx-headers" aria-label="Verify the tested C headers" hidden>
-    <b>Do these results belong to this code?</b>
-    <p>Match either header with both tests. This browser reads up to 1 MiB locally, normalizes Windows line endings and compares SHA-256. No source is run, exported or uploaded.</p>
-    ${["candidate","original"].map(role=>`<div class="bk-buttons">
-      <button id="dv-bk-fx-pick-${role}">Choose ${role} .h</button>
-      <input id="dv-bk-fx-input-${role}" type="file" accept=".h,.hpp,.inc" hidden>
+  <section id="dv-bk-fx-headers" aria-label="Verify test inputs" hidden>
+    <b>Do these results match your files?</b>
+    <p>Check the full packet CSV (up to 3 MiB) or either C header (up to 1 MiB). Files stay here. The browser checks the data and SHA-256 without running your code.</p>
+    ${["capture","candidate","original"].map(role=>`<div class="bk-buttons">
+      <button id="dv-bk-fx-pick-${role}">Choose ${role==="capture"?"input CSV":role+" .h"}</button>
+      <input id="dv-bk-fx-input-${role}" type="file" accept="${role==="capture"?".csv,text/csv":".h,.hpp,.inc"}" hidden>
       <span id="dv-bk-fx-state-${role}" role="status"></span>
       <button id="dv-bk-fx-remove-${role}" hidden>Remove check</button>
     </div>`).join("")}
-    <p id="dv-bk-fx-hold" role="alert" hidden>Reports paused. Match the header or remove the check to review the logs alone.</p>
+    <p id="dv-bk-fx-hold" role="alert" hidden>Reports paused. Match the file or remove its check to review the logs alone.</p>
   </section>
   ${messagePane}
   <div id="dv-bk-fx-work">
@@ -161,10 +175,11 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     choose("full",1,i);
     el("trace").focus({preventScroll:true});
   }});
-  const roles=["candidate","original"];
+  const roles=["capture","candidate","original"];
   const checks=new Map();
   function lockExports(){
-    const blocked=roles.some(k=>checks.has(k)&&!result?.matched?.[k]);
+    const blocked=roles.some(k=>checks.has(k)&&!(k==="capture"?result?.captureMatched:result?.matched?.[k]));
+    write("check",result?.captureMatched?"Check files · CSV matched":"Check files");
     for(const k of ["report","bundle"])el(k).disabled=blocked;
     messages.lock(blocked);
     visible("hold",blocked);
@@ -175,29 +190,42 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     el("check").setAttribute("aria-expanded",String(on));
   }
   el("check").onclick=()=>{pause();headers(el("headers").hidden);};
-  function resetHeader(role){
+  function resetCheck(role){
     checks.delete(role);
-    if(result?.matched)delete result.matched[role];
+    if(role==="capture"&&result)delete result.captureMatched;
+    else if(result?.matched)delete result.matched[role];
     write("state-"+role,"No file selected");
     el("state-"+role).classList.remove("bk-bad","fx-matched");
     el("input-"+role).value="";
     visible("remove-"+role,false);
     lockExports();
   }
+  function captureMatched(){
+    result.captureMatched=true;
+    el("state-capture").classList.add("fx-matched");
+    write("state-capture","Matched all "+qty(result.full.packets)+" arrivals · "+result.full.before.inputHash.slice(0,12)+"…");
+    visible("remove-capture",true);
+    lockExports();
+  }
   for(const role of roles){
     const input=el("input-"+role);
     el("pick-"+role).onclick=()=>{pause();input.click();};
-    el("remove-"+role).onclick=()=>{resetHeader(role);el("pick-"+role).focus();};
+    el("remove-"+role).onclick=()=>{resetCheck(role);el("pick-"+role).focus();};
     input.onchange=async()=>{
       const [file]=input.files;input.value="";
       if(!result||!file||result.example)return;
-      resetHeader(role);
+      resetCheck(role);
       const ticket={};
       checks.set(role,ticket);
       lockExports();
       visible("remove-"+role,true);
       write("state-"+role,"Checking…");
       try{
+        if(role==="capture"){
+          await checkCaptureFile(result,file);
+          if(checks.get(role)===ticket)captureMatched();
+          return;
+        }
         if(!file.size||file.size>maxHeaderBytes)throw Error("Choose a C header from 1 byte to 1 MiB.");
         const data=new Uint8Array(await file.arrayBuffer());
         if(checks.get(role)!==ticket)return;
@@ -220,7 +248,7 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     attachment=null;attempt=1;
     visible("unlink",false);
     el("attach").value="";
-    for(const role of roles)resetHeader(role);
+    for(const role of roles)resetCheck(role);
     headers(false);
     if(result&&!result.example){
       for(const key of ["tests","cells","graph","strip","sha","status","note","count","changes","title","intro"]){
@@ -351,6 +379,7 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     visible("switch",!!e);visible("clear",!e);visible("kit",!!e);visible("check",!e);
     visible("boundary",!!e);
     visible("trace",platform);
+    if(result.captureMatched)captureMatched();
     if(e)write("trace","Trace QNX");
     else attach(null);
     el("more").open=false;

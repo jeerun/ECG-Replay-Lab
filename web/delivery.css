@@ -796,11 +796,18 @@
 .fx-code>div:first-child{color:var(--bad)}
 .fx-import{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px 16px;
   margin-bottom:15px;padding-bottom:14px;border-bottom:1px solid var(--edge)}
-.fx-import>div{flex:1 1 360px}
+.fx-import>div:first-child{flex:1 1 350px}
+.fx-samples{display:flex;flex-direction:column;gap:6px}
+#sm-delivery .fx-samples button{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+#sm-delivery .fx-samples small{color:#b6ccd7;font-size:11px}
+@media(max-width:760px){
+  .fx-samples{flex-flow:row wrap;width:100%}
+  #sm-delivery .fx-samples button{flex:1 1 137px;gap:5px;padding-inline:8px}
+}
 .fx-import b{display:block;margin-bottom:3px}
 #dv-bk-import #dv-bk-sample-note{font-size:13px;color:#abc4d3;margin-top:3px}
 #sm-delivery #dv-bk-sample,#sm-delivery #dv-bk-ip-export{font-size:13px;color:var(--mint);padding:7px 11px}
-#dv-bk-sample small,#dv-bk-ip-export small{font-size:11px;color:#b6ccd7}
+#dv-bk-ip-export small{font-size:11px;color:#b6ccd7}
 #dv-bk-ip-sample{margin:12px 0 0}
 #dv-bk-import .fx-import code{color:#c7efe7;overflow-wrap:anywhere}
 @media(max-width:810px){

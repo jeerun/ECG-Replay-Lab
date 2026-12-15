@@ -105,6 +105,7 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-fix-validation.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-receiver-ipc.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/receiver-ctest.zip") + ":evidence",
+        "--add-data", str(ROOT / "evidence/receiver-zero.zip") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity-repeat.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity-traced.json") + ":evidence",

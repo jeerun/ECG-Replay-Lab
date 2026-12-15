@@ -2,17 +2,18 @@ import {icon} from "./simulation-ui.js";
 import {isolationPane,mountIsolation} from "./delivery-isolation-ui.js";
 import {readIPCFiles,saveReplayFiles} from "./delivery-ipc-ui.js";
 import {ipcFile,readExampleIPC,exampleTraces} from "./delivery-ipc.js";
-import {validationPane,mountValidation} from "./delivery-validation-ui.js";
+import {validationPane,mountValidation,checkCaptureFile} from "./delivery-validation-ui.js";
 import {fixFile,readFixExamples,fixExample} from "./delivery-validation-example.js";
 import {maxValidationBytes,readValidation} from "./delivery-validation.js";
 import {isolationFile,readIsolation} from "./delivery-isolation.js";
-import {guardEngine,maxFile,reasons,displayChanges,deliveryJUnit} from "./delivery-data.js";
+import {guardEngine,maxFile,csvHeader,reasons,displayChanges,deliveryJUnit} from "./delivery-data.js";
 import {archive} from "./organ-order-kit.js";
-import {downloadCTest} from "./delivery-compare.js";
+import {downloadCTest,downloadRollover} from "./delivery-compare.js";
 import {reviewFile,readReviewExamples,reviewExample,reviewResults,checkReviewInput,checkProgram,programMatches,maxProgram,reviewMarkdown,reviewHTML,reviewReport,limitFiles} from "./delivery-review.js";
 
 const tabs={limit:"20K packets",validate:"Test a fix",counter:"Counter wrap",results:"My results"};
 const packets=n=>n.toLocaleString("en-US");
+const sampleHint="Unzip a sample, then select the files from one test together.";
 const number=n=>n===null?"Blank":"#"+n;
 const plural=(n,name)=>packets(n)+" "+name+(n===1?"":"s");
 const arrows=(id,dir,label)=>`<button id="dv-bk-${id}" aria-label="${label}" title="${label}">${icon(dir)}</button>`;
@@ -33,10 +34,13 @@ export const reviewPane=`
       <input id="dv-bk-files" type="file" accept=".csv,.json,text/csv,application/json" multiple hidden>
       <div class="fx-import">
         <div><b>Test a fix</b>
-          <p>Select <code>validation.json</code> with up to two complete QNX logs.</p>
-          <p id="dv-bk-sample-note" role="status">To try the sample, unzip it and select all three JSON files.</p>
+          <p>Select <code>validation.json</code>. You can add the original packet CSV and up to two full QNX logs.</p>
+          <p id="dv-bk-sample-note" role="status">${sampleHint}</p>
         </div>
-        <button id="dv-bk-sample">Get sample files <small>ZIP ↓</small></button>
+        <div class="fx-samples">
+          <button id="dv-bk-sample" title="20,000 arrivals · two QNX runs">Get sample files <small>ZIP ↓</small></button>
+          <button id="dv-bk-zero" title="513 arrivals · compare missing and valid zero values">Rollover files <small>ZIP ↓</small></button>
+        </div>
       </div>
       <div class="bk-formats">
         <div><b>CTest</b><p>Select <code>qnx.json</code> and <code>qnx.csv</code>, or the two <code>host</code> files. Add another build to compare.</p></div>
@@ -481,6 +485,7 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     write("announce",headline+". "+$("why").textContent);
   }
   function form(){
+    set("sample-note",sampleHint);
     show("result",false);show("busy",false);show("import",true);
     show("return",!!mine);set("copy","Copy commands");
     set("return-note",mine?"Your previous results are still available.":"");
@@ -595,14 +600,19 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
       // Route by the validation schema, including when the user renamed
       // files or selected the logs first. Read only a small prefix here.
       const inputs=[...files];
-      let validationIndex=-1;
-      if(!flip&&!append&&inputs.length<=3){
+      let validationIndex=-1,capture;
+      if(!flip&&!append&&inputs.length<=4){
         const starts=await Promise.all(inputs.map(f=>f.slice(0,80).text()));
         if(!current(id))return;
         validationIndex=starts.findIndex(h=>h.startsWith('{"schema":"ecg-fix-validation/v1"'));
         if(inputs.length===1&&/^validation( \(\d+\))?\.json$/i.test(inputs[0].name))validationIndex=0;
         if(inputs.length===1&&validationIndex<0)
           throw Error("Choose a receipt with its CSV files, or open validation.json by itself.");
+        if(validationIndex>=0){
+          const csvs=inputs.filter((f,i)=>i!==validationIndex&&starts[i].startsWith(csvHeader));
+          if(csvs.length>1)throw Error("Choose one original packet CSV for this validation.");
+          capture=csvs[0];
+        }
       }
       if(validationIndex>=0){
         const [file]=inputs.splice(validationIndex,1);
@@ -611,6 +621,12 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
         if(!current(id))return;
         const data=await readValidation(raw,proof);
         if(!current(id))return;
+        if(capture){
+          inputs.splice(inputs.indexOf(capture),1);
+          await checkCaptureFile(data,capture);
+          if(!current(id))return;
+          data.captureMatched=true;
+        }
         const attachment=inputs.length?await readIPCFiles(inputs,data,proof):null;
         if(!current(id))return;
         show("busy",false);
@@ -647,11 +663,19 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
       $("drop").focus({preventScroll:true});
     }
   }
+  $("zero").onclick=async()=>{
+    const id=epoch;
+    $("sample").disabled=true;
+    try{
+      const saved=await downloadRollover($("zero"),()=>current(id),download,error);
+      if(saved&&current(id))set("sample-note","Unzip the rollover files. Select all four files inside Trial. Next, repeat with Fixed.");
+    }finally{$("sample").disabled=false;}
+  };
   $("sample").onclick=async()=>{
     const id=epoch;
     const ready="To try the sample, unzip it and select all three JSON files.";
     error();
-    $("sample").disabled=true;
+    $("zero").disabled=$("sample").disabled=true;
     set("sample-note","Verifying two recordings from QNX…");
     try{
       if(!examples)examples=await readReviewExamples(await read(reviewFile));
@@ -665,8 +689,8 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     }catch{
       if(current(id))error("Could not verify the QNX sample. Try reloading the viewer.");
     }finally{
-      $("sample").disabled=false;
-      set("sample-note",ready);
+      $("zero").disabled=$("sample").disabled=false;
+      if(current(id))set("sample-note",ready);
     }
   };
   $("drop").onclick=()=>{adding=false;$("files").click();};

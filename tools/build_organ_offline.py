@@ -17,7 +17,7 @@ WEB = ROOT / "web"
 DEFAULT_HOST = "ecg-replay-lab.pages.dev"
 SITE = "https://" + DEFAULT_HOST
 DATA = (
-    "downloads/receiver-ctest.zip",
+    "downloads/receiver-ctest.zip", "downloads/receiver-zero.zip",
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
     "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "projection.bin", "pulmonary.bin", "heart-light.bin", "studio-light.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
     "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-lung-pairs.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-builds.json", "qnx-isolation.json", "qnx-fix-validation.json", "qnx-receiver-ipc.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
@@ -137,8 +137,8 @@ def render(host=DEFAULT_HOST):
     files = {}
     for name in DATA:
         path = ROOT / "evidence" / name if name.startswith("qnx-") else WEB / name
-        if name == "downloads/receiver-ctest.zip":
-            path = ROOT / "evidence/receiver-ctest.zip"
+        if name in ("downloads/receiver-ctest.zip", "downloads/receiver-zero.zip"):
+            path = ROOT / "evidence" / Path(name).name
         if name == "clock-replay.txt":
             path = ROOT / "native/clock_replay.c"
         if name == "sensor-guard.txt":

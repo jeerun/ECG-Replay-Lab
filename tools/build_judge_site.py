@@ -208,7 +208,8 @@ def build_site(host=DEFAULT_HOST, *, destination=None):
         organ = replace_once(organ, 'href="/' + name + '-credits"', 'href="/' + filename + '"')
     from tools import build_receiver_example
     build_receiver_example.verify(build_receiver_example.BUNDLE, build_receiver_example.contents())
-    files["downloads/receiver-ctest.zip"] = public_asset("/downloads/receiver-ctest.zip")[0]
+    for name in ("receiver-ctest.zip", "receiver-zero.zip"):
+        files["downloads/" + name] = public_asset("/downloads/" + name)[0]
     watchdog = watchdog_workspace()
     files["downloads/watchdog.zip"] = watchdog
     organ = replace_once(organ, "<head>", '<head><meta name="watchdog-workspace" content="' +

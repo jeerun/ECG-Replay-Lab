@@ -65,6 +65,7 @@ native/delivery.c text eol=lf
 evidence/qnx-delivery.json text eol=lf
 evidence/qnx-builds.json text eol=lf
 evidence/qnx-receiver-limit.json text eol=lf
+evidence/qnx-isolation.json text eol=lf
 examples/packet-timing/*.h text eol=lf
 examples/packet-timing/*.csv text eol=lf
 examples/packet-timing/*.txt text eol=lf

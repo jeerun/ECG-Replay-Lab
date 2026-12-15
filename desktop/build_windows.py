@@ -80,6 +80,7 @@ def build_backend():
         "--add-data", str(ROOT / "tools/check_signal_links.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_valve_delivery.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_continuity.mjs") + ":tools",
+        "--add-data", str(ROOT / "tools/check_isolation.mjs") + ":tools",
         "--add-data", str(ROOT / "tools/check_projection.mjs") + ":tools",
         "--add-data", str(BUILD / "ECG-Organ-Replay.html") + ":build",
         "--add-data", str(ROOT / "tools/check_watchdog.mjs") + ":tools",
@@ -97,6 +98,7 @@ def build_backend():
         "--add-data", str(ROOT / "evidence/qnx-wrist-patch.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-delivery.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-builds.json") + ":evidence",
+        "--add-data", str(ROOT / "evidence/qnx-isolation.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/receiver-ctest.zip") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity.json") + ":evidence",
         "--add-data", str(ROOT / "evidence/qnx-continuity-repeat.json") + ":evidence",
@@ -208,7 +210,7 @@ def bundle():
              "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll",
              "WebView2-SDK-LICENSE.txt", "WebView2-SDK-NOTICE.txt")]
     files += sorted(p for folder in ("backend","notices") for p in (APP/folder).rglob("*") if p.is_file())
-    for script in ("check_motion.mjs", "check_signal_links.mjs", "check_valve_delivery.mjs", "check_continuity.mjs", "check_projection.mjs", "check_watchdog.mjs", "check_race.mjs", "check_timer.mjs", "check_sensors.mjs", "check_clocks.mjs", "check_rollover.mjs",
+    for script in ("check_isolation.mjs", "check_motion.mjs", "check_signal_links.mjs", "check_valve_delivery.mjs", "check_continuity.mjs", "check_projection.mjs", "check_watchdog.mjs", "check_race.mjs", "check_timer.mjs", "check_sensors.mjs", "check_clocks.mjs", "check_rollover.mjs",
                    "check_order.mjs", "compare_frames.mjs", "check_keylab.mjs", "check_cache_map.mjs", "replay_cache.mjs", "check_organ_replay.mjs", "verify-regression-case.mjs", "refresh_audit.mjs", "receiver_clock.mjs", "paint_queue.mjs", "frame_budget.mjs", "queue_microscope.mjs", "receipt_race.mjs", "policy_trial.mjs", "policy_window.mjs"):
         launcher = APP / "tools" / script
         launcher.parent.mkdir(exist_ok=True)
@@ -220,7 +222,7 @@ def bundle():
         files.append(query)
     examples = APP / "examples"
     examples.mkdir(exist_ok=True)
-    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-builds.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
+    for name in ("qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-builds.json", "qnx-isolation.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "watchdog-a.txt", "watchdog-b.txt", "watchdog-c.txt",
                  "pulse-race-1.txt", "pulse-race-2.txt", "pulse-race-host.txt", "pulse-race-builds.json", "qnx-timer-linux.json", "qnx-timer-layout.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-recovery.json", "qnx-one-bit.json", "replay-ci-job.html", "qnx-repeat-comparison.json", "qnx-repeat-candidate.json", "budget-2480.replay.zip", "no-worse-5840.replay.zip", "paired-ci.junit.xml", "qnx-tolerance-change.json", "qnx-cadence-repeat.json", "qnx-freshness-filmed.json", "qnx-doppler-pulse-live.json", "qnx-cerebral-filmed.json", "qnx-valve-pair-live.json", "qnx-circulation-live.json", "circulation-stale-report.json", "qnx-timing.trace.json", "qnx-timing-repeat.json", "qnx-timing-comparison.json", "qnx-timing-limit.json", "qnx-timing-profile.json", "qnx-profile-report.json", "qnx-profile-stdout.json.gz", "studio-pair-point.json", "studio-breakpoints.json", "studio-native-breakpoint-proof.json", "load-map-proof.json", "rule-sweep-absolute.json", "rule-sweep-above.json", "rule-sweep-below.json", "rule-sweep-witness.json", "regression-case.json", "regression-case-mixed.json", "rule-delta-nominal.json", "refresh-target.json", "display-clock.json", "paint-queue-target.json", "frame-budget-target.json", "frame-budget-window.csv", "queue-probe-target.json", "queue-probe-ipc.trace.json", "receipt-race-target.json", "receipt-race-pressure.csv", "frame-lineage.json", "beat-scan.json", "beat-scan.junit.xml", "pressure-residual.json", "policy-trial-case.json", "policy-window.json", "valve-timeline.trace.json", "valve-timeline-perfetto.csv"):
         example = examples / name
         shutil.copyfile(ROOT / "evidence" / name, example)
@@ -234,6 +236,12 @@ On the Dashboard select 3D replay, then Take a tour. Choose Auto-play for the wa
 Use Replay fault to stop at 6.720 s. Select Replay IPC and Optical to inspect the timing.
 All tools > Dashboard returns to the console. The 3D replay uses saved QNX recordings.
 Open Organ replay on the Dashboard to inspect the other recorded QNX experiments.
+
+In Build check > 20K packets, select Isolate failure. Remove packet #19998,
+restore all three, then show the corrected build. These are saved C results.
+With Node.js 22.12 or newer, verify all 28 results and export the three-packet test.
+
+node tools/check_isolation.mjs --zip receiver.zip
 In QNX monitor, choose Organ inspector and Trace a fault. Open Base detail at frame 300, then Check & retry.
 Select an organ to see its QNX worker. Debug Copilot uses local evidence and works offline.
 With Node, run node tools/check_motion.mjs --policy sequence --html Wrong-worker.html to save the expected failure.

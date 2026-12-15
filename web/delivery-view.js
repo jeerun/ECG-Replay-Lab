@@ -280,10 +280,10 @@ function mount(dialog,{template},proof,embedded,read){
       if(fromReview){diff.files();$("diff-cells").replaceChildren();fromReview=false;}
     }
   });
-  function buildCheck(which){
+  function buildCheck(which,options){
     stop();upload++;
     switchPane("review",false);
-    review.open(which);
+    review.open(which,true,options);
   }
   $("review-files").onclick=()=>buildCheck("results");
   const diff=mountComparison({$,set,show,error,proof,template,download,visible:()=>dialog.open&&pane==="diff",
@@ -738,7 +738,10 @@ function mount(dialog,{template},proof,embedded,read){
       const pos=Number(args.get("packet"));
       openCase(data,Number.isInteger(pos)?pos-1:undefined);
     }else if(["bug","safe","demo","bridge"].includes(which))example(which);
-    else if(["check","limit","fixed","results"].includes(which))buildCheck(which);
+    else if(which==="isolate"){
+      const keep=args.get("keep");
+      buildCheck(which,{mask:/^[1-7]$/.test(keep)?Number(keep):7,fixed:args.get("build")==="fixed"});
+    }else if(["check","limit","fixed","results"].includes(which))buildCheck(which);
     else if(which==="compare")comparison(diff.example);
     else if(which==="target")comparison(diff.target);
     else if(which==="files")comparison(()=>diff.files());

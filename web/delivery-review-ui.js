@@ -1,4 +1,6 @@
 import {icon} from "./simulation-ui.js";
+import {isolationPane,mountIsolation} from "./delivery-isolation-ui.js";
+import {isolationFile,readIsolation} from "./delivery-isolation.js";
 import {guardEngine,maxFile,reasons,displayChanges,deliveryJUnit} from "./delivery-data.js";
 import {archive} from "./organ-order-kit.js";
 import {downloadCTest} from "./delivery-compare.js";
@@ -43,11 +45,13 @@ ctest --test-dir build/screen -C Release -L ecg-replay --no-tests=error --output
       <p class="bk-muted">Use packet numbers and timestamps only. Nothing is uploaded. <span id="dv-bk-return-note"></span></p>
       <button id="dv-bk-return" hidden>Back to my results</button>
     </div>
+    ${isolationPane}
     <div id="dv-bk-result" hidden>
       <div class="bk-intro">
         <div><div class="dv-source" id="dv-bk-source"></div><h3 id="dv-bk-headline"></h3></div>
         <div class="bk-buttons">
           <button id="dv-bk-toggle" class="sm-primary">Show corrected build</button>
+          <button id="dv-bk-isolate" aria-controls="dv-bk-isolation">Isolate failure</button>
           <button id="dv-bk-load">New files</button><button id="dv-bk-add">Add second build</button>
           <button id="dv-bk-flip">Swap builds</button>
           <button id="dv-bk-code-toggle" aria-controls="dv-bk-code" aria-expanded="false">Show C change</button>
@@ -242,7 +246,10 @@ function detail(review,index){
 
 export function mountReview({$:find,set:write,show:toggle,read,error,proof,visible,download,inspect,plain,clear}){
   const $=k=>find("bk-"+k),set=(k,s)=>write("bk-"+k,s),show=(k,v)=>toggle("bk-"+k,v);
-  const activeTab=()=>view==="fixed"?"limit":view;
+  const activeTab=()=>view==="fixed"||view==="isolate"?"limit":view;
+  let verified=null;
+  const isolation=mountIsolation({$,set,show,download,own:()=>open("results"),
+    back:fixed=>open(fixed?"fixed":"limit",false,{returning:true})});
   let review=null,mine=null,view="counter",epoch=0,focus=0,timer=0,examples=null,tracks=[],adding=false;
   const current=id=>visible()&&epoch===id;
   const stepText=n=>review.packets>n?(review.kind?"Replay last "+n:"Replay window"):"Replay "+plural(n,"packet");
@@ -251,7 +258,7 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     if(!review)return;
     $("play").innerHTML=timer?icon("pause")+"Pause":icon("play")+stepText(replayLength());
   };
-  function pause(){clearTimeout(timer);timer=0;playLabel();}
+  function pause(){clearTimeout(timer);timer=0;playLabel();isolation.pause();}
   let checking=null;
   function leave(){
     if(checking)checking.programIssue="Check interrupted. Choose this program again.";
@@ -429,7 +436,7 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     const {kind,pair,platform,sides,packets:n}=review;
     const wrap=kind==="counter",own=!kind;
     code(false);$("proof").open=false;windowKey="";delete $("map").dataset.size;
-    show("code-toggle",!own);show("toggle",!wrap&&!own);
+    show("code-toggle",!own);show("toggle",!wrap&&!own);show("isolate",!wrap&&!own);
     set("toggle",kind==="fixed"?"Show original build":"Show corrected build");
     show("add",own&&review.isCTest&&!pair);show("flip",own&&pair&&!platform);
     show("clear",own);show("load",own);show("own",!own);show("kit",wrap);show("limit-kit",!own&&!wrap);
@@ -459,11 +466,11 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
   function begin(which){
     leave();view=which;error();
     for(const k of Object.keys(tabs))$(k).setAttribute("aria-pressed",String(activeTab()===k));
-    show("import",false);show("result",false);show("busy",true);
+    show("import",false);show("result",false);show("isolation",false);show("busy",true);
     find("review").parentElement.scrollTop=0;
     return epoch;
   }
-  async function open(which,focusTab=true){
+  async function open(which,focusTab=true,options={}){
     const resume=!which,prior=review,previous=focus;
     const id=begin(which==="check"?"counter":which??view);
     if(focusTab)$(activeTab()).focus({preventScroll:true});
@@ -473,15 +480,27 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
       else form();
       return;
     }
-    if(resume&&prior?.kind===view){render(previous);return;}
+    if((resume||options.returning)&&prior?.kind===view){
+      render(previous);
+      if(options.returning)$("isolate").focus({preventScroll:true});
+      return;
+    }
     try{
       if(!examples)examples=await readReviewExamples(await read(reviewFile));
       if(!current(id))return;
+      if(view==="isolate"){
+        if(!verified)verified=await readIsolation(await read(isolationFile),examples,proof);
+        if(!current(id))return;
+        show("busy",false);
+        isolation.open(verified,options.mask??7,!!options.fixed);
+        if(!focusTab)$("iso-keep-1").focus({preventScroll:true});
+        return;
+      }
       const result=await reviewExample(examples,view,proof);
       if(!current(id))return;
       review=result;
       render();
-      if(!focusTab)$("toggle").focus({preventScroll:true});
+      if(!focusTab)$(options.returning?"isolate":"toggle").focus({preventScroll:true});
     }catch{
       if(!current(id))return;
       review=null;show("busy",false);
@@ -489,6 +508,11 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     }
   }
   for(const k of Object.keys(tabs))$(k).onclick=()=>open(k);
+  $("iso-download").onclick=()=>{
+    const id=epoch;
+    downloadCTest($("iso-download"),()=>current(id)&&view==="isolate",download,error);
+  };
+  $("isolate").onclick=()=>open("isolate",false,{fixed:view==="fixed"});
   $("toggle").onclick=()=>open(view==="fixed"?"limit":"fixed",false);
   $("code-toggle").onclick=()=>{pause();code($("code").hidden);};
   $("inspect").onclick=()=>inspect(review,focus);

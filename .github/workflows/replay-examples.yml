@@ -245,16 +245,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
+          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
+          CC=cc python3 -m unittest discover -s tests -p 'test_isolate_receiver.py' -v
           python3 tools/build_receiver_example.py
           CC=cc python3 -m unittest discover -s tests -p 'test_receiver_ctest.py' -v
           folder=build/replay-examples/packet-timing
           mkdir -p "$folder"
-          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json evidence/qnx-receiver-limit.json evidence/qnx-builds.json "$folder/"
+          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json evidence/qnx-receiver-limit.json evidence/qnx-builds.json evidence/qnx-isolation.json "$folder/"
+          node tools/check_isolation.mjs --zip "$folder/isolated-receiver.zip"
+          python3 -m zipfile -e "$folder/isolated-receiver.zip" "$RUNNER_TEMP/isolated-receiver"
+          (
+            cd "$RUNNER_TEMP/isolated-receiver"
+            cc -std=c11 -O2 test_receiver.c -o screen
+            ./screen --csv > local.csv
+            cmp local.csv host.csv
+          )
           cp -R evidence/qnx-ctest evidence/receiver-ctest.zip "$folder/"
           python3 -m zipfile -e evidence/receiver-ctest.zip "$RUNNER_TEMP/receiver-standalone"
-          (cd "$RUNNER_TEMP/receiver-standalone" && node --test tests/test_delivery_review.mjs)
+          (
+            cd "$RUNNER_TEMP/receiver-standalone"
+            node --test tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs
+            CC=cc python3 tools/isolate_receiver.py --example --out isolated
+            node tools/review_build.mjs --receiver isolated/control/receiver.json --input isolated/control/packets.csv
+            cp isolated/isolation.html "$GITHUB_WORKSPACE/$folder/Host-reduction.html"
+          )
           node tools/check_delivery.mjs --before "$folder/qnx-ctest/rollover-bug.csv" \
             --input "$folder/qnx-ctest/rollover-fixed.csv" --changes "$folder/rollover-changes.csv" \
             --html "$folder/Counter-rollover.html"

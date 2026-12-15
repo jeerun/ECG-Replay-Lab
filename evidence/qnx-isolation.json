@@ -1,0 +1,596 @@
+{
+  "schema": "ecg-receiver-isolation/v1",
+  "platform": "qnx",
+  "source": {
+    "schema": "ecg-receiver-run/v1",
+    "packets": 20000,
+    "budget_us": 100000,
+    "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+    "previous_display": true,
+    "sources": {
+      "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+      "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+      "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+    },
+    "host": {
+      "program_sha256": "3bc4c32de27ea5efe6be1014cd9f430d24ae3e2646fd8977c020acb71189b49f",
+      "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+      "pass": true,
+      "display_mismatches": 0
+    },
+    "qnx": {
+      "program_sha256": "dada3712379f77cea5dc8076077a30c8f09a828851fa287a4841714c88823c96",
+      "csv_sha256": "ea7d445437f67bcaafb9853811a3735442cbd25514891ac8517ea3df190dc91f",
+      "pass": false,
+      "display_mismatches": 1,
+      "system": "QNX 8.0.0 x86pc"
+    },
+    "same_display": false,
+    "first_difference": {
+      "csv_line": 20001,
+      "sequence": 20000,
+      "host": "20000",
+      "qnx": "19999"
+    },
+    "pass": false
+  },
+  "first": {
+    "line": 20001,
+    "sequence": 20000,
+    "expected": 20000,
+    "displayed": 19999
+  },
+  "original_lines": [
+    19999,
+    20000,
+    20001
+  ],
+  "search_trials": 4,
+  "single_deletion_checked": true,
+  "reduced_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+  "control": true,
+  "control_pass": true,
+  "search": [
+    {
+      "stage": "search",
+      "version": "original",
+      "packets": 1,
+      "line_ranges": [
+        [
+          20001,
+          20001
+        ]
+      ],
+      "input_sha256": "23dd0f676959762ee73fb9d5004726262980aca405367b5e2049226bc3e420b3",
+      "host_pass": true,
+      "first": null
+    },
+    {
+      "stage": "search",
+      "version": "original",
+      "packets": 2,
+      "line_ranges": [
+        [
+          20000,
+          20001
+        ]
+      ],
+      "input_sha256": "ef099eeb540a0d0941e08649b0a95de85ca6607c46e3efc0988596271e9c2fba",
+      "host_pass": true,
+      "first": null
+    },
+    {
+      "stage": "search",
+      "version": "original",
+      "packets": 3,
+      "line_ranges": [
+        [
+          19999,
+          20001
+        ]
+      ],
+      "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+      "host_pass": true,
+      "first": {
+        "line": 20001,
+        "sequence": 20000,
+        "expected": 20000,
+        "displayed": 19999
+      }
+    },
+    {
+      "stage": "search",
+      "version": "original",
+      "packets": 2,
+      "line_ranges": [
+        [
+          19999,
+          19999
+        ],
+        [
+          20001,
+          20001
+        ]
+      ],
+      "input_sha256": "080bed15b2d53884bf8a927de307c8119c1ffd77ee630dee4215033bc138f1fd",
+      "host_pass": true,
+      "first": null
+    }
+  ],
+  "cases": [
+    {
+      "mask": 1,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 1,
+          "budget_us": 100000,
+          "input_sha256": "2867084d7dd080ffa9892082dd5afe8a265263375a36e3ee670362a88bfddcbb",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "fafa48634e6e3d31a9b8d84cb7eeaecbf5d7c06812760355c0f0e039f04c606a",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "d3e27ace11ba672433bb882017bf1279c5bc926138ace1c8ad7f546f5615bd39",
+            "csv_sha256": "b0e14703e52bd9de626b61b0fdc8d803d2a257c3dd46fdb6cdc8b4f847aeb2e0",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "35f54538f02f1e82dbd9271ee9c6207bd0e74808ab177caf1003c9cc7061d54b",
+            "csv_sha256": "b0e14703e52bd9de626b61b0fdc8d803d2a257c3dd46fdb6cdc8b4f847aeb2e0",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 1,
+          "budget_us": 100000,
+          "input_sha256": "2867084d7dd080ffa9892082dd5afe8a265263375a36e3ee670362a88bfddcbb",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "fafa48634e6e3d31a9b8d84cb7eeaecbf5d7c06812760355c0f0e039f04c606a",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "695a39e2b36f1fdee88f9c36a94911d69fcf31e343faa51fe8b20b85cb63faa0",
+            "csv_sha256": "b0e14703e52bd9de626b61b0fdc8d803d2a257c3dd46fdb6cdc8b4f847aeb2e0",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "f4d61865d4949a4aca7367501fa01e14915f3a006821c5251705bb05014d497a",
+            "csv_sha256": "b0e14703e52bd9de626b61b0fdc8d803d2a257c3dd46fdb6cdc8b4f847aeb2e0",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n"
+      }
+    },
+    {
+      "mask": 2,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 1,
+          "budget_us": 100000,
+          "input_sha256": "ef8e01af91aa5b59280b8329d95c45223aa4f6bd29dc10592febdb2505e77935",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "cdcd057e680f39591a47509c3519c2420731d5a1b5dacf6055ba5ba13b38154e",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "d1289689a70f95866e4d22ea241e790af3a36939d2a5a60f33890008e7d7fd5a",
+            "csv_sha256": "bb3e85cfa0f9189dfd8d511d80e8a1cd5e2e6ea078b20757c4d52867315f0aec",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "78cfe97543dd9ca1b658ec6a63e34d0a2a878de206b3df4940c1f34a51cf5ead",
+            "csv_sha256": "bb3e85cfa0f9189dfd8d511d80e8a1cd5e2e6ea078b20757c4d52867315f0aec",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 1,
+          "budget_us": 100000,
+          "input_sha256": "ef8e01af91aa5b59280b8329d95c45223aa4f6bd29dc10592febdb2505e77935",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "cdcd057e680f39591a47509c3519c2420731d5a1b5dacf6055ba5ba13b38154e",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "e01b0804489a0b114caee58fad2db3f48e180301a1e05576105a3ee28dd18565",
+            "csv_sha256": "bb3e85cfa0f9189dfd8d511d80e8a1cd5e2e6ea078b20757c4d52867315f0aec",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "05a31448c1c5524c320f64319081e4aff4b9818b0ff0914351fff4593b46a870",
+            "csv_sha256": "bb3e85cfa0f9189dfd8d511d80e8a1cd5e2e6ea078b20757c4d52867315f0aec",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n"
+      }
+    },
+    {
+      "mask": 3,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 2,
+          "budget_us": 100000,
+          "input_sha256": "fd710d80374f50bc2d8fe8916d19d0691640c8cb973e804204e9d7b119706bf7",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "76ea9a577276bbcdd725d52468799c730afcc6807c18e955726258f731f6c2d2",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "2d3eb945895ac1997472702072308abe952c9a059c7052979f6889dd2e2546a3",
+            "csv_sha256": "1db6685473c108a40a79d81984f2fb11b292e54eb1cd754bfe27c34f15e40139",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "dff04d118a7348d8adc743704215dc5d5e9e5bdc9e536a6936d1162e4bb8d5f7",
+            "csv_sha256": "1db6685473c108a40a79d81984f2fb11b292e54eb1cd754bfe27c34f15e40139",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 2,
+          "budget_us": 100000,
+          "input_sha256": "fd710d80374f50bc2d8fe8916d19d0691640c8cb973e804204e9d7b119706bf7",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "76ea9a577276bbcdd725d52468799c730afcc6807c18e955726258f731f6c2d2",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "2d3eb945895ac1997472702072308abe952c9a059c7052979f6889dd2e2546a3",
+            "csv_sha256": "1db6685473c108a40a79d81984f2fb11b292e54eb1cd754bfe27c34f15e40139",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "ca3cd05531a230b5a925f7f32a3d2a48421aefdfb6d214e6e8d36285ed2f52db",
+            "csv_sha256": "1db6685473c108a40a79d81984f2fb11b292e54eb1cd754bfe27c34f15e40139",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n"
+      }
+    },
+    {
+      "mask": 4,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 1,
+          "budget_us": 100000,
+          "input_sha256": "23dd0f676959762ee73fb9d5004726262980aca405367b5e2049226bc3e420b3",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "3cab0358c4f521188e89381ab278b772465ec462c2d455fd8ae42b8472c28de4",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "c4e0bf47ccbe90f6d53b505a7920667a58952b527206e9c83bc027954e2d5cea",
+            "csv_sha256": "0c0beab98e1d2e5af6d7b329dad9af4006db566c04eb6d49338d9ad94c90eeda",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "c49544423d3cfdb3e8b63c36896529b928ff82f29be6c2576dc175976095c992",
+            "csv_sha256": "0c0beab98e1d2e5af6d7b329dad9af4006db566c04eb6d49338d9ad94c90eeda",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n20000,20000000,20003000,20000\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 1,
+          "budget_us": 100000,
+          "input_sha256": "23dd0f676959762ee73fb9d5004726262980aca405367b5e2049226bc3e420b3",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "3cab0358c4f521188e89381ab278b772465ec462c2d455fd8ae42b8472c28de4",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "18090e955c2bba4f64e76412ca94b6511baa2a3fc2b157e4def3a581ad23f6b7",
+            "csv_sha256": "0c0beab98e1d2e5af6d7b329dad9af4006db566c04eb6d49338d9ad94c90eeda",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "23ab436d9f1efee0f5883e93e43ef1c837a26138881962011fdeececdeb155dd",
+            "csv_sha256": "0c0beab98e1d2e5af6d7b329dad9af4006db566c04eb6d49338d9ad94c90eeda",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n20000,20000000,20003000,20000\n"
+      }
+    },
+    {
+      "mask": 5,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 2,
+          "budget_us": 100000,
+          "input_sha256": "080bed15b2d53884bf8a927de307c8119c1ffd77ee630dee4215033bc138f1fd",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "0572895ed08dc45c7f456aaca956538d8cfc5bd904ee5afed026c7c04fb935cf",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "ba9b642b5bc653dbfec080db545bb57f8792d1f56714a640590d129402fdb49e",
+            "csv_sha256": "2bd60e2afe61b1bf519b0b73f592dcddc4691ad9ab743f24df9c08f55499bb55",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "4fa65f146f99030a029a660a2e6560dc6d02a469afe0f0d8e473078958f228dd",
+            "csv_sha256": "2bd60e2afe61b1bf519b0b73f592dcddc4691ad9ab743f24df9c08f55499bb55",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n20000,20000000,20003000,20000\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 2,
+          "budget_us": 100000,
+          "input_sha256": "080bed15b2d53884bf8a927de307c8119c1ffd77ee630dee4215033bc138f1fd",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "0572895ed08dc45c7f456aaca956538d8cfc5bd904ee5afed026c7c04fb935cf",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "4a480a5a22bd8d4ea91e16ed03c5af3de07fb34390f1e6bff5c565b7bb7d665e",
+            "csv_sha256": "2bd60e2afe61b1bf519b0b73f592dcddc4691ad9ab743f24df9c08f55499bb55",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "e0509e541b9531f52bed348eb5657ba9df7e7d2422e9a12950c04e0338d4ee4d",
+            "csv_sha256": "2bd60e2afe61b1bf519b0b73f592dcddc4691ad9ab743f24df9c08f55499bb55",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n20000,20000000,20003000,20000\n"
+      }
+    },
+    {
+      "mask": 6,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 2,
+          "budget_us": 100000,
+          "input_sha256": "ef099eeb540a0d0941e08649b0a95de85ca6607c46e3efc0988596271e9c2fba",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "65173b98418720953762124cfa2a279e45b2b6cce7ce46dca777461f7e7a6a2f",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "95ded83303b8e0c76d18b251a495577b3f9ba3d0b12a97722d1cdc77f94d9f3a",
+            "csv_sha256": "6067d1d17eb8236ccf79bfd519aaff86836d997a99f217892695cd5e7906d11a",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "2eef300189a58860a49d724cf84e12dcb656200d187fee355e0afafa9ec24a35",
+            "csv_sha256": "6067d1d17eb8236ccf79bfd519aaff86836d997a99f217892695cd5e7906d11a",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n20000,20000000,20003000,20000\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 2,
+          "budget_us": 100000,
+          "input_sha256": "ef099eeb540a0d0941e08649b0a95de85ca6607c46e3efc0988596271e9c2fba",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "65173b98418720953762124cfa2a279e45b2b6cce7ce46dca777461f7e7a6a2f",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "e83f0499e6180b04540f34f6120a2ff3c69df982f1591bf57066b8cac8327844",
+            "csv_sha256": "6067d1d17eb8236ccf79bfd519aaff86836d997a99f217892695cd5e7906d11a",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "832dbd244a013978f7dbedf167eb7a1b6cbf60e52f181b3d7759df30293fdad4",
+            "csv_sha256": "6067d1d17eb8236ccf79bfd519aaff86836d997a99f217892695cd5e7906d11a",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19998,19998000,20002000,19998\n20000,20000000,20003000,20000\n"
+      }
+    },
+    {
+      "mask": 7,
+      "original": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 3,
+          "budget_us": 100000,
+          "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "81cb82e1e937e32f172d496bb2ec02f725468dc15e6785cff5d433992cee3913",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "c4a8a1ceb28dad8ac69a4e333541b65183551dd3237cdf42d92d13fe8e92bd10",
+            "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "42b423e3c8023aff69970d5741b3068e7afcd01328dba17e5640d12665465522",
+            "csv_sha256": "cb0c96cabeb215536841aa6fa624fcd2557816cd52bde455958c6d56cc86b239",
+            "pass": false,
+            "display_mismatches": 1,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": false,
+          "first_difference": {
+            "csv_line": 4,
+            "sequence": 20000,
+            "host": "20000",
+            "qnx": "19999"
+          },
+          "pass": false
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,19999\n"
+      },
+      "control": {
+        "receipt": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 3,
+          "budget_us": 100000,
+          "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "81cb82e1e937e32f172d496bb2ec02f725468dc15e6785cff5d433992cee3913",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "6570900168ce3ac3f7bfe74cdb44554b743c528a7bb25b068202cc742fb7c40c",
+            "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "aa2203f1336bed752b30b9d98e5307608a95f7cf246e9aa0d69d7fbd591599ea",
+            "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n",
+        "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n"
+      }
+    }
+  ]
+}

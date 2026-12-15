@@ -18,12 +18,15 @@ In [Build check](https://ecg-replay-lab.pages.dev/?view=simulation&panel=deliver
 
 Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthetic CSVs and checks them against the [recorded hashes](evidence/qnx-receiver-limit.json). **Get C test** downloads the code and inputs. To run a fresh test, [connect your receiver or a QNX guest](docs/PACKET-TIMING.md#run-the-same-receiver-on-a-host-and-qnx).
 
+**[Isolate the failure in three packets](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=isolate)**. Remove #19998 and watch both builds pass. Restore all three and switch to the corrected build. Every combination has saved Windows and QNX output. [Run the reducer on your own C code](docs/PACKET-TIMING.md#isolate-a-receiver-failure) to get a small regression test and a shareable offline report.
+
 **[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Select **Check program** to catch a passing report left over from another build. The browser compares the test executable’s SHA-256 with its receipt locally. [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#check-builds-in-github-actions) and require results from both the host and QNX. No guest is needed to recheck saved results.
 
 ### Test your own receiver
 
 | Goal | Start here |
 | --- | --- |
+| Reduce a failing test | [Get the standalone tools](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip). Extract, run `python tools/isolate_receiver.py --example --out isolated` and open `isolated/isolation.html`. [Host setup](docs/PACKET-TIMING.md#run-the-reduction-without-qnx) |
 | Check an existing test | [Build check → My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results). Pair the JSON receipt with its CSV. Compare two CTest builds or [watch the counter wrap](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=check). |
 | Create a delay now | [Run live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) → **Inject delay**. Compare a screen that uses every arrival with the guarded result. |
 | Catch a fault that passes on the host | [Host vs QNX](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=target) → **Show C change**. The same source takes a faulty target-only branch. **Try corrected build** checks the recorded fix. |

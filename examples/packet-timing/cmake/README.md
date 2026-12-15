@@ -2,6 +2,20 @@
 
 Connect a C library once. Feed it a CSV for each failure you want to prevent. The example checks two cases from [ECG Replay Lab](https://github.com/jeerun/ECG-Replay-Lab). Packet 16 arrives after packet 20. A 32-bit counter also rolls from 4,294,967,295 to 0. The second case starts with a late packet and a blank display. Packet 0 must be distinguishable from blank.
 
+## Isolate a failure in one command
+
+Use a C11 compiler, Python 3.11+ and Node.js 22.12+ from the extracted folder. No additional Python or Node packages are required. Use a new output folder on each run.
+
+```sh
+python tools/isolate_receiver.py --example --out isolated
+```
+
+Open `isolated/isolation.html`. This **host example** deliberately pauses a C receiver after an out-of-order arrival. The tool compiles a fresh test for each candidate and reduces 20,000 arrivals to three. The reference receiver passes. **Save C test and results** gives you a standalone CMake project with the reduced input and a clean receiver.
+
+For a new QNX test add `--qnx-ssh lab` with a configured QNX 8 x86-64 guest and qcc toolchain. That version uses the target-only application bug. It requires the host to pass. To verify all 28 saved Windows and QNX results without compiling, run `node tools/check_isolation.mjs`.
+
+To reduce your own failure, replace `--example` with `--input packets.csv --receiver receiver.h --compare-guard`. Use only trusted self-contained C headers. Read the [full instructions](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/PACKET-TIMING.md#isolate-a-receiver-failure).
+
 ## First run
 
 Use a C11 compiler, CMake 3.20+, Python 3.11+ and Node.js 22.12+. The host example runs offline without a QNX installation or any extra Python or Node.js packages. Run from the extracted folder or repository root.

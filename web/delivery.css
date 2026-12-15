@@ -588,3 +588,127 @@
   #dv-bk-commands{font-size:12px}
   #dv-bk-import .bk-buttons button{flex:auto}
 }
+
+/* Three recorded arrivals. Keep a single column order for input, guard,
+   host and guest at all sizes, including 320px portrait. */
+#sm-delivery #dv-bk-isolate,#sm-delivery #dv-bk-iso-local{color:var(--mint);border-color:#43827f}
+#sm-delivery #dv-bk-isolate:hover,#sm-delivery #dv-bk-iso-local:hover{background:#193f44}
+#dv-bk-isolation .bk-intro h3{font-variant-numeric:tabular-nums}
+#dv-bk-isolation h3>span:first-child{color:var(--mint);padding:0 2px}
+.iso-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.iso-board{margin:13px 0 12px;background:#091922;border:1px solid #375462;border-radius:10px;overflow:hidden}
+.iso-board table{table-layout:fixed;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.iso-board th,.iso-board td{padding:11px 8px;text-align:center;line-height:1.3;vertical-align:middle}
+.iso-board th{font-size:14px;font-weight:620}
+.iso-board th:first-child{width:19%;padding-left:17px;text-align:left}
+.iso-board th>span{display:block;color:#acc7d5;font-size:12px;font-weight:480;margin-top:3px}
+.iso-board thead{background:#112632}
+.iso-board thead th{padding-block:13px 9px}
+.iso-board thead th:not(:first-child)>span{margin-top:6px}
+#sm-delivery .iso-board th button{
+  width:100%;min-height:47px;padding:9px 4px;gap:10px;font-size:16px;line-height:1.25;
+  white-space:nowrap;border:1px dashed #607c8b;background:#0e202b;color:#9eb8c7
+}
+#sm-delivery .iso-board th button[aria-pressed=true]{background:#143b40;border:1px solid #438c85;color:#e1fcf4}
+#sm-delivery .iso-board th button:hover{border-color:#98dfcf;background:#1e4a4b}
+.iso-board th button>span{display:flex;gap:7px;align-items:center}
+.iso-board th button b{font-family:var(--mono);font-weight:630}
+#sm-delivery .iso-board th button svg{width:17px;height:17px;border:1px solid #648494;border-radius:4px;color:transparent}
+#sm-delivery .iso-board th button[aria-pressed=true] svg{background:var(--mint);border-color:var(--mint);color:#09322e;stroke-width:2.5}
+#sm-delivery .iso-board button[aria-disabled=true]{cursor:default}
+.iso-board th button small{font-weight:480;font-size:12px;color:#b4cfda}
+.iso-board tbody tr{border-top:1px solid #243f4b}
+.iso-board tbody th>span{color:var(--mint)}
+.iso-board td{position:relative;border-left:1px solid #1c3440;font:600 19px var(--mono);color:var(--mint)}
+.iso-board .iso-rule :is(th,td){padding-block:8px;font-size:13px;font-weight:540;color:#bfd6e4}
+.iso-board .iso-rule td{font:550 13px/1.4 system-ui,sans-serif}
+.iso-board td[data-state=pass]::before{content:"✓";margin-right:8px;font:600 14px system-ui,sans-serif}
+.iso-board td[data-state=error]{color:var(--bad);background:#332821;box-shadow:inset 0 0 0 1px #9a6239}
+.iso-board td[data-state=error]::before{content:"×";margin-right:8px}
+.iso-board td[data-state=off]{background:#0b1e29;color:#8da7b6}
+.iso-board td[data-state=hold]{background:#192c39;color:#e0f1fc}
+.iso-controls{padding:9px 13px;border-top:1px solid var(--edge);background:#112632}
+#sm-delivery #dv-bk-iso-play{min-width:142px;color:var(--mint)}
+#dv-bk-iso-count{font-size:13px;line-height:1.35;color:#c0d5df;margin-left:5px}
+#dv-bk-iso-reset,#dv-bk-iso-local{margin-left:auto}
+.iso-response{border-left:3px solid var(--mint);padding-left:12px;line-height:1.35}
+.iso-response b{color:var(--mint);font-weight:620;font-size:16px}
+.iso-response.iso-fail{border-color:var(--bad)}
+.iso-response.iso-fail b{color:var(--bad)}
+#dv-review .iso-response p{margin:3px 0}
+.iso-actions{margin:16px 0 14px}
+#sm-delivery #dv-bk-iso-kit small{color:#184d47}
+#dv-bk-iso-url{width:100%;padding:7px;margin-bottom:12px;height:34px}
+#dv-bk-iso-tools{border:1px solid var(--edge);padding:14px;border-radius:8px;background:#102631;margin-bottom:14px}
+#dv-review #dv-bk-iso-tools p{font-size:13px;margin:7px 0 11px}
+.iso-command{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#0a1a24;border-radius:6px;padding:8px 10px}
+#sm-delivery #dv-bk-iso-command{font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:0;min-width:0;flex:1 1 365px;padding:0;border:0}
+#dv-bk-iso-command span{white-space:nowrap}
+#sm-delivery #dv-bk-iso-copy-command{font-size:12px;min-height:32px;padding:6px 10px}
+#sm-delivery #dv-bk-iso-download{color:var(--mint);border-color:#43827f}
+#dv-bk-iso-proof{border-top:1px solid var(--edge);padding-top:10px;font-size:13px;color:#bfd1de}
+#dv-bk-iso-proof summary{cursor:pointer}
+#dv-bk-iso-proof summary span{float:right}
+#dv-bk-iso-proof summary b{color:var(--mint);margin-left:4px;font-weight:560}
+#dv-review #dv-bk-iso-proof p{margin:10px 0;font-size:13px}
+#sm-delivery #dv-bk-iso-proof pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--mono);margin:9px 0}
+.iso-trials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#sm-delivery .iso-trials button{flex-direction:column;padding:7px;font-size:13px;gap:3px;line-height:1.3}
+#sm-delivery .iso-trials button[aria-pressed=true]{border-color:var(--mint);background:#153c40}
+.iso-trials small{font-size:12px;color:var(--mint)}
+.iso-trials button:nth-child(3) small{color:var(--bad)}
+@media(max-width:890px){
+  #sm-delivery #dv-bk-result .bk-intro{flex-wrap:wrap}
+  #sm-delivery #dv-bk-result .bk-intro .bk-buttons{flex-shrink:1}
+}
+@media(max-width:720px){
+  #sm-delivery .iso-board th button{flex-direction:column;gap:3px;padding:6px 2px}
+  .iso-board th:first-child{width:22%;padding-left:9px}
+  .iso-board th>span{font-size:11px}
+  .iso-board th,.iso-board td{padding:9px 4px}
+  .iso-board td{font-size:16px}
+  .iso-trials{grid-template-columns:1fr 1fr}
+}
+@media(max-width:540px){
+  #sm-delivery #dv-bk-isolation .bk-intro{flex-wrap:wrap;gap:4px}
+  #sm-delivery #dv-bk-iso-play{min-width:0}
+  #dv-bk-iso-count{font-size:12px;margin:auto}
+  #dv-bk-iso-reset{margin-left:0}
+  .iso-board{margin:9px 0 11px}
+  .iso-board th:first-child{width:23%;padding-left:7px}
+  .iso-board th,.iso-board td{padding:10px 3px}
+  .iso-board th{font-size:12px}
+  .iso-board thead th{padding-block:8px}
+  #sm-delivery .iso-board th button,.iso-board td{font-size:13px}
+  .iso-board th button>span{gap:4px}
+  #sm-delivery .iso-board th button svg{width:14px;height:14px}
+  .iso-board th>span,.iso-board th button small{font-size:10.5px}
+  .iso-board td[data-state=pass]::before,.iso-board td[data-state=error]::before{font-size:11px;margin-right:3px}
+  .iso-board .iso-rule td{font-size:12px}
+  .iso-controls{padding:7px;gap:4px}
+  .iso-response b{font-size:14px}
+  .iso-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+  #dv-bk-iso-local{margin-left:0}
+}
+@media(max-width:382px){
+  #dv-bk-result .bk-intro .bk-buttons{gap:4px}
+  #sm-delivery #dv-bk-result .bk-intro button{padding-inline:5px;font-size:11px}
+  .iso-board th:first-child{width:22%;padding-left:5px}
+  .iso-board th,.iso-board td{padding-inline:2px}
+  #sm-delivery .iso-board th button,.iso-board td{font-size:12px}
+  .iso-board th{font-size:11px}
+  .iso-board th>span,.iso-board th button small{font-size:10px}
+  .iso-board th button>span{gap:2px}
+  #sm-delivery .iso-board th button svg{width:11px;height:11px}
+  #sm-delivery .iso-controls button{padding-inline:5px;font-size:11px}
+  #dv-bk-iso-count,#dv-bk-iso-proof summary{font-size:11px}
+}
+@media(max-width:540px) and (max-height:680px){
+  #dv-bk-isolation .iso-actions{margin:9px 0}
+  #dv-bk-isolation .iso-board{margin-block:7px}
+  .iso-board th,.iso-board td,.iso-board .iso-rule :is(th,td){padding-block:6px}
+  .iso-board thead th:not(:first-child)>span{margin-top:4px}
+  .iso-board .iso-controls{padding-block:5px}
+  #dv-bk-iso-proof{padding-top:6px}
+  #dv-review #dv-bk-iso-guide{font-size:12px}
+}

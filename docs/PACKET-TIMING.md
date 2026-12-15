@@ -144,6 +144,66 @@ python examples/packet-timing/make_limit.py limit.csv
 python tools/check_receiver.py --input limit.csv --receiver examples/packet-timing/stuck-on-target.h --qnx-ssh lab-guest --out limit-fault
 ```
 
+### Isolate a receiver failure
+
+[Try the 20,000 → 3 reduction](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=isolate). **Replay search** shows the four trials after the full run. Uncheck a packet to see what happened without it. **Show corrected build** keeps your selection. **Copy link** shares the example selection and version.
+
+[![The last column shows Windows advancing to 20000 while the QNX application stays at 19999.](../evidence/qnx-isolation.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=isolate)
+
+| Source line | Arrival | Age | Expected action | Windows | QNX app | Corrected QNX app |
+| ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| 19999 | 19999 | 2 ms | Display | 19999 | 19999 | 19999 |
+| 20000 | 19998 | 4 ms | Hold the newer packet | 19999 | 19999 | 19999 |
+| 20001 | 20000 | 3 ms | Resume | 20000 | **19999** | 20000 |
+
+The last arrival reveals a deliberate error in the application's target-only branch. With only the first two arrivals, the frozen app still looks correct. Remove either earlier arrival and the hold never happens.
+
+We ran all seven nonempty selections in arrival order with two headers on Windows x64 and a QNX 8.0 x86-64 guest. Only the original QNX application with all three packets failed. Node and the browser verify the [saved results](../evidence/qnx-isolation.json), reconstruct the original lines and C tests and rescore the 28 display streams. Use [Check program](#match-the-test-executable) with a local binary to verify its identity separately.
+
+#### Run the reduction without QNX
+
+Select **Run locally → Developer tools** in the example, download [the standalone developer tools](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip) or use a checkout. From the extracted directory, with Python 3.11+, Node.js 22.12+ and a C11 compiler, run the following command.
+
+```sh
+python tools/isolate_receiver.py --example --out isolated
+```
+
+Open `isolated/isolation.html`. This version deliberately pauses a **host** receiver. It uses the same 20,000 synthetic arrivals and a fresh reference control. Add `--qnx-ssh lab-guest` for the target-only version, choosing a new output folder.
+
+#### Verify the example offline
+
+From the checkout, use Node.js 22.12+ and new output paths.
+
+```sh
+node tools/check_isolation.mjs --zip isolated.zip
+node tools/check_isolation.mjs --mask 5 --fixed --zip two-packets.zip
+```
+
+For `--mask`, add 1 for the first arrival, 2 for the second and 4 for the third. The default is 7. The ZIP contains a CMake project, both headers, the chosen version as `receiver.h` and the selected results. See `START HERE.txt`. The command exits 0 when the recordings match, including the expected failure, or 2 for invalid evidence or an output error.
+
+#### Reduce a failure in your own code
+
+Use the [host toolchain](#test-your-c-function-from-a-checkout) and a trusted, self-contained C header. Each trial compiles and runs code. The first example checks a local callback and a proposed fix. The second uses the generated `limit.csv` above and a [configured QNX guest](#run-on-a-qnx-guest).
+
+```sh
+python tools/isolate_receiver.py --input packets.csv --receiver receiver.h --corrected candidate.h --out local-failure
+python tools/isolate_receiver.py --input limit.csv --receiver examples/packet-timing/stuck-on-target.h --qnx-ssh lab-guest --compare-guard --subsets --out target-failure
+```
+
+Each run starts from empty state. The reducer preserves packet order and timestamps. A prior display column never enters the receiver. Use `--budget-us` to change the default 100 ms limit. The search preserves the first mismatch's original line, packet number, expected display and observed display. In QNX mode, the host must also pass. Inconsistent output on a repeated input stops the run.
+
+| File | What to do |
+| --- | --- |
+| `isolation.html` | Open the standalone summary. Check the first wrong display and the search history. |
+| `regression.zip` | Share a clean reference receiver, reduced input, results and original line mapping. The archive omits application headers and binaries. Review the packet metadata before sharing. A reduction may retain every row. |
+| `reduced/review.html` | Inspect the failing run. You can also load `receiver.json` and its CSV outputs from this directory in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results). |
+| `control/review.html` | Check the proposed header or reference guard on the retained input. Test the entire capture again before accepting a fix. |
+| `subsets.json` | With `--subsets` and at most four retained rows, inspect every nonempty selection. |
+
+The reducer tries short windows ending at the first error, then removes groups of rows. `--trials` limits the search to 32 probes by default, up to 256. Capture, confirmation, controls and optional subset runs are separate. The report says when the trial limit prevented a complete check. A completed check means removing any single retained arrival loses this exact failure. Other smaller combinations may exist.
+
+The reducer exits 0 for a reproduced failure, 1 if the optional control also failed on the retained input, or 2 if the test could not run or did not reproduce the issue. Use `tools/check_receiver.py` for a pass/fail gate on the full input.
+
 ## Test an existing CMake library
 
 [Download the source example](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip) or choose **Add tests to a CMake project** in [Compare builds](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=files). The [same ZIP](../evidence/receiver-ctest.zip) is embedded in the offline viewer. Extract it and open `README.md`. To verify its contents against a full checkout, run `python tools/build_receiver_example.py` in that checkout.

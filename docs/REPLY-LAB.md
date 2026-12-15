@@ -141,4 +141,20 @@ Check `tested/isolation.html`. The original receiver fails at input line 20001. 
 
 **Use your own code.** Replace the original header with one that reproduces a display failure. Replace `--compare-guard` with `--corrected new.h`, add `--receiver new.h` when tracing and add `--candidate new.h` to the final check. Keep the input and age policy the same across commands. Use the [build-check action](PACKET-TIMING.md#require-complete-qnx-traces-in-github-actions) to enforce your chosen limit and retain reports even on a failed job.
 
+## 6. Compare the saved failure with a fresh capture
+
+If you used the supplied guard in step 5, keep the three files from step 4 in your working directory. Run this command once from the repository root.
+
+```sh
+node tools/compare_replies.mjs --input validation.json --before . --after traced --max-reply-us 1000 --html comparison.html --report comparison.json --csv arrivals.csv
+```
+
+The command reads `trace.json` and `trace-repeat.json` from both directories. It verifies four different log digests, matches each run to the full validation and requires the same reported QNX executable in both captures. A changed receiver or different input requires its own validation. Use [Compare two builds](PACKET-TIMING.md#compare-two-builds) for that experiment.
+
+Open `comparison.html` offline. Select **Late before only**, **Late in both captures** or **Late after only**. A greyed-out option has no matching arrival. Choose a graph peak to see the slowest recorded reply in that column. Use the arrival field for an exact input row, including when sequence IDs wrap.
+
+The headline counts individual replies. The filter counts **arrival positions**. A single arrival late in all four runs contributes four late replies and one match in **Late in both captures**. Preview another limit and reset it. Only the command-line limit controls the saved verdict.
+
+The example should exit 1 because the first capture already failed. A later pass cannot erase it. Exit 0 requires every display check and all four timing runs to pass. Exit 2 means the evidence or setup needs attention. The HTML contains packet IDs, displayed sequences, hashes and relative timings. Keep reports for private inputs within your team.
+
 **Finish the lab** by writing down the two test outcomes, the first failing input line, the interval to investigate and one conclusion the timestamps cannot support. A teammate should be able to reproduce your verdict offline with the files from step 4.

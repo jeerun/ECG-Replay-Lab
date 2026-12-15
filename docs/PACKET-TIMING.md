@@ -365,6 +365,10 @@ For an additional timing check on those same files, run
 node tools/check_fix.mjs --input tested/validation.json --trace traced/trace.json --repeat-trace traced/trace-repeat.json --max-reply-us 1000 --junit timing.xml --reply-csv replies.csv
 ```
 
+#### Recheck a timing failure after a new capture
+
+Use [the four-run comparison](REPLY-LAB.md#6-compare-the-saved-failure-with-a-fresh-capture) when you have two pairs of recordings for the same QNX executable, inputs and display decisions. `tools/compare_replies.mjs` produces a self-contained report, a JSON summary and a CSV indexed by arrival. It retains an earlier failed check even if the rerun passes.
+
 #### Require complete QNX traces in GitHub Actions
 
 Use the files from the previous example in the same trusted workspace. The action does not run the uploaded program or contact the target. Both trace fields are optional. Adding `trace` requires a full recording. Adding `repeat-trace` requires both logs to match. A valid review sets `traces-matched` to 0, 1 or 2. The report includes the log and ELF hashes and timing summaries. Raw traces stay in the workspace.

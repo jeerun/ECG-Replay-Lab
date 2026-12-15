@@ -2,11 +2,11 @@
 
 [![Replay examples](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml/badge.svg?branch=main)](https://github.com/jeerun/ECG-Replay-Lab/actions/workflows/replay-examples.yml) **QNX 8.0** · Developer Tooling & Host Tools
 
-**[Open the simulation](https://ecg-replay-lab.pages.dev/)** · **[Check a QNX build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit)** · [Run a live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) · [Use your own results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) · [Take a tour](https://ecg-replay-lab.pages.dev/?tour=quick)
+**[Open the simulation](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)** · **[Check a QNX build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit)** · [Run a live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) · [Use your own results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) · [Take a tour](https://ecg-replay-lab.pages.dev/?tour=quick)
 
 **Catch a stale reading before it ships.** ECG Replay Lab shows which packet a screen should display, tests how a receiver handles late data and turns the first failure into a repeatable C test. Try a fresh browser stream, replay seven synthetic signals from QNX 8 or bring your own packet log. The web tools need no account, installation or API key.
 
-[![Heart and lungs beside seven waveforms at 1.976 seconds in the simulation workspace.](evidence/qnx-simulation.png)](https://ecg-replay-lab.pages.dev/)
+[![Heart and lungs beside seven waveforms at 1.976 seconds in the simulation workspace.](evidence/qnx-simulation.png)](https://ecg-replay-judges.ember-hosted-preview.workers.dev/)
 
 **[Ask AI about a pair of crossed signals](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&camera=chest&channel=left&mode=faults&ms=2380&panel=assistant)**. At 2.380 s the lung inputs trade places. Their sum stays at 212.7 mL. Ask “Would a total alone catch the lung swap?” to compare four receiver tests against 840 pairs. Select **Test all four rules → Try all fields → Get C test** to run the same check on a host or QNX 8. [Follow the evidence](docs/LUNG-REPLAY.md) from the two input packets to the kernel messages. Local AI works offline.
 

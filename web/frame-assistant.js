@@ -6,7 +6,7 @@ import {summary,incident,traceRows,lungRoutes,channelNames} from "./simulation-d
 import {pairStudy} from "./simulation-pairs.js";
 
 const questions={
-  explain:["why is this reading held","what failed in this frame","explain this signal","why is the oxygen wrong","what happened here","what does the selected number mean","why are two signals out of sync"],
+  explain:["why this value","why did it fail","what am I looking at","explain the current warning","why is this reading held","what failed in this frame","explain this signal","why is the oxygen wrong","what happened here","what does the selected number mean","why are two signals out of sync"],
   compare:["compare the clean run","which field changed","show expected versus received","what is different at the same time","what should this sample look like","compare packet identities"],
   scan:["find hidden errors","when do the digits lie","show silent failures","which faults look normal","scan every signal for trouble","misses across the whole recording","find the first hidden mismatch"],
   rules:["would the total pass","how do I fix this","test a safer rule","what if I only check the numbers","does the sum catch swapped lungs","which checks miss bad data","how do we prevent this"],
@@ -18,6 +18,13 @@ const classifier=trainTopics(questions);
 export const frameTopics=Object.keys(questions);
 export const validFramePlan=p=>Array.isArray(p)&&p.length===1&&(frameTopics.includes(p[0])||p[0]==="unknown");
 
+// Keep the visible follow-ups testable across the clean and injected runs.
+export function framePrompts(active,topic){
+  const special=active.index===3?"Would the total pass?":active.index===4?"How can I fix this?":"Find hidden faults";
+  const first=topic==="rules"?"Compare with clean":topic==="scan"?"Why this value?":special;
+  return [first,"What did QNX do?",active.issue?"When does it recover?":"Find the swapped lungs"];
+}
+
 export function frameGuard(q){
   if(!safeQuestion(q))return "private";
   if(/\b(?:patient\w*|medic\w*|symptoms?|doses?|diagnos\w*|treat\w*|disease\w*|prescri\w*|clinical|surgery|therap\w*|emergency|heart attack|healthy|stroke|am I sick)\b/i.test(q))return "limits";
@@ -26,17 +33,17 @@ export function frameGuard(q){
 export function frameLocalPlan(q){
   const guard=frameGuard(q);
   if(guard)return [guard==="limits"?"limits":"unknown"];
-  if(/\b(?:guarantee\w*|prove a bound|wcet|synthetic|live data|limitations?|hardware)\b/i.test(q))return ["limits"];
+  if(/\b(?:guarantee\w*|prove a bound|wcet|synthetic|live data|limitations?|hardware|root cause|scheduler|what is ecg replay lab)\b/i.test(q))return ["limits"];
   if(/\b(?:all signals|all channels|scan|whole (?:run|recording))\b/i.test(q))return ["scan"];
   if(/\b(?:recover\w*|how many ticks|how long (?:is|was|did) (?:it|this|the fault|the error|the failure|the mismatch|the signal)|first (?:valid|good)|duration|when (?:does|did) .*end)\b/i.test(q))return ["recovery"];
-  if(/\b(?:sum|total|fix\w*|guard|safer|rules?|prevent\w*|catch\w*|only check\w*|would .*pass)\b/i.test(q))return ["rules"];
-  if(/\b(?:ipc|kernel|process\w*|trace|line|pid|msgsend|msgreply|msgreceive|server|publisher|channel id|timing|latency|qnx)\b/i.test(q))return ["ipc"];
+  if(/\b(?:sum|total|add(?:s|ed)? up|fix\w*|guard|safer|rules?|prevent\w*|catch\w*|only check\w*|would .*pass)\b/i.test(q))return ["rules"];
+  if(/\b(?:ipc|kernel|process\w*|trace|line|pid|msgsend|msgreply|msgreceive|server|publisher|channel id|timing|latency|qnx|evidence)\b/i.test(q))return ["ipc"];
   if(/\b(?:compar\w*|expected|reference|differ\w*|changed|versus|vs)\b/i.test(q))return ["compare"];
   if(frameTarget(q,"explain"))return ["explain"];
   if(/\b(?:hidden|silent|invisible|look(?:s)? (?:fine|normal|valid))\b/i.test(q))return ["scan"];
   if(frameMoment(q))return ["explain"];
   if(/\bclean\b/i.test(q))return ["compare"];
-  if(/\b(?:wrong|held|withheld|swap\w*|happened|failed|sp[o0]2|oxygen|wrist|fault|mistake)\b/i.test(q))return ["explain"];
+  if(/\b(?:wrong|held|withheld|swap\w*|happened|fail(?:s|ed|ure)?|warning|this (?:value|reading|frame|number)|sp[o0]2|oxygen|wrist|fault|mistake)\b/i.test(q))return ["explain"];
   return classifier.localPlan(q).slice(0,1);
 }
 export function frameTarget(q,topic){

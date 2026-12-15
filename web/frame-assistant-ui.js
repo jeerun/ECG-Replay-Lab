@@ -1,4 +1,4 @@
-import {frameGuard,frameMoment,frameLocalPlan,frameTopics,validFramePlan,frameTarget,locateFrame,
+import {frameGuard,framePrompts,frameMoment,frameLocalPlan,frameTopics,validFramePlan,frameTarget,locateFrame,
   frameContext,frameAnswer,frameTime,lungStudy} from "./frame-assistant.js";
 import {pairReceipt,verifyPairLog} from "./simulation-pairs.js";
 
@@ -53,10 +53,7 @@ export function mountFrameAssistant({root,proof,read,localOnly,move,open}){
     answer.removeAttribute("aria-busy");generation++;
   }
   function prompts(){
-    const special=active.index===3?"Would the total pass?":active.index===4?"How can I fix this?":"Find hidden faults";
-    const all=[special,"What did QNX do?",active.issue?"When does it recover?":"Find the swapped lungs"];
-    if(topic==="rules")all[0]="Compare with clean";
-    if(topic==="scan")all[0]="Why this value?";
+    const all=framePrompts(active,topic);
     $("prompts").replaceChildren(...all.map(q=>button(q,()=>{
       input.value=q;
       if(mode.value==="personal"&&!key.value){key.focus();return;}

@@ -6,7 +6,7 @@ import {decodeRecordings} from "../web/organ-data.js";
 import {sensorTables} from "../web/organ-sensor-data.js";
 import {linkFile,verifyLinks,events,joins,step,blocked,allowed} from "../web/signal-link-data.js";
 import {pairReceipt,verifyPairLog} from "../web/simulation-pairs.js";
-import {frameContext,frameAnswer,scanFrames,frameGuard,frameMoment,frameLocalPlan,frameTopics,
+import {frameContext,frameAnswer,scanFrames,frameGuard,framePrompts,frameMoment,frameLocalPlan,frameTopics,
   validFramePlan,frameTarget,locateFrame,lungStudy} from "../web/frame-assistant.js";
 import {prepareDebug,answerDebug} from "../cloudflare/policy.mjs";
 
@@ -44,6 +44,8 @@ test("the frame search locates signals without a cloud request or a model-provid
 
 test("the local topic classifier distinguishes timing, bounds, rules, recovery and unrelated questions",()=>{
   for(const [q,topic]of [
+    ["Why did it fail?","explain"],["What am I looking at?","explain"],["Show the evidence","ipc"],
+    ["Why do they add up?","rules"],["Did the scheduler cause this delay?","limits"],
     ["What happened here?","explain"],["Why is the value held?","explain"],
     ["Which worker PID was recorded by QNX?","ipc"],["What did QNX do?","ipc"],
     ["Compare with clean","compare"],["What did the sum miss?","rules"],["Would the total pass?","rules"],
@@ -55,6 +57,31 @@ test("the local topic classifier distinguishes timing, bounds, rules, recovery a
     assert.equal(frameGuard(q),"private");
   assert.equal(frameGuard("What does the patient need?"),"limits");
   assert.equal(frameGuard("Why did this check fail?"),null);
+});
+
+test("every displayed follow-up resolves locally on both recordings and every injected case",()=>{
+  const expected=new Map([
+    ["Why this value?","explain"],["Compare with clean","compare"],["What did QNX do?","ipc"],
+    ["Would the total pass?","rules"],["When does it recover?","recovery"],["Find hidden faults","scan"],
+    ["How can I fix this?","rules"],["Find the swapped lungs","explain"]
+  ]);
+  const covered=new Set();
+  for(const current of [start,...events.map(e=>at(e.id))]){
+    for(const topic of [...frameTopics,"unknown"]){
+      const prompts=framePrompts(current,topic);
+      assert.equal(new Set(prompts).size,3);
+      for(const q of prompts){
+        const [result]=frameLocalPlan(q);
+        assert.equal(result,expected.get(q),q);
+        const found=locateFrame(current,frameTarget(q,result),result);
+        if(q==="Find the swapped lungs")assert.equal(found.issue.id,"swap");
+        else assert.equal(found,current);
+        assert.ok(frameAnswer(found,result).title);
+        covered.add(q);
+      }
+    }
+  }
+  assert.deepEqual(covered,new Set(expected.keys()));
 });
 
 test("a user can name an exact tick without granting the planner control over the replay clock",()=>{

@@ -141,3 +141,14 @@ test("on-time vs late display counts come from both actual recordings and link t
   assert.equal(ix.run,1);assert.equal(trial.runs[1].run.rows[ix.pos].wrong,true);
   assert.ok(trial.runs[1].times[ix.pos].elapsed>2500);
 });
+
+test("spoken requests for a phase, a possible cause and a cross-count keep separate meanings",()=>{
+  const [late]=explain("Which interval exceeded the limit for packet #4955 in run 2?");
+  assert.match(late.body,/1299\.017 µs/);
+  assert.deepEqual(replyLocalPlan("Does this prove that the QNX scheduler caused the delay?"),["limits","delay"]);
+  for(const question of ["How many replies were correct but missed the deadline?",
+    "Count the replies that were right but over the limit","How many incorrect replies were on time?"]){
+    const [matrix]=explain(question);
+    assert.deepEqual(matrix.buckets.map(c=>c.count),[39999,1,0,0],question);
+  }
+});

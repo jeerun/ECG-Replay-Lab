@@ -118,6 +118,12 @@ export function replyQuestion(state,q){
 export function replyLocalPlan(q){
   if(!safeQuestion(q))return ["unknown"];
   if(medical.test(q))return ["limits"];
+  const late=/\b(?:late|delays?|slow|timely|on time|tardy|miss(?:es|ed|ing)? (?:the |their |a )?(?:deadline|limit|budget)s?|(?:over|exceed\w*) (?:the |a )?(?:limit|threshold|budget|deadline))\b/i.test(q);
+  if(/\b(?:guarantee\w*|prove\w*|deterministic|worst.case bound|wcet|scheduler|root cause)\b/i.test(q))return ["limits",...(/\b(?:delay|late|slow|spike)\b/i.test(q)?["delay"]:[])];
+  if(late&&/\b(?:how many|count|tally|which replies|what fraction|breakdown)\b/i.test(q)&&
+    /\b(?:correct|right|incorrect|wrong|errors?|accurate|valid|correctly)\b/i.test(q))return ["overlap"];
+  if(/\b(?:phase|interval|part|stage|segment|portion)\b/i.test(q)&&
+    /\b(?:limit|deadline|budget|over|exceed\w*|cross\w*|late|slow|took|time)\b/i.test(q))return ["delay"];
   if(/\b(?:overlap|coincide)\b/i.test(q)||
     /\b(?:wrong|incorrect|errors?|missed displays?|missed updates?)\b/i.test(q)&&/\b(?:late|timely|on time|delays?|deadlines?|slow)\b/i.test(q)||
     /\bhow many\b/i.test(q)&&/\bcorrect\b/i.test(q)&&/\blate\b/i.test(q))return ["overlap"];

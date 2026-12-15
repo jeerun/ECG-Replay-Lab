@@ -8,6 +8,8 @@
 
 [![Heart and lungs beside seven waveforms at 1.976 seconds in the simulation workspace.](evidence/qnx-simulation.png)](https://ecg-replay-lab.pages.dev/)
 
+**[Ask AI about a pair of crossed signals](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&camera=chest&channel=left&mode=faults&ms=2380&panel=assistant)**. At 2.380 s the lung inputs trade places. Their sum stays at 212.7 mL. Ask “Would a total alone catch the lung swap?” to compare four receiver tests against 840 pairs. Select **Test all four rules → Try all fields → Get C test** to run the same check on a host or QNX 8. [Follow the evidence](docs/LUNG-REPLAY.md) from the two input packets to the kernel messages. Local AI works offline.
+
 Drag a waveform to pause all seven signals on the same 4 ms tick. Select **Heart close-up** and switch between **Surface** and **Inside**. The [heart view](https://ecg-replay-lab.pages.dev/?view=simulation&camera=chest&detail=1&layer=surface&ms=1976) keeps the model and packets at 1.976 s.
 
 ### Windows passed. The QNX build missed one update in 20,000.
@@ -324,7 +326,7 @@ node tools/check_organ_replay.mjs --observed evidence/organ-readouts.json
 
 ## Try it in a minute
 
-1. Open the [failing study](https://ecg-replay-lab.pages.dev/) and select **Take a tour → Read the replay**. Choose the highlighted control or **Show me**. The first failed check is at 5,840 ms. Rotate one view or move the cut plane to inspect the same anatomy in both.
+1. Open the [failing study](https://ecg-replay-lab.pages.dev/replay-studio) and select **Take a tour → Read the replay**. Choose the highlighted control or **Show me**. The first failed check is at 5,840 ms. Rotate one view or move the cut plane to inspect the same anatomy in both.
 2. Under **Ask this replay**, choose **Local AI** and ask “Which QNX workers produced this sample?” Follow the citation to the four source rows. No key or account is required.
 3. Open the [passing control](https://ecg-replay-lab.pages.dev/replay-studio/control). Its 22 checks pass. This is a separate study with a different input window and budget.
 

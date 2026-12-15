@@ -109,7 +109,15 @@ const examples={
 export const debugTopics=Object.keys(examples);
 const classifier=trainTopics(examples);
 export const trainingSize=classifier.trainingSize;
-export const localPlan=classifier.localPlan;
+export function localPlan(question){
+  if(!safeQuestion(question))return ["unknown"];
+  if(/\b(?:guarantee\w*|worst.case|prove\w*|bound\w*|wcet|patient\w*|diagnos\w*|treatment\w*|medical|clinical|symptoms?|doses?|prescri\w*)\b/i.test(question))
+    return ["limits"];
+  if(/\b(?:fix\w*|guard\w*|detect\w*|reject\w*|catch|caught|retry|distinguish)\b/i.test(question)&&
+    /\b(?:process\w*|channel\w*|worker\w*|endpoint\w*|pid|coid)\b/i.test(question))
+    return ["worker","guard"];
+  return classifier.localPlan(question);
+}
 export function safeQuestion(s){return isPublicQuestion(s);}
 export function verifyPlan(input){
   return Array.isArray(input)&&input.length>=1&&input.length<=2&&new Set(input).size===input.length&&

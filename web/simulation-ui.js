@@ -2,6 +2,7 @@ import {channels,events} from "./signal-link-data.js";
 import {views,order,channelNames} from "./simulation-data.js";
 
 const shapes={
+  chat:'<path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M6 11h3l1.4-3 2.5 6 1.4-3H17"/>',
   play:'<path d="M6 4v16l14-8Z" fill="currentColor"/>',
   pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
   back:'<path d="M6 6v12m12-12-8 6 8 6Z"/>',
@@ -114,8 +115,10 @@ export function shell({offline,hosted}){
       <div class="sm-panels">
         <button id="sm-signals" aria-pressed="true" aria-controls="sm-rows">${icon("pulse")}Signals</button>
         <button id="sm-trace" aria-pressed="false" aria-controls="sm-proof">${icon("trace")}QNX trace</button>
+        <button id="sm-ask" aria-pressed="false" aria-controls="sm-assistant" title="Pause and ask about a signal or find a fault">${icon("chat")}Ask AI</button>
         <span id="sm-links"></span>
       </div>
+      <section id="sm-assistant" aria-label="Ask about this frame" hidden></section>
       <div id="sm-rows">
         ${order.map(k=>`<button class="sm-signal" data-channel="${k}" style="--ink:${colors[k]}">
           <span class="sm-label">${channelNames[k]}<small id="sm-type-${k}"></small></span>

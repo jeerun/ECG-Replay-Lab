@@ -6,6 +6,7 @@ import {initialState,tissueLayer,lungFocus,replayTarget,lungRoutes,simulationPar
 import {monitorPlots,flowPlot} from "./simulation-plots.js";
 import {shell,icon,colors} from "./simulation-ui.js";
 import {mountDebugger} from "./simulation-debug.js";
+import {mountFrameAssistant} from "./frame-assistant-ui.js";
 
 const $=name=>document.getElementById("sm-"+name);
 const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
@@ -216,13 +217,50 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
       behavior:animate&&!reduced.matches?"smooth":"instant",block:"end"
     });
   }
+  let assistant,frameKey="";
+  const currentKey=()=>[state.ms,state.mode,state.slot,state.camera].join("/");
   function showPanel(value,bring=false){
+    if(frameKey){
+      assistant.close();frameKey="";$("assistant").hidden=true;flag($("ask"),false);
+    }
     trace=value;
     $("proof").hidden=!trace;$("rows").hidden=trace;
     flag($("signals"),!trace);flag($("trace"),trace);
     plots?.show(!trace);
     control();if(ready)paint();
     if(bring)pointTo(root.querySelector(".sm-monitor"));
+  }
+  function showAssistant(topic="explain",preserve=false,bring=true){
+    if(!ready)return;
+    setAuto(false);menu(false);setExpand(false);
+    if(!assistant)assistant=mountFrameAssistant({
+      root:$("assistant"),proof,read,localOnly:offline||external,
+      move({mode,ms,slot,topic}){
+        // Only a user action can follow a match. Keep the new pose
+        // independent of an optional guided tour's saved scene.
+        if(tour>=0)exitTour();
+        Object.assign(state,{mode,ms,slot,camera:cameras[slot],detail:false,layer:"",playing:false});
+        showAssistant(topic,true);
+      },
+      open(which,context){
+        if(which==="replay")debug(context.run,context.ms);
+        if(which==="trace"){
+          if(state.slot!==context.slot)choose(cameras[context.slot],context.slot);
+          showPanel(true,true);$("trace").focus({preventScroll:true});
+        }
+        if(which==="lung")pairTest("total");
+        if(which==="wrist")testFix(simulationParams({...state,slot:6,camera:"wrist"}));
+      }
+    });
+    trace=false;frameKey=currentKey();
+    $("assistant").hidden=false;$("proof").hidden=true;$("rows").hidden=true;
+    flag($("signals"),false);flag($("trace"),false);flag($("ask"),true);
+    plots?.show(false);seek(state.ms);assistant.activate(state,topic,preserve);
+    if(bring){$("ask").focus({preventScroll:true});pointTo(root.querySelector(".sm-monitor"),"start");}
+  }
+  function panelLink(link){
+    if(frameKey){link.set("panel","assistant");link.set("check",assistant.topic);}
+    else if(trace)link.set("panel","trace");
   }
   function setExpand(value){
     expanded=value;root.classList.toggle("sm-expanded",value);
@@ -262,7 +300,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     root.dataset.camera=state.camera;
     root.dataset.detail=String(state.detail);
     root.dataset.mode=state.mode;
-    root.dataset.panel=trace?"trace":"signals";
+    root.dataset.panel=frameKey?"assistant":trace?"trace":"signals";
     $("drag").hidden=!$("flux").hidden||!$("depth").hidden;
   }
   function drawCaption(row,pose,issue){
@@ -340,6 +378,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
 
   function paint(){
     if(!ready)return;
+    if(frameKey&&(currentKey()!==frameKey||state.playing)){showPanel(false);return;}
     const row=current(),issue=incident(row),checks=summary(row);
     root.dataset.ms=String(row.ms);
     root.dataset.fault=issue?.id||"";
@@ -362,6 +401,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
       put(values[k],reading(row,k));
       slots[k].classList.toggle("sm-held",blocked(row.results[linkOf[k]]));
     }
+    if(frameKey)return;
     if(trace)drawProof(runs[state.mode],row,issue);
     else{
       const {start,end}=plots.range(row.ms);
@@ -539,6 +579,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   $("guide-next").onclick=()=>guideStep(tour+1);
   $("guide-back").onclick=()=>guideStep(Math.max(0,tour-1));
   $("exit").onclick=exitTour;
+  $("ask").onclick=()=>frameKey?showPanel(false):showAssistant();
   $("signals").onclick=()=>showPanel(false);
   $("trace").onclick=()=>{
     if(tour===3){guideStep(4);return;}
@@ -607,7 +648,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(!ready){notice("Wait for verification to finish.");return;}
     menu(false);seek(state.ms);
     const button=$("offline"),link=simulationParams(state);
-    if(trace)link.set("panel","trace");
+    panelLink(link);
     button.disabled=true;notice("Checking the offline viewer…");
     try{
       const html=await offlineCopy(link);
@@ -622,7 +663,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   $("copy").onclick=async()=>{
     seek(state.ms);
     const link=simulationParams(state);
-    if(trace)link.set("panel","trace");
+    panelLink(link);
     const url=offline?new URL("https://ecg-replay-lab.pages.dev/"):new URL(home,location.origin);
     url.search=link;
     try{
@@ -634,6 +675,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||$("ipc").open||trialDialog.open||delivery.open||bench.open)return;
     if(e.key==="Escape"){
       if(!$("menu").hidden){menu(false);$("tools").focus();}
+      else if(frameKey){showPanel(false);$("ask").focus();}
       else if(tour>=0)exitTour();
       else if(expanded)setExpand(false);
       else if(trace){showPanel(false);control();$("signals").focus();}
@@ -691,6 +733,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(trialLink)testFix(query);
     if(benchLink)pairTest(query.get("rule"));
     if(query.get("panel")==="delivery")liveTest(query);
+    if(query.get("panel")==="assistant")showAssistant(query.get("check"),false,!narrow.matches);
   }
   await setup;
 }

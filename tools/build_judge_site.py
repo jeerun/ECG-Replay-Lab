@@ -18,7 +18,7 @@ from tools.build_watchdog_workspace import workspace as watchdog_workspace
 PUBLIC = ROOT / "build" / "judge-site" / "public"
 ASSETS = (
     "simulation-home.css", "simulation-trial.css", "delivery.css", "simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-pairs.js", "simulation-bench.js", "simulation-ui.js",
-    "simulation-plots.js", "simulation-scene.js", "simulation-materials.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
+    "simulation-plots.js", "simulation-scene.js", "simulation-materials.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js", "frame-assistant.js", "frame-assistant-ui.js",
     "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js", "delivery-compare.js", "delivery-review.js", "delivery-review-ui.js", "delivery-isolation.js", "delivery-isolation-ui.js",
     "delivery-validation.js", "delivery-validation-example.js", "delivery-validation-ui.js", "delivery-ipc.js", "delivery-ipc-ui.js", "delivery-timing-ui.js",
     "reply-limit.js", "reply-limit-ui.js", "evidence-topics.js", "reply-assistant.js", "reply-assistant-ui.js",

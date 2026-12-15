@@ -314,6 +314,8 @@ test("offline questions choose real evidence and unsupported prompts abstain",()
     ["What is the weather?", "unknown"],["Invent a poem", "unknown"]
   ];
   for(const [question,expected] of cases)assert.ok(localPlan(question).includes(expected),question);
+  assert.deepEqual(localPlan("Both endpoints use channel 1. Which process supplied the wrong lung, and what fixed it?"),["worker","guard"]);
+  assert.deepEqual(localPlan("Can the kernel timings prove a hard real-time guarantee?"),["limits"]);
   assert.equal(safeQuestion("a@example.org"),false);
   assert.equal(safeQuestion("Bearer "+"x".repeat(30)),false);
   assert.equal(safeQuestion("x".repeat(301)),false);

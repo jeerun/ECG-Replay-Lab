@@ -25,6 +25,12 @@ The home page and the recorded studies offer **Take a tour**. The same menu open
 | `/organ-lab?tour=organs` | Explore three organs and test a stale sample |
 | `/organ-lab?view=sensors&replay=watchdog&panel=race&tour=race` | Step through a false alert in C |
 
+## Ask AI in the simulation
+
+[Open a paused fault on the Worker](https://ecg-replay-judges.ember-hosted-preview.workers.dev/?view=simulation&camera=chest&channel=left&mode=faults&ms=2380&panel=assistant). Select **Ask AI** next to **QNX trace**. Ask “What happened at 2.380 s in the fault run?”, “What did QNX do?” or “Would the total pass?”. Only selecting a result changes the displayed frame. A request between recorded 4 ms ticks stays on the device and prompts for an exact time.
+
+Local AI uses a small text classifier and fixed checks. Demo AI and My API key send a question and the `frame` tool name to `/api/replay-ai/debug`. The provider can select a test and an optional named event. The browser resolves the time, looks up messages and computes the chart from verified recordings. A network error falls back to local analysis. A one-use personal key passes through the Worker for that request. The offline file and imported captures use the local path only.
+
 ## Debug Copilot in the organ inspector
 
 Open the [nine-second routing case](https://ecg-replay-lab.pages.dev/organ-lab?view=continuity&walk=1) and select **Debug Copilot**. Local AI classifies a question in the browser. All modes obtain their numbers, line references and links from the same verified in-memory captures.

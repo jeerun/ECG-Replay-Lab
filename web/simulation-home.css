@@ -678,3 +678,107 @@ body.sm-page{
   .sm-app:not(.sm-expanded):not([data-step])[data-panel=signals][data-mode=clean] #sm-check{display:inline-flex}
   .sm-app:not(.sm-expanded):not([data-step])[data-panel=signals][data-mode=clean] #sm-evidence{display:none}
 }
+
+/* Keep the verified reading and the model visible during a question. */
+.sm-monitor{container-type:inline-size}
+.sm-app #sm-ask{color:#93d5ff;gap:6px;white-space:nowrap}
+.sm-app #sm-ask[aria-pressed=true]{color:#b6e5ff;background:#19394e;border-color:#35607d}
+.sm-app #sm-ask svg{width:17px;height:17px}
+.sm-panels button{white-space:nowrap}
+#sm-assistant{
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;
+  contain:size;overflow:hidden;background:#0c1b24;--inset:clamp(12px,3.2cqw,23px);
+}
+#sm-assistant small{display:block;font-size:12px;color:#a5bfcc;line-height:1.4}
+#sm-assistant button{min-height:32px;padding:6px 10px;font-size:13px;border-radius:6px}
+.fa-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px var(--inset);border-bottom:1px solid #253c49}
+.fa-top b{font-size:15px;font-weight:650}
+#fa-mode{font-size:13px;color:#aee2ff;min-height:33px;min-width:99px;flex:none}
+#fa-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-color:#34576a transparent}
+#fa-answer{padding:14px var(--inset) 11px;overflow-wrap:anywhere}
+#fa-answer[aria-busy=true]{color:#b6d4e7}
+.fa-question{color:#c2e3f6;border-left:2px solid #699ec0;padding-left:9px;margin:0 0 12px;line-height:1.35}
+.fa-label{font-size:12.5px;font-weight:600;color:var(--mint);letter-spacing:.1px}
+#sm-assistant h2{font-size:clamp(18px,4.3cqw,24px);letter-spacing:-.45px;line-height:1.25;margin:4px 0 6px}
+#sm-assistant p{color:#c7dbe3;font-size:14px;line-height:1.44}
+.fa-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fa-details>div{background:#122935;border:1px solid #234250;border-radius:6px;padding:9px 12px}
+.fa-details b{display:block;font-size:clamp(15px,3.6cqw,20px);color:#dbf0f7;margin-top:3px;font-weight:610}
+.sm-app[data-fault]:not([data-fault=""]) .fa-details>div:first-child b{color:var(--warn)}
+.fa-links,#fa-prompts{display:flex;gap:6px 7px;flex-wrap:wrap}
+.fa-links{margin-top:12px}
+#sm-assistant .fa-action{background:#1a403e;color:#96f7de;border-color:#31695f}
+#sm-assistant .fa-action:hover{background:#225752}
+#sm-assistant .fa-source{font-size:11.5px;margin-top:10px;color:#98b7c7}
+.fa-bars{margin-top:12px;display:grid;gap:4px}
+#sm-assistant .fa-bar{
+  display:grid;grid-template-columns:minmax(94px,1.27fr) minmax(30px,1fr) minmax(80px,auto);
+  justify-items:stretch;align-items:center;gap:9px;background:#112735;border:1px solid #253f4e;
+  padding:6px 9px;font-size:13px;font-weight:540;color:#d6eaf2;text-align:left;border-radius:5px;min-height:31px
+}
+#sm-assistant button.fa-bar:hover{background:#1b3545;border-color:#54778b}
+.fa-bar span+span{height:5px;border-radius:3px;background:#2a4759;overflow:hidden}
+.fa-bar i{display:block;height:100%;background:#e7a45e;border-radius:3px}
+.fa-bar b{text-align:right;color:#ffca91;font-weight:640;white-space:nowrap}
+.fa-bar.fa-pass b{color:var(--mint)}
+.fa-controls{padding:10px var(--inset) 12px;background:#10212c;border-top:1px solid #29414e}
+#fa-prompts{margin-bottom:9px}
+#fa-prompts button{
+  min-height:29px;font-size:12.5px;line-height:1.15;text-align:left;padding:6px 9px;
+  background:#152e3e;border-color:#315164;color:#cce7f6;font-weight:550
+}
+#fa-prompts button:hover{background:#1f4054}
+#fa-form>div{display:flex;gap:7px}
+#fa-form input{font-size:14px;min-width:0;flex:1;border:1px solid #416174;border-radius:6px;color:#f0f9fb;background:#08171f;padding:8px 10px}
+#fa-form input::placeholder{color:#99b4c2}
+#fa-form #fa-send{min-height:37px;padding-inline:17px}
+#fa-form #fa-key{display:block;width:100%;margin-bottom:7px}
+#fa-note{margin-top:7px}
+@container (max-width:535px){
+  .sm-panels{gap:3px;padding-inline:8px}
+  .sm-panels button{padding-inline:8px;gap:5px}
+  #sm-links{font-size:12px;padding:0}
+}
+@container (max-width:430px){
+  .sm-panels button{padding-inline:7px}
+  .sm-panels button svg{display:none}
+  #sm-links{font-size:11.5px}
+  #sm-assistant button{font-size:12px}
+  #fa-prompts button{padding:5px 7px;font-size:12px}
+}
+@container (max-width:353px){
+  .sm-panels{padding-inline:4px;gap:0}
+  #sm-links{font-size:11px;white-space:normal;text-align:right;line-height:1.08}
+  .sm-panels button{padding-inline:6px;font-size:12px}
+  .fa-details>div{padding:7px 8px}
+  #fa-form input{font-size:13px}
+}
+@media(min-width:841px) and (max-height:820px){
+  .fa-top{padding-block:8px}
+  #fa-answer{padding-block:10px}
+  #sm-assistant p{font-size:13px}
+  .fa-details{margin-top:9px}
+  .fa-details>div{padding-block:6px}
+  .fa-controls{padding-block:8px}
+  #sm-assistant .fa-source{margin-top:7px}
+  .fa-links{margin-top:8px}
+}
+@media(min-width:841px) and (max-height:770px){
+  .fa-bars{margin-top:7px;gap:3px}
+  #sm-assistant .fa-bar{padding-block:4px;min-height:27px}
+  #fa-answer{padding-block:7px}
+  #fa-answer .fa-question{margin-bottom:6px}
+  .fa-links{margin-top:6px}
+  .fa-top{padding-block:6px}
+  #fa-prompts{margin-bottom:6px}
+  #fa-prompts button{font-size:12px;padding:4px 7px;min-height:26px}
+  #fa-note{margin-top:5px}
+  .fa-controls{padding-block:6px}
+}
+@media(max-width:840px){
+  .sm-app[data-panel=assistant] .sm-monitor{min-height:0;grid-template-rows:auto auto;align-self:start}
+  .sm-app[data-panel=assistant] #sm-assistant{contain:none;grid-template-rows:auto auto auto}
+  #fa-scroll{overflow:visible}
+  #fa-prompts button{min-height:34px}
+  #fa-form input{font-size:16px}
+}

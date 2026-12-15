@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from tools.isolate_receiver import Failure, failure, isolate, line_ranges, minimize
@@ -84,6 +85,23 @@ class NativeTest(unittest.TestCase):
         self.assertEqual(result["first"], {"line": 5, "sequence": 10, "expected": 10, "displayed": 9})
         self.assertEqual(result["platform"], "host")
         self.assertTrue(result["control_pass"])
+        self.assertTrue(result["full_pass"])
+        self.assertTrue(result["validation_pass"])
+        validation = (self.dest / "validation.json").read_bytes()
+        self.assertIn(b"5,100,110,7", validation)
+        self.assertNotIn(self.header.name.encode(), validation)
+        self.assertNotIn(b"static int paused", validation)
+        self.assertNotIn(str(self.folder).encode(), validation)
+        status = json.loads((self.dest / "validation-summary.json").read_bytes())
+        self.assertEqual(status["platform"], "host")
+        self.assertTrue(status["pass"])
+        self.assertEqual(status["original_failure_line"], 5)
+        self.assertEqual(ET.parse(self.dest / "validation.xml").getroot().get("tests"), "2")
+        require = subprocess.run(["node", ROOT / "tools/check_fix.mjs", "--require-qnx",
+                                  "--input", self.dest / "validation.json"], cwd=self.folder, timeout=30,
+                                 capture_output=True)
+        self.assertEqual(require.returncode, 2)
+        self.assertIn(b"Missing QNX", require.stderr)
         self.assertEqual((self.dest / "reduced/packets.csv").read_bytes(),
                          b"sequence,sent_us,received_us\n9,200,220\n8,150,230\n10,300,320\n")
         cases = json.loads((self.dest / "subsets.json").read_bytes())
@@ -103,6 +121,10 @@ class NativeTest(unittest.TestCase):
         self.assertEqual(b64decode(encoded, validate=True), archive.read_bytes())
         with ZipFile(archive) as kit:
             self.assertNotIn("observed/qnx.csv", kit.namelist())
+            self.assertNotIn("validation.json", kit.namelist())
+            self.assertNotIn("validation_pass", cases)
+            for name in kit.namelist():
+                self.assertNotIn(b"5,100,110,7", kit.read(name))
             self.assertEqual(kit.read("packets.csv"), (self.dest / "reduced/packets.csv").read_bytes())
             self.assertEqual(kit.read("control/host.csv"), (self.dest / "control/host.csv").read_bytes())
             self.assertEqual(kit.read("observed/host.csv"), (self.dest / "reduced/host.csv").read_bytes())
@@ -124,9 +146,57 @@ class NativeTest(unittest.TestCase):
         self.assertEqual(log["source"]["packets"], 20000)
         self.assertEqual(log["original_lines"], [19999, 20000, 20001])
         self.assertTrue(log["control_pass"])
+        self.assertTrue(log["full_pass"])
+        self.assertTrue(log["validation_pass"])
         self.assertIn("No target", (self.dest / "isolation.html").read_text(encoding="utf-8"))
         with self.assertRaisesRegex(ValueError, "example"):
             isolate(self.input, self.header, self.folder / "another", example=True)
+
+    def test_regression_only_on_full_capture_rejects_patch(self):
+        run = subprocess.run([sys.executable, "-B", ROOT / "tools/isolate_receiver.py", "--example",
+                              "--trial-fix", "--out", self.dest], cwd=self.folder, timeout=120, capture_output=True)
+        self.assertEqual(run.returncode, 1, run.stderr[-400:])
+        log = json.loads((self.dest / "isolation.json").read_bytes())
+        self.assertTrue(log["control_pass"])
+        self.assertFalse(log["full_pass"])
+        self.assertFalse(log["validation_pass"])
+        summary = json.loads((self.dest / "validation-summary.json").read_bytes())
+        self.assertEqual(summary["platform"], "host")
+        self.assertEqual(summary["reduced"]["sides"][0]["errors"], 0)
+        side = summary["full"]["sides"][0]
+        self.assertEqual((side["fixed"], side["remaining"], side["new_errors"]), (1, 0, 78))
+        self.assertEqual(side["first"], {"csv_line": 257, "sequence": 256, "expected": 256, "displayed": 255})
+        suite = ET.parse(self.dest / "validation.xml").getroot()
+        self.assertEqual(suite.get("failures"), "1")
+        self.assertIn("CSV line 257", suite.find("./testcase/failure").get("message"))
+        self.assertIn("Full", (self.dest / "validation.html").read_text("utf-8"))
+        with self.assertRaisesRegex(ValueError, "trial-fix"):
+            isolate(self.input, self.header, self.folder / "bad", trial_fix=True)
+
+    def test_bad_patch_on_short_input_rejects_even_when_full_passes(self):
+        # A bad candidate only works if arrival 5 initializes its screen.
+        candidate = self.folder / "candidate.h"
+        candidate.write_text("""
+static int receive_packet(uint32_t seq, uint64_t sent, uint64_t received,
+                          uint64_t limit, uint32_t *shown)
+{
+    static struct delivery_state screen;
+    static int seen;
+    if (seq == 5) seen = 1;
+    delivery_step(&screen, seq, sent, received, limit);
+    *shown = screen.sequence;
+    return seen;
+}
+""", encoding="ascii")
+        with redirect_stdout(StringIO()):
+            result = isolate(self.input, self.header, self.dest, corrected=candidate)
+        self.assertFalse(result["control_pass"])
+        self.assertTrue(result["full_pass"])
+        self.assertFalse(result["validation_pass"])
+        summary = json.loads((self.dest / "validation-summary.json").read_bytes())
+        self.assertFalse(summary["pass"])
+        self.assertIsNone(summary["reduced"]["sides"][0]["first"]["displayed"])
+        self.assertEqual(summary["reduced"]["sides"][0]["remaining"], 1)
 
     def test_passing_header_and_failed_fix(self):
         with redirect_stdout(StringIO()):

@@ -245,15 +245,51 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
+          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
           CC=cc python3 -m unittest discover -s tests -p 'test_isolate_receiver.py' -v
           python3 tools/build_receiver_example.py
           CC=cc python3 -m unittest discover -s tests -p 'test_receiver_ctest.py' -v
           folder=build/replay-examples/packet-timing
           mkdir -p "$folder"
-          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json evidence/qnx-receiver-limit.json evidence/qnx-builds.json evidence/qnx-isolation.json "$folder/"
+          cp docs/PACKET-TIMING.md evidence/qnx-delivery.json evidence/qnx-receiver-limit.json evidence/qnx-builds.json evidence/qnx-isolation.json evidence/qnx-fix-validation.json evidence/qnx-receiver-ipc.json "$folder/"
           node tools/check_isolation.mjs --zip "$folder/isolated-receiver.zip"
+          python3 examples/packet-timing/make_limit.py build/full-input.csv
+          status=0
+          node tools/check_fix.mjs --example trial --require-qnx --original examples/packet-timing/stuck-on-target.h \
+            --candidate examples/packet-timing/slot-zero.h --packets build/full-input.csv \
+            --html "$folder/Trial-fix.html" --changes "$folder/trial-changes.csv" \
+            --zip "$folder/receiver-256.zip" --junit "$folder/trial.xml" || status=$?
+          test "$status" -eq 1
+          grep -Fx 'full,QNX,257,257,256,256,256,255,new' "$folder/trial-changes.csv"
+          test "$(grep -c ',new$' "$folder/trial-changes.csv")" -eq 78
+          python3 -m zipfile -e "$folder/receiver-256.zip" build/trial-prefix
+          (
+            cd build/trial-prefix
+            cc -std=c11 -O2 test_receiver.c -o host
+            ./host --csv > local.csv
+            cmp local.csv host.csv
+            cc -std=c11 -O2 -DECG_SLOT_DEMO test_receiver.c -o exercise
+            status=0
+            ./exercise --csv > exercise.csv || status=$?
+            test "$status" -eq 1
+            cmp exercise.csv qnx.csv
+          )
+          node tools/check_fix.mjs --example guard --require-qnx --capture build/validation.json \
+            --original examples/packet-timing/stuck-on-target.h --candidate build/trial-prefix/corrected.h \
+            --packets build/full-input.csv --html "$folder/Verified-fix.html" --junit "$folder/verified.xml"
+          status=0
+          node tools/check_receiver_ipc.mjs --example trial --html "$folder/QNX-message.html" \
+            --zip "$folder/QNX-probe.zip" --csv build/ipc-original.csv || status=$?
+          test "$status" -eq 1
+          status=0
+          node tools/check_receiver_ipc.mjs --example trial --repeat --csv build/ipc-repeat.csv || status=$?
+          test "$status" -eq 1
+          cmp build/ipc-original.csv build/ipc-repeat.csv
+          node tools/check_receiver_ipc.mjs --example guard --validation build/validation.json \
+            --html "$folder/QNX-corrected.html" --csv build/ipc-corrected.csv
+          node tools/check_receiver_ipc.mjs --example guard --repeat --csv build/ipc-corrected-repeat.csv
+          cmp build/ipc-corrected.csv build/ipc-corrected-repeat.csv
           python3 -m zipfile -e "$folder/isolated-receiver.zip" "$RUNNER_TEMP/isolated-receiver"
           (
             cd "$RUNNER_TEMP/isolated-receiver"
@@ -265,10 +301,15 @@ jobs:
           python3 -m zipfile -e evidence/receiver-ctest.zip "$RUNNER_TEMP/receiver-standalone"
           (
             cd "$RUNNER_TEMP/receiver-standalone"
-            node --test tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs
+            node --test tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs
             CC=cc python3 tools/isolate_receiver.py --example --out isolated
             node tools/review_build.mjs --receiver isolated/control/receiver.json --input isolated/control/packets.csv
             cp isolated/isolation.html "$GITHUB_WORKSPACE/$folder/Host-reduction.html"
+            node tools/check_fix.mjs --input isolated/validation.json
+            status=0
+            CC=cc python3 tools/isolate_receiver.py --example --trial-fix --out rejected || status=$?
+            test "$status" -eq 1
+            grep -Fx 'full,Host,257,257,256,256,256,255,new' rejected/validation.csv
           )
           node tools/check_delivery.mjs --before "$folder/qnx-ctest/rollover-bug.csv" \
             --input "$folder/qnx-ctest/rollover-fixed.csv" --changes "$folder/rollover-changes.csv" \
@@ -347,6 +388,27 @@ jobs:
           echo '### Packet timing' >> "$GITHUB_STEP_SUMMARY"
           echo 'The CMake receiver passed on the Linux host. Host-vs-QNX.html compares that host behavior with a recorded QNX application fault. The 20,000-packet check also reproduced both recorded CSV digests.' >> "$GITHUB_STEP_SUMMARY"
           echo 'The Linux build and two recorded QNX processes agree on every decision. In packet-timing, open Display-check.html or unzip bug.zip to capture a new application trace. Both streams deliver #71 late. Only the screen that kept #72 passes.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Recheck both candidate runs against the original capture and both C headers
+        id: fix
+        uses: ./actions/build-check
+        with:
+          validation: build/validation.json
+          input: build/full-input.csv
+          original: examples/packet-timing/stuck-on-target.h
+          candidate: build/trial-prefix/corrected.h
+          require: host-qnx
+      - name: Compare validation reports with the CLI
+        shell: bash
+        env:
+          REPORTS: ${{ steps.fix.outputs.reports }}
+          MATCHED: ${{ steps.fix.outputs.headers-matched }}
+          GATE: ${{ steps.fix.outputs.gate }}
+        run: |
+          set -euo pipefail
+          test "$GATE" = validation
+          test "$MATCHED" = 2
+          cmp "$REPORTS/review.html" build/replay-examples/packet-timing/Verified-fix.html
+          cmp "$REPORTS/review.xml" build/replay-examples/packet-timing/verified.xml
       - name: Match the Linux test executable and the saved QNX screen result
         id: screen_pair
         uses: ./actions/build-check

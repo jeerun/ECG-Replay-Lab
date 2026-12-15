@@ -13,18 +13,20 @@ SAMPLE = "examples/packet-timing"
 # and unrelated workspace files out of the public download.
 GROUPS = {
     "cmake": "ECGReceiver.cmake qnx8-x86_64.cmake qcc-relative.cmake receiver-io.h",
-    SAMPLE: "browser.csv rollover.csv bug.csv safe.csv make_limit.py stuck-on-host.h stuck-on-target.h",
+    SAMPLE: "browser.csv rollover.csv bug.csv safe.csv make_limit.py stuck-on-host.h stuck-on-target.h slot-zero.h",
     SAMPLE + "/cmake": "CMakeLists.txt adapter.h screen.c screen.h",
-    "native": "delivery.c build.py",
+    "native": "delivery.c receiver_ipc.c build.py",
     "tools": ("receiver_ctest.py check_receiver.py capture_renderers.py guest_probe.py "
-              "isolate_receiver.py isolation_report.py check_isolation.mjs "
+              "isolate_receiver.py isolation_report.py check_isolation.mjs check_fix.mjs validation_files.mjs "
+              "record_fix_examples.py trace_receiver.py check_receiver_ipc.mjs "
               "build_qnx_kit.py check_delivery.mjs review_build.mjs review_files.mjs watchdog_io.mjs"),
-    "tests": "test_receiver_ctest.py test_delivery_review.mjs test_delivery_isolation.mjs test_isolate_receiver.py",
-    "web": ("delivery-data.js delivery-kit.js delivery-review.js delivery-isolation.js organ-data.js circulation-data.js "
+    "tests": "test_receiver_ctest.py test_delivery_review.mjs test_delivery_isolation.mjs test_delivery_validation.mjs test_delivery_ipc.mjs test_isolate_receiver.py",
+    "web": ("delivery-data.js delivery-kit.js delivery-review.js delivery-isolation.js "
+            "delivery-validation.js delivery-validation-example.js delivery-ipc.js organ-data.js circulation-data.js "
             "brain-pair.js native-pair.js organ-order-kit.js organ-order-c.js "
             "organ-order.js organ-guest.js organ-trace.js organ-cache-guest.js "
             "organ-order-tools.js organ-order-case.js organ-order-patch.js"),
-    "evidence": "qnx-delivery.json qnx-receiver-limit.json qnx-isolation.json",
+    "evidence": "qnx-delivery.json qnx-receiver-limit.json qnx-isolation.json qnx-fix-validation.json qnx-receiver-ipc.json",
     "evidence/qnx-ctest": ("browser.csv browser.json rollover-bug.csv rollover-bug.json "
                             "rollover-fixed.csv rollover-fixed.json"),
 }

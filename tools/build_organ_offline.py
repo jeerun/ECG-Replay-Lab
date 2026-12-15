@@ -20,7 +20,7 @@ DATA = (
     "downloads/receiver-ctest.zip",
     "heart-anatomy.json", "brain-anatomy.json", "circulation-context.json",
     "circulation-deep.json", "lung-surfaces.bin", "body-atlas.bin", "thorax.bin", "projection.bin", "pulmonary.bin", "heart-light.bin", "studio-light.bin", "forearm.bin", "signal-scan.bin", "lung-atlas.webp",
-    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-lung-pairs.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-builds.json", "qnx-isolation.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
+    "qnx-circulation-live.json", "qnx-ventilation.json", "qnx-one-bit.json", "qnx-recovery.json", "qnx-priority.json", "qnx-priority-repeat.json", "qnx-cache.json", "qnx-cache-10k.json", "qnx-cache-map.json", "qnx-cache-brain.json", "qnx-order.json", "qnx-order-repeat.json", "qnx-renderers.json", "qnx-frame-diff.json", "qnx-patch.json", "qnx-rollover.json", "qnx-clocks.json", "clock-replay.txt", "sensor-guard.txt", "qnx-sensors.json", "qnx-sensor-tests.json", "qnx-projection.json", "qnx-motion.json", "qnx-signal-links.json", "qnx-wrist-trial.json", "qnx-lung-pairs.json", "qnx-wrist-patch.json", "qnx-delivery.json", "qnx-builds.json", "qnx-isolation.json", "qnx-fix-validation.json", "qnx-receiver-ipc.json", "qnx-continuity.json", "qnx-continuity-repeat.json", "qnx-continuity-traced.json", "qnx-kernel.json", "qnx-continuity-offset.json", "qnx-kernel-offset.json", "qnx-continuity-traced-repeat.json", "qnx-continuity-offset-repeat.json", "qnx-kernel-traced-repeat.json", "qnx-kernel-offset-repeat.json", "qnx-wrist.json", "qnx-watchdog.json", "qnx-sensors-no-sequence.json", "qnx-keylab.json", "qnx-keylab-repeat.json",
     "HEART-CREDITS.txt", "BRAIN-CREDITS.txt", "LUNG-CREDITS.txt", "THREE-LICENSE.txt",
 )
 MIME = {".zip": "application/zip", ".json": "application/json", ".txt": "text/plain;charset=utf-8",
@@ -156,7 +156,9 @@ def render(host=DEFAULT_HOST):
         files[name] = [MIME[Path(name).suffix], b64(data)]
     bundle = json.dumps({"files": files, "modules": module_graph(host)},
                         ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    compressed = gzip.compress(bundle, compresslevel=5, mtime=0)
+    # Level 8 keeps the single-file export below the hosting limit with
+    # the native receiver kit and both complete QNX recordings included.
+    compressed = gzip.compress(bundle, compresslevel=8, mtime=0)
     envelope = b64(compressed)
     loader = replace_once(BOOTSTRAP, "__ARCHIVE_DIGEST__", hashlib.sha256(compressed).hexdigest())
     page = (WEB / "organ-lab.html").read_text(encoding="utf-8")

@@ -20,6 +20,10 @@ Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthe
 
 **[Isolate the failure in three packets](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=isolate)**. Remove #19998 and watch both builds pass. Restore all three and switch to the corrected build. Every combination has saved Windows and QNX output. [Run the reducer on your own C code](docs/PACKET-TIMING.md#isolate-a-receiver-failure) to get a small regression test and a shareable offline report.
 
+**[Test a fix on the full capture](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate)**. The trial passes all three packets on both systems. Windows also passes the full test. The QNX application skips 78 updates when its 8-bit counter wraps. Select **Next error**, then **Show corrected build** to compare the same packet. [Run both tests in CI](docs/PACKET-TIMING.md#test-a-fix-on-both-inputs) and check that the headers still match the tested code.
+
+**[Trace one reply on QNX](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1)**. The sender sent #256. The receiver echoed #256, but the trial code returned #255. Compare two native runs, inspect all 20,000 exchanges or [trace your own receiver](docs/PACKET-TIMING.md#follow-one-reply-across-qnx-processes). The timeline uses measured guest clocks.
+
 **[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Select **Check program** to catch a passing report left over from another build. The browser compares the test executable’s SHA-256 with its receipt locally. [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#check-builds-in-github-actions) and require results from both the host and QNX. No guest is needed to recheck saved results.
 
 ### Test your own receiver
@@ -27,6 +31,7 @@ Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthe
 | Goal | Start here |
 | --- | --- |
 | Reduce a failing test | [Get the standalone tools](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip). Extract, run `python tools/isolate_receiver.py --example --out isolated` and open `isolated/isolation.html`. [Host setup](docs/PACKET-TIMING.md#run-the-reduction-without-qnx) |
+| Validate a replacement | Run `python tools/isolate_receiver.py --input packets.csv --receiver old.h --corrected new.h --out review`. Open `review/validation.html` or import `review/validation.json` into **My results**. |
 | Check an existing test | [Build check → My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results). Pair the JSON receipt with its CSV. Compare two CTest builds or [watch the counter wrap](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=check). |
 | Create a delay now | [Run live test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery) → **Inject delay**. Compare a screen that uses every arrival with the guarded result. |
 | Catch a fault that passes on the host | [Host vs QNX](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=target) → **Show C change**. The same source takes a faulty target-only branch. **Try corrected build** checks the recorded fix. |

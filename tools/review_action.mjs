@@ -4,6 +4,8 @@ import {appendFile,lstat,mkdtemp,realpath} from "node:fs/promises";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {reviewFiles} from "./review_files.mjs";
 import {ReviewInputError,reviewReport,reviewMarkdown,reviewHTML} from "../web/delivery-review.js";
+import {validationFiles} from "./validation_files.mjs";
+import {fixReport,fixMarkdown,fixHTML,fixJUnit} from "../web/delivery-validation.js";
 import {saveNew} from "./watchdog_io.mjs";
 
 const env=process.env;
@@ -34,16 +36,28 @@ async function check(){
     if(!rel||isAbsolute(rel)||rel.split(sep)[0]==="..")throw Error(invalid);
     return resolved;
   }
-  const result=await reviewFiles({ctest:env.ECG_CTEST,after:env.ECG_AFTER,receiver:env.ECG_RECEIVER,
-    input:env.ECG_INPUT,program:env.ECG_PROGRAM,other:env.ECG_OTHER,requirement:env.ECG_REQUIRE},locate);
-  const report=reviewReport(result),markdown=reviewMarkdown(result);
+  const validation=!!env.ECG_VALIDATION;
+  if(validation?[env.ECG_CTEST,env.ECG_AFTER,env.ECG_RECEIVER,env.ECG_PROGRAM,env.ECG_OTHER].some(Boolean):
+    env.ECG_ORIGINAL||env.ECG_CANDIDATE)
+    throw new ReviewInputError("Use header paths only with validation. Choose a single review type.");
+  const result=validation?
+    await validationFiles({file:env.ECG_VALIDATION,capture:env.ECG_INPUT,original:env.ECG_ORIGINAL,
+      candidate:env.ECG_CANDIDATE,requirement:env.ECG_REQUIRE},locate):
+    await reviewFiles({ctest:env.ECG_CTEST,after:env.ECG_AFTER,receiver:env.ECG_RECEIVER,
+      input:env.ECG_INPUT,program:env.ECG_PROGRAM,other:env.ECG_OTHER,requirement:env.ECG_REQUIRE},locate);
+  const report=validation?fixReport(result):reviewReport(result);
+  const markdown=validation?fixMarkdown(result):reviewMarkdown(result);
+  const gate=validation?"validation":report.gate;
+  const packets=validation?report.full.packets:report.packets;
   const dir=await mkdtemp(join(env.RUNNER_TEMP,"ecg-build-"));
-  await saveNew([[join(dir,"review.html"),reviewHTML(result)],[join(dir,"review.md"),markdown],
+  await saveNew([[join(dir,"review.html"),validation?fixHTML(result):reviewHTML(result)],[join(dir,"review.md"),markdown],
+    ...(validation?[[join(dir,"review.xml"),fixJUnit(result)]]:[]),
     [join(dir,"review.json"),JSON.stringify(report,null,2)+"\n"]]);
   if(env.GITHUB_STEP_SUMMARY)await appendFile(env.GITHUB_STEP_SUMMARY,markdown);
-  const count=report.builds.filter(b=>b.program_verified).length,row=report.first_failure;
-  await output({verdict:report.pass?"pass":"fail",gate:report.gate,line:row?.csv_line??"",programs_matched:count,reports:dir});
-  console.log(report.packets+" arrivals checked. "+count+" program files matched. Gate: "+report.gate+".");
+  const count=validation?0:report.builds.filter(b=>b.program_verified).length,row=report.first_failure;
+  const headers=validation?report.header_files_matched.length:0;
+  await output({verdict:report.pass?"pass":"fail",gate,line:row?.csv_line??"",programs_matched:count,headers_matched:headers,reports:dir});
+  console.log(packets+" arrivals checked. "+(validation?headers+" headers":count+" program files")+" matched. Gate "+gate+".");
   if(!report.pass){
     const escaped=env.ECG_INPUT?.replaceAll("%","%25").replaceAll(":","%3A").replaceAll(",","%2C");
     const place=escaped?"file="+escaped+",line="+row.csv_line+",":"";

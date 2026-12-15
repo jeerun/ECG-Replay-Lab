@@ -176,7 +176,9 @@ def handoff(folder, summary, ms):
     control = ""
     if summary["control"]:
         outcome = "passed" if summary["control_pass"] else "also failed"
-        control = f"<p>The control {outcome} on the retained input.</p>"
+        whole = "passed" if summary["full_pass"] else "failed"
+        control = (f"<p>The control {outcome} on the retained input and {whole} on the full capture. "
+                   "See validation.html in the original output folder for both tests.</p>")
     where = "Host passed · QNX app failed" if summary["platform"] == "qnx" else "Host test · No target"
     demo = "<p>Synthetic example with a deliberate application fault.</p>" if summary["example"] else ""
     page = f"""<!doctype html>

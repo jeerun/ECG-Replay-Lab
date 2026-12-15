@@ -1,0 +1,793 @@
+{
+  "schema": "ecg-fix-examples/v1",
+  "host": "Windows",
+  "header": "/* Deliberately faulty application patch for the receiver validation demo.\n * The target writes new values to a 256-slot display queue. Treating slot\n * zero as a missing update drops one valid publication on every wrap.\n * ECG_SLOT_DEMO enables this same exercise on a host without a QNX guest.\n */\nstatic int receive_packet(uint32_t seq, uint64_t sent, uint64_t received,\n                          uint64_t limit, uint32_t *shown)\n{\n    static struct delivery_state screen;\n#if defined(__QNXNTO__) || defined(ECG_SLOT_DEMO)\n    static uint8_t slot;\n    static uint32_t published;\n    static int valid;\n    if (delivery_step(&screen, seq, sent, received, limit) == 0) {\n        ++slot;\n        if (slot != 0) {\n            published = screen.sequence;\n            valid = 1;\n        }\n    }\n    *shown = published;\n    return valid;\n#else\n    delivery_step(&screen, seq, sent, received, limit);\n    *shown = screen.sequence;\n    return screen.valid;\n#endif\n}\n",
+  "versions": {
+    "trial": {
+      "original_lines": [
+        19999,
+        20000,
+        20001
+      ],
+      "reduced": {
+        "input": "sequence,sent_us,received_us\n19999,19999000,20001000\n19998,19998000,20002000\n20000,20000000,20003000\n",
+        "original": {
+          "receipt": {
+            "schema": "ecg-receiver-run/v1",
+            "packets": 3,
+            "budget_us": 100000,
+            "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+            "previous_display": false,
+            "sources": {
+              "test_receiver.c": "81cb82e1e937e32f172d496bb2ec02f725468dc15e6785cff5d433992cee3913",
+              "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+              "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+            },
+            "host": {
+              "program_sha256": "e11e6d8f8c0a5c25ac7732a779b040d2e8894f42f0c43d468e226d69753db0ca",
+              "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+              "pass": true,
+              "display_mismatches": 0
+            },
+            "qnx": {
+              "program_sha256": "42b423e3c8023aff69970d5741b3068e7afcd01328dba17e5640d12665465522",
+              "csv_sha256": "cb0c96cabeb215536841aa6fa624fcd2557816cd52bde455958c6d56cc86b239",
+              "pass": false,
+              "display_mismatches": 1,
+              "system": "QNX 8.0.0 x86pc"
+            },
+            "same_display": false,
+            "first_difference": {
+              "csv_line": 4,
+              "sequence": 20000,
+              "host": "20000",
+              "qnx": "19999"
+            },
+            "pass": false
+          },
+          "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n",
+          "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,19999\n"
+        },
+        "candidate": {
+          "receipt": {
+            "schema": "ecg-receiver-run/v1",
+            "packets": 3,
+            "budget_us": 100000,
+            "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+            "previous_display": false,
+            "sources": {
+              "test_receiver.c": "81cb82e1e937e32f172d496bb2ec02f725468dc15e6785cff5d433992cee3913",
+              "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+              "receiver.h": "317d97bf86f9a905f4ce494831a88985aeed5dd9cbef6e934711836a8221e890"
+            },
+            "host": {
+              "program_sha256": "4ebb6e0b02bb446685c0a719f3390421985ae757b4ed00fa54e4d642b67333b1",
+              "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+              "pass": true,
+              "display_mismatches": 0
+            },
+            "qnx": {
+              "program_sha256": "2026353ab1f5e87d98331c04fed28a2b1d8bf34e5e40a1e932d459ac7e80b481",
+              "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+              "pass": true,
+              "display_mismatches": 0,
+              "system": "QNX 8.0.0 x86pc"
+            },
+            "same_display": true,
+            "first_difference": null,
+            "pass": true
+          },
+          "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n",
+          "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n"
+        }
+      },
+      "full": {
+        "original": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 20000,
+          "budget_us": 100000,
+          "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+          "previous_display": true,
+          "sources": {
+            "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "71fc7dfb2f364b6b735c5cddf19d925ddbe6f5473c939402e2c0b7671b23da42",
+            "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "dada3712379f77cea5dc8076077a30c8f09a828851fa287a4841714c88823c96",
+            "csv_sha256": "ea7d445437f67bcaafb9853811a3735442cbd25514891ac8517ea3df190dc91f",
+            "pass": false,
+            "display_mismatches": 1,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": false,
+          "first_difference": {
+            "csv_line": 20001,
+            "sequence": 20000,
+            "host": "20000",
+            "qnx": "19999"
+          },
+          "pass": false
+        },
+        "candidate": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 20000,
+          "budget_us": 100000,
+          "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+          "previous_display": true,
+          "sources": {
+            "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "317d97bf86f9a905f4ce494831a88985aeed5dd9cbef6e934711836a8221e890"
+          },
+          "host": {
+            "program_sha256": "525b274c6c46dec4e82b797229234b41ba5461b6d2e59d11927159e589b2f645",
+            "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "4dad89b0ceeb65d5b5403d5a41b291b50fef75d8098cc19b904a42f6124ca518",
+            "csv_sha256": "a001bbee39fa367842a5d1ba806f001e42788f785c90df0d760febfedb935c6b",
+            "pass": false,
+            "display_mismatches": 78,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": false,
+          "first_difference": {
+            "csv_line": 257,
+            "sequence": 256,
+            "host": "256",
+            "qnx": "255"
+          },
+          "pass": false
+        },
+        "changes": [
+          [
+            257,
+            255
+          ],
+          [
+            513,
+            511
+          ],
+          [
+            769,
+            767
+          ],
+          [
+            1025,
+            1023
+          ],
+          [
+            1281,
+            1279
+          ],
+          [
+            1537,
+            1535
+          ],
+          [
+            1793,
+            1791
+          ],
+          [
+            2049,
+            2047
+          ],
+          [
+            2305,
+            2303
+          ],
+          [
+            2561,
+            2559
+          ],
+          [
+            2817,
+            2815
+          ],
+          [
+            3073,
+            3071
+          ],
+          [
+            3329,
+            3327
+          ],
+          [
+            3585,
+            3583
+          ],
+          [
+            3841,
+            3839
+          ],
+          [
+            4097,
+            4095
+          ],
+          [
+            4353,
+            4351
+          ],
+          [
+            4609,
+            4607
+          ],
+          [
+            4865,
+            4863
+          ],
+          [
+            5121,
+            5119
+          ],
+          [
+            5377,
+            5375
+          ],
+          [
+            5633,
+            5631
+          ],
+          [
+            5889,
+            5887
+          ],
+          [
+            6145,
+            6143
+          ],
+          [
+            6401,
+            6399
+          ],
+          [
+            6657,
+            6655
+          ],
+          [
+            6913,
+            6911
+          ],
+          [
+            7169,
+            7167
+          ],
+          [
+            7425,
+            7423
+          ],
+          [
+            7681,
+            7679
+          ],
+          [
+            7937,
+            7935
+          ],
+          [
+            8193,
+            8191
+          ],
+          [
+            8449,
+            8447
+          ],
+          [
+            8705,
+            8703
+          ],
+          [
+            8961,
+            8959
+          ],
+          [
+            9217,
+            9215
+          ],
+          [
+            9473,
+            9471
+          ],
+          [
+            9729,
+            9727
+          ],
+          [
+            9985,
+            9983
+          ],
+          [
+            10241,
+            10239
+          ],
+          [
+            10497,
+            10495
+          ],
+          [
+            10753,
+            10751
+          ],
+          [
+            11009,
+            11007
+          ],
+          [
+            11265,
+            11263
+          ],
+          [
+            11521,
+            11519
+          ],
+          [
+            11777,
+            11775
+          ],
+          [
+            12033,
+            12031
+          ],
+          [
+            12289,
+            12287
+          ],
+          [
+            12545,
+            12543
+          ],
+          [
+            12801,
+            12799
+          ],
+          [
+            13057,
+            13055
+          ],
+          [
+            13313,
+            13311
+          ],
+          [
+            13569,
+            13567
+          ],
+          [
+            13825,
+            13823
+          ],
+          [
+            14081,
+            14079
+          ],
+          [
+            14337,
+            14335
+          ],
+          [
+            14593,
+            14591
+          ],
+          [
+            14849,
+            14847
+          ],
+          [
+            15105,
+            15103
+          ],
+          [
+            15361,
+            15359
+          ],
+          [
+            15617,
+            15615
+          ],
+          [
+            15873,
+            15871
+          ],
+          [
+            16129,
+            16127
+          ],
+          [
+            16385,
+            16383
+          ],
+          [
+            16641,
+            16639
+          ],
+          [
+            16897,
+            16895
+          ],
+          [
+            17153,
+            17151
+          ],
+          [
+            17409,
+            17407
+          ],
+          [
+            17665,
+            17663
+          ],
+          [
+            17921,
+            17919
+          ],
+          [
+            18177,
+            18175
+          ],
+          [
+            18433,
+            18431
+          ],
+          [
+            18689,
+            18687
+          ],
+          [
+            18945,
+            18943
+          ],
+          [
+            19201,
+            19199
+          ],
+          [
+            19457,
+            19455
+          ],
+          [
+            19713,
+            19711
+          ],
+          [
+            19969,
+            19967
+          ]
+        ]
+      },
+      "prefixes": [
+        {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 255,
+          "budget_us": 100000,
+          "input_sha256": "8a58e6d1b8ead619e4a856a19428204fb9c62b5f7645968fd451a75dd9f947f0",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "74786488b4638fa3ccf316e5db4ee0bbfb0c67c70a81ffa1d2baff9483b04b66",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "317d97bf86f9a905f4ce494831a88985aeed5dd9cbef6e934711836a8221e890"
+          },
+          "host": {
+            "program_sha256": "2f639d6a006cbb4ec36250643c0c343128969fdd96e99c86a77a88ace522e289",
+            "csv_sha256": "7db8fe5d4c5cf3fc1961ea7292fc8cc341e38febc50733d8a86712c1aac047d4",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "8d7f0d339545d2122efd794669414da30fa0fa73a122a46b20d3022c9d8a94ef",
+            "csv_sha256": "7db8fe5d4c5cf3fc1961ea7292fc8cc341e38febc50733d8a86712c1aac047d4",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 256,
+          "budget_us": 100000,
+          "input_sha256": "129cc146f16bcf01df777e066ae077a734093d363cc0dc48fcbae97b7d4a1ad3",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "68d849db34acd1aac5b18c0acc4e2baa0566dfe50a6c1a25f5785c17a011c7c0",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "317d97bf86f9a905f4ce494831a88985aeed5dd9cbef6e934711836a8221e890"
+          },
+          "host": {
+            "program_sha256": "a77f58450130e65b0863afe44366ef424efa5f6f2e9326a57d04798bdc283207",
+            "csv_sha256": "96f4bb8e7d101b90ebd91d1a7f0fdafb201c4d088f12669bcc423a1173c2370b",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "4bf5ed1c28013946a0fcd03dd2d6042d7560c8a45b96b610d09cc77f49003553",
+            "csv_sha256": "563b38c218cae206b06893521bf0b73318bf628570a13616c35b4b263a78defa",
+            "pass": false,
+            "display_mismatches": 1,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": false,
+          "first_difference": {
+            "csv_line": 257,
+            "sequence": 256,
+            "host": "256",
+            "qnx": "255"
+          },
+          "pass": false
+        },
+        {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 257,
+          "budget_us": 100000,
+          "input_sha256": "433edde4d90ca8086bae918382a2927453814fa67c197cdfcd3e0693bdd2e89c",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "7c90701f160eec62bc74dc6f4b1d184b5d20ffbc3d142fb1c5bc3a7397194e7b",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "317d97bf86f9a905f4ce494831a88985aeed5dd9cbef6e934711836a8221e890"
+          },
+          "host": {
+            "program_sha256": "7feda8f3cf64e4a8437bdcbd36633b00d776ca55c41b051e4661f1b08c3857ce",
+            "csv_sha256": "968745753801f8c6130a35a0b656114ca67227098916606cbac9216f0fb0b63a",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "2dd7f57184d67472be8974b59dd1d50244af0139a6a60d422bc30eeac7f61e71",
+            "csv_sha256": "9afc89072d21dd631a203562c2aa12fb66a5653c8a840766d9304c608b1ba612",
+            "pass": false,
+            "display_mismatches": 1,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": false,
+          "first_difference": {
+            "csv_line": 257,
+            "sequence": 256,
+            "host": "256",
+            "qnx": "255"
+          },
+          "pass": false
+        }
+      ]
+    },
+    "guard": {
+      "original_lines": [
+        19999,
+        20000,
+        20001
+      ],
+      "reduced": {
+        "input": "sequence,sent_us,received_us\n19999,19999000,20001000\n19998,19998000,20002000\n20000,20000000,20003000\n",
+        "original": {
+          "receipt": {
+            "schema": "ecg-receiver-run/v1",
+            "packets": 3,
+            "budget_us": 100000,
+            "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+            "previous_display": false,
+            "sources": {
+              "test_receiver.c": "81cb82e1e937e32f172d496bb2ec02f725468dc15e6785cff5d433992cee3913",
+              "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+              "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+            },
+            "host": {
+              "program_sha256": "252d96125ee9b82071b23c59cf96c3ac4a22e57e071271e63d0858a29405363b",
+              "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+              "pass": true,
+              "display_mismatches": 0
+            },
+            "qnx": {
+              "program_sha256": "42b423e3c8023aff69970d5741b3068e7afcd01328dba17e5640d12665465522",
+              "csv_sha256": "cb0c96cabeb215536841aa6fa624fcd2557816cd52bde455958c6d56cc86b239",
+              "pass": false,
+              "display_mismatches": 1,
+              "system": "QNX 8.0.0 x86pc"
+            },
+            "same_display": false,
+            "first_difference": {
+              "csv_line": 4,
+              "sequence": 20000,
+              "host": "20000",
+              "qnx": "19999"
+            },
+            "pass": false
+          },
+          "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n",
+          "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,19999\n"
+        },
+        "candidate": {
+          "receipt": {
+            "schema": "ecg-receiver-run/v1",
+            "packets": 3,
+            "budget_us": 100000,
+            "input_sha256": "629175d19def9fad5f371575e339d1a111d8b00c202fd91ec93cf91b9b2c29c3",
+            "previous_display": false,
+            "sources": {
+              "test_receiver.c": "81cb82e1e937e32f172d496bb2ec02f725468dc15e6785cff5d433992cee3913",
+              "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+              "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+            },
+            "host": {
+              "program_sha256": "a4f5dc2279ab311fd3911c00ee958504182058cbb1c6549368ed5e085c8ca84b",
+              "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+              "pass": true,
+              "display_mismatches": 0
+            },
+            "qnx": {
+              "program_sha256": "aa2203f1336bed752b30b9d98e5307608a95f7cf246e9aa0d69d7fbd591599ea",
+              "csv_sha256": "792ac259b9c2f68ada6adeea35e23a95a8114acc2cd2215ae7109441e2a85f36",
+              "pass": true,
+              "display_mismatches": 0,
+              "system": "QNX 8.0.0 x86pc"
+            },
+            "same_display": true,
+            "first_difference": null,
+            "pass": true
+          },
+          "host": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n",
+          "qnx": "sequence,sent_us,received_us,displayed_sequence\n19999,19999000,20001000,19999\n19998,19998000,20002000,19999\n20000,20000000,20003000,20000\n"
+        }
+      },
+      "full": {
+        "original": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 20000,
+          "budget_us": 100000,
+          "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+          "previous_display": true,
+          "sources": {
+            "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "b3405d6661d7b8b3ae6381cfa3f3119e9fd21fc744b76f5c398d8f65e56d3258"
+          },
+          "host": {
+            "program_sha256": "52a666cd182d9d77fb9fcc01504e721e3aeb40a63b6d49db451d1d2121edff5f",
+            "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "dada3712379f77cea5dc8076077a30c8f09a828851fa287a4841714c88823c96",
+            "csv_sha256": "ea7d445437f67bcaafb9853811a3735442cbd25514891ac8517ea3df190dc91f",
+            "pass": false,
+            "display_mismatches": 1,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": false,
+          "first_difference": {
+            "csv_line": 20001,
+            "sequence": 20000,
+            "host": "20000",
+            "qnx": "19999"
+          },
+          "pass": false
+        },
+        "candidate": {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 20000,
+          "budget_us": 100000,
+          "input_sha256": "a9983d44d94c434f206b1a4650b2e7d339396252b2038e854e99723c0a96e55b",
+          "previous_display": true,
+          "sources": {
+            "test_receiver.c": "4c970d4fe4de8a9e7ad100fcc7019477cf27469ff17a576c0c02f71e26ee0924",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "27ab8ee39caa8352085f3d4b0004a634473bbb939b54ac78ddec4928b30fa6cd",
+            "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "140c97260886628b6039ab96f58485ef70edb7c7c56a5b89dfc313154c5ac07c",
+            "csv_sha256": "6b12a971928309c68f978771ed05ab92e0f763e793a95ae49e0bd3c4ed07e99c",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        "changes": []
+      },
+      "prefixes": [
+        {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 255,
+          "budget_us": 100000,
+          "input_sha256": "8a58e6d1b8ead619e4a856a19428204fb9c62b5f7645968fd451a75dd9f947f0",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "74786488b4638fa3ccf316e5db4ee0bbfb0c67c70a81ffa1d2baff9483b04b66",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "6f1e63c0208fd3aeffd70065f9bf308b09a77ccb0df41a2c35701fd6b016c052",
+            "csv_sha256": "7db8fe5d4c5cf3fc1961ea7292fc8cc341e38febc50733d8a86712c1aac047d4",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "804f32f7d4f6ce464592db0a407af8751bb3ab9652f57bcb49e12f2d6b65b359",
+            "csv_sha256": "7db8fe5d4c5cf3fc1961ea7292fc8cc341e38febc50733d8a86712c1aac047d4",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 256,
+          "budget_us": 100000,
+          "input_sha256": "129cc146f16bcf01df777e066ae077a734093d363cc0dc48fcbae97b7d4a1ad3",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "68d849db34acd1aac5b18c0acc4e2baa0566dfe50a6c1a25f5785c17a011c7c0",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "c30ea8749f68ffaa7749c1b51580f906271fafdc9417b5973dd23b4302d269cd",
+            "csv_sha256": "96f4bb8e7d101b90ebd91d1a7f0fdafb201c4d088f12669bcc423a1173c2370b",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "9d2189453d5caf75dda8bbfdf722956ad5ff0d0f2bb6055dddbda8243b41e0fb",
+            "csv_sha256": "96f4bb8e7d101b90ebd91d1a7f0fdafb201c4d088f12669bcc423a1173c2370b",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        },
+        {
+          "schema": "ecg-receiver-run/v1",
+          "packets": 257,
+          "budget_us": 100000,
+          "input_sha256": "433edde4d90ca8086bae918382a2927453814fa67c197cdfcd3e0693bdd2e89c",
+          "previous_display": false,
+          "sources": {
+            "test_receiver.c": "7c90701f160eec62bc74dc6f4b1d184b5d20ffbc3d142fb1c5bc3a7397194e7b",
+            "delivery.c": "8db3e52c92c27f05e145aa1333c0456d88c725b009f35102c1fd879e56f8963b",
+            "receiver.h": "11e38768c9686845823f7a626cd44810a40088dd4e91db694e303200b705a362"
+          },
+          "host": {
+            "program_sha256": "d25acbc93b2d1874fe0351d2a00b8dc8595d0392853d340c214dc234210d0e6b",
+            "csv_sha256": "968745753801f8c6130a35a0b656114ca67227098916606cbac9216f0fb0b63a",
+            "pass": true,
+            "display_mismatches": 0
+          },
+          "qnx": {
+            "program_sha256": "b0937a17e2810dfb2dbaec95cadfd6ffcaa477357793a9669bec38cd4ea46377",
+            "csv_sha256": "968745753801f8c6130a35a0b656114ca67227098916606cbac9216f0fb0b63a",
+            "pass": true,
+            "display_mismatches": 0,
+            "system": "QNX 8.0.0 x86pc"
+          },
+          "same_display": true,
+          "first_difference": null,
+          "pass": true
+        }
+      ]
+    }
+  }
+}

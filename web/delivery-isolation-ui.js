@@ -11,6 +11,7 @@ export const isolationPane=`
         <h3>20,000 packets <span aria-hidden="true">→</span><span class="iso-sr"> reduced to </span> 3</h3></div>
       <div class="bk-buttons">
         <button id="dv-bk-iso-back">Back to 20K</button>
+        <button id="dv-bk-iso-validate">Test a fix ${icon("arrow")}</button>
         <button id="dv-bk-iso-version" class="sm-primary">Show corrected build</button>
       </div>
     </div>

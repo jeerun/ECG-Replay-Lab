@@ -1,6 +1,15 @@
 name: ECG Replay Lab build check
 description: Review CTest or receiver output and match optional host and QNX test programs without running them
 inputs:
+  validation:
+    description: Standalone validation.json for the reduced and full tests, used without CTest or receiver inputs.
+    required: false
+  original:
+    description: Optional original C header to match with both validation tests.
+    required: false
+  candidate:
+    description: Optional candidate C header to match with both validation tests.
+    required: false
   ctest:
     description: CTest JSON in the workspace. The CSV must have the same stem.
     required: false
@@ -27,7 +36,7 @@ outputs:
     description: pass, fail or invalid
     value: ${{ steps.review.outputs.verdict }}
   gate:
-    description: single, after or both
+    description: single, after, both or validation
     value: ${{ steps.review.outputs.gate }}
   line:
     description: First failing CSV line for this gate. Empty on pass.
@@ -35,6 +44,9 @@ outputs:
   programs-matched:
     description: Number of supplied test executables matched by SHA-256
     value: ${{ steps.review.outputs.programs_matched }}
+  headers-matched:
+    description: Number of original and candidate header files matched by SHA-256
+    value: ${{ steps.review.outputs.headers_matched }}
   reports:
     description: Runner directory with review.html, review.md and review.json for a valid review
     value: ${{ steps.review.outputs.reports }}
@@ -44,6 +56,9 @@ runs:
     - id: review
       shell: bash
       env:
+        ECG_VALIDATION: ${{ inputs.validation }}
+        ECG_ORIGINAL: ${{ inputs.original }}
+        ECG_CANDIDATE: ${{ inputs.candidate }}
         ECG_CTEST: ${{ inputs.ctest }}
         ECG_AFTER: ${{ inputs.after }}
         ECG_RECEIVER: ${{ inputs.receiver }}

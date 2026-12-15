@@ -16,6 +16,47 @@ For a new QNX test add `--qnx-ssh lab` with a configured QNX 8 x86-64 guest and 
 
 To reduce your own failure, replace `--example` with `--input packets.csv --receiver receiver.h --compare-guard`. Use only trusted self-contained C headers. Read the [full instructions](https://github.com/jeerun/ECG-Replay-Lab/blob/main/docs/PACKET-TIMING.md#isolate-a-receiver-failure).
 
+## Test a fix against the whole capture
+
+A three-packet reproducer catches the original stall. A proposed patch can still break another part of the stream. Compare both tests in [Test a fix](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate) or recheck the recorded Windows and QNX outputs offline.
+
+```sh
+node tools/check_fix.mjs --example trial --require-qnx --html trial.html --zip first-256.zip
+node tools/check_fix.mjs --example guard --require-qnx --html verified.html
+```
+
+The trial **exits 1 intentionally**. Its QNX application branch skips every 256th update when an 8-bit counter wraps. All three reduced packets pass, but 78 of the 20,000 displays are wrong on QNX. The corrected receiver exits 0. The ZIP holds an independently compiled 256-packet test. Use `--prefix 255` or `--prefix 257` with `--zip` to select its neighbors.
+
+For fresh builds, run one of these commands per new output directory. The example activates the same trial defect locally. Add `--qnx-ssh lab` to test the QNX-only branch on your configured guest.
+
+```sh
+python tools/isolate_receiver.py --example --trial-fix --out demo
+python tools/isolate_receiver.py --input packets.csv --receiver old.h --corrected new.h --out review
+node tools/check_fix.mjs --input review/validation.json --original old.h --candidate new.h --packets packets.csv --junit check.xml
+```
+
+Open `review/validation.html` or choose `review/validation.json` in **Build check → My results**. **Check headers** compares your source files with both tested versions locally. A mismatch pauses export. Keep the full receipt private because it includes every packet number, timestamp and display. The reduced `regression.zip` has a clean reference header and may still contain sensitive packet metadata. Review it before sharing.
+
+## Trace a QNX reply
+
+[Follow #256 between two processes](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1). The sender submits #256. The receiver reads it and the trial app replies with #255. Compare **Run 2**, then **Show corrected build**. Both full recordings have 20,000 exchanges per build.
+
+```sh
+node tools/check_receiver_ipc.mjs --example trial --html missed.html --zip qnx-source.zip
+node tools/check_receiver_ipc.mjs --example guard --repeat --perfetto corrected.perfetto.json
+```
+
+The first command exits 1 for the deliberate display error. The second exits 0. Use `--short` to replay a separate 257-message recording. The trace includes recorded PIDs, user-space time intervals, packet metadata and display decisions. Its timestamps come from the guest's monotonic clock. They are independent of the replayed packet ages.
+
+With a configured guest, test your own trusted header. The second command compares the QNX trace with a matching direct validation run produced with `--qnx-ssh lab`.
+
+```sh
+python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --out run
+node tools/check_receiver_ipc.mjs --input run/trace.json --validation review/validation.json
+```
+
+Open `run/trace.html` or choose **Attach QNX trace** after opening the corresponding validation result in **My results**. Keep both files private.
+
 ## First run
 
 Use a C11 compiler, CMake 3.20+, Python 3.11+ and Node.js 22.12+. The host example runs offline without a QNX installation or any extra Python or Node.js packages. Run from the extracted folder or repository root.

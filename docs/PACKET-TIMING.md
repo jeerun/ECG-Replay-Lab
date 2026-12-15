@@ -197,12 +197,96 @@ Each run starts from empty state. The reducer preserves packet order and timesta
 | `isolation.html` | Open the standalone summary. Check the first wrong display and the search history. |
 | `regression.zip` | Share a clean reference receiver, reduced input, results and original line mapping. The archive omits application headers and binaries. Review the packet metadata before sharing. A reduction may retain every row. |
 | `reduced/review.html` | Inspect the failing run. You can also load `receiver.json` and its CSV outputs from this directory in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results). |
-| `control/review.html` | Check the proposed header or reference guard on the retained input. Test the entire capture again before accepting a fix. |
+| `control/review.html` and `full-control/review.html` | Inspect the replacement on the retained input and on the entire original capture. |
+| `validation.html` | Read the combined verdict, the first errors and a map of the entire run offline. |
+| `validation.json` | Privately recheck both versions and inputs. This file contains **all** timestamps and display observations. |
+| `validation-summary.json`, `validation.md`, `validation.csv` and `validation.xml` | Read the machine summary, Markdown report, changed displays and JUnit results. |
 | `subsets.json` | With `--subsets` and at most four retained rows, inspect every nonempty selection. |
 
 The reducer tries short windows ending at the first error, then removes groups of rows. `--trials` limits the search to 32 probes by default, up to 256. Capture, confirmation, controls and optional subset runs are separate. The report says when the trial limit prevented a complete check. A completed check means removing any single retained arrival loses this exact failure. Other smaller combinations may exist.
 
-The reducer exits 0 for a reproduced failure, 1 if the optional control also failed on the retained input, or 2 if the test could not run or did not reproduce the issue. Use `tools/check_receiver.py` for a pass/fail gate on the full input.
+With a replacement, the reducer exits 0 only when the original failure reproduces and the replacement passes **both** inputs on every tested platform. Either test failing returns 1. Without a replacement a successful reproduction returns 0. Invalid files, setup errors and an original that does not reproduce return 2. For a single build use `tools/check_receiver.py`.
+
+### Test a fix on both inputs
+
+[Open Test a fix](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate). The first patch fixes the original failure at #20000. Both builds pass the three retained packets. In the full replay the Windows app passes, but the trial QNX app displays #255 at #256. **Next error** takes you to #512. **Show corrected build** keeps the cursor on the same arrival. **Original failure** returns to the old error.
+
+[![The 20,000-packet test shows all 78 errors on QNX and zooms in on the stale display at packet 256.](../evidence/qnx-fix-check.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate)
+
+| Recorded C test | Windows | QNX 8.0 x86-64 guest |
+| --- | --- | --- |
+| Original, 20,000 arrivals | Pass | 1 error at #20000 |
+| Trial replacement, reduced 3 | Pass | Pass |
+| Trial replacement, 20,000 | Pass | 78 new errors, #256 through #19968 |
+| Corrected receiver, both inputs | Pass | Pass |
+
+The [trial header](../examples/packet-timing/slot-zero.h) deliberately skips a valid update whenever its 8-bit slot counter wraps to zero. The fault is in the example application. The guest runs a native C test with the same input and frozen expectations as the host. The browser replays these **recorded** outputs. The chart maps the distinct display values in the current window to ordered levels. Amber marks on the overview indicate one or more errors. The counter counts every wrong display.
+
+**Get C test** exports the independent test of the first 256 arrivals. Expand **See the C change** for the 255 and 257 alternatives. All three prefixes ran from empty state with both headers on both platforms. The trial passes at 255, fails at 256 and still has one mismatch at 257, even though its last display is correct again. The guard passes all three.
+
+#### Recheck the recordings or run new tests
+
+```sh
+node tools/check_fix.mjs --example trial --require-qnx --html trial.html --zip test.zip --prefix 256
+node tools/check_fix.mjs --example guard --require-qnx --html verified.html --capture validation.json
+python tools/isolate_receiver.py --example --trial-fix --out host-trial
+```
+
+The first and third commands deliberately exit 1. The middle command exits 0. The Python example exercises the failure on your host. Add `--qnx-ssh lab` with a configured QNX guest to activate only the target branch. To record both synthetic versions and all six prefix runs afresh, use `python tools/record_fix_examples.py --qnx-ssh lab --out recordings`. It writes a new directory and leaves the published [recordings](../evidence/qnx-fix-validation.json) unchanged.
+
+#### Use the results of your own build
+
+```sh
+python tools/isolate_receiver.py --input packets.csv --receiver old.h --corrected new.h --out work
+node tools/check_fix.mjs --input work/validation.json --original old.h --candidate new.h --packets packets.csv --junit results.xml
+```
+
+Open just `work/validation.json` in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) or **Open validation.json**. The browser checks the file locally. **Check headers** compares either C header with both runs after normalizing Windows line endings. A mismatch pauses report export until you choose the right file or remove the optional check. Header checks do not run source. Use the same CLI command with `--require-qnx` for a saved host and QNX pair. Missing evidence or a mismatched source file exits 2. Reports identify the executable hashes supplied by the runner. A digest comparison alone cannot attest who built a program or where it ran.
+
+The build check action can verify the same result after your trusted job has generated the files. Check out this project alongside your application or pin the action to a reviewed revision. Here the project is checked out into `lab` and all other paths are relative to the workspace.
+
+```yaml
+- name: Verify the replacement
+  uses: ./lab/actions/build-check
+  with:
+    validation: work/validation.json
+    input: packets.csv
+    original: old.h
+    candidate: new.h
+    require: host-qnx
+```
+
+The `validation` gate reports the number of matching headers in `headers-matched`. It annotates the original CSV line for a failed replacement, mapping a reduced error back to the full input. The runner saves `review.html`, `review.json`, `review.md` and `review.xml`. Review summaries contain packet IDs and hashes. Keep complete captures and raw validation files in your trusted environment.
+
+### Follow one reply across QNX processes
+
+[Open the recording at #256](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&packet=256). The first reply took 1.451 µs and returned #255 even though the application received #256. **Run 2** shows the same error in a different process pair. Select **Show corrected build** to check the exact same arrival. **Back to test** keeps your place on the display graph.
+
+[![Two QNX processes exchange packet 256. The application receives 256 but replies with 255.](../evidence/qnx-receiver-trace.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&packet=256)
+
+In the [native probe](../native/receiver_ipc.c), a client submits only an ordinal, sequence number and the two replay timestamps using `MsgSend`. A different process checks the sender ID and request length after `MsgReceive`, calls the selected application header and uses `MsgReply` to echo the request with its chosen display. The client verifies every request field before continuing. Each process uses `CLOCK_MONOTONIC`. The graph shows call boundaries observed by the application, including scheduling time. These measurements describe a single-vCPU QNX 8.0 x86-64 VM. The 3,000 µs packet age at #256 belongs to a separate synthetic clock.
+
+The [saved evidence](../evidence/qnx-receiver-ipc.json) covers each build twice with 20,000 messages and twice more with the 257-message prefix. That is 81,028 round trips. For the full runs, the recorder checks all echoed packets and replies against the direct displays, then stores four unsigned LEB128 time deltas per arrival. The verifier reconstructs the complete text, including every nanosecond stamp, and checks the original SHA-256 before drawing either run. The program hash and PID pair are in **How the QNX capture works**. The two runs of each executable have different processes and timings.
+
+```sh
+node tools/check_receiver_ipc.mjs --example trial --zip qnx-probe.zip --html missed.html
+node tools/check_receiver_ipc.mjs --example guard --repeat --perfetto confirmed.perfetto.json
+node tools/check_receiver_ipc.mjs --example trial --short --csv first-257.csv
+```
+
+The trial commands exit 1 because the deliberate fault was reproduced. The guard exits 0. Invalid evidence exits 2. The source ZIP contains the selected C program, frozen input, receipt, displayed CSV, offline report and two process lanes in trace event format. Timing alone cannot fail the display gate.
+
+#### Instrument your own callback
+
+Use the same capture, age limit and trusted receiver on a configured QNX guest. A failed replacement still produces evidence. Keep that output for diagnosis.
+
+```sh
+python tools/isolate_receiver.py --input packets.csv --receiver old.h --corrected new.h --qnx-ssh lab --out tested
+python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --out traced
+node tools/check_receiver_ipc.mjs --input traced/trace.json --validation tested/validation.json
+```
+
+Open `traced/trace.html` to see the first failure or the last reply on a passing run. For an interactive inspection, open `tested/validation.json` in **My results** and choose **Attach QNX trace**. Select `traced/trace.json`. The viewer checks the candidate header, time limit, every arrival and each selected display. It accepts a full match or an exact prefix. If the IPC and direct executions disagree, inspect their separate reports. Keep traces, Perfetto files and packet logs private.
 
 ## Test an existing CMake library
 

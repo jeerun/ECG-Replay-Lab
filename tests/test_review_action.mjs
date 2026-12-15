@@ -32,7 +32,7 @@ function runner(t){
     const out=mkdtempSync(join(dir,"job-")),output=join(out,"outputs"),summary=join(out,"summary");
     const result=spawnSync(process.execPath,[script],{cwd:work,timeout:18000,windowsHide:true,encoding:"utf8",
       env:{...process.env,GITHUB_WORKSPACE:work,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary,RUNNER_TEMP:out,
-        ECG_CTEST:"",ECG_AFTER:"",ECG_INPUT:"",ECG_RECEIVER:"",ECG_OTHER:"",ECG_PROGRAM:"",ECG_REQUIRE:"",...opts}});
+        ECG_VALIDATION:"",ECG_ORIGINAL:"",ECG_CANDIDATE:"",ECG_CTEST:"",ECG_AFTER:"",ECG_INPUT:"",ECG_RECEIVER:"",ECG_OTHER:"",ECG_PROGRAM:"",ECG_REQUIRE:"",...opts}});
     assert.equal(result.stderr,"");assert.ok(existsSync(output),result.stdout);
     const fields=Object.fromEntries(readFileSync(output,"utf8").trimEnd().split("\n").map(s=>s.split(/=(.*)/s).slice(0,2)));
     return {...result,...fields,summary:existsSync(summary)?readFileSync(summary,"utf8"):""};
@@ -104,4 +104,49 @@ test("receiver.json provides a host and a QNX observation without executing eith
   put("input.csv",read("examples/packet-timing/bug.csv"));
   const r=run({ECG_RECEIVER:"receiver.json",ECG_INPUT:"input.csv",ECG_REQUIRE:"host-qnx"});
   assert.equal(r.status,0,r.stdout);assert.equal(r.gate,"both");assert.equal(r.programs_matched,"0");
+});
+
+test("validate a candidate, annotate the full capture and refuse a stale header",async t=>{
+  const {run,put}=runner(t);
+  const {deliveryProof,deliveryFile}=await import("../web/delivery-data.js");
+  const {readReviewExamples,reviewFile}=await import("../web/delivery-review.js");
+  const {readFixExamples,fixFile,fixExample}=await import("../web/delivery-validation-example.js");
+  const proof=await deliveryProof(read("evidence/"+deliveryFile),digest);
+  const examples=await readReviewExamples(read("evidence/"+reviewFile),digest);
+  const records=await readFixExamples(read("evidence/"+fixFile),digest);
+  const trial=await fixExample(records,"trial",examples,proof,digest);
+  const fixed=await fixExample(records,"guard",examples,proof,digest);
+  put("before.h",trial.example.original);
+  put("new.h",trial.example.trial.replaceAll("\n","\r\n"));
+  put("fixed.h",fixed.example.candidate);
+  put("trial.json",JSON.stringify(trial.example.data));
+  put("guard.json",JSON.stringify(fixed.example.data));
+  put("source%,.csv",trial.example.data.full.input);
+  const source={ECG_ORIGINAL:"before.h",ECG_CANDIDATE:"new.h",ECG_INPUT:"source%,.csv",
+    ECG_REQUIRE:"host-qnx",ECG_VALIDATION:"trial.json"};
+  const r=run(source);
+  assert.equal(r.status,1,r.stdout);
+  assert.equal(r.gate,"validation");
+  assert.equal(r.headers_matched,"2");
+  assert.equal(r.programs_matched,"0");
+  assert.equal(r.line,"257");
+  assert.match(r.stdout,/::error file=source%25%2C.csv,line=257,/);
+  assert.match(r.summary,/original and candidate/);
+  assert.doesNotMatch(r.summary,/slot-zero|static int|sequence,sent_us|source%,/);
+  assert.match(readFileSync(join(r.reports,"review.xml"),"utf8"),/failures="1"/);
+  const pass=run({...source,ECG_VALIDATION:"guard.json",ECG_CANDIDATE:"fixed.h"});
+  assert.equal(pass.status,0,pass.stdout);
+  assert.equal(pass.line,"");
+  assert.equal(pass.headers_matched,"2");
+  assert.match(pass.summary,/Separate capture file matched/);
+  const stale=run({...source,ECG_VALIDATION:"guard.json"});
+  assert.equal(stale.status,2);
+  assert.match(stale.stdout,/candidate header differs/);
+  for(const opts of [{...source,ECG_INPUT:"wrong.csv"},{...source,ECG_CANDIDATE:"../file.h"},
+    {...source,ECG_PROGRAM:"old program"},{...source,ECG_CTEST:"host.json"},
+    {...good,ECG_CANDIDATE:"new.h"},{...source,ECG_REQUIRE:"unrecognized"}]){
+    const r=run(opts);
+    assert.equal(r.status,2);assert.equal(r.verdict,"invalid");assert.equal(r.reports,undefined);
+    assert.equal(r.summary,"");
+  }
 });

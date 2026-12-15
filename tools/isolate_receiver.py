@@ -2,7 +2,9 @@
 
 The test starts with empty receiver state on each process launch. Search for
 the same first error at the same original arrival. With --qnx-ssh the host
-must also pass on each matching input. Only run headers you trust.
+must also pass on each matching input. When comparing a replacement, test
+it on both the reduced input and the entire original capture. Only run
+headers you trust.
 """
 import argparse
 from contextlib import redirect_stdout
@@ -122,12 +124,16 @@ def report(folder, expected):
 
 
 def isolate(source, receiver, out, *, ssh=None, budget=100000, trials=32,
-            corrected=None, reference=False, subsets=False, example=False):
+            corrected=None, reference=False, subsets=False, example=False, trial_fix=False):
     if out.exists() or out.is_symlink() or not out.parent.is_dir():
         raise ValueError("Choose a new output folder in an existing directory.")
     if not 1 <= trials <= 256 or not 1 <= budget <= 60000000:
         raise ValueError("Use 1 to 256 search trials and a budget from 1 to 60000000 µs.")
     demo = ROOT / "examples/packet-timing"
+    if trial_fix:
+        if not example or corrected is not None or reference:
+            raise ValueError("Use --trial-fix only with --example and no other control.")
+        corrected = demo / "slot-zero.h"
     if example:
         if source is not None or receiver is not None:
             raise ValueError("Use --example on its own or supply --input and --receiver.")
@@ -162,7 +168,10 @@ def isolate(source, receiver, out, *, ssh=None, budget=100000, trials=32,
             headers[name] = None
             if path is not None:
                 snap = d / (name + ".h")
-                snap.write_bytes(checked_file(path, 1024 * 1024).replace(b"\r\n", b"\n"))
+                contents = checked_file(path, 1024 * 1024).replace(b"\r\n", b"\n")
+                if trial_fix and name == "control" and not ssh:
+                    contents = b"#define ECG_SLOT_DEMO 1\n" + contents
+                snap.write_bytes(contents)
                 headers[name] = snap
         rows = fixture.arrivals
         indices = tuple(range(len(rows)))
@@ -225,6 +234,7 @@ def isolate(source, receiver, out, *, ssh=None, budget=100000, trials=32,
             raise ValueError("The reduced run did not reproduce the original failure.")
         if compare:
             _, control = execute(best, "confirm", version="control", keep="control")
+            _, full_control = execute(indices, "full", full_input=True, version="control", keep="full-control")
         original_lines = [i + 2 for i in best]
         summary = {
             "schema": "ecg-receiver-isolation/v1", "platform": platform,
@@ -257,6 +267,28 @@ def isolate(source, receiver, out, *, ssh=None, budget=100000, trials=32,
                 cases.append(sample)
             dump(package / "subsets.json", {**summary, "search": [t for t in tests if t["stage"] == "search"],
                                             "cases": cases})
+        if compare:
+            # Keep full input and logs out of the smaller regression handoff.
+            # A fresh Node process reconstructs both C fixtures and scores
+            # all displays independently before we accept the combined result.
+            data = {
+                "schema": "ecg-fix-validation/v1", "original_lines": original_lines,
+                "full": {"input": fixture.canonical.decode("ascii"), "original": baseline,
+                         "candidate": full_control},
+                "reduced": {"input": (package / "reduced/packets.csv").read_text("ascii"),
+                            "original": reduced, "candidate": control},
+            }
+            (package / "validation.json").write_text(json.dumps(data, separators=(",", ":")) + "\n",
+                                                      encoding="ascii", newline="\n")
+            summary["full_pass"] = full_control["receipt"]["pass"]
+            summary["validation_pass"] = summary["control_pass"] and summary["full_pass"]
+            verdict = subprocess.run([
+                "node", ROOT / "tools/check_fix.mjs", "--input", "validation.json",
+                "--html", "validation.html", "--junit", "validation.xml", "--report", "validation-summary.json",
+                "--changes", "validation.csv", "--markdown", "validation.md"
+            ], cwd=package, timeout=90, capture_output=True)
+            if verdict.returncode != int(not summary["validation_pass"]):
+                raise ValueError("The independent check of the reduced and full results failed.")
         journal = {**summary, "example": example, "runs": tests}
         dump(package / "isolation.json", journal)
         handoff(package, journal, fixture.ms)
@@ -267,6 +299,11 @@ def isolate(source, receiver, out, *, ssh=None, budget=100000, trials=32,
               "Trial limit reached. A smaller case may exist.")
         if compare and not summary["control_pass"]:
             print("The control also failed on the reduced input. See", out / "control/review.html")
+        if compare:
+            print("Replacement on full capture", "PASS" if summary["full_pass"] else "FAIL")
+            print("Both tests passed." if summary["validation_pass"] else "Replacement rejected.",
+                  "See", out / "validation.html")
+            print("Keep validation.json private. It contains the full input and display logs.")
         print("Open", out / "isolation.html")
         return summary
 
@@ -281,8 +318,9 @@ def main():
     p.add_argument("--trials", type=int, default=32, help="search probes, excluding capture, confirmation and subsets")
     p.add_argument("--subsets", action="store_true", help="also run every nonempty subset of up to four retained rows")
     c = p.add_mutually_exclusive_group()
-    c.add_argument("--corrected", type=Path, help="also run this trusted replacement header on the reduced input")
-    c.add_argument("--compare-guard", action="store_true", help="also test the built-in guard on the reduced input")
+    c.add_argument("--corrected", type=Path, help="test a trusted replacement on the reduced and full inputs")
+    c.add_argument("--compare-guard", action="store_true", help="test the built-in guard on both inputs")
+    c.add_argument("--trial-fix", action="store_true", help="use with --example to demonstrate a failing replacement")
     p.add_argument("--qnx-ssh", metavar="ALIAS", help="isolate a QNX 8.0 x86-64 error while the host passes")
     p.add_argument("--ssh-config", type=Path)
     args = p.parse_args()
@@ -292,11 +330,11 @@ def main():
         ssh = ssh_command(args.qnx_ssh, args.ssh_config) if args.qnx_ssh else None
         result = isolate(args.input, args.receiver, args.out, ssh=ssh, budget=args.budget_us,
                          trials=args.trials, corrected=args.corrected, reference=args.compare_guard,
-                         subsets=args.subsets, example=args.example)
+                         subsets=args.subsets, example=args.example, trial_fix=args.trial_fix)
     except (OSError, ValueError, subprocess.SubprocessError, SystemExit) as error:
         message = str(error) if isinstance(error, (ValueError, SystemExit)) else type(error).__name__
         p.exit(2, f"Cannot isolate the failure. {message}\n")
-    return int(result["control_pass"] is False)
+    return int(result.get("validation_pass") is False)
 
 
 if __name__ == "__main__":

@@ -258,6 +258,17 @@ The build check action can verify the same result after your trusted job has gen
 
 The `validation` gate reports the number of matching headers in `headers-matched`. It annotates the original CSV line for a failed replacement, mapping a reduced error back to the full input. The runner saves `review.html`, `review.json`, `review.md` and `review.xml`. Review summaries contain packet IDs and hashes. Keep complete captures and raw validation files in your trusted environment.
 
+### Compare QNX reply times
+
+[Start at #256](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&timing=1). The trial returned #255 in 1.451 µs. The corrected build returned #256 in 1.467 µs. Select **Max** on the trial graph to jump to [#9335](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&timing=1&packet=9335). That reply took 869.415 µs and displayed the correct value. Timing cannot tell you whether an update was missed.
+
+[![The same 20,000 arrivals on two QNX builds. Amber marks 78 missed trial displays. The corrected build matches every expected value.](../evidence/qnx-receiver-timing.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&timing=1)
+
+- Each dot represents a round trip. The horizontal axis follows CSV arrival order. Both plots use the same logarithmic scale in microseconds. Amber marks a display mismatch. **Next error** moves the shared cursor to the next mismatch. **Run 2** keeps the same arrival and switches both builds to their second recording.
+- Select a dot, drag across a plot or use the slider and arrow keys. The bars split the selected reply into three intervals using the four application timestamps. Their lengths use the slower of the two selected replies as the scale. The guest clock includes scheduling. Packet age comes from the replay input.
+- **View message** opens the original build at the selected arrival. **Copy link** shares only a built-in example, run, view and arrival. The public replay contains synthetic inputs and measured QNX VM timings.
+- In **My results**, open a validation and two matching logs, then choose **Compare timing**. Here the graphs show two runs of your own program. Link sharing is unavailable. **Timing data** exports the two visible recordings as a single CSV with nanosecond intervals and one row per arrival. Treat this file as private.
+
 ### Follow one reply across QNX processes
 
 [Open the recording at #256](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&packet=256). The first reply took 1.451 µs and returned #255 even though the application received #256. **Run 2** shows the same error in a different process pair. Select **Show corrected build** to check the exact same arrival. **Back to test** keeps your place on the display graph.

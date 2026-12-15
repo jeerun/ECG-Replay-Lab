@@ -745,6 +745,7 @@ function mount(dialog,{template},proof,embedded,read){
       const n=Number(args.get("packet"));
       buildCheck(which,{variant:args.get("fix")==="guard"?"guard":"trial",
         position:Number.isInteger(n)&&n>=1&&n<=20000?n-1:255,
+        timing:args.get("timing")==="1",
         trace:["1","2"].includes(args.get("trace"))?Number(args.get("trace")):0});
     }else if(["check","limit","fixed","results"].includes(which))buildCheck(which);
     else if(which==="compare")comparison(diff.example);

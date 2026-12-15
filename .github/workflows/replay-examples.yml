@@ -245,7 +245,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
+          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs tests/test_delivery_timing.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
           CC=cc python3 -m unittest discover -s tests -p 'test_isolate_receiver.py' -v
           python3 tools/build_receiver_example.py

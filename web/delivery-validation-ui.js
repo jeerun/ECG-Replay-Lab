@@ -120,7 +120,7 @@ function plot(rows){
   return `<path class="fx-shown" d="${steps("shown")}"/>${changes}<path class="fx-expected" d="${steps("expected")}"/>`;
 }
 
-export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,openIsolation,proof,library,error}){
+export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,openIsolation,proof,library,error,otherRuns}){
   const el=k=>$("fx-"+k),write=(k,v)=>set("fx-"+k,v),visible=(k,v)=>show("fx-"+k,v);
   let result,scope,side,index=0,start=0,width=7,clock=0,prefix=256;
   const active=()=>result[scope].sides[side];
@@ -156,7 +156,7 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
       (count===2?"Both QNX runs ":"The QNX run ")+note+" across "+qty(ev.packets)+" replies.":
       "Prefix only · "+qty(ev.packets)+" of "+qty(result.full.packets)+" replies checked. These logs are excluded from the build report.");
   }
-  const messages=mountMessages({$,set,show,download,proof,library,error,attach,back:(i,which)=>{
+  const messages=mountMessages({$,set,show,download,proof,library,error,otherRuns,attach,back:(i,which)=>{
     attempt=which;
     choose("full",1,i);
     el("trace").focus({preventScroll:true});
@@ -397,7 +397,7 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     const failed=result[test].sides.findLastIndex(s=>!s.candidate.pass);
     const which=options.side??(failed<0?result[test].sides.length-1:failed);
     choose(test,which,options.position??(e?255:undefined));
-    if(e&&options.trace)messages.open(result,index,options.trace);
+    if(e&&(options.trace||options.timing))messages.open(result,index,options.trace||1,null,[],options.timing);
     if(options.attachment)messages.open(result,index,1,options.attachment);
   }
   el("switch").onclick=()=>switchBuild({variant:isTrial()?"guard":"trial",position:index,scope,side,...messages.selection()});

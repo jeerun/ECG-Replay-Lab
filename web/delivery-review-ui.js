@@ -263,6 +263,10 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
   let verified=null,fixRecords=null,ipcRecords=null;
   const library=async()=>ipcRecords??(ipcRecords=await readExampleIPC(await read(ipcFile),fixRecords,proof));
   const validation=mountValidation({$,set,show,download,proof,error,library,
+    otherRuns:async variant=>{
+      const opposite=await fixExample(fixRecords,variant==="trial"?"guard":"trial",examples,proof);
+      return exampleTraces(await library(),opposite,proof);
+    },
     switchBuild:options=>open("validate",false,options),
     loadFile:files=>load(files),clear:()=>$("clear").click(),
     openIsolation:()=>open("isolate",false)});

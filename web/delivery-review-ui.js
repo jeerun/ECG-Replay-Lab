@@ -1,6 +1,7 @@
 import {icon} from "./simulation-ui.js";
 import {isolationPane,mountIsolation} from "./delivery-isolation-ui.js";
-import {ipcFile,readExampleIPC} from "./delivery-ipc.js";
+import {readIPCFiles,saveReplayFiles} from "./delivery-ipc-ui.js";
+import {ipcFile,readExampleIPC,exampleTraces} from "./delivery-ipc.js";
 import {validationPane,mountValidation} from "./delivery-validation-ui.js";
 import {fixFile,readFixExamples,fixExample} from "./delivery-validation-example.js";
 import {maxValidationBytes,readValidation} from "./delivery-validation.js";
@@ -28,9 +29,15 @@ export const reviewPane=`
       <div class="dv-source">Private · Checked in this browser</div>
       <h3>Check your test results</h3>
       <p>Choose the output from a test run. We’ll match the files by checksum and replay every arrival.</p>
-      <button id="dv-bk-drop">${icon("build")}<b>Choose files or drop them here</b><span>JSON + CSV · Up to 20,000 packets</span></button>
+      <button id="dv-bk-drop">${icon("build")}<b>Choose files or drop them here</b><span>JSON results or JSON + CSV · Up to 20,000 packets</span></button>
       <input id="dv-bk-files" type="file" accept=".csv,.json,text/csv,application/json" multiple hidden>
-      <p class="fx-import">Testing a replacement? Open just <code>validation.json</code> from <code>isolate_receiver.py</code> to check both tests.</p>
+      <div class="fx-import">
+        <div><b>Test a fix</b>
+          <p>Select <code>validation.json</code> with up to two complete QNX logs.</p>
+          <p id="dv-bk-sample-note" role="status">To try the sample, unzip it and select all three JSON files.</p>
+        </div>
+        <button id="dv-bk-sample">Get sample files <small>ZIP ↓</small></button>
+      </div>
       <div class="bk-formats">
         <div><b>CTest</b><p>Select <code>qnx.json</code> and <code>qnx.csv</code>, or the two <code>host</code> files. Add another build to compare.</p></div>
         <div><b>Python receiver test</b><p>Select <code>receiver.json</code> and <code>host.csv</code>. Include <code>qnx.csv</code> if you used a guest.</p></div>
@@ -254,10 +261,10 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
   const $=k=>find("bk-"+k),set=(k,s)=>write("bk-"+k,s),show=(k,v)=>toggle("bk-"+k,v);
   const activeTab=()=>view==="fixed"||view==="isolate"?"limit":view;
   let verified=null,fixRecords=null,ipcRecords=null;
-  const validation=mountValidation({$,set,show,download,proof,error,
-    library:async()=>ipcRecords??(ipcRecords=await readExampleIPC(await read(ipcFile),fixRecords,proof)),
+  const library=async()=>ipcRecords??(ipcRecords=await readExampleIPC(await read(ipcFile),fixRecords,proof));
+  const validation=mountValidation({$,set,show,download,proof,error,library,
     switchBuild:options=>open("validate",false,options),
-    loadFile:file=>load([file]),clear:()=>$("clear").click(),
+    loadFile:files=>load(files),clear:()=>$("clear").click(),
     openIsolation:()=>open("isolate",false)});
   const isolation=mountIsolation({$,set,show,download,own:()=>open("results"),
     back:fixed=>open(fixed?"fixed":"limit",false,{returning:true})});
@@ -581,18 +588,30 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
     if(!visible()||!files.length&&!flip)return;
     const id=begin("results");
     try{
-      if(!flip&&!append&&files.length===1){
-        const [file]=files;
+      // Route by the validation schema, including when the user renamed
+      // files or selected the logs first. Read only a small prefix here.
+      const inputs=[...files];
+      let validationIndex=-1;
+      if(!flip&&!append&&inputs.length<=3){
+        const starts=await Promise.all(inputs.map(f=>f.slice(0,80).text()));
+        if(!current(id))return;
+        validationIndex=starts.findIndex(h=>h.startsWith('{"schema":"ecg-fix-validation/v1"'));
+        if(inputs.length===1&&/^validation( \(\d+\))?\.json$/i.test(inputs[0].name))validationIndex=0;
+        if(inputs.length===1&&validationIndex<0)
+          throw Error("Choose a receipt with its CSV files, or open validation.json by itself.");
+      }
+      if(validationIndex>=0){
+        const [file]=inputs.splice(validationIndex,1);
         if(file.size>maxValidationBytes)throw Error("Choose a validation file up to 16 MiB.");
         const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
         if(!current(id))return;
-        if(!raw.startsWith('{"schema":"ecg-fix-validation/v1"')&&!/^validation( \(\d+\))?\.json$/i.test(file.name))
-          throw Error("Choose a receipt with its CSV files, or open validation.json by itself.");
         const data=await readValidation(raw,proof);
         if(!current(id))return;
+        const attachment=inputs.length?await readIPCFiles(inputs,data,proof):null;
+        if(!current(id))return;
         show("busy",false);
-        validation.open(data);
-        $("fx-clear").focus({preventScroll:true});
+        validation.open(data,{attachment,...(attachment?{scope:"full",side:1}:{})});
+        if(!attachment)$("fx-clear").focus({preventScroll:true});
         return;
       }
       let texts;
@@ -624,6 +643,28 @@ export function mountReview({$:find,set:write,show:toggle,read,error,proof,visib
       $("drop").focus({preventScroll:true});
     }
   }
+  $("sample").onclick=async()=>{
+    const id=epoch;
+    const ready="To try the sample, unzip it and select all three JSON files.";
+    error();
+    $("sample").disabled=true;
+    set("sample-note","Verifying two recordings from QNX…");
+    try{
+      if(!examples)examples=await readReviewExamples(await read(reviewFile));
+      if(!current(id))return;
+      if(!fixRecords)fixRecords=await readFixExamples(await read(fixFile));
+      if(!current(id))return;
+      const data=await fixExample(fixRecords,"trial",examples,proof);
+      if(!current(id))return;
+      const runs=await exampleTraces(await library(),data,proof);
+      if(current(id))saveReplayFiles(download,data.example.data,runs);
+    }catch{
+      if(current(id))error("Could not verify the QNX sample. Try reloading the viewer.");
+    }finally{
+      $("sample").disabled=false;
+      set("sample-note",ready);
+    }
+  };
   $("drop").onclick=()=>{adding=false;$("files").click();};
   $("add").onclick=()=>{adding=true;$("files").click();};
   $("files").onchange=()=>{

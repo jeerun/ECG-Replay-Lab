@@ -275,9 +275,7 @@ jobs:
             test "$status" -eq 1
             cmp exercise.csv qnx.csv
           )
-          node tools/check_fix.mjs --example guard --require-qnx --capture build/validation.json \
-            --original examples/packet-timing/stuck-on-target.h --candidate build/trial-prefix/corrected.h \
-            --packets build/full-input.csv --html "$folder/Verified-fix.html" --junit "$folder/verified.xml"
+          node tools/check_fix.mjs --example guard --require-qnx --capture build/validation.json
           status=0
           node tools/check_receiver_ipc.mjs --example trial --html "$folder/QNX-message.html" \
             --zip "$folder/QNX-probe.zip" --csv build/ipc-original.csv || status=$?
@@ -287,9 +285,14 @@ jobs:
           test "$status" -eq 1
           cmp build/ipc-original.csv build/ipc-repeat.csv
           node tools/check_receiver_ipc.mjs --example guard --validation build/validation.json \
-            --html "$folder/QNX-corrected.html" --csv build/ipc-corrected.csv
-          node tools/check_receiver_ipc.mjs --example guard --repeat --csv build/ipc-corrected-repeat.csv
+            --html "$folder/QNX-corrected.html" --csv build/ipc-corrected.csv --capture build/trace.json
+          node tools/check_receiver_ipc.mjs --example guard --repeat --csv build/ipc-corrected-repeat.csv \
+            --capture build/trace-repeat.json
           cmp build/ipc-corrected.csv build/ipc-corrected-repeat.csv
+          node tools/check_fix.mjs --input build/validation.json --require-qnx \
+            --original examples/packet-timing/stuck-on-target.h --candidate build/trial-prefix/corrected.h \
+            --packets build/full-input.csv --trace build/trace.json --repeat-trace build/trace-repeat.json \
+            --html "$folder/Verified-fix.html" --junit "$folder/verified.xml" --report build/verified.json
           python3 -m zipfile -e "$folder/isolated-receiver.zip" "$RUNNER_TEMP/isolated-receiver"
           (
             cd "$RUNNER_TEMP/isolated-receiver"
@@ -393,6 +396,8 @@ jobs:
         uses: ./actions/build-check
         with:
           validation: build/validation.json
+          trace: build/trace.json
+          repeat-trace: build/trace-repeat.json
           input: build/full-input.csv
           original: examples/packet-timing/stuck-on-target.h
           candidate: build/trial-prefix/corrected.h
@@ -402,10 +407,13 @@ jobs:
         env:
           REPORTS: ${{ steps.fix.outputs.reports }}
           MATCHED: ${{ steps.fix.outputs.headers-matched }}
+          TRACES: ${{ steps.fix.outputs.traces-matched }}
           GATE: ${{ steps.fix.outputs.gate }}
         run: |
           set -euo pipefail
           test "$GATE" = validation
+          test "$TRACES" = 2
+          cmp "$REPORTS/review.json" build/verified.json
           test "$MATCHED" = 2
           cmp "$REPORTS/review.html" build/replay-examples/packet-timing/Verified-fix.html
           cmp "$REPORTS/review.xml" build/replay-examples/packet-timing/verified.xml

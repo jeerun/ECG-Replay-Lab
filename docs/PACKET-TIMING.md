@@ -241,7 +241,7 @@ python tools/isolate_receiver.py --input packets.csv --receiver old.h --correcte
 node tools/check_fix.mjs --input work/validation.json --original old.h --candidate new.h --packets packets.csv --junit results.xml
 ```
 
-Open just `work/validation.json` in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) or **Open validation.json**. The browser checks the file locally. **Check headers** compares either C header with both runs after normalizing Windows line endings. A mismatch pauses report export until you choose the right file or remove the optional check. Header checks do not run source. Use the same CLI command with `--require-qnx` for a saved host and QNX pair. Missing evidence or a mismatched source file exits 2. Reports identify the executable hashes supplied by the runner. A digest comparison alone cannot attest who built a program or where it ran.
+Open `work/validation.json` in [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results) or **Open validation.json**. The browser checks the file locally. **Check headers** compares either C header with both runs after normalizing Windows line endings. A mismatch pauses report export until you choose the right file or remove the optional check. Header checks do not run source. Use the same CLI command with `--require-qnx` for a saved host and QNX pair. Missing evidence or a mismatched source file exits 2. Reports identify the executable hashes supplied by the runner. A digest comparison alone cannot attest who built a program or where it ran.
 
 The build check action can verify the same result after your trusted job has generated the files. Check out this project alongside your application or pin the action to a reviewed revision. Here the project is checked out into `lab` and all other paths are relative to the workspace.
 
@@ -276,17 +276,51 @@ node tools/check_receiver_ipc.mjs --example trial --short --csv first-257.csv
 
 The trial commands exit 1 because the deliberate fault was reproduced. The guard exits 0. Invalid evidence exits 2. The source ZIP contains the selected C program, frozen input, receipt, displayed CSV, offline report and two process lanes in trace event format. Timing alone cannot fail the display gate.
 
+#### Check two runs without a guest
+
+In [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results), choose **Get sample files**. Extract the ZIP and drop the three JSON files together. **Run 2** keeps the same packet selected. Both logs reproduce all 78 errors. Select **Back to test** and **Save report** to keep a summary with the two log digests, median, 95th percentile and maximum round-trip time. **Remove logs** excludes those measurements from later reports. **Clear files** closes the local results.
+
+To make the same three files in a clean folder inside a checkout or the [receiver kit](https://ecg-replay-lab.pages.dev/downloads/receiver-ctest.zip), run these commands from the project root. Each exits 1 because the trial fails on QNX. For a passing run, use `guard` and new output names.
+
+```sh
+node tools/check_fix.mjs --example trial --capture validation.json
+node tools/check_receiver_ipc.mjs --example trial --capture trace.json
+node tools/check_receiver_ipc.mjs --example trial --repeat --capture trace-repeat.json
+node tools/check_fix.mjs --input validation.json --trace trace.json --repeat-trace trace-repeat.json --html review.html
+```
+
 #### Instrument your own callback
 
 Use the same capture, age limit and trusted receiver on a configured QNX guest. A failed replacement still produces evidence. Keep that output for diagnosis.
 
 ```sh
 python tools/isolate_receiver.py --input packets.csv --receiver old.h --corrected new.h --qnx-ssh lab --out tested
-python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --out traced
-node tools/check_receiver_ipc.mjs --input traced/trace.json --validation tested/validation.json
+python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --repeat --out traced
+node tools/check_fix.mjs --input tested/validation.json --trace traced/trace.json --repeat-trace traced/trace-repeat.json --candidate new.h --packets packets.csv --html checked.html
 ```
 
-Open `traced/trace.html` to see the first failure or the last reply on a passing run. For an interactive inspection, open `tested/validation.json` in **My results** and choose **Attach QNX trace**. Select `traced/trace.json`. The viewer checks the candidate header, time limit, every arrival and each selected display. It accepts a full match or an exact prefix. If the IPC and direct executions disagree, inspect their separate reports. Keep traces, Perfetto files and packet logs private.
+With `--repeat`, Python freezes one input and compiles once, then runs the same ELF twice. Each run has a JSON log, display CSV, HTML report and Perfetto timeline. Open `traced/trace.html` and `traced/trace-repeat.html` if the runs disagree. For one run omit `--repeat` and `--repeat-trace`. Keep the full logs, Perfetto exports and packet files private.
+
+**For a build check**, supply complete logs. The verifier checks the candidate header, age limit, input order and every displayed value against the direct QNX recording. A pair also needs the same reported executable hash and different log hashes. Changing a filename cannot turn a copy into a repeat. Distinct hashes alone cannot authenticate the target or prove two independent runs. Exit 2 means invalid or incomplete evidence. Exit 1 means the evidence is consistent but the receiver missed a display.
+
+**For a shorter diagnostic**, open the validation alone, select **Attach QNX trace** and choose a matching prefix. The viewer labels the partial coverage and leaves it out of validation reports. The CLI equivalent is `node tools/check_receiver_ipc.mjs --input traced/trace.json --validation tested/validation.json`. It checks only the supplied prefix.
+
+#### Require complete QNX traces in GitHub Actions
+
+Use the files from the previous example in the same trusted workspace. The action does not run the uploaded program or contact the target. Both trace fields are optional. Adding `trace` requires a full recording. Adding `repeat-trace` requires both logs to match. A valid review sets `traces-matched` to 0, 1 or 2. The report includes the log and ELF hashes and timing summaries. Raw traces stay in the workspace.
+
+```yaml
+- name: Check both QNX recordings
+  uses: ./lab/actions/build-check
+  with:
+    validation: tested/validation.json
+    input: packets.csv
+    original: old.h
+    candidate: new.h
+    trace: traced/trace.json
+    repeat-trace: traced/trace-repeat.json
+    require: host-qnx
+```
 
 ## Test an existing CMake library
 

@@ -24,6 +24,8 @@ Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthe
 
 **[Trace one reply on QNX](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1)**. The sender sent #256. The receiver echoed #256, but the trial code returned #255. Compare two native runs, inspect all 20,000 exchanges or [trace your own receiver](docs/PACKET-TIMING.md#follow-one-reply-across-qnx-processes). The timeline uses measured guest clocks.
 
+**[Try your own replay files](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)**. Choose **Get sample files**, unzip the archive and drop all three JSON files together. The browser checks both QNX runs locally. [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#require-complete-qnx-traces-in-github-actions) to catch incomplete, duplicate or mismatched logs.
+
 **[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Select **Check program** to catch a passing report left over from another build. The browser compares the test executable’s SHA-256 with its receipt locally. [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#check-builds-in-github-actions) and require results from both the host and QNX. No guest is needed to recheck saved results.
 
 ### Test your own receiver

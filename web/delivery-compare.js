@@ -395,7 +395,7 @@ export async function downloadCTest(button,active,download,error){
     const bytes=await response.arrayBuffer();
     const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
     const digest=Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
-    if(digest!=="a5bc88a1b4a6bdd66d9249778e0b307486bc6408e2cc71f32e59231ad1c29134")throw Error();
+    if(digest!=="ebcb5d6eaa353557e16fea65ad52c4bcab3c9f1ba1d2d6445bb77a76e28504fa")throw Error();
     if(active())download("receiver-ctest.zip",bytes,"application/zip");
   }catch{
     if(active())error(failure);

@@ -1,6 +1,6 @@
 import {archive} from "./organ-order-kit.js";
 import {icon} from "./simulation-ui.js";
-import {ipcStyles,ipcDetail,ipcHTML,ipcFiles,ipcSummary,ipcPerfetto,readReceiverIPC,matchIPC,maxIPCBytes,
+import {ipcStyles,ipcDetail,ipcHTML,ipcFiles,ipcSummary,ipcPerfetto,readReceiverIPC,ipcEvidence,maxIPCBytes,
   exampleTraces,micro} from "./delivery-ipc.js";
 
 const qty=n=>n.toLocaleString("en-US");
@@ -38,15 +38,39 @@ export const messagePane=`
       <p>Both lanes use the guest’s monotonic clock. The markers bracket the calls in user space and include scheduling. Packet age uses the original CSV timestamps. Only the display check affects the verdict.</p>
       <p id="dv-bk-ip-direct"></p>
       <pre id="dv-bk-ip-hashes" tabindex="0"></pre>
+      <div id="dv-bk-ip-sample">
+        <button id="dv-bk-ip-export">Get sample files <small>ZIP ↓</small></button>
+        <p>To try My results, extract the ZIP and select all three JSON files together. Each run will open at the same packet.</p>
+      </div>
       <p>From the developer tools folder with a configured QNX 8.0 x86-64 guest and the SDP compiler, run your own trusted header.</p>
-      <pre tabindex="0">python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --out run</pre>
-      <p>Open <code>run/trace.html</code> locally. To compare the observations, open <code>validation.json</code> in My results, then attach <code>run/trace.json</code>. Keep the log private.</p>
+      <pre tabindex="0">python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --repeat --out run</pre>
+      <p>In My results, select <code>validation.json</code> with <code>trace.json</code> and <code>trace-repeat.json</code>. For a shorter capture, open the validation alone and choose Attach QNX trace. Keep your logs private.</p>
     </details>
   </section>`;
 
-export function mountMessages({$,set,show,download,proof,library,back,error}){
+// Validate every file before showing either run. The filenames can suggest
+// order for our runner's output but never supply a test ID or verdict.
+export async function readIPCFiles(files,result,proof,allowPrefix=false){
+  if(!files.length||files.length>2)throw Error("Select one QNX trace or a pair of runs.");
+  const traces=[];
+  if(files.length===2&&files[0].name==="trace-repeat.json"&&files[1].name==="trace.json")files=[files[1],files[0]];
+  for(const file of files){
+    if(!file.size||file.size>maxIPCBytes)throw Error("Choose QNX traces up to 4 MiB each.");
+    const raw=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
+    traces.push(await readReceiverIPC(raw,proof));
+  }
+  return {traces,evidence:ipcEvidence(traces,result,{allowPrefix})};
+}
+
+export function saveReplayFiles(download,validation,runs){
+  const text=record=>JSON.stringify(record)+"\n";
+  download("qnx-replay-files.zip",archive({"validation.json":text(validation),
+    "trace.json":text(runs[0].record),"trace-repeat.json":text(runs[1].record)}),"application/zip");
+}
+
+export function mountMessages({$,set,show,download,proof,library,back,error,attach}){
   const el=k=>$("ip-"+k),write=(k,v)=>set("ip-"+k,v),visible=(k,v)=>show("ip-"+k,v);
-  let runs=[],example=null,run=0,pos=0,ticket=0;
+  let runs=[],example=null,run=0,pos=0,ticket=0,total=0;
   const current=()=>runs[run];
   const shared=()=>!!example;
   const path=()=>el("path");
@@ -60,7 +84,7 @@ export function mountMessages({$,set,show,download,proof,library,back,error}){
       el("range").removeAttribute("aria-valuetext");
       el("range").value=el("range").max="1";
     }
-    pos=run=0;runs=[];example=null;
+    pos=run=total=0;runs=[];example=null;
   }
   function select(index){
     const t=current(),n=t.run.rows.length;
@@ -86,18 +110,22 @@ export function mountMessages({$,set,show,download,proof,library,back,error}){
     el("a").setAttribute("aria-pressed",String(!run));
     el("b").setAttribute("aria-pressed",String(!!run));
     el("range").max=String(s.packets);el("range").disabled=s.packets===1;
-    write("caption","Channel "+t.channel+" · "+qty(s.packets)+" messages");
+    const partial=s.packets<total;
+    write("caption",partial?"Prefix · "+qty(s.packets)+" of "+qty(total):"Channel "+t.channel+" · "+qty(s.packets)+" messages");
     write("direct","Every arrival and display matches the direct receiver test for these "+qty(s.packets)+
-      " messages. "+(shared()?"Both recordings used the same QNX executable. ":"")+
+      " messages. "+(partial?"Only the prefix was traced. ":"")+
+      (runs.length===2?"Both recordings report the same QNX executable. ":"")+
       "Median "+micro(s.round_trip_ns.p50)+" · 95th percentile "+micro(s.round_trip_ns.p95)+".");
     write("hashes",["SHA-256","Receiver header   "+s.sources["receiver.h"],"Message probe     "+s.sources["receiver_ipc.c"],
       "Reported ELF      "+s.program_sha256,"Original log      "+s.log_sha256,"Display CSV       "+s.display_sha256].join("\n"));
     select(index);
   }
-  async function open(result,position,attempt=1,file=null){
+  async function open(result,position,attempt=1,attachment=null,files=[]){
     const id=++ticket;
     error();
     const trigger=$("fx-trace");
+    const priorLabel=trigger.textContent;
+    let linked=false;
     trigger.disabled=true;
     set("fx-trace","Checking trace…");
     try{
@@ -106,23 +134,20 @@ export function mountMessages({$,set,show,download,proof,library,back,error}){
         const bundle=await library();
         if(ticket!==id)return;
         selected=await exampleTraces(bundle,result,proof);
-        code={probe:bundle.probe,candidate:result.example.candidate,license:result.example.license,guard:proof.source};
+        code={probe:bundle.probe,candidate:result.example.candidate,license:result.example.license,guard:proof.source,validation:result.example.data};
       }else{
-        if(!file||file.size>maxIPCBytes)throw Error("Choose trace.json up to 4 MiB.");
-        const text=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
-        if(ticket!==id)return;
-        const trace=await readReceiverIPC(text,proof);
-        matchIPC(trace,result);
-        selected=[trace];
+        attachment??=await readIPCFiles(files,result,proof,true);
+        selected=attachment.traces;
       }
       if(ticket!==id)return;
-      runs=selected;example=code??null;
-      visible("choices",shared());visible("kit",shared());
+      runs=selected;example=code??null;total=result.full.packets;
+      if(attachment){attach(attachment);linked=true;}
+      visible("choices",runs.length===2);visible("kit",shared());visible("sample",shared());
       show("fx-work",false);show("ip",true);
-      const first=current().run;
-      activate(attempt===2&&shared()?1:0,position<first.rows.length?position:first.mismatches[0]??first.rows.length-1);
+      const first=runs[0].run;
+      activate(attempt===2&&runs.length===2?1:0,position<first.rows.length?position:first.mismatches[0]??first.rows.length-1);
       $("validation").closest("dialog").scrollTop=0;
-      el(shared()?"a":"back").focus({preventScroll:true});
+      el(runs.length===2?"a":"back").focus({preventScroll:true});
     }catch(e){
       if(ticket!==id)return;
       error(result.example?"Could not verify the QNX traces. Reload the viewer or use the display results.":
@@ -131,7 +156,7 @@ export function mountMessages({$,set,show,download,proof,library,back,error}){
     }finally{
       if(ticket===id){
         trigger.disabled=false;
-        set("fx-trace",result.example?"Trace QNX":"Attach QNX trace");
+        if(!linked)trigger.textContent=priorLabel;
       }
     }
   }
@@ -143,8 +168,12 @@ export function mountMessages({$,set,show,download,proof,library,back,error}){
     select(m.find(k=>k>pos)??m[0]??255);
   };
   el("back").onclick=()=>{
-    const index=pos;
-    reset();back(index);
+    const index=pos,which=run+1;
+    reset();back(index,which);
+  };
+  el("export").onclick=()=>{
+    if(!example)return;
+    saveReplayFiles(download,example.validation,runs);
   };
   el("kit").onclick=()=>download("qnx-receiver-source.zip",archive(ipcFiles(current(),{...example,focus:pos})),"application/zip");
   el("perfetto").onclick=()=>download("trace.perfetto.json",ipcPerfetto(current()),"application/json");

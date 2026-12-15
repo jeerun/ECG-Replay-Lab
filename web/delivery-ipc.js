@@ -84,6 +84,24 @@ export function matchIPC(trace,validation){
     "The two-process replay and direct QNX display differ. Review the separate trace report.");
 }
 
+// A prefix can explain a particular reply. A build check must cover the
+// entire candidate. Do not count a copy of one log as a second observation.
+// A reported ELF hash links runs, but does not establish who produced them.
+export function ipcEvidence(traces,validation,{allowPrefix=false}={}){
+  need(traces.length===1||traces.length===2,"Choose one QNX trace or two runs of the same program.");
+  for(const t of traces)matchIPC(t,validation);
+  const [a,b]=traces,packets=a.run.rows.length;
+  if(b){
+    need(a.input===b.input&&a.csv===b.csv,"The two traces must cover the same arrivals and displays.");
+    need(a.record.program_sha256===b.record.program_sha256,"The two QNX traces report different programs.");
+    need(a.record.log_sha256!==b.record.log_sha256,"The two logs are identical. Choose a different run or one trace.");
+  }
+  const complete=packets===validation.full.packets;
+  need(allowPrefix||complete,"The QNX trace is only a prefix. Record the entire input for the build check.");
+  return {packets,complete,program_sha256:a.record.program_sha256,display_sha256:a.displayHash,
+    logs:traces.map(t=>({log_sha256:t.record.log_sha256,round_trip_ns:ipcSummary(t).round_trip_ns}))};
+}
+
 export async function readExampleIPC(raw,records,proof,digest=sha256){
   need(typeof raw==="string"&&raw.length<1024*1024);
   const text=raw.replaceAll("\r\n","\n");

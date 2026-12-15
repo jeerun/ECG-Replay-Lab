@@ -794,7 +794,14 @@
 .fx-code{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:15px}
 .fx-code>div{min-width:0;color:var(--mint)}
 .fx-code>div:first-child{color:var(--bad)}
-.fx-import{margin-bottom:12px;font-size:13px}
+.fx-import{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px 16px;
+  margin-bottom:15px;padding-bottom:14px;border-bottom:1px solid var(--edge)}
+.fx-import>div{flex:1 1 360px}
+.fx-import b{display:block;margin-bottom:3px}
+#dv-bk-import #dv-bk-sample-note{font-size:13px;color:#abc4d3;margin-top:3px}
+#sm-delivery #dv-bk-sample,#sm-delivery #dv-bk-ip-export{font-size:13px;color:var(--mint);padding:7px 11px}
+#dv-bk-sample small,#dv-bk-ip-export small{font-size:11px;color:#b6ccd7}
+#dv-bk-ip-sample{margin:12px 0 0}
 #dv-bk-import .fx-import code{color:#c7efe7;overflow-wrap:anywhere}
 @media(max-width:810px){
   .fx-board{--cell:25px;--graph:68px}
@@ -805,6 +812,7 @@
   #sm-delivery #dv-bk-fx-cells button{font-size:13px}
 }
 @media(max-width:675px){
+  #sm-delivery #dv-bk-sample{width:100%}
   #dv-bk-validation .bk-intro{display:flex;flex-wrap:wrap}
   #dv-bk-validation #dv-bk-fx-intro{font-size:13px}
   .fx-tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -907,6 +915,7 @@
   #dv-bk-validation:has(#dv-bk-ip:not([hidden])) #dv-bk-fx-intro{display:none}
   #dv-bk-ip .fx-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   #dv-bk-ip .fx-actions button{min-width:0}
+  #dv-bk-ip .fx-actions:has(#dv-bk-ip-kit[hidden]) #dv-bk-ip-back{grid-column:1/-1}
   #dv-bk-ip .ip-verdict{padding-block:7px}
   #sm-delivery #dv-bk-ip-explain{margin-block:7px}
 }

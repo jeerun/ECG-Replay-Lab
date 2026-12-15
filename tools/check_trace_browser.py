@@ -6,6 +6,7 @@ Playwright. Build ECG-Organ-Replay.html first and choose a new output folder.
 import argparse
 import base64
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import shutil
@@ -1389,6 +1390,33 @@ def build_review_check(page, width):
         loc("#dv-bk-fx-clear").click()
         expect(loc("#dv-bk-drop")).to_be_visible()
         expect(loc("#dv-bk-fx-sha")).to_have_text("")
+        # Import the downloaded sample with the validation between the logs.
+        # Reject a duplicate before showing either run, then compare both files.
+        with ZipFile(BytesIO(download(page, "#dv-bk-sample"))) as pair:
+            names = ["trace-repeat.json", "validation.json", "trace.json"]
+            require(sorted(pair.namelist()) == sorted(names), "Unexpected paired replay files")
+            selected = [{"name": k, "mimeType": "application/json", "buffer": pair.read(k)} for k in names]
+        picker = loc("#dv-bk-files")
+        picker.set_input_files([selected[0], selected[1], {**selected[0], "name": "copy.json"}])
+        expect(loc("#dv-error")).to_contain_text("identical", timeout=30000)
+        expect(loc("#dv-bk-ip-path")).to_be_hidden()
+        picker.set_input_files(selected)
+        expect(loc("#dv-bk-ip-path")).to_contain_text("1.451 µs", timeout=30000)
+        expect(loc("#dv-bk-ip-kit")).to_be_hidden()
+        loc("#dv-bk-ip-b").click()
+        expect(loc("#dv-bk-ip-path")).to_contain_text("1.453 µs")
+        loc("#dv-bk-ip-back").click()
+        expect(loc("#dv-bk-fx-intro")).to_contain_text("reproduced 78 display errors")
+        summary = download(page, "#dv-bk-fx-report")
+        for record in (selected[0], selected[2]):
+            log_hash = json.loads(record["buffer"])["log_sha256"]
+            require(log_hash.encode("ascii") in summary, "Missing trace digest in the report")
+        require(b"IPC 1 " not in summary, "Raw log in the summary")
+        loc("#dv-bk-fx-trace").click()
+        expect(loc("#dv-bk-ip-b")).to_have_attribute("aria-pressed", "true")
+        loc("#dv-bk-fx-clear").click()
+        expect(loc("#dv-bk-ip-hashes")).to_have_text("")
+        expect(loc("#dv-bk-ip-path")).to_have_text("")
     loc("#dv-bk-results").click()
     source = ROOT / "evidence/qnx-ctest"
     a, b = (source / f"rollover-{key}.json" for key in ("bug", "fixed"))

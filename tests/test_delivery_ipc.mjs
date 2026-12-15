@@ -9,7 +9,7 @@ import {loadProof} from "../tools/validation_files.mjs";
 import {archive} from "../web/organ-order-kit.js";
 import {reviewFile,readReviewExamples} from "../web/delivery-review.js";
 import {fixFile,readFixExamples,fixExample} from "../web/delivery-validation-example.js";
-import {ipcFile,ipcHash,probeHash,readExampleIPC,readReceiverIPC,matchIPC,exampleTraces,ipcHeader,
+import {ipcFile,ipcHash,probeHash,readExampleIPC,readReceiverIPC,matchIPC,ipcEvidence,exampleTraces,ipcHeader,
   ipcSummary,ipcDetail,ipcHTML,ipcPerfetto,ipcFiles} from "../web/delivery-ipc.js";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
@@ -55,6 +55,24 @@ test("81,028 QNX request echoes and displays agree with their direct test at bot
   assert.equal(ipcSummary(corrected[0]).pass,true);
   assert.equal(ipcSummary(all.guard[0]).pass,true);
   assert.ok(all.guard[0].times[255].elapsed>all.trial[0].times[255].elapsed);
+});
+
+test("a paired replay covers both logs, with prefix inspection separate from a build check",()=>{
+  const report=ipcEvidence(main,trial);
+  assert.equal(report.packets,20000);
+  assert.equal(report.complete,true);
+  assert.equal(report.display_sha256,trial.example.data.full.candidate.receipt.qnx.csv_sha256);
+  assert.deepEqual(report.logs,main.map(t=>({log_sha256:t.record.log_sha256,round_trip_ns:ipcSummary(t).round_trip_ns})));
+  assert.equal(ipcEvidence(corrected,guard).logs.length,2);
+  assert.equal(ipcEvidence([main[0]],trial).logs.length,1);
+  assert.equal(ipcEvidence(all.trial,trial,{allowPrefix:true}).complete,false);
+  for(const runs of [[],[...main,main[0]]])assert.throws(()=>ipcEvidence(runs,trial),/one QNX/);
+  assert.throws(()=>ipcEvidence(all.guard,guard),/prefix/);
+  assert.throws(()=>ipcEvidence([main[0],main[0]],trial),/identical/);
+  assert.throws(()=>ipcEvidence([main[0],corrected[1]],trial),/candidate/);
+  assert.throws(()=>ipcEvidence([main[0],all.trial[0]],trial,{allowPrefix:true}),/same arrivals/);
+  const replaced={...main[1],record:{...main[1].record,program_sha256:"c".repeat(64)}};
+  assert.throws(()=>ipcEvidence([main[0],replaced],trial),/different programs/);
 });
 
 test("the source kit, user-space spans and the selected message belong to one recording",async()=>{
@@ -126,12 +144,28 @@ test("the CLI exports the same logs and kit, returns 1 on mismatch and 2 on inva
   writeFileSync(join(cwd,"trace.json"),kit["trace.json"]);
   writeFileSync(join(cwd,"validation.json"),JSON.stringify(trial.example.data));
   assert.equal(cmd("--input","trace.json","--validation","validation.json").status,1);
-  const fixed=cmd("--example","guard","--repeat","--csv","display.csv");
+  const fixed=cmd("--example","guard","--repeat","--csv","display.csv","--capture","repeat.json");
   assert.equal(fixed.status,0,fixed.stderr);
+  assert.equal(readFileSync(join(cwd,"repeat.json"),"utf8"),JSON.stringify(corrected[1].record)+"\n");
+  const capture=cmd("--example","trial","--capture","trial.json");
+  assert.equal(capture.status,1,capture.stderr);
+  assert.equal(cmd("--example","trial","--repeat","--capture","second.json").status,1);
+  const fix=(...options)=>spawnSync(process.execPath,[join(root,"tools/check_fix.mjs"),"--input","validation.json",...options],
+    {cwd,timeout:45000,encoding:"utf8",windowsHide:true});
+  const paired=fix("--trace","trial.json","--repeat-trace","second.json","--report","checked.json");
+  assert.equal(paired.status,1,paired.stderr);
+  assert.match(paired.stdout,/2 × 20000 replies/);
+  assert.deepEqual(JSON.parse(readFileSync(join(cwd,"checked.json"))).qnx_trace,ipcEvidence(main,trial));
+  for(const options of [["--trace","trace.json"],["--repeat-trace","second.json"],
+    ["--trace","trial.json","--repeat-trace","repeat.json"],["--trace","trial.json","--repeat-trace","trial.json"]]){
+    const result=fix(...options,"--report","bad.json");
+    assert.equal(result.status,2,result.stderr);
+    assert.ok(!existsSync(join(cwd,"bad.json")));
+  }
   assert.equal(readFileSync(join(cwd,"display.csv"),"utf8"),corrected[1].csv);
   const wrong=cmd("--example","guard","--validation","validation.json","--report","wrong.json");
   assert.equal(wrong.status,2);assert.equal(existsSync(join(cwd,"wrong.json")),false);
-  for(const args of [[],["--example","other"],["--input","trace.json","--short"],
+  for(const args of [[],["--example","other"],["--input","trace.json","--short"],["--input","trace.json","--capture","unsafe.json"],
     ["--input","trace.json","--repeat"],["--input","trace.json","--html","trial.html"],
     ["--input","trace.json","--zip","unsafe.zip"]])assert.equal(cmd(...args).status,2);
 });

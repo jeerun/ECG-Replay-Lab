@@ -32,7 +32,7 @@ function runner(t){
     const out=mkdtempSync(join(dir,"job-")),output=join(out,"outputs"),summary=join(out,"summary");
     const result=spawnSync(process.execPath,[script],{cwd:work,timeout:18000,windowsHide:true,encoding:"utf8",
       env:{...process.env,GITHUB_WORKSPACE:work,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary,RUNNER_TEMP:out,
-        ECG_VALIDATION:"",ECG_ORIGINAL:"",ECG_CANDIDATE:"",ECG_CTEST:"",ECG_AFTER:"",ECG_INPUT:"",ECG_RECEIVER:"",ECG_OTHER:"",ECG_PROGRAM:"",ECG_REQUIRE:"",...opts}});
+        ECG_VALIDATION:"",ECG_TRACE:"",ECG_REPEAT_TRACE:"",ECG_ORIGINAL:"",ECG_CANDIDATE:"",ECG_CTEST:"",ECG_AFTER:"",ECG_INPUT:"",ECG_RECEIVER:"",ECG_OTHER:"",ECG_PROGRAM:"",ECG_REQUIRE:"",...opts}});
     assert.equal(result.stderr,"");assert.ok(existsSync(output),result.stdout);
     const fields=Object.fromEntries(readFileSync(output,"utf8").trimEnd().split("\n").map(s=>s.split(/=(.*)/s).slice(0,2)));
     return {...result,...fields,summary:existsSync(summary)?readFileSync(summary,"utf8"):""};
@@ -122,6 +122,13 @@ test("validate a candidate, annotate the full capture and refuse a stale header"
   put("trial.json",JSON.stringify(trial.example.data));
   put("guard.json",JSON.stringify(fixed.example.data));
   put("source%,.csv",trial.example.data.full.input);
+  const {ipcFile,readExampleIPC,exampleTraces,ipcEvidence}=await import("../web/delivery-ipc.js");
+  const bundle=await readExampleIPC(read("evidence/"+ipcFile),records,proof,digest);
+  const pair=await exampleTraces(bundle,fixed,proof,digest);
+  put("trace-a.json",JSON.stringify(pair[0].record));
+  put("trace-b.json",JSON.stringify(pair[1].record));
+  put("prefix.json",JSON.stringify(bundle.guard[0].record));
+  put("malformed.json","::warning::private");
   const source={ECG_ORIGINAL:"before.h",ECG_CANDIDATE:"new.h",ECG_INPUT:"source%,.csv",
     ECG_REQUIRE:"host-qnx",ECG_VALIDATION:"trial.json"};
   const r=run(source);
@@ -139,6 +146,27 @@ test("validate a candidate, annotate the full capture and refuse a stale header"
   assert.equal(pass.line,"");
   assert.equal(pass.headers_matched,"2");
   assert.match(pass.summary,/Separate capture file matched/);
+  assert.equal(pass.traces_matched,"0");
+  const validated={...source,ECG_VALIDATION:"guard.json",ECG_CANDIDATE:"fixed.h",ECG_TRACE:"trace-a.json"};
+  const one=run(validated);
+  assert.equal(one.status,0,one.stdout);assert.equal(one.traces_matched,"1");
+  const both=run({...validated,ECG_REPEAT_TRACE:"trace-b.json"});
+  assert.equal(both.status,0,both.stdout);assert.equal(both.traces_matched,"2");
+  assert.match(both.summary,/20,000 replies per log/);
+  assert.match(both.summary,/Run 2 · median/);
+  assert.doesNotMatch(both.summary,/IPC 1 |trace-a\.json|sequence,sent_us/);
+  const checked=JSON.parse(readFileSync(join(both.reports,"review.json")));
+  assert.deepEqual(checked.qnx_trace,ipcEvidence(pair,fixed));
+  assert.doesNotMatch(JSON.stringify(checked),/SYSTEM QNX|IPC 1 |"client":|"log":/);
+  for(const opts of [{...validated,ECG_REPEAT_TRACE:"trace-a.json"},{...source,ECG_TRACE:"trace-b.json"},
+    {...good,ECG_TRACE:"trace-a.json"},{...source,ECG_REPEAT_TRACE:"trace-b.json"},
+    {...validated,ECG_TRACE:"prefix.json"},{...validated,ECG_TRACE:"../trace.json"},
+    {...validated,ECG_TRACE:"malformed.json"}]){
+    const bad=run(opts);
+    assert.equal(bad.status,2,bad.stdout);assert.equal(bad.verdict,"invalid");
+    assert.equal(bad.reports,undefined);assert.equal(bad.summary,"");
+    assert.doesNotMatch(bad.stdout,/::warning|private|\.json,|trace-a/);
+  }
   const stale=run({...source,ECG_VALIDATION:"guard.json"});
   assert.equal(stale.status,2);
   assert.match(stale.stdout,/candidate header differs/);

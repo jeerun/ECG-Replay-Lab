@@ -10,21 +10,23 @@ import {ipcFile,readExampleIPC,exampleTraces,readReceiverIPC,matchIPC,maxIPCByte
   from "../web/delivery-ipc.js";
 
 const usage=`Usage: node tools/check_receiver_ipc.mjs (--input trace.json | --example trial|guard)
-  [--validation validation.json] [--repeat] [--short] [--zip FILE] [--perfetto FILE]
+  [--validation validation.json] [--capture FILE] [--repeat] [--short] [--zip FILE] [--perfetto FILE]
   [--report FILE] [--csv FILE] [--html FILE]
 
 Compare the reply log with the guard. --validation also checks this prefix
 against the direct QNX candidate. For recorded examples, --repeat selects
-the second run, --short selects 257 packets and --zip saves the source kit. New output files only. Exit 0 on pass, 1 on a display mismatch, 2 on
+the second run, --short selects 257 packets, --capture writes trace.json
+and --zip saves the source kit. New output files only. Exit 0 on pass,
+1 on a display mismatch, 2 on
 invalid evidence or setup. Timing is descriptive and never gates correctness.`;
 
 async function main(){
   const args=argsOf(process.argv.slice(2),["--input","--example","--zip","--validation","--perfetto",
-    "--report","--csv","--html"],["--repeat","--short","--help"]);
+    "--report","--csv","--html","--capture"],["--repeat","--short","--help"]);
   if(args["--help"]){console.log(usage);return;}
   const mode=args["--example"];
   if(!!mode===!!args["--input"]||mode&&!["trial","guard"].includes(mode)||
-    !mode&&(args["--repeat"]||args["--zip"]||args["--short"]))throw Error(usage);
+    !mode&&(args["--capture"]||args["--repeat"]||args["--zip"]||args["--short"]))throw Error(usage);
   const proof=await loadProof();
   let trace,example;
   if(mode){
@@ -44,6 +46,7 @@ async function main(){
   }
   const report=ipcSummary(trace);
   const outputs=[["--zip",()=>archive(ipcFiles(trace,example))],["--perfetto",()=>ipcPerfetto(trace)],
+    ["--capture",()=>JSON.stringify(trace.record)+"\n"],
     ["--report",()=>JSON.stringify(report,null,2)+"\n"],["--csv",()=>trace.csv],
     ["--html",()=>ipcHTML(trace,example?.focus)]];
   await saveNew(outputs.filter(([name])=>args[name]).map(([name,build])=>[args[name],build()]));

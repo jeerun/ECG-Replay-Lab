@@ -48,14 +48,18 @@ node tools/check_receiver_ipc.mjs --example guard --repeat --perfetto corrected.
 
 The first command exits 1 for the deliberate display error. The second exits 0. Use `--short` to replay a separate 257-message recording. The trace includes recorded PIDs, user-space time intervals, packet metadata and display decisions. Its timestamps come from the guest's monotonic clock. They are independent of the replayed packet ages.
 
-With a configured guest, test your own trusted header. The second command compares the QNX trace with a matching direct validation run produced with `--qnx-ssh lab`.
+To try both runs without a guest, open [My results](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results), choose **Get sample files**, unzip the archive and select all three JSON files together. **Run 2** keeps the selected packet. Both runs reproduce the same 78 errors.
+
+For your own trusted header, use a configured guest. First create `review/validation.json` with `--qnx-ssh lab` in the receiver test above. Use the same input and age limit.
 
 ```sh
-python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --out run
-node tools/check_receiver_ipc.mjs --input run/trace.json --validation review/validation.json
+python tools/trace_receiver.py --input packets.csv --receiver new.h --qnx-ssh lab --repeat --out run
+node tools/check_fix.mjs --input review/validation.json --trace run/trace.json --repeat-trace run/trace-repeat.json --candidate new.h --packets packets.csv --html checked.html
 ```
 
-Open `run/trace.html` or choose **Attach QNX trace** after opening the corresponding validation result in **My results**. Keep both files private.
+Python builds one program and runs it twice. The check requires complete coverage, matching displayed values, the same reported program hash and two distinct logs. Exit 0 means a passing replacement, 1 means a failed replacement and 2 means invalid evidence or setup. For a single trace omit `--repeat` and `--repeat-trace`.
+
+Open `run/trace.html` and `run/trace-repeat.html` for individual reports. For a partial trace, open the validation alone and choose **Attach QNX trace**. The browser labels matching prefixes and excludes them from the full report. Keep your recordings private.
 
 ## First run
 

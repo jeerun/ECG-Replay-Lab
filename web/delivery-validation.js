@@ -146,6 +146,7 @@ export function fixReport(result){
     budget_us:result.budget,original_failure_line:result.first+2,first_failure:firstFixFailure(result),
     header_files_matched:builds.filter(k=>result.matched?.[k]===result.full[k==="original"?"before":"after"].records[0].sources["receiver.h"]),
     capture_file_matched:!!result.captureMatched,
+    ...(result.ipc?{qnx_trace:result.ipc}:{}),
     original_header_sha256:result.full.before.records[0].sources["receiver.h"],
     candidate_header_sha256:result.full.after.records[0].sources["receiver.h"],
     reduced:describe(result.reduced),full:describe(result.full)};
@@ -211,18 +212,27 @@ function sourceStatus(result){
     " · "+r.header_files_matched.join(" and ")+".":" · None supplied.")+
     (r.capture_file_matched?" Separate capture file matched.":"");
 }
+function traceNotes({ipc}){
+  if(!ipc)return [];
+  return [number(ipc.packets)+" replies per log match the direct QNX run, including any display errors. "+
+    (ipc.logs.length===2?"Both logs report the same executable. ":"")+"Timing does not affect the verdict.",
+    ...ipc.logs.map(({round_trip_ns:t},i)=>"Run "+(i+1)+" · median "+number(t.p50)+" ns · p95 "+number(t.p95)+" ns · max "+number(t.max)+" ns")];
+}
 function fingerprints(result){
   const info=fixReport(result);
   return [["Original header",info.original_header_sha256],["Candidate header",info.candidate_header_sha256],
     ["Reduced input",info.reduced.input_sha256],["Full input",info.full.input_sha256],
-    ["Reduced C test",info.reduced.fixture_sha256],["Full C test",info.full.fixture_sha256]];
+    ["Reduced C test",info.reduced.fixture_sha256],["Full C test",info.full.fixture_sha256],
+    ...(result.ipc?[["QNX probe ELF",result.ipc.program_sha256],["QNX display CSV",result.ipc.display_sha256],
+      ...result.ipc.logs.map((t,i)=>["QNX log "+(i+1),t.log_sha256])]:[])];
 }
 export function fixMarkdown(result){
   const line=values=>"| "+values.join(" | ")+" |";
   return ["# Receiver validation · "+(result.pass?"PASS":"FAIL"),"",verdictText(result),"",scopeNote,"",
     line(columnNames),line(columnNames.map(()=>"---")),...testRows(result).map(line),"",
     "Original failure on source line "+(result.first+2)+". Age limit "+result.budget+" µs.","",
-    ...findings(result).map(x=>"- "+x),"","## SHA-256","",trustNote,"",sourceStatus(result),"",
+    ...findings(result).map(x=>"- "+x),"",...(result.ipc?["## QNX message trace","",...traceNotes(result).map(x=>"- "+x),""]:[]),
+    "## SHA-256","",trustNote,"",sourceStatus(result),"",
     ...fingerprints(result).map(([name,hash])=>"- "+name+" · `"+hash+"`"),""].join("\n");
 }
 
@@ -268,7 +278,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dd{font:13px/1.5 ui-
 <p>Original failure on source line ${result.first+2}. Age limit ${number(result.budget)} µs.</p>
 <h2>Candidate errors across ${number(result.full.packets)} arrivals</h2>
 <p>Each amber mark covers one or more errors in arrival order. The count includes every affected display.</p>
-${maps}${details}
+${maps}${details}${result.ipc?"<section><h2>QNX message trace</h2>"+traceNotes(result).map(x=>"<p>"+x+"</p>").join("")+"</section>":""}
 <section><h2>SHA-256</h2><p>${trustNote}</p><p>${sourceStatus(result)}</p><dl>${hashes}</dl></section>
 </main></body></html>\n`;
 }

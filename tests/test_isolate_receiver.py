@@ -9,9 +9,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
+from tools import trace_receiver as ipc
 from tools.isolate_receiver import Failure, failure, isolate, line_ranges, minimize
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -210,3 +212,38 @@ static int receive_packet(uint32_t seq, uint64_t sent, uint64_t received,
         page = (self.dest / "isolation.html").read_text(encoding="utf-8")
         self.assertIn("Search limit reached", page)
         self.assertIn("The control also failed", page)
+
+
+@unittest.skipUnless(shutil.which("node"), "Node required to check QNX reply logs")
+class ReceiverRepeat(unittest.TestCase):
+    """Exercise the host capture path with recorded replies and a stand-in ELF."""
+
+    def test_one_binary_two_replays_and_no_partial_output(self):
+        bundle = json.loads((ROOT / "evidence/qnx-receiver-ipc.json").read_bytes())
+        binary = b"test program for unit testing only"
+        logs = []
+        for pair in bundle["runs"]:
+            saved = pair["guard"]
+            logs.append(saved["log"].replace(saved["program_sha256"], ipc.digest(binary)).encode("ascii"))
+        arrivals = [b",".join(row.split()[1:4]) for row in logs[0].splitlines()[3:]]
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            csv, out = folder / "packets.csv", folder / "recording"
+            csv.write_bytes(b"\n".join([ipc.HEADER, *arrivals, b""]))
+            with patch.object(ipc, "compile_qnx", return_value=binary) as compiler, \
+                    patch.object(ipc, "run_binary", side_effect=logs) as send:
+                self.assertEqual(ipc.trace(csv, None, 100000, [], out, repeat=True), 0)
+                compiler.assert_called_once()
+                self.assertEqual([args.args[1] for args in send.call_args_list], [binary, binary])
+            for name, raw in zip(["trace.json", "trace-repeat.json"], logs):
+                self.assertEqual(json.loads((out / name).read_bytes())["log_sha256"], ipc.digest(raw))
+            self.assertEqual((out / "display.csv").read_bytes(), (out / "display-repeat.csv").read_bytes())
+            with self.assertRaisesRegex(ValueError, "new result"):
+                ipc.trace(csv, None, 100000, [], out, repeat=True)
+            for bad, message in [(logs[0], "same log twice"), (logs[1].splitlines()[0], "checksum"),
+                                 (b"\n".join(logs[1].splitlines()[:-1]), "Incomplete")]:
+                with patch.object(ipc, "compile_qnx", return_value=binary), \
+                        patch.object(ipc, "run_binary", side_effect=[logs[0], bad]):
+                    with self.assertRaisesRegex(ValueError, message):
+                        ipc.trace(csv, None, 100000, [], folder / "bad", repeat=True)
+                    self.assertFalse((folder / "bad").exists())

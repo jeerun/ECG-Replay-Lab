@@ -68,12 +68,13 @@ export const validationPane=`
   </div>
   <div class="bk-buttons fx-actions">
     <button id="dv-bk-fx-trace" aria-controls="dv-bk-ip">Trace QNX</button>
-    <input type="file" id="dv-bk-fx-attach" hidden accept=".json,application/json">
+    <button id="dv-bk-fx-unlink" hidden>Remove logs</button>
+    <input type="file" id="dv-bk-fx-attach" hidden multiple accept=".json,application/json">
     <button id="dv-bk-fx-report">Save report <small>HTML ↓</small></button>
     <button id="dv-bk-fx-kit">Get C test <small>ZIP ↓</small></button>
     <button id="dv-bk-fx-bundle">CI results <small>ZIP ↓</small></button>
     <button id="dv-bk-fx-open">Open validation.json</button>
-    <input type="file" id="dv-bk-fx-file" hidden accept=".json,application/json">
+    <input type="file" id="dv-bk-fx-file" hidden multiple accept=".json,application/json">
   </div>
   <details class="fx-more" id="dv-bk-fx-more">
     <summary id="dv-bk-fx-more-title"></summary>
@@ -132,7 +133,31 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     el("replay").innerHTML=clock?icon("pause")+"Pause":icon("play")+"Replay";
   };
   function pause(){clearTimeout(clock);clock=0;replayLabel();}
-  const messages=mountMessages({$,set,show,download,proof,library,error,back:i=>{
+  let attachment=null,attempt=1;
+  function attach(bundle){
+    attachment=bundle;
+    delete result.ipc;
+    const ev=bundle?.evidence;
+    visible("unlink",!!ev);
+    if(!ev){
+      attempt=1;
+      write("trace","Attach QNX trace");
+      write("intro",result.platform?
+        "Attach one or two QNX traces to compare their replies with the full test. Files stay in this browser.":
+        "Both inputs were checked locally. Select a test to compare the two receivers.");
+      return;
+    }
+    const count=ev.logs.length;
+    if(ev.complete)result.ipc=ev;
+    write("trace",count===2?"View QNX traces":"View QNX trace");
+    const misses=result.full.sides[1].candidate.mismatches.length;
+    const note=misses?"reproduced "+mark(misses,"display error"):"matched every expected display";
+    write("intro",ev.complete?
+      (count===2?"Both QNX runs ":"The QNX run ")+note+" across "+qty(ev.packets)+" replies.":
+      "Prefix only · "+qty(ev.packets)+" of "+qty(result.full.packets)+" replies checked. These logs are excluded from the build report.");
+  }
+  const messages=mountMessages({$,set,show,download,proof,library,error,attach,back:(i,which)=>{
+    attempt=which;
     choose("full",1,i);
     el("trace").focus({preventScroll:true});
   }});
@@ -192,6 +217,8 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
   function leave(){
     pause();
     messages.reset();
+    attachment=null;attempt=1;
+    visible("unlink",false);
     el("attach").value="";
     for(const role of roles)resetHeader(role);
     headers(false);
@@ -324,7 +351,8 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     visible("switch",!!e);visible("clear",!e);visible("kit",!!e);visible("check",!e);
     visible("boundary",!!e);
     visible("trace",platform);
-    write("trace",e?"Trace QNX":"Attach QNX trace");
+    if(e)write("trace","Trace QNX");
+    else attach(null);
     el("more").open=false;
     write("more-title",e?"See the C change, verify the boundary or run locally":"Run locally and verify the evidence");
     el("tests").replaceChildren();
@@ -370,24 +398,28 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     const which=options.side??(failed<0?result[test].sides.length-1:failed);
     choose(test,which,options.position??(e?255:undefined));
     if(e&&options.trace)messages.open(result,index,options.trace);
+    if(options.attachment)messages.open(result,index,1,options.attachment);
   }
   el("switch").onclick=()=>switchBuild({variant:isTrial()?"guard":"trial",position:index,scope,side,...messages.selection()});
   const sourceIndex=()=>scope==="full"?index:result.lines[index]-2;
   el("trace").onclick=()=>{
     pause();
-    if(result.example)messages.open(result,sourceIndex());
+    if(result.example||attachment)messages.open(result,sourceIndex(),attempt,attachment);
     else el("attach").click();
   };
   el("attach").onchange=()=>{
-    const [file]=el("attach").files;el("attach").value="";
-    if(file&&result?.platform&&!result.example)messages.open(result,sourceIndex(),1,file);
+    const files=[...el("attach").files];el("attach").value="";
+    if(files.length&&result?.platform&&!result.example)messages.open(result,sourceIndex(),1,null,files);
+  };
+  el("unlink").onclick=()=>{
+    pause();attach(null);error();el("trace").focus({preventScroll:true});
   };
   el("clear").onclick=clear;
   el("open").onclick=()=>{pause();el("file").click();};
   el("file").onchange=()=>{
-    const [file]=el("file").files;
+    const files=[...el("file").files];
     el("file").value="";
-    if(result&&file)loadFile(file);
+    if(result&&files.length)loadFile(files);
   };
   el("iso").onclick=openIsolation;
   function savePrefix(n){

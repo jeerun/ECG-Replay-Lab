@@ -87,10 +87,15 @@ def compile_qnx(folder, source, exe):
 
 def on_guest(ssh, folder, source, exe, command):
     binary = compile_qnx(folder, source, exe)
+    return binary, run_binary(ssh, binary, command)
+
+
+def run_binary(ssh, binary, command):
+    """Run the exact compiled bytes again without reopening the source files."""
     script = command.replace("EXPECTED_DIGEST", digest(binary))
     raw = subprocess.run([*ssh, script], input=binary, capture_output=True,
                          check=True, cwd=ROOT, timeout=30).stdout
-    return binary, raw
+    return raw
 
 
 def collect(ssh):

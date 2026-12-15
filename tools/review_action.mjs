@@ -37,12 +37,15 @@ async function check(){
     return resolved;
   }
   const validation=!!env.ECG_VALIDATION;
+  if(!validation&&(env.ECG_TRACE||env.ECG_REPEAT_TRACE))
+    throw new ReviewInputError("Use QNX trace files only with validation.");
   if(validation?[env.ECG_CTEST,env.ECG_AFTER,env.ECG_RECEIVER,env.ECG_PROGRAM,env.ECG_OTHER].some(Boolean):
     env.ECG_ORIGINAL||env.ECG_CANDIDATE)
     throw new ReviewInputError("Use header paths only with validation. Choose a single review type.");
   const result=validation?
     await validationFiles({file:env.ECG_VALIDATION,capture:env.ECG_INPUT,original:env.ECG_ORIGINAL,
-      candidate:env.ECG_CANDIDATE,requirement:env.ECG_REQUIRE},locate):
+      candidate:env.ECG_CANDIDATE,requirement:env.ECG_REQUIRE,
+      trace:env.ECG_TRACE,repeatTrace:env.ECG_REPEAT_TRACE},locate):
     await reviewFiles({ctest:env.ECG_CTEST,after:env.ECG_AFTER,receiver:env.ECG_RECEIVER,
       input:env.ECG_INPUT,program:env.ECG_PROGRAM,other:env.ECG_OTHER,requirement:env.ECG_REQUIRE},locate);
   const report=validation?fixReport(result):reviewReport(result);
@@ -56,7 +59,8 @@ async function check(){
   if(env.GITHUB_STEP_SUMMARY)await appendFile(env.GITHUB_STEP_SUMMARY,markdown);
   const count=validation?0:report.builds.filter(b=>b.program_verified).length,row=report.first_failure;
   const headers=validation?report.header_files_matched.length:0;
-  await output({verdict:report.pass?"pass":"fail",gate,line:row?.csv_line??"",programs_matched:count,headers_matched:headers,reports:dir});
+  await output({verdict:report.pass?"pass":"fail",gate,line:row?.csv_line??"",programs_matched:count,headers_matched:headers,
+    traces_matched:result.ipc?.logs.length??0,reports:dir});
   console.log(packets+" arrivals checked. "+(validation?headers+" headers":count+" program files")+" matched. Gate "+gate+".");
   if(!report.pass){
     const escaped=env.ECG_INPUT?.replaceAll("%","%25").replaceAll(":","%3A").replaceAll(",","%2C");

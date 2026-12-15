@@ -4,6 +4,12 @@ inputs:
   validation:
     description: Standalone validation.json for the reduced and full tests, used without CTest or receiver inputs.
     required: false
+  trace:
+    description: Optional trace.json covering every arrival of the direct QNX candidate in validation.
+    required: false
+  repeat-trace:
+    description: Optional distinct QNX log from a second run of the same program on the same input.
+    required: false
   original:
     description: Optional original C header to match with both validation tests.
     required: false
@@ -47,6 +53,9 @@ outputs:
   headers-matched:
     description: Number of original and candidate header files matched by SHA-256
     value: ${{ steps.review.outputs.headers_matched }}
+  traces-matched:
+    description: Number of complete QNX message logs matched to the direct candidate.
+    value: ${{ steps.review.outputs.traces_matched }}
   reports:
     description: Runner directory with review.html, review.md and review.json for a valid review
     value: ${{ steps.review.outputs.reports }}
@@ -57,6 +66,8 @@ runs:
       shell: bash
       env:
         ECG_VALIDATION: ${{ inputs.validation }}
+        ECG_TRACE: ${{ inputs.trace }}
+        ECG_REPEAT_TRACE: ${{ inputs.repeat-trace }}
         ECG_ORIGINAL: ${{ inputs.original }}
         ECG_CANDIDATE: ${{ inputs.candidate }}
         ECG_CTEST: ${{ inputs.ctest }}

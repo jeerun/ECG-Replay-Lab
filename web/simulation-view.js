@@ -1,9 +1,9 @@
 import {sha256} from "./organ-data.js";
 import {sensorSource,sensorTables} from "./organ-sensor-data.js";
 import {linkFile,verifyLinks,channels,events,linkOf,blocked,step,endMs,describe,BINDING} from "./signal-link-data.js";
-import {initialState,simulationParams,inspectionParams,advance,cameras,views,channelNames,clampMs,
+import {initialState,tissueLayer,lungFocus,replayTarget,lungRoutes,simulationParams,inspectionParams,advance,cameras,views,channelNames,clampMs,
   reading,summary,incident,traceRows,binding} from "./simulation-data.js";
-import {monitorPlots,stripWindow,flowPlot} from "./simulation-plots.js";
+import {monitorPlots,flowPlot} from "./simulation-plots.js";
 import {shell,icon,colors} from "./simulation-ui.js";
 import {mountDebugger} from "./simulation-debug.js";
 
@@ -67,13 +67,14 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   const slots=channels.map((_,k)=>root.querySelector('[data-channel="'+k+'"]'));
   const values=slots.map((_,k)=>$("value-"+k));
   const pins=[1,2,3].map(k=>[k,$("pin-"+k)]);
-  const trialLink=query.get("panel")==="trial";
-  const state=initialState(trialLink&&!query.has("ms")?new URLSearchParams({mode:"faults"}):query,reduced.matches);
+  const trialLink=query.get("panel")==="trial",benchLink=query.get("panel")==="lungs";
+  const state=initialState(benchLink&&!query.has("ms")?new URLSearchParams({mode:"faults",ms:events.find(e=>e.id==="swap").start,channel:"left"}):
+    trialLink&&!query.has("ms")?new URLSearchParams({mode:"faults"}):query,reduced.matches);
   let runs,data,proof,scene,plots,ready=false,external=false;
   let frame=0,last=0,position=state.ms,stop=null,wasPlaying=false;
   const debug=mountDebugger(root,reduced);
   $("messages").onclick=()=>{seek(state.ms);debug(runs[state.mode],state.ms);};
-  let trace=trialLink||query.get("panel")==="trace",expanded=false,saved=null,tour=-1;
+  let trace=trialLink||benchLink||query.get("panel")==="trace",expanded=false,saved=null,tour=-1;
   let clear,queued=["quick","play"].includes(query.get("tour")),requestedFault=false,rendererState="loading";
   const current=()=>runs[state.mode].rows[state.ms/step];
   const drawFlow=flowPlot($("flow"));
@@ -121,6 +122,38 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();
     liveTest(new URLSearchParams(e.currentTarget.getAttribute("href").slice(1)));
+  };
+  const bench=$("bench");
+  let openBench,benchAttempt=0;
+  async function pairTest(rule){
+    if(!ready){notice("Wait for recording verification to finish.");return;}
+    setAuto(false);menu(false);seek(state.ms);
+    if(!openBench){
+      const attempt=++benchAttempt;
+      bench.innerHTML='<div class="lp-head"><h2 id="lp-title">Checking the lung test…</h2><button>Close</button></div>';
+      bench.querySelector("button").onclick=()=>bench.close();
+      bench.showModal();
+      try{
+        const {mountPairBench}=await import("./simulation-bench.js");
+        const show=await mountPairBench(bench,proof,read,external,ms=>{
+          if(tour>=0)exitTour();
+          const slot=lungFocus(state)||2;
+          jump({start:ms,slot});
+          $("pair").focus({preventScroll:true});
+        },()=>bench.open&&attempt===benchAttempt);
+        if(!bench.open||attempt!==benchAttempt)return;
+        openBench=show;
+      }catch{
+        if(bench.open&&attempt===benchAttempt)bench.querySelector("#lp-title").textContent="Lung test unavailable. Reload the verified recording.";
+        return;
+      }
+    }
+    openBench(rule);
+  }
+  $("pair").onclick=()=>pairTest();
+  $("pair-entry").onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!ready)return;
+    e.preventDefault();$("tools").focus();pairTest("total");
   };
   const trialDialog=$("trial");
   let openTest,returnTest,attempt=0;
@@ -204,12 +237,17 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     label($("toggle"),playing?"Pause replay":"Play replay");
     $("speed").value=String(state.rate).replace(/^0\./,".");
     $("speed").disabled=!ready||stop!==null;
-    $("fault").title=stop!==null?"Pause on the wrong wrist ID":state.mode==="faults"?"Restore clean signals at this time":"Catch the wrong wrist ID at 6.720 s";
-    put($("fault").querySelector("span"),stop!==null?"Skip to fault":state.mode==="faults"?"Clean run":"Replay fault");
+    const target=stop||replayTarget(state);
+    $("fault").title=!stop&&state.mode==="faults"?"Restore clean signals at this time":
+      "Pause at "+sec(target.start)+" · "+target.title;
+    put($("fault").querySelector("span"),stop?"Skip to fault":state.mode==="faults"?"Clean run":target.button);
+    for(const [k,el] of pins)if(k!==1)flag(el,k===lungFocus(state));
     put($("evidence").firstChild,trace?"Signals ":"QNX trace ");
     for(const el of cameraButtons)flag(el,el.dataset.cam===(state.camera==="valve"?"chest":state.camera));
     for(const [k,el] of slots.entries())flag(el,k===state.slot);
     const view=views[state.camera];
+    $("layers").hidden=state.camera!=="chest";
+    for(const k of ["surface","inside"])flag($(k),tissueLayer(state)===k);
     $("depth").hidden=!(state.detail&&state.camera==="brain");
     $("cut").value=String(state.cut);set("offset",state.cut+" mm");
     $("flux").hidden=!["valve","vessel"].includes(state.camera);
@@ -231,12 +269,12 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     const {camera:k,detail:d,slot}=state;
     const beat=Math.floor(row.ms/840)+1;
     const pressure="Beat "+beat+" / 10";
-    const torso=slot===2||slot===3;
+    const torso=lungFocus(state);
     const o=row.o;
     const top={
-      chest:[d?"Heart close-up":torso?channelNames[slot]:views.chest.title,pressure,
-        d?"The reference ventricle contracts with each recorded beat.":torso?
-        "The two volume changes share a 20 ms breath sample.":"A QNX monitor checked 7 synthetic signals. Pick a waveform to see its source."],
+      chest:[d?"Heart close-up":torso?channelNames[slot]:views.chest.title,torso?"Sample #"+row.expected[slot].seq:pressure,
+        d?(tissueLayer(state)==="surface"?"Follow the coronary vessels. Choose Inside to see the chambers.":"The ventricle contracts with each beat. Choose Aortic valve for a closer look."):torso?
+        "Both lungs publish every 20 ms. Replay swap to test their channel IDs.":"A QNX monitor checked 7 synthetic signals. Pick a waveform to see its source."],
       wrist:[d?"Inside the wrist":"Wrist sensor",row.seen[4]?"ID #"+row.seen[4].seq:"No packet",
         slot===6?"The band shows the wrist packet ID. SpO₂ uses it to find the matching sample.":"Wrist pressure copies the aorta with a 48 ms test delay."],
       brain:[d?"Brain cross-section":"Brain",pressure,"Brain and aorta use the same beat phase, sampled every 4 ms."],
@@ -252,7 +290,11 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
       top[0]="Right value, wrong beat";top[1]=o.pct+"% held";
       top[2]="SpO₂ points to wrist #"+o.wristId+". This packet needs #"+row.ref.wristId+".";
     }else if(stop!==null){
-      top[0]="Watching the wrist";top[2]="Follow the wrist ID. Replay will stop at "+sec(stop)+".";
+      top[0]=stop.id==="binding"?"Watching the wrist":stop.id==="swap"?"Checking both lungs":"Checking "+channelNames[stop.slot];
+      top[2]=stop.title+" · Replay will stop at "+sec(stop.start)+".";
+    }else if(issue?.id==="swap"&&torso){
+      top[0]="Crossed channels";top[1]="Pair held";
+      top[2]="Reference anatomy shown. The QNX monitor flagged both channel IDs.";
     }else if(issue){
       top[0]=issue.title;top[1]="Held";top[2]=issue.detail;
     }
@@ -264,6 +306,22 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   function drawProof(run,row,issue){
     const slot=issue&&!blocked(row.results[linkOf[state.slot]])?issue.slot:state.slot;
     const info=describe(run.rows,row,slot);
+    const path=(slot===2||slot===3)&&lungRoutes(row);
+    const map=$("routes");
+    map.hidden=!path;tags.hidden=Boolean(path);
+    if(path){
+      const {crossed,left,right,sum,seq}=path;
+      map.dataset.crossed=String(crossed);
+      set("left-in",left+" mL");set("right-in",right+" mL");
+      map.setAttribute("aria-label","Left lung, "+left+" mL to "+(crossed?"right":"left")+
+        " input. Right lung, "+right+" mL to "+(crossed?"left":"right")+" input.");
+      info.text="Sample #"+seq+" totals "+sum+" mL. "+(crossed?
+        "The sum is correct, but the QNX monitor flagged a channel swap.":
+        "Both inputs match their channel IDs and share the same breath sample.");
+    }
+    $("fix").hidden=slot!==6;
+    $("pair").hidden=slot!==2&&slot!==3;
+    $("next-case").hidden=slot===6||!$("pair").hidden;
     set("finding",info.title);set("explain",info.text);
     set("trace-time",sec(row.ms)+" model");
     for(const [i,text] of [info.one,info.x,info.two,info.y].entries())
@@ -306,7 +364,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     }
     if(trace)drawProof(runs[state.mode],row,issue);
     else{
-      const {start,end}=stripWindow(row.ms);
+      const {start,end}=plots.range(row.ms);
       set("strip",(start/1000).toFixed(2)+" – "+(end/1000).toFixed(2)+" s");
       plots.draw(state.mode,row.ms);
     }
@@ -319,9 +377,9 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     frame=0;
     if(!state.playing||document.hidden)return;
     const elapsed=last?Math.min(150,now-last):0;last=now;
-    const next=advance(position,elapsed,stop===null?state.rate:.25,stop);
+    const next=advance(position,elapsed,stop===null?state.rate:.25,stop?.start??null);
     position=next.position;
-    if(next.done){jump(binding);return;}
+    if(next.done){jump(stop);return;}
     if(next.ms!==state.ms){state.ms=next.ms;paint();}
     frame=requestAnimationFrame(tick);
   }
@@ -332,7 +390,22 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     frame=requestAnimationFrame(tick);
   }
   function choose(camera,slot=views[camera].slots[0],detail=false){
+    if(camera!==state.camera||detail!==state.detail)state.layer="";
     Object.assign(state,{camera,slot,detail});control();paint();
+  }
+  function seekSignal(k,ms){
+    const here=state.slot===k&&views[state.camera].slots.includes(k);
+    if(state.playing||stop!==null||!here){
+      cancel();stop=null;state.playing=false;
+      if(!here){
+        const camera=cameras[k];
+        if(camera!==state.camera||state.detail)state.layer="";
+        Object.assign(state,{slot:k,camera,detail:false});
+      }
+      control();
+    }
+    position=state.ms=ms;
+    paint();
   }
   function seek(ms){
     stop=null;state.playing=false;
@@ -341,10 +414,17 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   function toggle(){
     state.playing=!state.playing;sync();
   }
+  function faultView(event){
+    const camera=cameras[event.slot],same=camera===state.camera;
+    // Keep the operator's lens on the signal during its own experiment.
+    const detail=same&&state.detail&&(event.slot===1||event.slot===state.slot&&event.slot!==2&&event.slot!==3);
+    const layer=same&&camera==="chest"&&state.detail===detail?state.layer:"";
+    return {camera,slot:event.slot,layer,detail};
+  }
   function jump(event){
     if(!ready){requestedFault=true;return;}
     stop=null;
-    Object.assign(state,{mode:"faults",playing:false,slot:event.slot,camera:cameras[event.slot],detail:false,ms:event.start});
+    Object.assign(state,{mode:"faults",playing:false,...faultView(event),ms:event.start});
     position=state.ms;
     setExpand(false);showPanel(true);sync();
     alignProof();
@@ -353,14 +433,15 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(!ready){
       requestedFault=true;queued=false;notice("Verifying the recording before replay…");return;
     }
-    if(stop!==null){jump(binding);return;}
+    if(stop!==null){jump(stop);return;}
     if(state.mode==="faults"){
       stop=null;state.mode="clean";state.playing=false;showPanel(false);sync();
       notice("Clean run at "+sec(state.ms));return;
     }
-    if(reduced.matches){jump(binding);return;}
-    stop=binding.start;position=stop-504;
-    Object.assign(state,{mode:"faults",playing:true,camera:"wrist",detail:false,slot:6,ms:position});
+    const target=replayTarget(state);
+    if(reduced.matches){jump(target);return;}
+    stop=target;position=Math.max(0,stop.start-504);
+    Object.assign(state,{mode:"faults",playing:true,...faultView(stop),ms:position});
     setExpand(false);showPanel(false);sync();
     pointTo(root.querySelector(".sm-image"));
   }
@@ -383,7 +464,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if((tour===0||tour===1)&&!state.detail&&progress>=.5){
       choose(state.camera,state.slot,true);
       set("guide-text",tour===0?
-        "Watch the ventricle contract. Blood leaves through the aortic valve on each beat.":
+        "Switch between Surface and Inside at the same instant. Follow the flow through the aortic valve.":
         "The cutaway shows the same cells from the side. Their motion follows the recorded flow curve.");
     }else if(tour===2&&state.detail&&rendererState==="ready"){
       // Discrete millimetre sections also work when the replay is paused.
@@ -434,7 +515,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     set("guide-title",title);set("guide-text",text);
     set("guide-next",index===guide.length-1?"Finish":"Next");
     Object.assign(state,{ms:index>=3?binding.start:[1976,1880,2352][index],
-      playing:!reduced.matches&&index<3,camera,slot:views[camera].slots[0],detail:index===2,cut:3,
+      playing:!reduced.matches&&index<3,camera,layer:"",slot:views[camera].slots[0],detail:index===2,cut:3,
       mode:index>=3?"faults":"clean",rate:index===1?.25:.5});
     position=state.ms;
     showPanel(index===4);sync();
@@ -474,6 +555,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     if(issue&&!blocked(row.results[linkOf[state.slot]]))choose(cameras[issue.slot],issue.slot);
     state.mode=state.mode==="faults"?"clean":"faults";seek(state.ms);
   };
+  $("next-case").onclick=()=>jump(events.find(e=>e.start>state.ms)||events[0]);
   $("case").onchange=e=>{
     const event=events.find(item=>item.id===e.target.value);
     if(event)jump(event);
@@ -491,20 +573,28 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   }
   $("cut").oninput=e=>moveSlice(Number(e.target.value));
   $("valve").onclick=()=>state.camera==="valve"?choose("chest",1,true):choose("valve");
+  for(const k of ["surface","inside"])$(k).onclick=()=>{
+    if(state.camera!=="chest")return;
+    state.layer=k;control();paint();
+  };
   $("expand").onclick=()=>setExpand(!expanded);
-  $("detail").onclick=()=>choose(state.camera,state.slot,!state.detail);
+  $("detail").onclick=()=>choose(state.camera,lungFocus(state)?1:state.slot,!state.detail);
   for(const button of cameraButtons)button.onclick=()=>{
     stop=null;choose(button.dataset.cam);sync();
   };
   for(const [k,el] of slots.entries()){
     set("type-"+k,type[k]);
-    el.title="Show "+channelNames[k]+" on the model";
+    el.title="Show "+channelNames[k]+". Drag the waveform to seek. Left and right arrows step by "+channels[k].step+" ms.";
+    el.setAttribute("aria-keyshortcuts","ArrowLeft ArrowRight");
     el.onclick=()=>{
       stop=null;choose(cameras[k],k);sync();
       if(!saved)pointTo(root.querySelector(".sm-image"),"start");
     };
   }
-  for(const [k,el] of pins)el.onclick=()=>choose("chest",k,k===1);
+  for(const [k,el] of pins)el.onclick=()=>{
+    stop=null;
+    choose("chest",lungFocus(state)===k?1:k,k===1);
+  };
   async function offlineCopy(link){
     const digest=document.querySelector("meta[name=simulation-pack]")?.content||document.getElementById("portable")?.dataset.sha256;
     const response=await fetch("/downloads/organ-replay",{redirect:"error",cache:"no-store"});
@@ -541,7 +631,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     }catch{window.prompt("Copy this replay link",url.href);}
   };
   document.addEventListener("keydown",e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||$("ipc").open||trialDialog.open||delivery.open)return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||$("ipc").open||trialDialog.open||delivery.open||bench.open)return;
     if(e.key==="Escape"){
       if(!$("menu").hidden){menu(false);$("tools").focus();}
       else if(tour>=0)exitTour();
@@ -575,7 +665,8 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
   }).catch(()=>{scene=null;showStatus("error");});
   try{
     ({data,runs,proof,external}=await pending);
-    plots=monitorPlots(slots.map((_,k)=>$("plot-"+k)),runs,colors);
+    plots=monitorPlots(slots.map((_,k)=>$("plot-"+k)),runs,colors,
+      {seek:seekSignal,probe:$("probe"),scale:$("scale")});
   }catch{
     root.dataset.ready="error";root.dataset.render="error";
     endPreview?.();$("loading").hidden=false;set("loading-text","Could not verify the QNX recordings. Reload the original files.");
@@ -598,6 +689,7 @@ export async function mountSimulation(startRead,query,{read,offline,model,scan,e
     showPanel(trace);sync();
     if(trace)alignProof(false);
     if(trialLink)testFix(query);
+    if(benchLink)pairTest(query.get("rule"));
     if(query.get("panel")==="delivery")liveTest(query);
   }
   await setup;

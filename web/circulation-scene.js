@@ -376,7 +376,8 @@ export function createCirculationScene(host,presentation={}){
       host.dataset.overview="ready";schedule();
     }).catch(()=>{host.dataset.overview="unavailable";});
   }
-  Promise.all([readBrainAtlas(),jsonAsset("./heart-anatomy.json"),jsonAsset("./circulation-context.json")]).then(([brain,cardiac,context])=>{
+  Promise.all([readBrainAtlas(),jsonAsset("./heart-anatomy.json"),jsonAsset("./circulation-context.json"),
+    layers?.aorticSurface?.(!!gpu)]).then(([brain,cardiac,context,arch])=>{
     if(dead)return;
     if(context.schema!=="circulation-context/v1")throw Error("Unexpected context atlas.");
     for(const p of brain){
@@ -386,7 +387,8 @@ export function createCirculationScene(host,presentation={}){
       if(p.kind==="left")left=m;if(p.kind==="right")right=m;if(p.kind==="artery")cranial=m;
     }
     for(const part of context.parts){
-      const bone=part.kind==="skull" || part.kind==="thorax",g=contextGeometry(part,context.mm_per_unit);
+      const bone=part.kind==="skull" || part.kind==="thorax";
+      const g=part.kind==="aorta"&&arch?arch:contextGeometry(part,context.mm_per_unit);
       const m=add(new THREE.Mesh(g,bone?boneMaterial():vesselMaterial(part.kind==="aorta"?0xac493e:0xb65247)));
       m.userData.context=bone;
       if(part.kind==="skull"){m.userData.cuttable=true;cutMeshes.push(m);}else bodyContext.push(m);
@@ -518,7 +520,7 @@ export function createCirculationScene(host,presentation={}){
     clearCaps();guide.remove();for(const label of labels)label.remove();
     for(const g of geometries)if(!shared.has(g))g.dispose();
     for(const m of materials)m.dispose();
-    gpu?.dispose();surround?.canvas.remove();canvas.remove();
+    layers?.dispose?.();gpu?.dispose();surround?.canvas.remove();canvas.remove();
   }};
 }
 

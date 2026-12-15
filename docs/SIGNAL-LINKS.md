@@ -8,6 +8,14 @@ On the local dashboard, choose **3D replay**. Use **All tools → Dashboard** to
 
 Drag to orbit the model. The two step buttons move the cursor by 4 ms. Select a waveform to focus its source. **Heart close-up → Aortic valve** follows the state of the valve on the reference beat. **Blood flow → Side view** opens an illustrative vessel. The host integrates the recorded aortic flow curve and adds a small drift to position the cells. Cell size, speed and the vessel geometry are illustrative. They do not estimate oxygen, measure blood velocity or predict a clinical event. If WebGL is unavailable, the viewer labels its simplified rendering. Timing checks remain available.
 
+### Follow a waveform
+
+Click a graph or its label to focus the corresponding organ. Pause by dragging horizontally across the graph. The 4.2 s strip stays fixed during that gesture. On a keyboard, focus the signal button and use the left and right arrows to move to the adjacent publication boundary. For instance, the wrist advances in 12 ms steps and the optical channel in 84 ms steps. The main transport steps by the 4 ms display tick.
+
+Select **Left lung** or **Right lung** to emphasize that side in the chest model. Select the same model label again to restore the overview. In the chest or [heart close-up](https://ecg-replay-lab.pages.dev/?view=simulation&camera=chest&detail=1&ms=1976), **Surface** and **Inside** change the visible tissue without moving the time cursor. Pause first to hold a sample. A copied frame link retains your layer.
+
+The host renders the interactive view in WebGL 2 with a software fallback. [Blender preparation](../tools/bake_studio.py) generates nine Cycles material responses, per-vertex lighting data and a display join between two capped aorta segments. The browser samples these tables as the model moves. Ordinary builds use the pinned [studio-light.bin](../web/studio-light.bin). If its integrity check fails, the basic materials stay available. Rendering choices never enter the receiver checks. The [heart](../web/HEART-CREDITS.txt), [lungs](../web/LUNG-CREDITS.txt) and [brain](../web/BRAIN-CREDITS.txt) use licensed reference surfaces.
+
 ## Follow a wrist ID
 
 [Inspect a simulated 98% reading](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=sync&display=pairs) · [Compare the clean run](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=sync&mode=clean&display=pairs) · [Follow the frozen aorta](https://ecg-replay-lab.pages.dev/organ-lab?view=sensors&replay=sync&ms=1244&channel=heart)
@@ -152,6 +160,46 @@ node tools/check_signal_links.mjs --input New-run.json --display pairs --html Ne
 ```
 
 An imported transcript is checked for internal consistency against the same trusted source and fixed inputs. It is labeled separately and cannot authenticate the machine that produced it. The host never executes a program from an imported JSON file.
+
+## Test the lung receiver
+
+1. Choose either lung signal and **Replay swap**. At [2.380 seconds](https://ecg-replay-lab.pages.dev/?view=simulation&channel=left&mode=faults&ms=2380&panel=trace), the sources read 168.7 and 44.0 mL. The diagram follows the complete packets into their inputs. **Compare clean** keeps the same time and restores the correct routing.
+2. Open **Replay IPC** to see the actual messages recorded during the simulation. **Test a fix** or **[All tools → Lung test](https://ecg-replay-lab.pages.dev/?view=simulation&panel=lungs)** compares four receiver rules. Select a failure to return to its first affected packet and QNX trace.
+3. Select **Try all fields** and inspect **Native output and build commands**. The downloadable C file is self-contained. It contains both runs, each with 420 publications. Five 4 ms display ticks reference one 20 ms lung pair. The checker validates the repeated ticks before counting a publication once.
+
+| Candidate rule | Missed out of 27 | First missed publication |
+| --- | ---: | --- |
+| Compare the sum rounded to 0.1 mL | 14 | Channel swap at 2.380 s |
+| Check channel IDs | 17 | Breath clock drift at 5.000 s |
+| Check IDs and source rows | 4 | Single-bit change at 6.080 s |
+| Check ID, PID, sequence, row and exact payload | 0 | None |
+
+All four accepted 813 of 813 valid pairs. The full comparison uses known reference packets, so it serves as a regression oracle for this synthetic fixture. An application reading a physical sensor would need its own independent truth source for payload validation.
+
+The browser rebuilds the decisions from the two [QNX monitor logs](../evidence/qnx-signal-links.json). It checks the [recorded host and guest outputs](../evidence/qnx-lung-pairs.json), exit codes and C source hash before showing agreement. Imported logs use the local calculation only. The public site never runs an uploaded executable.
+
+### Reproduce the pair test
+
+Save **Get C test** or use Node.js to generate the same source. Run the following commands in a POSIX shell.
+
+```sh
+node tools/check_pair_rules.mjs
+node tools/check_pair_rules.mjs --source > lung-pairs.c
+cc -std=c11 -O2 lung-pairs.c -o lung-pairs
+./lung-pairs all
+./lung-pairs exact
+```
+
+Run a single rule with `total`, `channels`, `rows` or `exact`. Exit 1 means a decision differed from the monitor, 0 means all decisions matched, and 2 indicates invalid arguments. The `all` option prints every result and returns the status of `exact`. To exercise another receiver, adapt `accept_pair` in a separate copy.
+
+With a host C compiler, QNX SDP 8 and an SSH alias for your trusted QNX 8 x86-64 guest, capture a fresh run. Choose a new file and provide `--ssh-config PATH` if your alias uses a separate configuration.
+
+```sh
+python tools/capture_pair_rules.py --qnx-ssh lab-guest --out new-pairs.json
+node tools/check_pair_rules.mjs --check new-pairs.json
+```
+
+The capture tool generates its C from the bundled evidence, compiles it twice, checks the transferred ELF hash on the guest and records each command's exit code. The offline verifier compares the selected log with the regenerated code and decisions. Only the bundled log has a pinned file digest.
 
 ## Test a wrist fix
 

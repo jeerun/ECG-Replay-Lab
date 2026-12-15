@@ -8,6 +8,8 @@
 
 [![Heart and lungs beside seven waveforms at 1.976 seconds in the simulation workspace.](evidence/qnx-simulation.png)](https://ecg-replay-lab.pages.dev/)
 
+Drag a waveform to pause all seven signals on the same 4 ms tick. Select **Heart close-up** and switch between **Surface** and **Inside**. The [heart view](https://ecg-replay-lab.pages.dev/?view=simulation&camera=chest&detail=1&layer=surface&ms=1976) keeps the model and packets at 1.976 s.
+
 ### Windows passed. The QNX build missed one update in 20,000.
 
 In [Build check](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=limit), **See trigger** jumps to the out-of-order packet. The display correctly holds #19999. **Jump to error** shows what went wrong on the next arrival. A deliberate bug in the application's QNX branch left the screen paused. **Show C change** and **Show corrected build** reveal the fix and its result on both platforms.
@@ -45,6 +47,14 @@ node tools/check_delivery.mjs --input examples/packet-timing/safe.csv --check di
 ```
 
 The first command exits 1 at CSV line 4. The second exits 0. The [input files](examples/packet-timing) contain packet IDs and timestamps only. [Read the data format and limitations](docs/PACKET-TIMING.md).
+
+### Can a correct total hide swapped inputs?
+
+[Open the crossed lung channels at 2.380 s](https://ecg-replay-lab.pages.dev/?view=simulation&mode=faults&channel=right&ms=2380&panel=trace). Both runs total 212.7 mL. **Compare clean** shows that each packet reached the opposite input in the fault run. **Replay IPC** opens the QNX messages behind the check.
+
+[![The QNX monitor flagged the swapped lung IDs while the total stayed the same.](evidence/qnx-lung-swap.png)](https://ecg-replay-lab.pages.dev/?view=simulation&mode=faults&channel=right&ms=2380&panel=trace)
+
+Choose **[Test a fix](https://ecg-replay-lab.pages.dev/?view=simulation&panel=lungs)** to compare four C rules. Checking only the rounded sum missed 14 of 27 bad pairs. Checking all five fields blocked all 27 and accepted all 813 valid pairs in this fixture. **Get C test** downloads the standalone source for the [Windows and QNX runs](evidence/qnx-lung-pairs.json). [Reproduce the comparison](docs/SIGNAL-LINKS.md#test-the-lung-receiver).
 
 ### Inspect a recorded wrist fault
 

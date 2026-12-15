@@ -1545,6 +1545,67 @@ def delivery_check(browser, page, width, errors):
     expect(loc("#sm-app")).to_have_attribute("data-ms", before)
 
 
+def lung_trial_check(page, width):
+    """Check the model, receiver and exported C against one QNX publication."""
+    loc = page.locator
+    app, scene = loc("#sm-app"), loc("#sm-scene")
+    before = app.get_attribute("data-ms")
+    expect(scene).to_have_attribute("data-layer", "inside")
+    loc("#sm-surface").click()
+    expect(scene).to_have_attribute("data-layer", "surface")
+    loc("#sm-detail").click()
+    loc("#sm-inside").click()
+    expect(scene).to_have_attribute("data-view", "heart")
+    expect(scene).to_have_attribute("data-layer", "inside")
+    expect(app).to_have_attribute("data-ms", before)
+    loc("#sm-detail").click()
+    left = loc('#sm-rows [data-channel="2"]')
+    left.click()
+    expect(scene).to_have_attribute("data-focus", "2")
+    left.press("ArrowRight")
+    expect(app).to_have_attribute("data-ms", str((int(before) // 20 + 1) * 20))
+    expect(loc("#sm-probe")).to_contain_text("Left lung")
+    plot = loc("#sm-plot-2")
+    plot.scroll_into_view_if_needed()
+    box = plot.bounding_box()
+    x, y = box["x"], box["y"] + box["height"] / 2
+    page.mouse.move(x + box["width"] * .4, y)
+    page.mouse.down()
+    page.mouse.move(x + box["width"] * .8, y, steps=4)
+    page.mouse.up()
+    expect(app).to_have_attribute("data-playing", "false")
+    require(3300 < int(app.get_attribute("data-ms")) < 3550, "Unexpected waveform seek")
+    expect(loc("#sm-strip")).to_have_text("0.00 – 4.20 s")
+    loc("#sm-fault").click()
+    expect(app).to_have_attribute("data-ms", "2380")
+    expect(loc("#sm-routes")).to_have_attribute("data-crossed", "true")
+    expect(loc("#sm-explain")).to_contain_text("212.7 mL")
+    loc("#sm-compare").click()
+    expect(app).to_have_attribute("data-ms", "2380")
+    expect(loc("#sm-routes")).to_have_attribute("data-crossed", "false")
+    expect(loc("#sm-explain")).to_contain_text("212.7 mL")
+    loc("#sm-pair").click()
+    expect(loc("#lp-check")).to_contain_text("QNX 8.0")
+    expect(loc("#lp-verdict")).to_contain_text("14 of 27")
+    loc("#lp-try").click()
+    expect(loc("#lp-verdict")).to_have_attribute("data-pass", "true")
+    if width == 1280:
+        source = download(page, "#lp-download")
+        loc("#lp-evidence summary").click()
+        native = json.loads(download(page, "#lp-log"))
+        require(hashlib.sha256(source).hexdigest() == native["source_sha256"], "Pair file digest changed")
+        require(native["host"] == native["qnx"][2:], "Native pair outputs differ")
+    loc('#lp-rules [data-rule="rows"]').click()
+    expect(loc("#lp-verdict")).to_contain_text("4 of 27")
+    loc('#lp-cases [data-event="bit"]').click()
+    expect(app).to_have_attribute("data-ms", "6080")
+    expect(loc("#sm-routes")).to_be_hidden()
+    expect(loc("#sm-finding")).to_have_text("One bit changed")
+    loc("#sm-fault").click()
+    loc('[data-cam="chest"]').click()
+    expect(app).to_have_attribute("data-mode", "clean")
+
+
 def simulation_check(browser, route, errors):
     """The home screen, guided tour and offline evidence export require no account."""
     for width, height in ((1280, 720), (390, 844)):
@@ -1617,6 +1678,7 @@ def simulation_check(browser, route, errors):
         expect(loc("#sm-guide")).to_be_hidden()
         expect(app).to_have_attribute("data-ms", original)
         expect(app).to_have_attribute("data-camera", "chest")
+        lung_trial_check(page, width)
         loc("#sm-detail").click()
         loc("#sm-valve").click()
         expect(loc("#sm-title")).to_have_text("Aortic valve")
@@ -1674,7 +1736,7 @@ def simulation_check(browser, route, errors):
         expect(loc("#sm-tour")).to_be_visible(timeout=30000)
         page.close()
     require(not errors, str(errors))
-    print("Simulation, live packet timing, QNX result matching, tour, four wrist policies, eight IPC events and offline exports passed on desktop and mobile.")
+    print("Simulation, live packet timing, QNX result matching, tour, lung and wrist rules, eight IPC events and offline exports passed on desktop and mobile.")
 
 
 def studio_check(browser, root):

@@ -1,7 +1,7 @@
 // One recorded position drives the model, the plotted signals and both IPC lanes.
 // The 4 ms times below are *model* time. Kernel spans use the captured cycle clock.
 import {channels,events,joins,MATCH,PREROLL,blocked,linkOf,step,endMs,opticalAt,linkParams} from "./signal-link-data.js";
-import {human,unit} from "./organ-sensor-data.js";
+import {human,unit,inspectPacket} from "./organ-sensor-data.js";
 
 export const views={
   chest:{title:"Heart & lungs",slots:[1,2,3],extra:"Heart close-up",detail:"heart"},
@@ -18,6 +18,35 @@ export const order=[1,0,2,3,4,5,6];
 export const binding=events.find(e=>e.id==="binding");
 export const period=endMs+step;
 export const clampMs=n=>Math.min(endMs,Math.max(0,Math.round(n/step)*step));
+export const tissueLayer=state=>state.layer||(state.detail?"surface":"inside");
+export function lungFocus({camera,slot,detail}){
+  return camera==="chest"&&!detail&&(slot===2||slot===3)?slot:0;
+}
+
+// A focused replay starts with a fault on the selected signal. Keep the
+// wrist ID example as the first experiment on the overview and in the tour.
+export function replayTarget(state){
+  const focus=lungFocus(state);
+  const id=focus?"swap":state.camera==="brain"?"source":state.camera==="ankle"?"drop":
+    state.camera==="wrist"&&state.slot===4?"cycle":state.camera==="chest"&&state.detail?"hold":"binding";
+  const e=events.find(e=>e.id===id);
+  const label={swap:"Replay swap",source:"Wrong PID",drop:"Packet loss",cycle:"Late packet",hold:"Frozen ID"};
+  return {...e,slot:focus||e.slot,button:label[id]||"Replay fault"};
+}
+
+// Draw a connection only for a complete packet from the named source.
+// A coincidentally equal total or identical rounded values prove nothing.
+export function lungRoutes(row){
+  const [a,b]=[row.seen[2],row.seen[3]];
+  if(!a||!b)return null;
+  const crossed=a.slot===3&&b.slot===2;
+  const left=crossed?b:a,right=crossed?a:b;
+  if(inspectPacket(row.expected[2],left)||inspectPacket(row.expected[3],right)||
+    left.seq!==right.seq||left.row!==right.row||
+    crossed!==blocked(row.results[linkOf[2]]))return null;
+  return {crossed,left:human(left.q),right:human(right.q),sum:human(left.q+right.q),seq:left.seq};
+}
+
 export function initialState(query,reduced){
   const fixed=query.has("ms"),fault=query.get("mode")==="faults";
   const channel=fault&&!query.has("channel")?binding.slot:channels.findIndex(c=>c.id===query.get("channel"));
@@ -26,14 +55,16 @@ export function initialState(query,reduced){
   const slot=views[camera].slots.includes(channel)?channel:views[camera].slots[0];
   const ms=Number(query.get("ms"));
   const cut=Number(query.get("cut")??3);
-  return {camera,slot,cut:Number.isInteger(cut)&&cut>=-55&&cut<=55?cut:3,detail:Boolean(views[camera].detail&&query.get("detail")==="1"),
+  const layer=camera==="chest"&&["surface","inside"].includes(query.get("layer"))?query.get("layer"):"";
+  return {camera,slot,layer,cut:Number.isInteger(cut)&&cut>=-55&&cut<=55?cut:3,detail:Boolean(views[camera].detail&&query.get("detail")==="1"),
     ms:fixed&&Number.isFinite(ms)?clampMs(ms):fault?binding.start:1976,
     mode:fault?"faults":"clean",playing:!(fixed||fault||reduced),rate:.5};
 }
 
-export function simulationParams({ms,mode,camera,slot,detail,cut}){
+export function simulationParams({ms,mode,camera,slot,detail,cut,layer}){
   const link=new URLSearchParams({view:"simulation",camera,channel:channels[slot].id,mode,ms});
   if(detail)link.set("detail","1");
+  if(camera==="chest"&&layer)link.set("layer",layer);
   if(camera==="brain"&&detail&&Number.isInteger(cut))link.set("cut",cut);
   return link;
 }

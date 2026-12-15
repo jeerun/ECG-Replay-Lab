@@ -1,0 +1,37 @@
+{
+  "schema": "ecg-lung-pairs/v1",
+  "capture_sha256": "bbcd01319d8014f3896b0be7f6b505fbc590d2da8d8072cbacb766831bc1df88",
+  "source_sha256": "581637a87112633af130d24bb9ef01d7714590edc9cec1dac2141dee802cea2f",
+  "host": [
+    "total pairs=840 bad=27 missed=14 hidden=0 first_ms=2380",
+    "EXIT 1",
+    "channels pairs=840 bad=27 missed=17 hidden=0 first_ms=5000",
+    "EXIT 1",
+    "rows pairs=840 bad=27 missed=4 hidden=0 first_ms=6080",
+    "EXIT 1",
+    "exact pairs=840 bad=27 missed=0 hidden=0 first_ms=-1",
+    "EXIT 0",
+    "total pairs=840 bad=27 missed=14 hidden=0 first_ms=2380",
+    "channels pairs=840 bad=27 missed=17 hidden=0 first_ms=5000",
+    "rows pairs=840 bad=27 missed=4 hidden=0 first_ms=6080",
+    "exact pairs=840 bad=27 missed=0 hidden=0 first_ms=-1",
+    "EXIT 0"
+  ],
+  "qnx": [
+    "SYSTEM QNX 8.0.0 x86pc",
+    "ELF 6430370f26d28e5f30b3a20703aa5195d5bee8be85f8dc02c37a59f72415fcbd",
+    "total pairs=840 bad=27 missed=14 hidden=0 first_ms=2380",
+    "EXIT 1",
+    "channels pairs=840 bad=27 missed=17 hidden=0 first_ms=5000",
+    "EXIT 1",
+    "rows pairs=840 bad=27 missed=4 hidden=0 first_ms=6080",
+    "EXIT 1",
+    "exact pairs=840 bad=27 missed=0 hidden=0 first_ms=-1",
+    "EXIT 0",
+    "total pairs=840 bad=27 missed=14 hidden=0 first_ms=2380",
+    "channels pairs=840 bad=27 missed=17 hidden=0 first_ms=5000",
+    "rows pairs=840 bad=27 missed=4 hidden=0 first_ms=6080",
+    "exact pairs=840 bad=27 missed=0 hidden=0 first_ms=-1",
+    "EXIT 0"
+  ]
+}

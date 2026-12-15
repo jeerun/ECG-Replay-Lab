@@ -65,6 +65,8 @@ jobs:
           node --test tests/test_continuity.mjs tests/test_projection.mjs tests/test_motion.mjs
           node --test tests/test_signal_links.mjs tests/test_simulation_home.mjs tests/test_wrist_trial.mjs
           CC=cc python3 -m unittest discover -s tests -p test_wrist_trial.py -v
+          node tools/check_pair_rules.mjs
+          CC=cc python3 -m unittest discover -s tests -p test_pair_rules.py -v
           python3 -m unittest discover -s tests -p test_motion.py -v
           python3 -m unittest discover -s tests -p test_projection.py -v
           python3 -m unittest discover -s tests -p test_continuity.py -v

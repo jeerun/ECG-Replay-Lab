@@ -35,3 +35,10 @@ The QNX failover monitor also uses the pinned BodyParts3D inputs above. Its thor
 The Lungs view in the QNX monitor includes 101 airway elements, 98 elements from pulmonary arteries and the pulmonary trunk, and 92 pulmonary venous elements from the same BodyParts3D archive. Two arterial elements (FJ2041 and FJ2044) below the extent of this bronchial tree are omitted. The mesh ends at the available branches. The project registered these groups to the separate Human Reference Atlas lung envelope with an illustrative, smoothly varying coordinate transform. Per-vertex shading samples 26 directions in the reference pose. Branch motion follows the corresponding synthetic left and right lung volumes. Colour distinguishes anatomical groups and does not encode a measured flow or oxygen level. The binary pulmonary.bin, like thorax.bin, can be regenerated with python tools/prepare_thorax.py.
 
 The synthetic frontal projections use the same BodyParts3D release. Layers include skin, shoulders, spine, ribs, sternum, selected muscles and vessels, esophagus, diaphragm, heart wall, airways and pulmonary branches. The five lung surfaces are from HuBMAP's Human Reference Atlas (see LUNG-CREDITS.txt). ECG Replay Lab registered these separate models, deformed and projected the meshes and encoded the resulting depth planes in projection.bin. The film is a software test visualization with illustrative contrast, motion and texture. No patient scan or calibrated attenuation is involved. See tools/prepare_projection.py, native/projection.c and docs/PROJECTION.md for the build and rendering steps.
+
+The simulation adds a short-range visibility estimate to each cerebral,
+cerebellar and brainstem vertex in studio-light.bin. Its display copy of
+the BodyParts3D aorta joins the two neighboring capped surfaces at the
+ascending segment. In the chest close-up, the separate upper neck segments
+end outside the displayed field. These illustrative edits retain the CC BY
+4.0 attribution above. See tools/bake_studio.py for the Blender conversion.

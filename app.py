@@ -44,6 +44,7 @@ ASSETS.update({"/anatomy": ("simulation-home.html", "text/html"),
                 "/projection.bin": ("projection.bin", "application/octet-stream"),
                "/pulmonary.bin": ("pulmonary.bin", "application/octet-stream"),
                "/heart-light.bin": ("heart-light.bin", "application/octet-stream"),
+               "/studio-light.bin": ("studio-light.bin", "application/octet-stream"),
                "/signal-link.css": ("signal-link.css", "text/css"),
                "/motion.css": ("motion.css", "text/css"),
                "/continuity.css": ("continuity.css", "text/css"),
@@ -58,8 +59,8 @@ ASSETS.update({"/anatomy": ("simulation-home.html", "text/html"),
                "/forearm.bin": ("forearm.bin", "application/octet-stream"),
                "/signal-scan.bin": ("signal-scan.bin", "application/octet-stream"),
                "/lung-surfaces.bin": ("lung-surfaces.bin", "application/octet-stream")})
-for asset in ("simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-ui.js",
-              "simulation-plots.js", "simulation-scene.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
+for asset in ("simulation-entry.js", "simulation-view.js", "simulation-data.js", "simulation-pairs.js", "simulation-bench.js", "simulation-ui.js",
+              "simulation-plots.js", "simulation-scene.js", "simulation-materials.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
               "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js", "delivery-compare.js", "delivery-review.js", "delivery-review-ui.js",
               "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
@@ -336,7 +337,7 @@ def public_asset(route):
         return (ROOT / "native/sensor_guard.c").read_bytes(), "text/plain", None
     if route == "/clock-replay.txt":
         return (ROOT / "native/clock_replay.c").read_bytes(), "text/plain", None
-    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json", "/qnx-cache.json", "/qnx-cache-10k.json", "/qnx-cache-map.json", "/qnx-cache-brain.json", "/qnx-order.json", "/qnx-order-repeat.json", "/qnx-renderers.json", "/qnx-frame-diff.json", "/qnx-patch.json", "/qnx-rollover.json", "/qnx-clocks.json", "/qnx-sensors.json", "/qnx-sensor-tests.json", "/qnx-projection.json", "/qnx-motion.json", "/qnx-signal-links.json", "/qnx-wrist-trial.json", "/qnx-wrist-patch.json", "/qnx-delivery.json", "/qnx-builds.json", "/qnx-continuity.json", "/qnx-continuity-repeat.json", "/qnx-continuity-traced.json", "/qnx-kernel.json", "/qnx-continuity-offset.json", "/qnx-kernel-offset.json", "/qnx-continuity-traced-repeat.json", "/qnx-continuity-offset-repeat.json", "/qnx-kernel-traced-repeat.json", "/qnx-kernel-offset-repeat.json", "/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/qnx-keylab.json", "/qnx-keylab-repeat.json"):
+    if route in ("/qnx-circulation-live.json", "/qnx-ventilation.json", "/qnx-one-bit.json", "/qnx-recovery.json", "/qnx-priority.json", "/qnx-priority-repeat.json", "/qnx-cache.json", "/qnx-cache-10k.json", "/qnx-cache-map.json", "/qnx-cache-brain.json", "/qnx-order.json", "/qnx-order-repeat.json", "/qnx-renderers.json", "/qnx-frame-diff.json", "/qnx-patch.json", "/qnx-rollover.json", "/qnx-clocks.json", "/qnx-sensors.json", "/qnx-sensor-tests.json", "/qnx-projection.json", "/qnx-motion.json", "/qnx-signal-links.json", "/qnx-wrist-trial.json", "/qnx-lung-pairs.json", "/qnx-wrist-patch.json", "/qnx-delivery.json", "/qnx-builds.json", "/qnx-continuity.json", "/qnx-continuity-repeat.json", "/qnx-continuity-traced.json", "/qnx-kernel.json", "/qnx-continuity-offset.json", "/qnx-kernel-offset.json", "/qnx-continuity-traced-repeat.json", "/qnx-continuity-offset-repeat.json", "/qnx-kernel-traced-repeat.json", "/qnx-kernel-offset-repeat.json", "/qnx-wrist.json", "/qnx-sensors-no-sequence.json", "/qnx-keylab.json", "/qnx-keylab-repeat.json"):
         return (ROOT / "evidence" / route[1:]).read_bytes(), "application/json", None
     if route in POLICY_FILES:
         name = POLICY_FILES[route]

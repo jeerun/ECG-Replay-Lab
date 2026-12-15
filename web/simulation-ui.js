@@ -55,6 +55,7 @@ export function shell({offline,hosted}){
         <a id="sm-check-menu" href="${checkLink}" aria-haspopup="dialog">Build check <span>Review QNX or CTest results</span></a>
         <a id="sm-compare-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=compare" aria-haspopup="dialog">Compare builds <span>Find a new display error</span></a>
         <a id="sm-file-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=file" aria-haspopup="dialog">Test a CSV <span>Open your packet timings</span></a>
+        <a id="sm-pair-entry" href="${offline?"#":"?"}view=simulation&amp;panel=lungs" aria-haspopup="dialog">Lung test <span>Compare four receiver rules</span></a>
         <a id="sm-rule-entry" href="${offline?"#":"?"}view=simulation&amp;panel=trial" aria-haspopup="dialog">Wrist test <span>Compare four C rules on QNX</span></a>
         <a href="${organ}view=body">Body replay <span>Follow the heart and lung clocks</span></a>
         <a href="${organ}view=sensors">Sensor lab <span>Check each source</span></a>
@@ -94,6 +95,10 @@ export function shell({offline,hosted}){
           <button id="sm-detail" hidden>${icon("layers")}<span></span></button>
           ${small("reset","reset","Reset camera")}
         </div>
+        <div id="sm-layers" role="group" aria-label="Tissue layer" hidden>
+          <button id="sm-surface" title="Show the outer surface">Surface</button>
+          <button id="sm-inside" title="Reveal the structures inside">Inside</button>
+        </div>
         <label id="sm-depth" hidden>Slice <input type="range" aria-label="Coronal slice depth" id="sm-cut" min="-55" max="55" step="1" value="3"><output id="sm-offset" for="sm-cut">3 mm</output></label>
         <div id="sm-flux" hidden><div><b>Aortic flow</b><span id="sm-rate"></span></div><canvas id="sm-flow" aria-label="Model flow during one 840 millisecond beat"></canvas></div>
         <span id="sm-drag">${icon("orbit")} Drag to rotate</span>
@@ -116,12 +121,31 @@ export function shell({offline,hosted}){
           <canvas id="sm-plot-${k}" width="1" height="1" aria-hidden="true"></canvas>
           <span class="sm-digit"><b id="sm-value-${k}">—</b><small>${channels[k].units}</small></span>
           ${icon("right")}</button>`).join("")}
-        <div class="sm-scale"><span id="sm-strip">4.2 s window</span><span>4 ms per tick</span></div>
+        <div class="sm-scale" id="sm-scale">
+          <span id="sm-strip">4.2 s window</span><span>Drag to seek</span><span>4 ms per tick</span>
+          <span id="sm-probe" hidden></span>
+        </div>
       </div>
       <div id="sm-proof" hidden>
         <div class="sm-proof-head"><span>Recorded on QNX 8.0</span><strong id="sm-trace-time"></strong></div>
         <h2 id="sm-finding"></h2><p id="sm-explain"></p>
         <div id="sm-tags"></div>
+        <div id="sm-routes" role="img" hidden>
+          <span class="sm-source" style="--ink:${colors[2]}">Left <b id="sm-left-in"></b></span>
+          <span class="sm-source" style="--ink:${colors[3]}">Right <b id="sm-right-in"></b></span>
+          <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">
+            <g class="sm-linked">
+              <path d="M1 15H99" stroke="${colors[2]}"/><path d="M1 45H99" stroke="${colors[3]}"/>
+            </g>
+            <g class="sm-crossed">
+              <path d="M1 45C50 45 50 15 99 15" stroke="${colors[3]}"/>
+              <path d="M1 15C50 15 50 45 99 45" class="sm-gap"/>
+              <path d="M1 15C50 15 50 45 99 45" stroke="${colors[2]}"/>
+            </g>
+          </svg>
+          <span class="sm-port" style="--ink:${colors[2]}">Left input</span>
+          <span class="sm-port" style="--ink:${colors[3]}">Right input</span>
+        </div>
         <div class="sm-evidence">
           <div class="sm-ipc-entry"><b>Kernel events</b><button id="sm-messages" aria-haspopup="dialog" title="Step through eight recorded QNX events">${icon("tour")}Replay IPC</button></div>
           <div class="sm-fields"><p></p><p>Send</p><p>Receive</p><p>Reply</p><p>Span</p></div>
@@ -130,6 +154,8 @@ export function shell({offline,hosted}){
         <div class="sm-proof-ref"><p class="sm-muted" id="sm-pids"></p><a id="sm-inspect">Inspect trace ${icon("arrow")}</a></div>
         <div class="sm-actions">
           <button id="sm-compare">Compare clean</button>
+          <button class="sm-primary" id="sm-pair" aria-haspopup="dialog" hidden>Test a fix ${icon("arrow")}</button>
+          <button class="sm-primary" id="sm-next-case" hidden>Next fault ${icon("arrow")}</button>
           <button class="sm-primary" id="sm-fix" aria-haspopup="dialog" title="Test four wrist display rules against QNX">Test a fix ${icon("arrow")}</button>
         </div>
         <div class="sm-cases"><label for="sm-case">Jump to fault</label><select id="sm-case">
@@ -159,6 +185,7 @@ export function shell({offline,hosted}){
       <span class="sm-note">Synthetic signals · For software testing only</span>
     </div>
   </div>
+  <dialog id="sm-bench" aria-labelledby="lp-title"></dialog>
   <dialog id="sm-trial" aria-labelledby="wt-title"></dialog>
   <dialog id="sm-delivery" aria-labelledby="dv-title"></dialog>
   <span id="sm-notice" role="status" aria-live="polite"></span>`;

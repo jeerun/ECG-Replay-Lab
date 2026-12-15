@@ -9,19 +9,48 @@ import {heartLight,attachHeartLight} from "./motion-scene.js";
 import {cuspShape,detailedValve} from "./continuity-valve.js";
 import {bodyFrame} from "./organ-body-data.js";
 import {linkOf,blocked} from "./signal-link-data.js";
+import {tissueLayer,lungFocus} from "./simulation-data.js";
+import {readStudio,lightAnatomy,archSurface} from "./simulation-materials.js";
 import {createVessel} from "./simulation-vessel.js";
 
 function chestLayers(host,project){
   const base=manikinLayers(project);
   const wrist=new THREE.Vector3(249,-713,27),smooth=THREE.MathUtils.smoothstep;
-  let lungs,wall,tree,light,atlas,chambers,parts,valve;
+  let lungs,wall,tree,light,atlas,chambers,parts,valve,studio,release;
+  const sideFocus={value:0},torso={value:0};
+  let lighting;
+  function getStudio(gpu){
+    if(!gpu)return null;
+    // Keep optional lighting off the critical path on a slow connection.
+    // Both consumers must see the same verdict, even if the request returns late.
+    return lighting??=new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(null),6000);
+      readStudio().catch(()=>null).then(data=>{clearTimeout(timer);resolve(data);});
+    });
+  }
   async function loadOverview(gpu){
-    [parts,wall,tree,light]=await Promise.all([manikinMeshes(gpu),
+    [parts,wall,tree,light,studio]=await Promise.all([manikinMeshes(gpu),
       surfaceBytes("./thorax.bin").then(b=>thorax(b,gpu)),
       surfaceBytes("./pulmonary.bin").then(pulmonary),
-      surfaceBytes("./heart-light.bin").then(heartLight)]);
+      surfaceBytes("./heart-light.bin").then(heartLight),getStudio(gpu)]);
     lungs=parts.filter(m=>!m.userData.manikin);
     fitLungs(lungs,wall);
+    // Focus is an inspection aid. Apply it to both the studio and standard
+    // materials, after the identical breathing transform and pleural shader.
+    if(gpu)for(const m of lungs.slice(0,5)){
+      const mat=m.material;
+      mat.uniforms.inspection={value:0};
+      mat.fragmentShader="uniform float inspection;\n"+mat.fragmentShader.replace(
+        "gl_FragColor=vec4(color,alpha);",`gl_FragColor=vec4(color,alpha);
+          if(inspection<0.){
+            gl_FragColor.a*=mix(.40,.47,open);
+            gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.16,.23,.26),.52);
+          }else if(inspection>0.){
+            vec3 ink=inspection==2.?vec3(.33,.88,.79):vec3(.45,.78,.99);
+            gl_FragColor.a=min(.998,gl_FragColor.a+.125*open+.16*rim);
+            gl_FragColor.rgb+=.39*rim*ink;
+          }`);
+    }
     return [...parts,...wall,...tree];
   }
   const layers={...base,
@@ -31,6 +60,11 @@ function chestLayers(host,project){
       heart:{target:[28,-317,47],direction:[-.41,.21,1],field:201,width:222},
       brain:{target:[0,-6,2],direction:[-.91,.26,.53],field:221,width:237}},
     cuspShape,
+    async aorticSurface(gpu){
+      const data=await getStudio(gpu);
+      return data?archSurface(data):null;
+    },
+    dispose(){release?.();},
     valveRoot(info){valve=detailedValve(info);return valve;},
     mount(info){
       atlas=info;
@@ -58,7 +92,11 @@ function chestLayers(host,project){
       base.paint({...info,overview:parts||[],current:frame,view:shown,
         reveal:context||chest?true:wristZoom?host.dataset.skin!=="true":info.reveal});
       if(!parts)return;
-      if(atlas&&!chambers)chambers=attachHeartLight(atlas.heartMeshes,light,gpu);
+      if(atlas&&!chambers){
+        chambers=attachHeartLight(atlas.heartMeshes,light,gpu);
+        if(gpu&&studio)release=lightAnatomy(atlas,lungs,tree,studio,sideFocus,torso);
+        host.dataset.lighting=release?"studio":"standard";
+      }
       if(chambers)chambers.value=Number(view==="heart"&&info.reveal);
       if(atlas&&!cut)atlas.arteries.visible=view!=="heart";
       if(chest){
@@ -66,12 +104,25 @@ function chestLayers(host,project){
         for(const m of atlas?.bodyContext||[])if(m.userData.context)m.visible=false;
       }
       const left=(f.lung.left_ml-140)/350,right=(f.lung.right_ml-140)/350;
+      const selected=chest&&!moving?Number(host.dataset.focus):0;
+      sideFocus.value=selected===2?1:selected===3?-1:0;
+      torso.value=Number(chest&&!moving);
+      const surface=chest&&host.dataset.layer==="surface";
       // Use the hollow branching airway atlas in place of the smaller overview model.
       for(const [i,m] of lungs.entries()){
         if(chest&&i>=5)m.visible=false;
         if(i<5){
-          if(gpu)m.material.uniforms.isolate.value=chest?.84:0;
-          else {m.userData.context=false;m.userData.pleura=chest?.36:.46;}
+          const side=i<2?2:3,inspect=selected?(selected===side?side:-1):0;
+          if(gpu){
+            const u=m.material.uniforms;
+            u.isolate.value=chest?.84:0;
+            u.inspection.value=inspect;
+            if(chest)u.open.value=Number(!surface);
+          }else{
+            // Software pleura belongs only to the final pass over the opaque anatomy.
+            m.userData.context=false;
+            m.userData.pleura=inspect<0?.11:surface?0:inspect>0?.58:chest?.36:.46;
+          }
         }
       }
       for(const m of tree){
@@ -111,6 +162,9 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
       const left=k===3;
       const dx=left?18:w-18;
       const dy=h*(k===1?.71:k===2?.29:.35);
+      // A hidden button reports zero width. Measure it on the first paused
+      // projection too, or the leader ends a whole label away from the lobe.
+      pin.hidden=false;
       const sx=dx+(left?1:-1)*pin.offsetWidth;
       const len=Math.hypot(x-sx,y-dy);
       pin.hidden=x<10||x>w-10||y<20||y>h-20||len<25||len>w*.56||Math.abs(Math.atan2(y-dy,left?x-sx:sx-x))>1.43;
@@ -153,7 +207,15 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
   function focus(state,reset=false){
     const {camera,detail,cut=3}=state;
     const key=camera+":"+detail;
+    const side=String(lungFocus(state));
+    if(host.dataset.focus!==side)host.dataset.focus=side;
+    const layer=camera==="chest"?tissueLayer(state):"";
+    if(host.dataset.layer!==layer){
+      host.dataset.layer=layer;
+      if(camera==="chest")scene?.setReveal(layer==="inside");
+    }
     if(last===key&&!reset){
+      current.layer=layer;
       if(current.cut!==cut&&detail&&camera==="brain")scene?.setSection({axis:"coronal",offset:cut});
       current.cut=cut;
       return;
@@ -185,13 +247,13 @@ export function mountAnatomy(host,flowHost,pins,onStatus){
       const animate=Boolean(last&&outside&&!reduced.matches&&!reset);
       host.dataset.skin=String(camera==="wrist"?!detail:current?.camera==="wrist"&&!current.detail);
       const view=camera==="chest"&&detail?"heart":camera;
-      scene.setReveal(camera==="wrist"?detail:camera!=="brain");
+      scene.setReveal(camera==="chest"?layer==="inside":camera==="wrist"?detail:camera!=="brain");
       if(camera==="brain"&&!detail)scene.preloadSection();
       if(camera==="brain"&&detail)scene.setSection({axis:"coronal",offset:cut},{animate,refocus:true});
       else scene.setView(view,{animate,contextField:view==="figure"?.25:.78});
     }
     if(flow)for(const [,pin] of pins)pin.hidden=true;
-    manual=reset;spin=null;turn=0;last=key;current={camera,detail,cut};
+    manual=reset;spin=null;turn=0;last=key;current={camera,detail,cut,layer};
   }
   function update(data,row,state){
     focus(state);

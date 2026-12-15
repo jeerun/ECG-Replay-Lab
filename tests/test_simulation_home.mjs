@@ -13,7 +13,10 @@ import {sensorTables} from "../web/organ-sensor-data.js";
 import {verifyLinks,linkFile,linkOf,channels,blocked,linkPosition,describe,MATCH,step,endMs} from "../web/signal-link-data.js";
 import {summary,reading,incident,traceRows,initialState,inspectionParams,simulationParams,advection,
   views,advance,period} from "../web/simulation-data.js";
-import {signalScales,stripWindow,stripMs} from "../web/simulation-plots.js";
+import {tissueLayer,lungFocus,replayTarget,lungRoutes} from "../web/simulation-data.js";
+import {studioFile,studioHash,decodeStudio} from "../web/simulation-materials.js";
+import {pairStudy,pairCode,pairLine,pairReceipt,verifyPairLog} from "../web/simulation-pairs.js";
+import {signalScales,stripWindow,stripMs,plotTime,movePublication} from "../web/simulation-plots.js";
 import {cellLanes,cellGeometry,placeCell,vesselEye} from "../web/simulation-vessel.js";
 import {ipcWindow,eventDescription,signalTrace} from "../web/simulation-ipc.js";
 
@@ -217,4 +220,135 @@ test("command line and browser export identical traces and the CLI never overwri
     assert.throws(run,e=>e.status===2);
     assert.equal(readFileSync(file,"utf8"),result);
   }finally{await rm(out,{recursive:true,force:true});}
+});
+
+test("surface and chamber links preserve the selected publication",()=>{
+  assert.equal(tissueLayer(parse("")),"inside");
+  assert.equal(tissueLayer(parse("detail=1")),"surface");
+  for(const detail of [0,1])for(const layer of ["surface","inside"]){
+    const state=parse(`detail=${detail}&channel=left&layer=${layer}&ms=2380`);
+    assert.equal(tissueLayer(state),layer);
+    assert.deepEqual(initialState(simulationParams(state)),state);
+    assert.equal(lungFocus(state),detail?0:2);
+  }
+  assert.equal(parse("camera=wrist&layer=surface").layer,"");
+  assert.equal(parse("camera=chest&layer=invalid").layer,"");
+});
+
+test("the Cycles light table matches the four unmodified chamber topologies",()=>{
+  const src=readFileSync(new URL("../web/"+studioFile,import.meta.url));
+  const bytes=Uint8Array.from(src).buffer;
+  assert.equal(digest(src),studioHash);
+  const {size,rgba,proximity,vertices,faces,cortex}=decodeStudio(bytes);
+  assert.equal(size,108);assert.equal(rgba.length,4*size*size*9);
+  const parts=JSON.parse(read("web/heart-anatomy.json")).parts;
+  assert.equal(proximity.size,4);
+  for(const [name,values] of proximity){
+    assert.equal(parts.find(p=>p.name===name).positions.length/3,values.length);
+    assert.ok(values.some(v=>v>64)&&values.some(v=>v===0));
+  }
+  const brain=JSON.parse(read("web/brain-anatomy.json")).parts;
+  assert.deepEqual(cortex.map(s=>s.length),brain.filter(p=>p.kind!=="artery").map(p=>p.vertices));
+  assert.ok(cortex.every(s=>s.some(n=>n<64)&&s.some(n=>n>224)));
+  assert.equal(vertices.length,1531*3);
+  assert.equal(faces.length,2994*3);
+  const edges=new Map();
+  for(let i=0;i<faces.length;i++){
+    const a=faces[i],b=faces[i-i%3+(i+1)%3];
+    assert.notEqual(a,b);
+    const edge=[Math.min(a,b),Math.max(a,b)].join(",");
+    edges.set(edge,(edges.get(edge)||0)+1);
+  }
+  // The only open rim belongs to the cropped descending segment.
+  const open=[...edges].filter(([,n])=>n!==2);
+  assert.equal(open.length,62);
+  for(const [e,n] of open){
+    assert.equal(n,1);
+    for(const i of e.split(","))assert.ok(vertices[3*Number(i)+1]<-390);
+  }
+  const corrupt=bytes.slice(0);
+  new DataView(corrupt).setUint16(bytes.byteLength-2,65535,true);
+  assert.throws(()=>decodeStudio(corrupt));
+  assert.throws(()=>decodeStudio(bytes.slice(0,-1)));
+  assert.throws(()=>decodeStudio(bytes.slice(1)));
+  const bad=bytes.slice(0);
+  new DataView(bad).setUint32(8+3*size*size*9,0xffffffff,true);
+  assert.throws(()=>decodeStudio(bad));
+});
+
+test("focused experiments always stop at a bad publication on that signal",()=>{
+  for(const [args,id,ms,k] of [
+    ["","binding",6720,6],["camera=valve","binding",6720,6],
+    ["camera=brain","source",344,0],["detail=1","hold",1244,1],
+    ["channel=left","swap",2380,2],["channel=right","swap",2380,3],
+    ["channel=wrist","cycle",3360,4],["channel=ankle","drop",4200,5],
+    ["channel=oxygen","binding",6720,6]
+  ]){
+    const e=replayTarget(parse(args));
+    assert.deepEqual([e.id,e.start,e.slot],[id,ms,k]);
+    assert.equal(blocked(faults.rows[ms/step].results[linkOf[k]]),true);
+    assert.equal(blocked(clean.rows[ms/step].results[linkOf[k]]),false);
+  }
+});
+
+test("pair routing requires the entire packet, including the unrounded payload",()=>{
+  for(const row of faults.rows){
+    const path=lungRoutes(row),control=lungRoutes(clean.rows[row.ms/step]);
+    const swapped=2380<=row.ms&&row.ms<2580;
+    if(blocked(row.results[3])&&!swapped){assert.equal(path,null);continue;}
+    assert.deepEqual(path,{...control,crossed:swapped});
+  }
+  const row=faults.rows[2380/step];
+  assert.deepEqual(lungRoutes(row),{crossed:true,left:"168.7",right:"44.0",sum:"212.7",seq:119});
+  for(const field of ["pid","seq","q","slot","row"]){
+    const seen=row.seen.slice();
+    seen[2]={...seen[2],[field]:seen[2][field]+1};
+    assert.equal(lungRoutes({...row,seen}),null);
+  }
+});
+
+test("one decision per lung publication agrees with both native C receipts",async()=>{
+  const study=pairStudy(proof);
+  assert.equal(study.samples.length,420);
+  assert.deepEqual(study.scores.map(s=>[s.id,s.count,s.errors,s.missed,s.hidden,s.first]),[
+    ["total",840,27,14,0,2380],["channels",840,27,17,0,5000],
+    ["rows",840,27,4,0,6080],["exact",840,27,0,0,null]
+  ]);
+  const raw=evidence(pairReceipt);
+  const log=await verifyPairLog(raw,study,{digest});
+  assert.equal(log.source_sha256,digest(pairCode(study)));
+  assert.deepEqual(log.qnx.slice(2),log.host);
+  assert.deepEqual(log.host.slice(-5,-1),study.scores.map(pairLine));
+  for(const from of ["missed=14","EXIT 1",log.capture_sha256,log.source_sha256]){
+    const edit=raw.replace(from,from+"0");
+    await assert.rejects(verifyPairLog(edit,study,{digest,bundled:false}));
+  }
+  await assert.rejects(verifyPairLog(raw.replace(log.qnx[1],"ELF "+"a".repeat(64)),study,{digest}));
+  const bad=structuredClone(study);
+  bad.samples[5].runs[1].seen[0].q=Infinity;
+  assert.throws(()=>pairCode(bad));
+  // A held display tick cannot be collapsed into its parent if the input changed.
+  const rows=faults.rows.slice(),seen=rows[1].seen.slice();
+  seen[2]={...seen[2],q:seen[2].q+1};
+  rows[1]={...rows[1],seen};
+  assert.throws(()=>pairStudy({...proof,runs:{clean,faults:{...faults,rows}}}),/between ticks/);
+});
+
+test("waveform scrubbing uses the drawn strip and respects each producer cadence",()=>{
+  for(const w of [112,163,265,480,654]){
+    for(const start of [0,1332,4200]){
+      assert.equal(plotTime(start,-5,w),start);
+      assert.equal(plotTime(start,w+10,w),Math.min(endMs,start+stripMs));
+      for(let t=0;t<stripMs;t+=4)assert.equal(plotTime(start,4+t*(w-8)/stripMs,w),start+t);
+    }
+  }
+  for(const [k,{step:dt}] of channels.entries()){
+    for(let ms=0;ms<=endMs;ms+=step){
+      const a=movePublication(ms,k,-1),b=movePublication(ms,k,1);
+      assert.ok(0<=a&&a<=ms&&b>=ms&&b<=endMs);
+      assert.ok(ms-a<=dt&&b-ms<=dt);
+      assert.equal(a%dt,0);
+      if(b>ms)assert.equal(b%dt,0);
+    }
+  }
 });

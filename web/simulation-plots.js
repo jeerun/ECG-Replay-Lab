@@ -1,5 +1,5 @@
-import {step,MATCH,PREROLL,linkOf,channels} from "./signal-link-data.js";
-import {sample,period} from "./simulation-data.js";
+import {step,MATCH,PREROLL,linkOf,channels,endMs} from "./signal-link-data.js";
+import {sample,period,reading,channelNames,clampMs} from "./simulation-data.js";
 
 // Crop a common 4.2 s strip for all channels. Adjacent frames move the
 // window, never rescale the signal. There is no interpolation across losses.
@@ -23,10 +23,42 @@ export function stripWindow(ms){
   return {start:Math.round(start/step)*step,end:Math.round((start+stripMs)/step)*step};
 }
 
-export function monitorPlots(nodes,runs,colors){
+export function plotTime(start,x,width){
+  // Use the same four-pixel end gutters as the canvas. At the end of
+  // the last window 8.400 s is exclusive and 8.396 s is selectable.
+  return clampMs(start+stripMs*Math.max(0,Math.min(1,(x-4)/Math.max(1,width-8))));
+}
+
+export function movePublication(ms,k,dir){
+  const dt=channels[k].step,last=Math.floor(endMs/dt)*dt;
+  const index=dir>0?Math.floor(ms/dt)+1:Math.ceil(ms/dt)-1;
+  return dir>0?Math.max(ms,Math.min(last,index*dt)):Math.max(0,index*dt);
+}
+
+function probeLabel(row,k){
+  const id=k===6?row.o.seq:row.seen[k]?.seq;
+  const value=reading(row,k);
+  return [(row.ms/1000).toFixed(3)+" s",channelNames[k],
+    value+(row.results[linkOf[k]]===MATCH?" "+channels[k].units:""),
+    id==null?"No packet":"#"+id].join("  ·  ");
+}
+
+export function monitorPlots(nodes,runs,colors,{probe,scale:footer,seek}){
   const scale=signalScales(runs),targets=nodes.map(canvas=>({canvas,ctx:canvas.getContext("2d")}));
   const ratio=()=>Math.min(2,window.devicePixelRatio||1);
-  let latest,visible=true;
+  let latest,visible=true,drag=null,pinned=null,hover=null;
+  const range=ms=>pinned&&pinned.ms===ms?pinned.window:stripWindow(ms);
+
+  function clearProbe(){
+    hover=null;probe.hidden=true;footer.removeAttribute("data-probe");
+  }
+  function preview(k,ms){
+    const [mode]=latest;
+    const label=probeLabel(runs[mode].rows[ms/step],k);
+    if(probe.textContent!==label)probe.textContent=label;
+    if(probe.hidden)probe.hidden=false;
+    if(!footer.hasAttribute("data-probe"))footer.setAttribute("data-probe","");
+  }
   function resize(){
     for(const target of targets){
       const {canvas,ctx}=target,w=canvas.clientWidth,h=canvas.clientHeight;
@@ -42,7 +74,10 @@ export function monitorPlots(nodes,runs,colors){
   function draw(mode,ms){
     latest=[mode,ms];
     if(!visible)return;
-    const run=runs[mode],{start,end}=stripWindow(ms);
+    if(pinned&&ms!==pinned.ms)pinned=null;
+    const run=runs[mode],{start,end}=range(ms);
+    const hint=hover&&plotTime(start,hover.x,hover.width);
+    if(hover)preview(hover.k,hint);
     for(const [k,t] of targets.entries()){
       const {ctx:g,w,h}=t;
       if(!w||!h)continue;
@@ -92,13 +127,81 @@ export function monitorPlots(nodes,runs,colors){
       g.globalAlpha=1;g.stroke(segments);g.restore();g.globalAlpha=1;
       const row=run.rows[ms/step],valid=row.results[link]===MATCH;
       g.fillStyle=valid?"#c8e8ed80":"#ffc080";g.fillRect(cursor,0,1,h);
+      if(hover&&hint!==ms){
+        const hx=x(hint/step);
+        g.save();g.setLineDash([3,3]);g.strokeStyle="#dcedeea6";g.lineWidth=1;
+        g.beginPath();g.moveTo(hx,0);g.lineTo(hx,h);g.stroke();g.restore();
+        const point=run.rows[hint/step];
+        if(point.results[link]===MATCH){
+          g.strokeStyle=ink;g.fillStyle="#132832";g.beginPath();
+          g.arc(hx,y(sample(point,k)),3.1,0,Math.PI*2);g.fill();g.stroke();
+        }
+      }
       if(valid){
         g.fillStyle=ink;g.beginPath();g.arc(cursor,y(sample(row,k)),3.5,0,Math.PI*2);g.fill();
       }
     }
   }
+  // A tap still selects a channel. A horizontal drag pauses and scrubs.
+  // Hold the original strip in place so follow-mode cannot move the sample
+  // under a stationary pointer. Vertical touch gestures remain page scrolls.
+  for(const [k,canvas] of nodes.entries()){
+    let swallow=false;
+    const owner=canvas.parentElement;
+    canvas.addEventListener("pointerdown",e=>{
+      if(!visible||!latest||!e.isPrimary||e.button!==0||drag)return;
+      swallow=false;
+      const box=canvas.getBoundingClientRect();
+      drag={id:e.pointerId,k,x:e.clientX,left:box.left,width:box.width,window:range(latest[1]),active:false};
+      canvas.setPointerCapture(e.pointerId);
+    });
+    function move(e){
+      if(!visible||!latest||!e.isPrimary)return;
+      if(drag){
+        if(drag.id!==e.pointerId||drag.k!==k)return;
+        if(!drag.active&&Math.abs(e.clientX-drag.x)<(e.pointerType==="touch"?7:4))return;
+        drag.active=true;swallow=true;hover=null;
+        const ms=plotTime(drag.window.start,e.clientX-drag.left,drag.width);
+        pinned={ms,window:drag.window};
+        seek(k,ms);
+        preview(k,ms);
+      }else if(e.pointerType==="mouse"&&!e.buttons){
+        const box=canvas.getBoundingClientRect();
+        hover={k,x:e.clientX-box.left,width:box.width};
+        draw(...latest);
+      }
+    }
+    canvas.addEventListener("pointermove",move);
+    function finish(e){
+      if(!drag||drag.id!==e.pointerId||drag.k!==k)return;
+      if(drag.active&&e.type==="pointerup")move(e);
+      drag=null;clearProbe();draw(...latest);
+    }
+    canvas.addEventListener("pointerup",finish);
+    canvas.addEventListener("pointercancel",finish);
+    canvas.addEventListener("lostpointercapture",finish);
+    canvas.addEventListener("pointerleave",()=>{
+      if(!drag&&hover?.k===k){clearProbe();draw(...latest);}
+    });
+    owner.addEventListener("click",e=>{
+      if(swallow&&e.detail){e.stopImmediatePropagation();e.preventDefault();}
+      swallow=false;
+    },true);
+    owner.addEventListener("pointerdown",()=>{swallow=false;},true);
+    owner.addEventListener("keydown",e=>{
+      if(!latest||!visible||e.altKey||e.ctrlKey||e.metaKey||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+      e.stopPropagation();e.preventDefault();clearProbe();
+      const ms=movePublication(latest[1],k,e.key==="ArrowRight"?1:-1);
+      seek(k,ms);preview(k,ms);
+    });
+    owner.addEventListener("blur",()=>{if(!drag)clearProbe();});
+  }
   const observer=new ResizeObserver(resize);observer.observe(nodes[0]);resize();
-  return {draw,show(value){if(visible!==value){visible=value;if(value)resize();}}};
+  return {draw,range,show(value){
+    if(visible===value)return;
+    visible=value;drag=null;clearProbe();
+    if(value)resize();
+  }};
 }
 
 // Magnify one cardiac cycle when the valve or the lumen is open. This curve

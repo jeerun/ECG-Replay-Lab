@@ -29,3 +29,8 @@ The valve detail, its curved leaflets, the flow shading and the projected
 free-edge diagram are authored illustrations anchored to the atlas. The
 display check compares software states on a recorded timeline. The geometric
 opening fraction is a rendering quantity and has no clinical calibration.
+
+The simulation uses the same licensed heart and vessel meshes to compute
+a per-vertex vessel proximity field in studio-light.bin. The file also
+contains nine surface lighting tables rendered in Blender Cycles. The
+synthetic tissue appearance is illustrative. See tools/bake_studio.py.

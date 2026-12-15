@@ -1,5 +1,7 @@
 # Catch a replay on QNX
 
+For a receiver timing exercise, [time a QNX 8 message and test it in CI](REPLY-LAB.md). You can complete the browser and command-line sections with the included recordings.
+
 Two displays receive the same synthetic ECG. One keeps showing 72 BPM when the source starts repeating old packets. Can you identify the first repeat from the receiver's records? Can you prove that the monitor detects silence while its client is idle?
 
 Allow 10 minutes and start PowerShell 7 in the project directory. The first two exercises use the recorded QNX run included in the repository. To repeat the target experiments, you also need Python 3, OpenSSH and a reachable QNX 8 guest with `/tmp/ecg-qnx` installed. The commands below use the lab's SSH alias and config file. Substitute your own alias and config path for another guest. [Target setup](NATIVE.md)

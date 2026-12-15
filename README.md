@@ -28,7 +28,7 @@ Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthe
 
 ### Can the right value arrive too late?
 
-[**Check a 1 ms reply limit**](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline) · [Ask about this packet](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline&ask=1) · [Run it in CI](docs/PACKET-TIMING.md#check-an-inclusive-reply-limit)
+[**Check a 1 ms reply limit**](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline) · [Ask about this packet](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline&ask=1) · [Follow the 8-minute lab](docs/REPLY-LAB.md) · [Run it in CI](docs/PACKET-TIMING.md#check-an-inclusive-reply-limit)
 
 The corrected receiver displayed every value correctly. One of 40,000 recorded QNX replies exceeded the example limit. Packet **#4955** took **1.804 µs** in run 1 and **1300.949 µs** in run 2. Select **View run 2 trace** to inspect the timestamps. Select **Show trial fix** to see a different failure. It met the time limit and missed 78 display updates per run.
 

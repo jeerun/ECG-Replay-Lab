@@ -53,6 +53,12 @@ class PortableReplay(unittest.TestCase):
         self.assertEqual(allow, ["https://" + name, "https://ecg-replay-judges.ember-hosted-preview.workers.dev"])
         self.assertIn('fetch("/api/replay-ai/debug"', adapted)
         self.assertIn('const remote=!offline&&remoteHost()', adapted)
+        replies = (pack.WEB / "reply-assistant-ui.js").read_text(encoding="utf-8")
+        service = pack.site_module(replies, name)
+        self.assertEqual(json.loads(re.search(r"const remoteOrigins=(\[.*?\]);", service)[1]), allow)
+        self.assertIn('fetch("/api/replay-ai/debug"', service)
+        self.assertIn('!document.documentElement.hasAttribute("data-offline-start")', service)
+        self.assertIn('["guard","trial"].includes(state().variant)', service)
         self.assertEqual(pack.site_module(code, pack.DEFAULT_HOST), code)
 
     def test_domain_setting_rejects_urls_and_non_dns_input(self):

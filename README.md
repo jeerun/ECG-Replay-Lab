@@ -26,6 +26,22 @@ Windows and QNX 8.0 ran the same C test. The browser reconstructs the two synthe
 
 **[Compare QNX reply times](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1&timing=1)**. The trial missed update #256 in 1.451 µs. Select **Max** in the trial graph to find a correct update that took 869.415 µs. **Next error** moves both graphs together. [Export the intervals or share the exact arrival](docs/PACKET-TIMING.md#compare-qnx-reply-times).
 
+### Can the right value arrive too late?
+
+[**Check a 1 ms reply limit**](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline) · [Ask about this packet](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline&ask=1) · [Run it in CI](docs/PACKET-TIMING.md#check-an-inclusive-reply-limit)
+
+The corrected receiver displayed every value correctly. One of 40,000 recorded QNX replies exceeded the example limit. Packet **#4955** took **1.804 µs** in run 1 and **1300.949 µs** in run 2. Select **View run 2 trace** to inspect the timestamps. Select **Show trial fix** to see a different failure. It met the time limit and missed 78 display updates per run.
+
+[![Two recorded QNX runs show a correct display and a single late reply at packet 4955](evidence/qnx-reply-limit.png)](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline)
+
+```sh
+node tools/check_fix.mjs --example guard --require-qnx --max-reply-us 1000 --junit reply.xml --reply-csv replies.csv
+```
+
+This command deliberately exits 1 and identifies CSV line 4956. The check measures recorded user-space time around `MsgSend`, including scheduling. The limit is a review setting. The data cannot establish a worst-case latency bound.
+
+### Check files from your build
+
 **[Try your own replay files](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)**. Choose **Get sample files**, unzip the archive and drop all three JSON files together. The browser checks both QNX runs locally. To test an input CSV and C headers too, [try the 513-packet rollover case](docs/PACKET-TIMING.md#distinguish-a-valid-zero-from-a-blank-display). [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#require-complete-qnx-traces-in-github-actions) to catch incomplete, duplicate or mismatched logs.
 
 **[Review your build](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=results)** with CTest or Python output. Select **Check program** to catch a passing report left over from another build. The browser compares the test executable’s SHA-256 with its receipt locally. [Run the same check in GitHub Actions](docs/PACKET-TIMING.md#check-builds-in-github-actions) and require results from both the host and QNX. No guest is needed to recheck saved results.

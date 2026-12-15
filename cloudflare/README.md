@@ -33,6 +33,12 @@ The public inspector offers two optional remote modes on its configured HTTPS or
 
 The Worker accepts one or two predefined evidence topics from OpenAI. The browser checks this selection again. Failure switches visibly to the local classifier. Questions can contain sensitive information, so omit credentials and personal details. The offline inspector has no remote mode. See the [evidence checks](../docs/ORGAN-INSPECTOR.md).
 
+## Questions about QNX reply times
+
+[Reply limit](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline&ask=1) opens with Local AI. The two recorded examples on the configured site also support Demo AI and My API key. An explicit remote question uses the same debug endpoint with only `{"tool":"reply","question":"Compare both runs"}` in the body. An allowlist restricts the response to one or two evidence topics. Only the browser selects a packet, resolves trace links and performs arithmetic.
+
+Questions that preview a numeric limit run locally. Applying a new limit takes a separate click. The offline file and imported captures offer only Local AI. The assistant never attaches the selection, threshold, logs or headers to the question. Never put personal information or a key in the question.
+
 ## Reviewing a run
 
 The demo, report text and replies in all AI modes use English only.

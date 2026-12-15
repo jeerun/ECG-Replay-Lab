@@ -28,6 +28,7 @@ export const validationPane=`
       <h3 role="status" id="dv-bk-fx-title"></h3></div>
     <div class="bk-buttons">
       <button id="dv-bk-fx-switch" class="sm-primary"></button>
+      <button id="dv-bk-fx-ask" aria-haspopup="dialog" class="sm-primary" hidden>Ask about this</button>
       <button id="dv-bk-fx-check" aria-controls="dv-bk-fx-headers" aria-expanded="false">Check files</button>
       <button id="dv-bk-fx-clear">Clear files</button>
     </div>
@@ -82,6 +83,7 @@ export const validationPane=`
   </div>
   <div class="bk-buttons fx-actions">
     <button id="dv-bk-fx-trace" aria-controls="dv-bk-ip">Trace QNX</button>
+    <button id="dv-bk-fx-limit" aria-controls="dv-bk-rp" hidden>Reply limit</button>
     <button id="dv-bk-fx-unlink" hidden>Remove logs</button>
     <input type="file" id="dv-bk-fx-attach" hidden multiple accept=".json,application/json">
     <button id="dv-bk-fx-report">Save report <small>HTML ↓</small></button>
@@ -153,6 +155,7 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     delete result.ipc;
     const ev=bundle?.evidence;
     visible("unlink",!!ev);
+    visible("limit",!!ev?.complete&&ev.logs.length===2);
     if(!ev){
       attempt=1;
       write("trace","Attach QNX trace");
@@ -380,7 +383,7 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     visible("boundary",!!e);
     visible("trace",platform);
     if(result.captureMatched)captureMatched();
-    if(e)write("trace","Trace QNX");
+    if(e){write("trace","Trace QNX");visible("limit",true);}
     else attach(null);
     el("more").open=false;
     write("more-title",e?"See the C change, verify the boundary or run locally":"Run locally and verify the evidence");
@@ -426,11 +429,16 @@ export function mountValidation({$,set,show,download,switchBuild,loadFile,clear,
     const failed=result[test].sides.findLastIndex(s=>!s.candidate.pass);
     const which=options.side??(failed<0?result[test].sides.length-1:failed);
     choose(test,which,options.position??(e?255:undefined));
-    if(e&&(options.trace||options.timing))messages.open(result,index,options.trace||1,null,[],options.timing);
+    if(e&&(options.trace||options.timing||options.deadline))
+      messages.open(result,index,options.trace||1,null,[],options.timing,options.deadline);
     if(options.attachment)messages.open(result,index,1,options.attachment);
   }
   el("switch").onclick=()=>switchBuild({variant:isTrial()?"guard":"trial",position:index,scope,side,...messages.selection()});
   const sourceIndex=()=>scope==="full"?index:result.lines[index]-2;
+  el("limit").onclick=()=>{
+    pause();
+    if(result.example||attachment)messages.open(result,sourceIndex(),attempt,attachment,[],false,{});
+  };
   el("trace").onclick=()=>{
     pause();
     if(result.example||attachment)messages.open(result,sourceIndex(),attempt,attachment);

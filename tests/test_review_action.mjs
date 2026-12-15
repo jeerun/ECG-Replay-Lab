@@ -32,7 +32,7 @@ function runner(t){
     const out=mkdtempSync(join(dir,"job-")),output=join(out,"outputs"),summary=join(out,"summary");
     const result=spawnSync(process.execPath,[script],{cwd:work,timeout:18000,windowsHide:true,encoding:"utf8",
       env:{...process.env,GITHUB_WORKSPACE:work,GITHUB_OUTPUT:output,GITHUB_STEP_SUMMARY:summary,RUNNER_TEMP:out,
-        ECG_VALIDATION:"",ECG_TRACE:"",ECG_REPEAT_TRACE:"",ECG_ORIGINAL:"",ECG_CANDIDATE:"",ECG_CTEST:"",ECG_AFTER:"",ECG_INPUT:"",ECG_RECEIVER:"",ECG_OTHER:"",ECG_PROGRAM:"",ECG_REQUIRE:"",...opts}});
+        ECG_VALIDATION:"",ECG_TRACE:"",ECG_REPEAT_TRACE:"",ECG_MAX_REPLY_US:"",ECG_ORIGINAL:"",ECG_CANDIDATE:"",ECG_CTEST:"",ECG_AFTER:"",ECG_INPUT:"",ECG_RECEIVER:"",ECG_OTHER:"",ECG_PROGRAM:"",ECG_REQUIRE:"",...opts}});
     assert.equal(result.stderr,"");assert.ok(existsSync(output),result.stdout);
     const fields=Object.fromEntries(readFileSync(output,"utf8").trimEnd().split("\n").map(s=>s.split(/=(.*)/s).slice(0,2)));
     return {...result,...fields,summary:existsSync(summary)?readFileSync(summary,"utf8"):""};
@@ -157,6 +157,24 @@ test("validate a candidate, annotate the full capture and refuse a stale header"
   assert.doesNotMatch(both.summary,/IPC 1 |trace-a\.json|sequence,sent_us/);
   const checked=JSON.parse(readFileSync(join(both.reports,"review.json")));
   assert.deepEqual(checked.qnx_trace,ipcEvidence(pair,fixed));
+  assert.equal(both.replies_over_limit,"");
+  const timed={...validated,ECG_REPEAT_TRACE:"trace-b.json",ECG_MAX_REPLY_US:"1000"};
+  const late=run(timed);
+  assert.equal(late.status,1,late.stdout);assert.equal(late.line,"4956");
+  assert.equal(late.replies_over_limit,"1");assert.equal(late.first_late_line,"4956");
+  assert.match(late.stdout,/::error file=source%25%2C.csv,line=4956,title=QNX reply limit::Run 2/);
+  assert.match(late.summary,/Display tests passed\. The reply limit was exceeded/);
+  assert.match(readFileSync(join(late.reports,"review.xml"),"utf8"),/tests="6" failures="1"/);
+  assert.equal(readFileSync(join(late.reports,"replies.csv"),"utf8").trim().split("\n").length,20001);
+  const enough=run({...timed,ECG_MAX_REPLY_US:"1300.949"});
+  assert.equal(enough.status,0);assert.equal(enough.replies_over_limit,"0");
+  assert.equal(enough.first_late_line,"");assert.equal(enough.line,"");
+  for(const opts of [{...timed,ECG_MAX_REPLY_US:"1.0004"},{...timed,ECG_REPEAT_TRACE:""},
+    {...good,ECG_MAX_REPLY_US:"1000"},{...timed,ECG_MAX_REPLY_US:"1\n::foo"}]){
+    const bad=run(opts);
+    assert.equal(bad.status,2,bad.stdout);assert.equal(bad.verdict,"invalid");
+    assert.doesNotMatch(bad.stdout,/::foo/);
+  }
   assert.doesNotMatch(JSON.stringify(checked),/SYSTEM QNX|IPC 1 |"client":|"log":/);
   for(const opts of [{...validated,ECG_REPEAT_TRACE:"trace-a.json"},{...source,ECG_TRACE:"trace-b.json"},
     {...good,ECG_TRACE:"trace-a.json"},{...source,ECG_REPEAT_TRACE:"trace-b.json"},

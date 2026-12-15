@@ -741,6 +741,11 @@ function mount(dialog,{template},proof,embedded,read){
     else if(which==="isolate"){
       const keep=args.get("keep");
       buildCheck(which,{mask:/^[1-7]$/.test(keep)?Number(keep):7,fixed:args.get("build")==="fixed"});
+    }else if(which==="deadline"){
+      const value=args.get("packet");
+      const position=/^[1-9]\d{0,4}$/.test(value)&&Number(value)<=20000?Number(value)-1:undefined;
+      buildCheck("validate",{variant:args.get("fix")==="trial"?"trial":"guard",position,
+        deadline:{position,us:args.get("reply_us")??"1000",ask:args.get("ask")==="1"}});
     }else if(which==="validate"){
       const n=Number(args.get("packet"));
       buildCheck(which,{variant:args.get("fix")==="guard"?"guard":"trial",

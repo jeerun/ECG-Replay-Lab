@@ -1,12 +1,14 @@
 import {archive} from "./organ-order-kit.js";
 import {icon} from "./simulation-ui.js";
 import {timingPane,mountTiming} from "./delivery-timing-ui.js";
+import {limitPane,mountReplyLimit} from "./reply-limit-ui.js";
 import {ipcStyles,ipcDetail,ipcHTML,ipcFiles,ipcSummary,ipcPerfetto,readReceiverIPC,ipcEvidence,maxIPCBytes,
   exampleTraces,micro} from "./delivery-ipc.js";
 
 const qty=n=>n.toLocaleString("en-US");
 export const messagePane=`
   <style>${ipcStyles}</style>
+  ${limitPane}
   <section id="dv-bk-ip" aria-label="QNX message trace" hidden>
     <div class="ip-box">
       <div class="ip-head">
@@ -31,6 +33,7 @@ export const messagePane=`
     <div class="bk-buttons fx-actions">
       <button id="dv-bk-ip-back">${icon("back")} Back to test</button>
       <button id="dv-bk-ip-compare" aria-controls="dv-bk-ip-timing" aria-pressed="false">Compare timing</button>
+      <button id="dv-bk-ip-limit" aria-controls="dv-bk-rp" hidden>Reply limit</button>
       <button id="dv-bk-ip-csv" hidden>Timing data <small>CSV ↓</small></button>
       <button id="dv-bk-ip-kit">QNX source <small>ZIP ↓</small></button>
       <button id="dv-bk-ip-perfetto">Perfetto <small>JSON ↓</small></button>
@@ -41,7 +44,7 @@ export const messagePane=`
     <details class="fx-more" id="dv-bk-ip-method" hidden>
       <summary>What the two lanes measure</summary>
       <p>The client timestamp brackets MsgSend. The receiver timestamps follow MsgReceive and precede MsgReply. All four use the QNX guest’s monotonic clock. These user-space intervals include scheduling. Input age comes from the replay CSV on a separate clock.</p>
-      <p>The plots share a logarithmic scale. A zero interval has a separate row. Median and p95 use the nearest rank. Select Max to inspect the slowest reply in a lane. Timing has no pass threshold.</p>
+      <p>The plots share a logarithmic scale. A zero interval has a separate row. Median and p95 use the nearest rank. Select Max to inspect the slowest reply in a lane. Use Reply limit to test both runs of one build against a deadline.</p>
       <p>The CSV contains the selected pair of recordings, one row per arrival. It includes packet numbers, age, displayed values and three intervals per lane. Keep your exports private.</p>
       <pre id="dv-bk-tm-receipts" tabindex="0"></pre>
     </details>
@@ -88,7 +91,34 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
   const shared=()=>!!example;
   const path=()=>el("path");
   const timing=mountTiming(select);
-  let opposite=null,original=null,change=0;
+  let opposite=null,original=null,change=0,validation=null,previousLimit=null;
+  const limits=mountReplyLimit({$,set,show,download,
+    back:(i,attempt)=>{reset();back(i,attempt);},
+    message:(i,which)=>{
+      previousLimit=limits.selection().deadline;
+      limits.reset();show("ip",true);mode(false);activate(which,i);
+      $("validation").closest("dialog").scrollTop=0;
+      el("limit").focus({preventScroll:true});
+    }
+  });
+  function showLimit(options={}){
+    if(!validation||runs.length!==2||runs[0].times.length!==total)return;
+    const on=timing.active();
+    if(on)mode(false);
+    resetLink();
+    try{
+      limits.open(validation,runs,options);
+    }catch(e){
+      limits.reset();show("ip",true);mode(false);activate(run,pos);
+      error(e.message);
+    }
+  }
+  el("limit").onclick=()=>{
+    const option=previousLimit?{us:previousLimit.us,position:pos}:null;
+    // A timing comparison contains two builds. Check the selected
+    // candidate twice, without silently treating the other build as a run.
+    showLimit(option??{position:pos});
+  };
   function resetLink(){
     change++;
     visible("url",false);el("url").value="";
@@ -115,6 +145,9 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
     visible("csv",on);visible("more",!on);visible("method",on);
     visible("choices",runs.length===2&&(!on||shared()));
     visible("compare",runs.length===2);visible("share",shared());
+    const ready=runs.length===2&&runs[0].times.length===total;
+    visible("limit",ready);el("limit").disabled=false;
+    write("limit",on&&shared()?"Check "+(example.variant==="trial"?"trial":"corrected")+" time":"Reply limit");
     el("compare").disabled=false;
     el("compare").setAttribute("aria-pressed",String(on));
     write("compare",on?"View message":"Compare timing");
@@ -144,7 +177,7 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
     if(runs.length!==2)return;
     const id=ticket;
     error();
-    el("compare").disabled=true;
+    el("compare").disabled=true;el("limit").disabled=true;
     write("compare","Checking logs…");
     try{
       const on=!timing.active();
@@ -167,10 +200,11 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
   el("compare").onclick=compare;
   function reset(){
     ticket++;resetLink();
+    limits.reset();previousLimit=null;validation=null;
     mode(false);
     opposite=null;
     show("ip",false);show("fx-work",true);
-    $("fx-trace").disabled=false;
+    $("fx-trace").disabled=false;$("fx-limit").disabled=false;
     el("more").open=false;
     if(!example){
       for(const k of ["caption","path","position","explain","direct","hashes"])write(k,"");
@@ -222,13 +256,13 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
       "Reported ELF      "+s.program_sha256,"Original log      "+s.log_sha256,"Display CSV       "+s.display_sha256].join("\n"));
     select(index);
   }
-  async function open(result,position,attempt=1,attachment=null,files=[],startTiming=false){
+  async function open(result,position,attempt=1,attachment=null,files=[],startTiming=false,deadline=null){
     const id=++ticket;
     error();
     const trigger=$("fx-trace");
     const priorLabel=trigger.textContent;
     let linked=false;
-    trigger.disabled=true;
+    trigger.disabled=true;$("fx-limit").disabled=true;
     set("fx-trace","Checking trace…");
     try{
       let selected,code;
@@ -242,6 +276,7 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
         selected=attachment.traces;
       }
       if(ticket!==id)return;
+      validation=result;
       runs=selected;example=code??null;total=result.full.packets;
       if(attachment){attach(attachment);linked=true;}
       mode(false);visible("sample",shared());
@@ -250,7 +285,8 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
       activate(attempt===2&&runs.length===2?1:0,position<first.rows.length?position:first.mismatches[0]??first.rows.length-1);
       $("validation").closest("dialog").scrollTop=0;
       el(runs.length===2?"a":"back").focus({preventScroll:true});
-      if(startTiming)await compare();
+      if(deadline)showLimit(deadline);
+      else if(startTiming)await compare();
     }catch(e){
       if(ticket!==id)return;
       error(result.example?"Could not verify the QNX traces. Reload the viewer or use the display results.":
@@ -258,7 +294,7 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
       $("validation").closest("dialog").scrollTop=0;
     }finally{
       if(ticket===id){
-        trigger.disabled=false;
+        trigger.disabled=false;$("fx-limit").disabled=false;
         if(!linked)trigger.textContent=priorLabel;
       }
     }
@@ -284,6 +320,7 @@ export function mountMessages({$,set,show,download,proof,library,back,error,othe
   el("report").onclick=()=>download("trace.html",ipcHTML(current(),pos),"text/html;charset=utf-8");
   function lock(blocked){
     for(const k of ["report","perfetto","kit","csv"])el(k).disabled=blocked;
+    limits.lock(blocked);
   }
-  return {open,reset,lock,selection:()=>runs.length?{position:pos,scope:"full",side:1,trace:run+1}:{}};
+  return {open,reset,lock,selection:()=>limits.active()?limits.selection():runs.length?{position:pos,scope:"full",side:1,trace:run+1}:{}};
 }

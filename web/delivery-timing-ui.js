@@ -68,7 +68,7 @@ function scale(pair,w,h){
   return {x,y,width};
 }
 
-function drawLane(canvas,lane,pair){
+export function drawLane(canvas,lane,pair,limit=0){
   const {width:w,height:h}=canvas.getBoundingClientRect();
   if(w<=margin.left+margin.right||h<=margin.top+margin.bottom)return null;
   const ratio=Math.min(3,devicePixelRatio||1);
@@ -82,6 +82,9 @@ function drawLane(canvas,lane,pair){
   const {x,y,width}=scale(pair,w,h);
   const {times,run}=lane.trace;
   g.fillStyle="#081922";g.fillRect(left,0,width,h);
+  if(limit){
+    g.fillStyle="#351f29";g.fillRect(left,0,width,y(limit));
+  }
   g.textAlign="right";g.textBaseline="middle";g.font="11px system-ui,sans-serif";
   const tick=t=>{
     g.fillStyle="#244150";g.fillRect(left,y(t),width,1);
@@ -92,6 +95,10 @@ function drawLane(canvas,lane,pair){
   if(pair.zero)tick(0);
   g.fillStyle="#203a48";
   for(let k=0;k<=4;k++)g.fillRect(left+width*k/4,0,1,h);
+  if(limit){
+    g.save();g.strokeStyle="#f9a1a7";g.lineWidth=1.1;g.setLineDash([4,3]);
+    g.beginPath();g.moveTo(left,y(limit));g.lineTo(left+width,y(limit));g.stroke();g.restore();
+  }
   g.fillStyle="rgba(139,207,241,.66)";
   for(let i=0;i<pair.n;i++)if(!run.rows[i].wrong)
     g.fillRect(x(i)-.8,y(times[i].elapsed)-.8,1.6,1.6);
@@ -101,12 +108,19 @@ function drawLane(canvas,lane,pair){
     if(!pair.zero)g.fillRect(px-.7,h-6,1.4,5);
     g.beginPath();g.arc(px,y(times[i].elapsed),1.75,0,2*Math.PI);g.fill();
   }
+  if(limit){
+    g.fillStyle="#ff8c97";
+    for(let i=0;i<times.length;i++)if(times[i].elapsed>limit){
+      const px=x(i),py=y(times[i].elapsed);
+      g.fillRect(px-1.9,py-1.9,3.8,3.8);
+    }
+  }
   g.strokeStyle="#c1e4f6";g.lineWidth=1;
   g.beginPath();g.arc(x(lane.peak),y(lane.stats.max),3.4,0,2*Math.PI);g.stroke();
-  return {buffer,x,y,ratio};
+  return {buffer,x,y,ratio,limit};
 }
 
-function mark(canvas,layer,lane,index){
+export function mark(canvas,layer,lane,index){
   if(!layer)return;
   const g=canvas.getContext("2d");
   if(!g)return;
@@ -117,7 +131,7 @@ function mark(canvas,layer,lane,index){
   const xx=x(index),yy=y(times[index].elapsed);
   g.fillStyle="#e2f2ff";g.fillRect(xx-.65,0,1.3,canvas.height/ratio);
   g.beginPath();g.arc(xx,yy,4,0,2*Math.PI);
-  g.fillStyle=run.rows[index].wrong?"#ffb479":"#75e1c7";
+  g.fillStyle=layer.limit&&times[index].elapsed>layer.limit?"#ff8c97":run.rows[index].wrong?"#ffb479":"#75e1c7";
   g.fill();g.strokeStyle="#081821";g.lineWidth=1.6;g.stroke();
 }
 

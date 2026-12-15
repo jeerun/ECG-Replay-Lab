@@ -37,7 +37,7 @@ async function check(){
     return resolved;
   }
   const validation=!!env.ECG_VALIDATION;
-  if(!validation&&(env.ECG_TRACE||env.ECG_REPEAT_TRACE))
+  if(!validation&&(env.ECG_TRACE||env.ECG_REPEAT_TRACE||env.ECG_MAX_REPLY_US))
     throw new ReviewInputError("Use QNX trace files only with validation.");
   if(validation?[env.ECG_CTEST,env.ECG_AFTER,env.ECG_RECEIVER,env.ECG_PROGRAM,env.ECG_OTHER].some(Boolean):
     env.ECG_ORIGINAL||env.ECG_CANDIDATE)
@@ -45,7 +45,8 @@ async function check(){
   const result=validation?
     await validationFiles({file:env.ECG_VALIDATION,capture:env.ECG_INPUT,original:env.ECG_ORIGINAL,
       candidate:env.ECG_CANDIDATE,requirement:env.ECG_REQUIRE,
-      trace:env.ECG_TRACE,repeatTrace:env.ECG_REPEAT_TRACE},locate):
+      trace:env.ECG_TRACE,repeatTrace:env.ECG_REPEAT_TRACE,maxReplyUS:env.ECG_MAX_REPLY_US||undefined,
+      includeTimings:!!env.ECG_MAX_REPLY_US},locate):
     await reviewFiles({ctest:env.ECG_CTEST,after:env.ECG_AFTER,receiver:env.ECG_RECEIVER,
       input:env.ECG_INPUT,program:env.ECG_PROGRAM,other:env.ECG_OTHER,requirement:env.ECG_REQUIRE},locate);
   const report=validation?fixReport(result):reviewReport(result);
@@ -55,18 +56,25 @@ async function check(){
   const dir=await mkdtemp(join(env.RUNNER_TEMP,"ecg-build-"));
   await saveNew([[join(dir,"review.html"),validation?fixHTML(result):reviewHTML(result)],[join(dir,"review.md"),markdown],
     ...(validation?[[join(dir,"review.xml"),fixJUnit(result)]]:[]),
+    ...(result.reply?[[join(dir,"replies.csv"),result.timings]]:[]),
     [join(dir,"review.json"),JSON.stringify(report,null,2)+"\n"]]);
   if(env.GITHUB_STEP_SUMMARY)await appendFile(env.GITHUB_STEP_SUMMARY,markdown);
   const count=validation?0:report.builds.filter(b=>b.program_verified).length,row=report.first_failure;
   const headers=validation?report.header_files_matched.length:0;
   await output({verdict:report.pass?"pass":"fail",gate,line:row?.csv_line??"",programs_matched:count,headers_matched:headers,
-    traces_matched:result.ipc?.logs.length??0,reports:dir});
+    traces_matched:result.ipc?.logs.length??0,replies_over_limit:result.reply?.over_limit??"",
+    first_late_line:result.reply?.first_late?.csv_line??"",reports:dir});
   console.log(packets+" arrivals checked. "+(validation?headers+" headers":count+" program files")+" matched. Gate "+gate+".");
   if(!report.pass){
     const escaped=env.ECG_INPUT?.replaceAll("%","%25").replaceAll(":","%3A").replaceAll(",","%2C");
     const place=escaped?"file="+escaped+",line="+row.csv_line+",":"";
-    console.log("::error "+place+"title=Display check::CSV line "+row.csv_line+", packet "+row.sequence+
-      " expected "+(row.expected??"blank")+". See the build check summary.");
+    if(row.scope==="reply"){
+      console.log("::error "+place+"title=QNX reply limit::Run "+row.run+", CSV line "+row.csv_line+
+        ", packet "+row.sequence+" took "+row.elapsed_ns+" ns. Limit "+row.limit_ns+" ns.");
+    }else{
+      console.log("::error "+place+"title=Display check::CSV line "+row.csv_line+", packet "+row.sequence+
+        " expected "+(row.expected??"blank")+". See the build check summary.");
+    }
   }
   return report.pass?0:1;
 }

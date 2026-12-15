@@ -10,6 +10,9 @@ inputs:
   repeat-trace:
     description: Optional distinct QNX log from a second run of the same program on the same input.
     required: false
+  max-reply-us:
+    description: Optional inclusive QNX round-trip limit in microseconds. Requires validation, trace and repeat-trace.
+    required: false
   original:
     description: Optional original C header to match with both validation tests.
     required: false
@@ -56,8 +59,14 @@ outputs:
   traces-matched:
     description: Number of complete QNX message logs matched to the direct candidate.
     value: ${{ steps.review.outputs.traces_matched }}
+  replies-over-limit:
+    description: Count of replies over the configured limit across both logs. Empty without a limit.
+    value: ${{ steps.review.outputs.replies_over_limit }}
+  first-late-line:
+    description: First original CSV line over the limit in either recording. Empty if none.
+    value: ${{ steps.review.outputs.first_late_line }}
   reports:
-    description: Runner directory with review.html, review.md and review.json for a valid review
+    description: Runner directory with review.html, review.md and review.json. Validations include review.xml and optional replies.csv.
     value: ${{ steps.review.outputs.reports }}
 runs:
   using: composite
@@ -68,6 +77,7 @@ runs:
         ECG_VALIDATION: ${{ inputs.validation }}
         ECG_TRACE: ${{ inputs.trace }}
         ECG_REPEAT_TRACE: ${{ inputs.repeat-trace }}
+        ECG_MAX_REPLY_US: ${{ inputs.max-reply-us }}
         ECG_ORIGINAL: ${{ inputs.original }}
         ECG_CANDIDATE: ${{ inputs.candidate }}
         ECG_CTEST: ${{ inputs.ctest }}

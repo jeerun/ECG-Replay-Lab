@@ -37,6 +37,19 @@ node tools/check_fix.mjs --input review/validation.json --original old.h --candi
 
 Open `review/validation.html` or choose `review/validation.json` in **Build check → My results**. **Check headers** compares your source files with both tested versions locally. A mismatch pauses export. Keep the full receipt private because it includes every packet number, timestamp and display. The reduced `regression.zip` has a clean reference header and may still contain sensitive packet metadata. Review it before sharing.
 
+## Can the right display arrive too late?
+
+[Open the 1 ms check](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline) or run the two recordings locally. Use new output paths each time.
+
+```sh
+node tools/check_fix.mjs --example guard --require-qnx --max-reply-us 1000 --junit limit.xml --reply-csv replies.csv --html limit.html
+node tools/check_fix.mjs --example guard --require-qnx --max-reply-us 2000
+```
+
+The first command exits 1. Both displays match at packet #4955, yet the second reply took 1300.949 µs. The second command exits 0. The limit includes equality and accepts up to three decimal places in microseconds. An invalid check exits 2.
+
+For your own receiver, add `--max-reply-us 1000` to the two-log `check_fix.mjs` command below. Use the limit your application requires. This checks recorded time around MsgSend, including scheduling. It cannot establish worst-case latency. The CSV packet age has a separate clock.
+
 ## Trace a QNX reply
 
 [Follow #256 between two processes](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=validate&trace=1). The sender submits #256. The receiver reads it and the trial app replies with #255. Compare **Run 2**, then **Show corrected build**. Both full recordings have 20,000 exchanges per build.

@@ -1394,6 +1394,43 @@ def build_review_check(page, width):
     expect(loc("#dv-bk-fx-status")).to_contain_text("QNX shows #512", timeout=20000)
     expect(loc("#dv-bk-fx-changes")).to_contain_text("0 new")
     require(loc("#sm-delivery").evaluate("e => e.scrollWidth <= e.clientWidth"), "Fix validation overflow")
+    loc("#dv-bk-fx-limit").click()
+    expect(loc("#dv-bk-rp-detail")).to_contain_text("Packet #4955", timeout=20000)
+    expect(loc("#dv-bk-rp-display")).to_contain_text("PASS")
+    expect(loc("#dv-bk-rp-time")).to_contain_text("FAIL")
+    require(loc("#sm-delivery").evaluate("e => e.scrollWidth <= e.clientWidth"), "Reply limit overflow")
+    if width == 1280:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {"--reply-csv": "replies.csv", "--junit": "review.xml", "--html": "review.html",
+                     "--markdown": "review.md", "--report": "review.json"}
+            command = ["node", ROOT / "tools/check_fix.mjs", "--example", "guard", "--max-reply-us", "1000"]
+            for flag, name in files.items():
+                command.extend([flag, Path(tmp) / name])
+            rc = subprocess.run(command, capture_output=True, timeout=40)
+            require(rc.returncode == 1, "A reply missed 1 ms in the second recording")
+            with ZipFile(BytesIO(download(page, "#dv-bk-rp-kit"))) as archive:
+                for name in files.values():
+                    require(archive.read(name) == (Path(tmp) / name).read_bytes(), "Reply check differs for " + name)
+    loc("#dv-bk-rp-ask").click()
+    expect(loc("#dv-bk-ra-modes button:visible")).to_have_count(1)
+    loc("#dv-bk-ra-question").fill("Were late replies also wrong?")
+    loc("#dv-bk-ra-send").click()
+    expect(loc("#dv-bk-ra-answer table")).to_contain_text("39,999")
+    loc("#dv-bk-ra-answer table button").last.click()
+    expect(loc("#dv-bk-ip-range")).to_have_value("4955")
+    expect(loc("#dv-bk-ip-b")).to_have_attribute("aria-pressed", "true")
+    loc("#dv-bk-ip-limit").click()
+    loc("#dv-bk-rp-ask").click()
+    loc("#dv-bk-ra-prompts button").first.click()
+    expect(loc("#dv-bk-ra-answer")).to_contain_text("300.949 µs")
+    loc("#dv-bk-ra-question").fill("What if the limit were 2 ms?")
+    loc("#dv-bk-ra-send").click()
+    expect(loc("#dv-bk-ra-answer")).to_contain_text("Timing PASS")
+    expect(loc("#dv-bk-rp-us")).to_have_value("1000")
+    loc("#dv-bk-ra-answer button").first.click()
+    expect(loc("#dv-bk-rp-us")).to_have_value("2000")
+    expect(loc("#dv-bk-rp-time")).to_contain_text("PASS")
+    loc("#dv-bk-rp-back").click()
     if width == 1280:
         loc("#dv-bk-fx-more-title").click()
         captured = download(page, "#dv-bk-fx-save")
@@ -1480,7 +1517,19 @@ def build_review_check(page, width):
         expect(loc("#dv-bk-ip-b")).to_have_attribute("aria-pressed", "true")
         loc("#dv-bk-ip-compare").click()
         expect(loc("#dv-bk-tm-note")).to_contain_text("Run 1 #255")
+        loc("#dv-bk-ip-limit").click()
+        expect(loc("#dv-bk-rp-share")).to_be_hidden()
+        expect(loc("#dv-bk-rp-display")).to_contain_text("FAIL")
+        expect(loc("#dv-bk-rp-time")).to_contain_text("PASS")
+        loc("#dv-bk-rp-ask").click()
+        expect(loc("#dv-bk-ra-modes button:visible")).to_have_count(1)
+        loc("#dv-bk-ra-prompts button").first.click()
+        expect(loc("#dv-bk-ra-answer")).to_contain_text("showed #255")
+        loc("#dv-bk-ra-close").click()
         loc("#dv-bk-fx-clear").click()
+        expect(loc("#dv-bk-rp-detail")).to_have_text("")
+        expect(loc("#dv-bk-ra-answer")).to_have_text("")
+        expect(loc("#dv-bk-rp-plot-0")).to_have_attribute("width", "1")
         expect(loc("#dv-bk-tm-receipts")).to_have_text("")
         expect(loc("#dv-bk-tm-note")).to_have_text("")
         expect(loc("#dv-bk-tm-plot-0")).to_have_attribute("width", "1")
@@ -1904,6 +1953,85 @@ def simulation_check(browser, route, errors):
     print("Simulation, live packet timing, QNX result matching, tour, lung and wrist rules, eight IPC events and offline exports passed on desktop and mobile.")
 
 
+def assistant_check(browser, root):
+    """Exercise the shipped AI clients against a local responder with the production referrer policy."""
+    origin = "https://ecg-replay-lab.pages.dev"
+    # Firefox can fail navigation before its route handler in offline mode.
+    # Every engine intercepts all requests and fulfills them locally or aborts.
+    page = browser.new_page(offline=browser.browser_type.name == "chromium", service_workers="block",
+                            reduced_motion="reduce", viewport={"width": 1280, "height": 800})
+    errors, received = [], []
+
+    def intercept(route):
+        request = route.request
+        url = urlsplit(request.url)
+        if not request.url.startswith(origin + "/"):
+            errors.append("Unexpected domain")
+            return route.abort()
+        if url.path.startswith("/api/"):
+            headers = request.all_headers()
+            if (headers.get("x-replay-mode") != "demo" or "authorization" in headers or "cookie" in headers
+                    or headers.get("referer") not in (None, origin + "/")):
+                errors.append("Unexpected service headers")
+                return route.abort()
+            if request.method == "GET" and url.path == "/api/replay-ai/status":
+                return route.fulfill(json={"configured": True, "model": "gpt-test"})
+            if request.method != "POST" or headers.get("origin") != origin:
+                errors.append("Invalid request origin")
+                return route.abort()
+            data = request.post_data_json
+            if url.path == "/api/replay-ai/ask":
+                received.append("studio")
+                return route.fulfill(json={"answer": "Test reference at 5840 ms", "citations": [5840], "model": "gpt-test"})
+            if url.path == "/api/replay-ai/debug":
+                if set(data) == {"question", "organ", "state"}:
+                    received.append("motion")
+                    return route.fulfill(json={"plan": ["fault", "worker"], "model": "gpt-test"})
+                if data == {"question": "Why is this reply late?", "tool": "reply"}:
+                    received.append("reply")
+                    return route.fulfill(json={"plan": ["delay"], "model": "gpt-test"})
+            errors.append("Unexpected request data")
+            return route.abort()
+        name = url.path.lstrip("/") or "index"
+        asset = (root / (name if "." in name else name + ".html")).resolve()
+        if request.method != "GET" or not asset.is_relative_to(root) or not asset.is_file():
+            errors.append("Unknown asset " + url.path)
+            return route.abort()
+        route.fulfill(path=asset, headers={"Referrer-Policy": "no-referrer"})
+
+    page.route("**/*", intercept)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    loc = page.locator
+    try:
+        page.goto(origin + "/replay-studio?sample=5840")
+        loc("#ask-api").click()
+        expect(loc("#ask-api-status")).to_contain_text("Demo AI is ready")
+        loc("#replay-question").fill("Can I see the evidence?")
+        loc("#ask-submit").click()
+        expect(loc("#ask-api-history article")).to_contain_text("Test reference at 5840")
+        page.goto(origin + "/organ-lab?view=continuity&inspect=R&fault=1")
+        expect(loc("#ct-viewer")).to_have_attribute("data-ready", "yes", timeout=40000)
+        loc("#mv-ask").click()
+        loc("#mv-ai-source [data-mode=demo]").click()
+        loc("#mv-ai-input").fill("Why did the wrong worker reply?")
+        loc("#mv-ai-send").click()
+        expect(loc("#mv-ai-result")).to_contain_text("OpenAI · gpt-test")
+        expect(loc("#mv-ai-result")).to_contain_text("126.82")
+        page.goto(origin + "/?view=simulation&panel=delivery&case=deadline&ask=1")
+        expect(loc("#dv-bk-ra")).to_be_visible(timeout=30000)
+        loc("#dv-bk-ra-modes [data-source=demo]").click()
+        for question, text in [("What if the limit were 2 ms?", "Preview at 2 ms"),
+                               ("test@example.org", "Check the question"),
+                               ("Why is this reply late?", "OpenAI · gpt-test")]:
+            loc("#dv-bk-ra-question").fill(question)
+            loc("#dv-bk-ra-send").click()
+            expect(loc("#dv-bk-ra-answer")).to_contain_text(text)
+        expect(loc("#dv-bk-ra-answer")).to_contain_text("300.949 µs")
+        require(received == ["studio", "motion", "reply"] and not errors, str(errors))
+    finally:
+        page.close()
+
+
 def studio_check(browser, root):
     """Fulfil studio requests from a local build with all external access disabled."""
     root = root.resolve()
@@ -1923,6 +2051,7 @@ def studio_check(browser, root):
             return
         request_route.fulfill(path=asset)
 
+    assistant_check(browser, root)
     simulation_check(browser, route, errors)
     for control in (False, True):
         page = browser.new_page(offline=True, reduced_motion="reduce",

@@ -311,6 +311,38 @@ node tools/check_receiver_ipc.mjs --example trial --repeat --capture trace-repea
 node tools/check_fix.mjs --input validation.json --trace trace.json --repeat-trace trace-repeat.json --html review.html
 ```
 
+#### Check an inclusive reply limit
+
+[Inspect packet #4955](https://ecg-replay-lab.pages.dev/?view=simulation&panel=delivery&case=deadline) or choose **All tools → Reply limit**. Both runs used the same corrected receiver on the same 20,000 arrivals. They displayed the expected value every time. With an example limit of **1 ms**, the second run had one late reply.
+
+| Packet #4955, CSV line 4956 | Run 1 | Run 2 |
+| --- | ---: | ---: |
+| Send to receive timestamp | 0.788 µs | 1299.017 µs |
+| Between receiver timestamps | 0.033 µs | 0.121 µs |
+| Reply timestamp to return | 0.983 µs | 1.811 µs |
+| **Time around MsgSend** | **1.804 µs** | **1300.949 µs** |
+| Displayed sequence | #4955 | #4955 |
+
+In run 2 the elapsed time already exceeded 1 ms at the first receiver timestamp. The four user-space timestamps span scheduling and message handling. They cannot identify the cause of the delay. Input age uses the replay CSV clock, independently of the QNX monotonic clock.
+
+The two plots use the same logarithmic scale. Select a peak, drag the slider or press the arrow keys on it. **Late** visits arrivals over the limit in either run. **Late twice** finds a repeat at the same input row. The counts next to these controls refer to arrivals. The headline counts individual replies. Matching by arrival also works when the sequence number repeats or wraps through zero.
+
+Choose **View run 2 trace** to inspect the slow reply, then **Reply limit** to return. **Show trial fix** switches to a receiver that met the same 1 ms limit and missed 78 display updates per run. Both checks must pass. Changing the review limit leaves the recorded behavior unchanged.
+
+**Ask about this** opens Local AI. Try *What if the limit were 2 ms?* The preview scores the logs again without changing the active check. Choose **Apply 2 ms** to use it. Ask *Were late replies also wrong?* for a table of display and timing outcomes. Select any nonzero count to open the first matching trace. Include *run 1* or *run 2* for the breakdown from that recording. For the built-in examples, the public site also offers OpenAI to select topics. The browser calculates all numbers and resolves all trace links. Imported files and the offline viewer support local questions only.
+
+```sh
+node tools/check_fix.mjs --example guard --require-qnx --max-reply-us 1000 --reply-csv replies.csv --report review.json --html review.html --junit review.xml
+node tools/check_fix.mjs --example guard --require-qnx --max-reply-us 1300.949
+node tools/check_fix.mjs --example trial --require-qnx --max-reply-us 1000
+```
+
+Expect exits **1, 0, 1**. The first report includes `display_pass` and `reply_check`. Its `first_failure` points at the source CSV line. The second sets the limit exactly equal to the slowest observation. The third fails on the display check. Use your system's requirements to choose a limit. Two successful recordings cannot establish a worst-case bound.
+
+The limit accepts 0.001 to 60000000 microseconds, up to three decimal places. The comparison uses integer nanoseconds. With no limit, the verdict covers display behavior only. With a limit, the two complete message logs must match the input, header, displays and reported executable, and have different log digests. A single trace, a prefix, an invalid limit or mismatched evidence returns exit 2. Use fresh output paths.
+
+For your own run, choose **My results**, provide `validation.json` and both full `trace*.json` files, then select **Reply limit**. **CI results** contains HTML, Markdown, JSON, JUnit XML, instructions and `replies.csv`. The CSV contains sequence numbers, display decisions and relative intervals for every row. Keep those reports private. The export omits source files and raw process logs.
+
 #### Instrument your own callback
 
 Use the same capture, age limit and trusted receiver on a configured QNX guest. A failed replacement still produces evidence. Keep that output for diagnosis.
@@ -326,6 +358,12 @@ With `--repeat`, Python freezes one input and compiles once, then runs the same 
 **For a build check**, supply complete logs. The verifier checks the candidate header, age limit, input order and every displayed value against the direct QNX recording. A pair also needs the same reported executable hash and different log hashes. Changing a filename cannot turn a copy into a repeat. Distinct hashes alone cannot authenticate the target or prove two independent runs. Exit 2 means invalid or incomplete evidence. Exit 1 means the evidence is consistent but the receiver missed a display.
 
 **For a shorter diagnostic**, open the validation alone, select **Attach QNX trace** and choose a matching prefix. The viewer labels the partial coverage and leaves it out of validation reports. The CLI equivalent is `node tools/check_receiver_ipc.mjs --input traced/trace.json --validation tested/validation.json`. It checks only the supplied prefix.
+
+For an additional timing check on those same files, run
+
+```sh
+node tools/check_fix.mjs --input tested/validation.json --trace traced/trace.json --repeat-trace traced/trace-repeat.json --max-reply-us 1000 --junit timing.xml --reply-csv replies.csv
+```
 
 #### Require complete QNX traces in GitHub Actions
 
@@ -343,6 +381,8 @@ Use the files from the previous example in the same trusted workspace. The actio
     repeat-trace: traced/trace-repeat.json
     require: host-qnx
 ```
+
+To gate reply times as well, add `max-reply-us: "1000"` under `with`. The action then requires both complete recordings, writes `replies.csv` alongside the reports, and exposes `replies-over-limit` and `first-late-line`. A late reply fails the check even if every display matched. Leave the setting out to preserve a display-only verdict.
 
 ## Test an existing CMake library
 

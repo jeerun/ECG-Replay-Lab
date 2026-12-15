@@ -75,7 +75,7 @@ async function replay(request, env, url) {
   }
   const data = await readJSON(upstream, 131072);
   if (debug) {
-    const topics = answerDebug(data, selected);
+    const topics = answerDebug(data, selected, question.tool);
     return topics ? json(topics) : error(502, "The selected evidence could not be verified. Try Local AI.");
   }
   const result = answer(data, prepared.times, selected, studies[question.study].panels);

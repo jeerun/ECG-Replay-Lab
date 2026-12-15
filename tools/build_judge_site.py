@@ -21,6 +21,7 @@ ASSETS = (
     "simulation-plots.js", "simulation-scene.js", "simulation-materials.js", "simulation-vessel.js", "simulation-ipc.js", "simulation-debug.js",
     "simulation-trial.js", "wrist-trial.js", "delivery-data.js", "delivery-kit.js", "delivery-view.js", "delivery-chart.js", "delivery-compare.js", "delivery-review.js", "delivery-review-ui.js", "delivery-isolation.js", "delivery-isolation-ui.js",
     "delivery-validation.js", "delivery-validation-example.js", "delivery-validation-ui.js", "delivery-ipc.js", "delivery-ipc-ui.js", "delivery-timing-ui.js",
+    "reply-limit.js", "reply-limit-ui.js", "evidence-topics.js", "reply-assistant.js", "reply-assistant-ui.js",
     "organ-circuit.js", "organ-scan.js", "organ-routing.js", "organ-bit.js", "organ-bit-data.js",
               "organ-recovery.js", "organ-recovery-data.js",
               "organ-guest.js", "organ-priority.js", "organ-priority-data.js", "organ-priority-sweep.js", "organ-experiment.js", "organ-trace.js", "organ-inspector.js", "organ-compare.js", "organ-compare-data.js", "organ-compare-plot.js",
@@ -70,7 +71,10 @@ def judge_chat(script):
       throw failure("Check your AI mode and try again.");
     }
     const headers = {"X-Replay-Mode":mode};
-    const options = {mode:"same-origin", redirect:"error", cache:"no-store", headers, signal};
+    // Some engines send Origin: null for a POST under the site's no-referrer default.
+    // Send the site origin only. Never attach a replay URL, a cookie or query parameters.
+    const options = {mode:"same-origin", referrerPolicy:"strict-origin", credentials:"omit",
+      redirect:"error", cache:"no-store", headers, signal};
 """)
     script = replace_once(script, 'options.headers = {"Content-Type":"application/json"};',
                           'headers["Content-Type"] = "application/json";')

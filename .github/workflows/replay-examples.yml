@@ -245,7 +245,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs tests/test_delivery_timing.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
+          node --test tests/test_delivery.mjs tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs tests/test_reply_limit.mjs tests/test_reply_assistant.mjs tests/test_delivery_timing.mjs tests/test_delivery_action.mjs tests/test_review_action.mjs
           CC=cc python3 -m unittest discover -s tests -p 'test_delivery*.py' -v
           CC=cc python3 -m unittest discover -s tests -p 'test_isolate_receiver.py' -v
           python3 tools/build_receiver_example.py
@@ -293,6 +293,13 @@ jobs:
             --original examples/packet-timing/stuck-on-target.h --candidate build/trial-prefix/corrected.h \
             --packets build/full-input.csv --trace build/trace.json --repeat-trace build/trace-repeat.json \
             --html "$folder/Verified-fix.html" --junit "$folder/verified.xml" --report build/verified.json
+          status=0
+          node tools/check_fix.mjs --example guard --max-reply-us 1000 \
+            --html "$folder/One-late-reply.html" --junit "$folder/reply-limit.xml" \
+            --reply-csv "$folder/replies.csv" --report build/late-reply.json || status=$?
+          test "$status" -eq 1
+          node -e 'const x=require("./build/late-reply.json"); if(!x.display_pass || x.first_failure.csv_line!==4956 || x.reply_check.over_limit!==1) process.exit(1)'
+          echo 'The two QNX logs pass every display check. One reply exceeds the example 1 ms limit. See One-late-reply.html for CSV line 4956.' >> "$GITHUB_STEP_SUMMARY"
           python3 -m zipfile -e "$folder/isolated-receiver.zip" "$RUNNER_TEMP/isolated-receiver"
           (
             cd "$RUNNER_TEMP/isolated-receiver"
@@ -304,7 +311,7 @@ jobs:
           python3 -m zipfile -e evidence/receiver-ctest.zip "$RUNNER_TEMP/receiver-standalone"
           (
             cd "$RUNNER_TEMP/receiver-standalone"
-            node --test tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs
+            node --test tests/test_delivery_review.mjs tests/test_delivery_isolation.mjs tests/test_delivery_validation.mjs tests/test_delivery_ipc.mjs tests/test_reply_limit.mjs
             CC=cc python3 tools/isolate_receiver.py --example --out isolated
             node tools/review_build.mjs --receiver isolated/control/receiver.json --input isolated/control/packets.csv
             cp isolated/isolation.html "$GITHUB_WORKSPACE/$folder/Host-reduction.html"

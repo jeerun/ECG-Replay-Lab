@@ -384,7 +384,7 @@ export function mountComparison({$,set,show,error,proof,template,download,inspec
 // The same pinned archives are available on the site and in the offline viewer.
 export function downloadCTest(button,active,download,error){
   return downloadArchive(button,active,download,error,new URL("./downloads/receiver-ctest.zip",import.meta.url),
-    "receiver-ctest.zip","ebcb5d6eaa353557e16fea65ad52c4bcab3c9f1ba1d2d6445bb77a76e28504fa",
+    "receiver-ctest.zip","fa7835fe95458f06a9d9fbb58757ecbab11497e711f145e80501d333981f7189",
     "Could not verify the CMake example. Try again or get the starter kit.");
 }
 

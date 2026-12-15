@@ -108,7 +108,7 @@ export function mountMotionCopilot({offline,proof,trial,policy}){
     $("send").disabled=true;
     try{
       const res=await fetch("/api/replay-ai/debug",{method:"POST",headers,cache:"no-store",credentials:"omit",
-        mode:"same-origin",redirect:"error",signal:task.signal,body:JSON.stringify({
+        mode:"same-origin",referrerPolicy:"strict-origin",redirect:"error",signal:task.signal,body:JSON.stringify({
           question,organ:context.organ,state:context.incident?context.unsafe?"wrong":"retry":context.hold?"held":"normal"})});
       if(task!==controller)return;
       if(!res.ok)throw Error(String(res.status));

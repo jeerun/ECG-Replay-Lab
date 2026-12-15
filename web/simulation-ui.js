@@ -53,6 +53,7 @@ export function shell({offline,hosted}){
         <a href="${alignment}">Signal alignment <span>Compare seven inputs</span></a>
         <a href="${organ}view=continuity">QNX monitor <span>Inspect messages and timing</span></a>
         <a id="sm-check-menu" href="${checkLink}" aria-haspopup="dialog">Build check <span>Review QNX or CTest results</span></a>
+        <a id="sm-reply-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=deadline" aria-haspopup="dialog">Reply limit <span>Find the one reply over 1 ms</span></a>
         <a id="sm-compare-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=compare" aria-haspopup="dialog">Compare builds <span>Find a new display error</span></a>
         <a id="sm-file-entry" href="${offline?"#":"?"}view=simulation&amp;panel=delivery&amp;case=file" aria-haspopup="dialog">Test a CSV <span>Open your packet timings</span></a>
         <a id="sm-pair-entry" href="${offline?"#":"?"}view=simulation&amp;panel=lungs" aria-haspopup="dialog">Lung test <span>Compare four receiver rules</span></a>

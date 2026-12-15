@@ -2,6 +2,7 @@
 // tests. A reduced case checks the old symptom. The full capture catches new
 // errors elsewhere. File contents cannot select code, a path or a URL.
 import {sha256} from "./organ-data.js";
+import {combinedPass,limitNotes,prettyUS,replyLimitUS} from "./reply-limit.js";
 import {reviewResults,checkReviewInput} from "./delivery-review.js";
 
 export const maxValidationBytes=16*1024*1024;
@@ -121,14 +122,19 @@ export async function checkFixHeader(result,build,bytes){
   return actual;
 }
 export function firstFixFailure(result){
+  const late=result.reply?.first_late;
+  const timing=late?{scope:"reply",run:late.run,csv_line:late.csv_line,sequence:late.sequence,
+    expected:late.expected,elapsed_ns:late.elapsed_ns,limit_ns:result.reply.limit_ns}:null;
   for(const key of ["full","reduced"]){
     const sides=result[key].sides;
     const index=Math.min(...sides.map(s=>s.candidate.mismatches[0]??Infinity));
     if(index===Infinity)continue;
     const row=sides.find(s=>s.candidate.rows[index].wrong).candidate.rows[index];
-    return {scope:key,csv_line:key==="full"?index+2:result.lines[index],sequence:row.seq,expected:row.expected};
+    const line=key==="full"?index+2:result.lines[index];
+    if(timing&&timing.csv_line<line)return timing;
+    return {scope:key,csv_line:line,sequence:row.seq,expected:row.expected};
   }
-  return null;
+  return timing;
 }
 export function fixReport(result){
   const describe=test=>({pass:test.pass,packets:test.packets,
@@ -142,11 +148,12 @@ export function fixReport(result){
         original_program_sha256:test.before.sides[i].result.program_sha256,
         candidate_program_sha256:test.after.sides[i].result.program_sha256};
     })});
-  return {schema:"ecg-fix-report/v1",pass:result.pass,platform:result.platform?"host-qnx":"host",
+  return {schema:"ecg-fix-report/v1",pass:combinedPass(result),platform:result.platform?"host-qnx":"host",
     budget_us:result.budget,original_failure_line:result.first+2,first_failure:firstFixFailure(result),
     header_files_matched:builds.filter(k=>result.matched?.[k]===result.full[k==="original"?"before":"after"].records[0].sources["receiver.h"]),
     capture_file_matched:!!result.captureMatched,
     ...(result.ipc?{qnx_trace:result.ipc}:{}),
+    ...(result.reply?{display_pass:result.pass,reply_check:result.reply}:{}),
     original_header_sha256:result.full.before.records[0].sources["receiver.h"],
     candidate_header_sha256:result.full.after.records[0].sources["receiver.h"],
     reduced:describe(result.reduced),full:describe(result.full)};
@@ -166,6 +173,8 @@ export function fixChanges(result){
   return lines.join("\n")+"\n";
 }
 export function verdictText(result){
+  if(result.reply)return (result.pass?"Display tests passed. ":"Display tests failed. ")+
+    (result.reply.pass?"Both runs met the reply limit.":"The reply limit was exceeded.");
   if(!result.reduced.pass)return "The candidate still fails the reduced test.";
   if(result.full.pass)return "The candidate passes both tests.";
   return "The reduced test passes. The full run fails.";
@@ -180,6 +189,14 @@ export function fixJUnit(result){
     if(msg)failures++;
     tests.push(`  <testcase classname="Receiver.${s.system}" name="${scope}">${msg?'<failure message="'+msg+'"/>':""}</testcase>`);
   }
+  for(const run of result.reply?.runs??[]){
+    const point=run.first_late;
+    const msg=point?"Run "+run.run+" exceeded "+replyLimitUS(result.reply.limit_ns)+" µs at CSV line "+
+      point.csv_line+", packet "+label(point.sequence)+". Elapsed "+prettyUS(point.elapsed_ns)+
+      ". Over limit "+run.over_limit+" of "+result.reply.packets_per_run+".":"";
+    if(msg)failures++;
+    tests.push(`  <testcase classname="Receiver.QNX" name="reply limit run ${run.run}">${msg?'<failure message="'+msg+'"/>':""}</testcase>`);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="Receiver validation" tests="${tests.length}" failures="${failures}">\n${tests.join("\n")}\n</testsuite>\n`;
 }
 
@@ -193,7 +210,7 @@ const columnNames=["Test","System","Packets","Original errors","Fixed","New","Re
 const testRows=result=>["reduced","full"].flatMap(key=>result[key].sides.map(s=>[
   key==="reduced"?"Reduced":"Full",s.system,number(result[key].packets),number(s.original.mismatches.length),
   number(s.fixed.length),number(s.added.length),number(s.remaining.length),s.candidate.pass?"PASS":"FAIL"]));
-const scopeNote="Each run starts empty. A pass requires every candidate display to match the independent guard on both inputs and all recorded systems.";
+const scopeNote="Each run starts empty. The display check requires every candidate display to match the independent guard on both inputs and all recorded systems.";
 const trustNote="Input, display CSVs and generated C tests were checked against the receipts. Program hashes and platform names are reported by the runner. They do not authenticate a computer or executable.";
 function findings(result){
   const lines=[];
@@ -212,10 +229,12 @@ function sourceStatus(result){
     " · "+r.header_files_matched.join(" and ")+".":" · None supplied.")+
     (r.capture_file_matched?" Separate capture file matched.":"");
 }
-function traceNotes({ipc}){
+function traceNotes({ipc,reply}){
   if(!ipc)return [];
   return [number(ipc.packets)+" replies per log match the direct QNX run, including any display errors. "+
-    (ipc.logs.length===2?"Both logs report the same executable. ":"")+"Timing does not affect the verdict.",
+    (ipc.logs.length===2?"Both logs report the same executable. ":"")+
+      (reply?"The reply limit applies to every message in both runs.":"Timing does not affect the verdict."),
+    ...(reply?limitNotes(reply):[]),
     ...ipc.logs.map(({round_trip_ns:t},i)=>"Run "+(i+1)+" · median "+number(t.p50)+" ns · p95 "+number(t.p95)+" ns · max "+number(t.max)+" ns")];
 }
 function fingerprints(result){
@@ -228,7 +247,7 @@ function fingerprints(result){
 }
 export function fixMarkdown(result){
   const line=values=>"| "+values.join(" | ")+" |";
-  return ["# Receiver validation · "+(result.pass?"PASS":"FAIL"),"",verdictText(result),"",scopeNote,"",
+  return ["# Receiver validation · "+(combinedPass(result)?"PASS":"FAIL"),"",verdictText(result),"",scopeNote,"",
     line(columnNames),line(columnNames.map(()=>"---")),...testRows(result).map(line),"",
     "Original failure on source line "+(result.first+2)+". Age limit "+result.budget+" µs.","",
     ...findings(result).map(x=>"- "+x),"",...(result.ipc?["## QNX message trace","",...traceNotes(result).map(x=>"- "+x),""]:[]),
@@ -236,8 +255,14 @@ export function fixMarkdown(result){
     ...fingerprints(result).map(([name,hash])=>"- "+name+" · `"+hash+"`"),""].join("\n");
 }
 
+function limitTable(check){
+  return `<h2>QNX round trip · ${replyLimitUS(check.limit_ns)} µs limit</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="QNX reply limit">
+<table><thead><tr><th>Run</th><th>First late line</th><th>Over limit</th><th>Maximum</th><th>Timing</th></tr></thead>
+<tbody>${check.runs.map(r=>`<tr><td>${r.run}</td><td>${r.first_late?.csv_line??"—"}</td><td>${number(r.over_limit)} / ${number(check.packets_per_run)}</td><td>${prettyUS(r.slowest.elapsed_ns)}</td><td class="${r.pass?"":"FAIL"}">${r.pass?"PASS":"FAIL"}</td></tr>`).join("")}</tbody></table></div>`;
+}
 export function fixHTML(result){
-  const tag=result.pass?"PASS":"FAIL";
+  const tag=combinedPass(result)?"PASS":"FAIL";
   const rows=testRows(result).map(values=>'<tr>'+values.map(v=>(v==="FAIL"?'<td class="FAIL">':"<td>")+v+"</td>").join("")+'</tr>').join("");
   const maps=result.full.sides.map(s=>{
     const run=s.candidate;
@@ -272,11 +297,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dd{font:13px/1.5 ui-
 @media print{*{color:#111!important;background:white!important}body{margin:0;font-size:12px}h1{font-size:21px}td,th{font-size:10px;padding:5px}dd{font-size:10px}svg path{stroke:#111}svg path:first-child{stroke:#bbb}}
 </style></head><body>
 <header><span>ECG Replay Lab</span>Receiver validation <strong class="${tag}">${tag}</strong></header>
-<main><h1>${verdictText(result)}</h1><p>${scopeNote}</p>
+<main><h1>${verdictText(result)}</h1><p>${scopeNote}</p>${result.reply?limitTable(result.reply):""}
 <div class="scroll" tabindex="0" role="region" aria-label="Receiver test results">
 <table><thead><tr>${columnNames.map(c=>"<th>"+c+"</th>").join("")}</tr></thead><tbody>${rows}</tbody></table></div>
 <p>Original failure on source line ${result.first+2}. Age limit ${number(result.budget)} µs.</p>
-<h2>Candidate errors across ${number(result.full.packets)} arrivals</h2>
+<h2>Candidate ${result.reply?"display ":""}errors across ${number(result.full.packets)} arrivals</h2>
 <p>Each amber mark covers one or more errors in arrival order. The count includes every affected display.</p>
 ${maps}${details}${result.ipc?"<section><h2>QNX message trace</h2>"+traceNotes(result).map(x=>"<p>"+x+"</p>").join("")+"</section>":""}
 <section><h2>SHA-256</h2><p>${trustNote}</p><p>${sourceStatus(result)}</p><dl>${hashes}</dl></section>

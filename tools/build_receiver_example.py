@@ -20,9 +20,9 @@ GROUPS = {
               "isolate_receiver.py isolation_report.py check_isolation.mjs check_fix.mjs validation_files.mjs "
               "record_fix_examples.py trace_receiver.py check_receiver_ipc.mjs "
               "build_qnx_kit.py check_delivery.mjs review_build.mjs review_files.mjs watchdog_io.mjs"),
-    "tests": "test_receiver_ctest.py test_delivery_review.mjs test_delivery_isolation.mjs test_delivery_validation.mjs test_delivery_ipc.mjs test_isolate_receiver.py",
+    "tests": "test_receiver_ctest.py test_delivery_review.mjs test_delivery_isolation.mjs test_delivery_validation.mjs test_delivery_ipc.mjs test_reply_limit.mjs test_isolate_receiver.py",
     "web": ("delivery-data.js delivery-kit.js delivery-review.js delivery-isolation.js "
-            "delivery-validation.js delivery-validation-example.js delivery-ipc.js organ-data.js circulation-data.js "
+            "delivery-validation.js delivery-validation-example.js delivery-ipc.js reply-limit.js organ-data.js circulation-data.js "
             "brain-pair.js native-pair.js organ-order-kit.js organ-order-c.js "
             "organ-order.js organ-guest.js organ-trace.js organ-cache-guest.js "
             "organ-order-tools.js organ-order-case.js organ-order-patch.js"),
